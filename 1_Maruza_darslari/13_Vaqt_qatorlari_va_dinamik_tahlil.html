@@ -1,0 +1,1668 @@
+<!doctype html>
+<html lang="uz" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>13-ma’ruza. Vaqt qatorlari va dinamik tahlil — Data warehousing and data mining</title>
+<meta name="description" content="Korzinka Navro‘z va yangi yil oldidan qancha guruch, yog‘ va shirinlik buyurtma qilishi kerak? Toshkent metrosi dushanba ertalab nechta poyezd chiqarsin? Bu savollarning barchasi bitta turdagi ma’lumotga tayanadi — vaqt qatoriga. Bu darsda qatorni trend, mavsumiylik va tasodifiy qismlarga ajratishni">
+<meta name="author" content="Hakimov Bahtiyorjon Muzaffar o‘g‘li">
+<link rel="canonical" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/13_Vaqt_qatorlari_va_dinamik_tahlil.html">
+<meta name="theme-color" content="#14110C">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Work+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('dm26:theme')||'dark')}catch(e){}</script>
+<script src="../sayt.js" data-ks-ulangan></script>
+<style>
+/* ===== Kompyuter grafikasi — interaktiv dars dizayn tizimi ===== */
+:root{
+  --accent:#8B7CFF; --accent-2:#5EE6D0; --accent-rgb:139,124,255;
+  --bg:#0B0D14; --bg-2:#11141F; --surface:rgba(255,255,255,.045); --surface-2:rgba(255,255,255,.075);
+  --line:rgba(255,255,255,.10); --line-2:rgba(255,255,255,.18);
+  --text:#ECEEF6; --text-2:#B4B9CC; --muted:#7D8399;
+  --ok:#3DDC97; --bad:#FF6B7A; --warn:#FFC145; --info:#52B6FF;
+  --radius:18px; --radius-sm:12px;
+  --shadow:0 10px 40px rgba(0,0,0,.35);
+  --f-display:"Bahnschrift","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  --f-body:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-mono:"Cascadia Code","Cascadia Mono",Consolas,"SFMono-Regular",Menlo,monospace;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --bg:#F5F6FA; --bg-2:#FFFFFF; --surface:rgba(255,255,255,.75); --surface-2:rgba(20,24,40,.045);
+  --line:rgba(20,24,40,.10); --line-2:rgba(20,24,40,.18);
+  --text:#151826; --text-2:#41465A; --muted:#6B7085;
+  --shadow:0 10px 30px rgba(30,35,60,.10);
+  color-scheme:light;
+}
+/* dastur ranglari */
+body[data-prog="ps"]{--accent:#31A8FF;--accent-2:#7FD0FF;--accent-rgb:49,168,255}
+body[data-prog="ai"]{--accent:#FF9A00;--accent-2:#FFC766;--accent-rgb:255,154,0}
+body[data-prog="cdr"]{--accent:#3DD68C;--accent-2:#A6F0C6;--accent-rgb:61,214,140}
+body[data-prog="id"]{--accent:#FF3D7F;--accent-2:#FF9EBF;--accent-rgb:255,61,127}
+body[data-prog="gd"]{--accent:#8B7CFF;--accent-2:#5EE6D0;--accent-rgb:139,124,255}
+:root[data-theme="light"] body[data-prog="ps"]{--accent:#0A84D6}
+:root[data-theme="light"] body[data-prog="ai"]{--accent:#D97B00}
+:root[data-theme="light"] body[data-prog="cdr"]{--accent:#16A866}
+:root[data-theme="light"] body[data-prog="id"]{--accent:#E01F63}
+:root[data-theme="light"] body[data-prog="gd"]{--accent:#6A58F0}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--text);font:16.5px/1.7 var(--f-body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:
+   radial-gradient(900px 600px at 85% -10%,rgba(var(--accent-rgb),.22),transparent 60%),
+   radial-gradient(700px 500px at -10% 30%,rgba(var(--accent-rgb),.10),transparent 60%),
+   radial-gradient(600px 600px at 60% 110%,rgba(94,230,208,.07),transparent 60%);}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.035;
+  background-image:linear-gradient(var(--text) 1px,transparent 1px),linear-gradient(90deg,var(--text) 1px,transparent 1px);background-size:48px 48px;
+  mask-image:radial-gradient(ellipse at 50% 0%,#000 30%,transparent 75%)}
+a{color:var(--accent)}
+img,svg{max-width:100%}
+::selection{background:rgba(var(--accent-rgb),.35)}
+h1,h2,h3,h4{font-family:var(--f-display);line-height:1.2;letter-spacing:-.01em;margin:0}
+h2{font-size:clamp(1.55rem,2.6vw,2.1rem);font-weight:700}
+h3{font-size:1.25rem;font-weight:650;margin:1.8em 0 .6em}
+h4{font-size:1.05rem;font-weight:650;margin:1.4em 0 .4em}
+p{margin:.7em 0}
+strong{color:var(--text);font-weight:650}
+kbd{font:600 .82em var(--f-mono);padding:.15em .5em;border-radius:7px;border:1px solid var(--line-2);border-bottom-width:3px;background:var(--surface-2);color:var(--text);white-space:nowrap}
+code{font:.88em var(--f-mono);background:var(--surface-2);padding:.1em .4em;border-radius:6px}
+.menu{font:600 .86em var(--f-mono);color:var(--accent);background:rgba(var(--accent-rgb),.10);padding:.1em .5em;border-radius:6px;white-space:nowrap}
+hr{border:0;border-top:1px solid var(--line);margin:2.5em 0}
+
+/* ===== Top bar ===== */
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;padding:10px clamp(14px,3vw,28px);
+  background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);font:700 .95rem var(--f-display);white-space:nowrap}
+.brand .logo{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0B0D14;font-weight:800;font-size:.8rem}
+.topbar .crumb{color:var(--muted);font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.topbar .actions{display:flex;gap:8px;margin-left:auto}
+.icon-btn{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--surface);color:var(--text);display:grid;place-items:center;cursor:pointer;transition:.2s}
+.icon-btn:hover{border-color:rgba(var(--accent-rgb),.6);background:rgba(var(--accent-rgb),.12)}
+.icon-btn svg{width:18px;height:18px}
+.read-progress{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .1s}
+@media (max-width:640px){.topbar .crumb{display:none}}
+
+/* ===== Layout ===== */
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:clamp(20px,3vw,44px);max-width:1320px;margin:0 auto;padding:0 clamp(14px,3vw,28px) 80px}
+@media (max-width:1020px){.layout{grid-template-columns:1fr}}
+.toc{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 96px);overflow:auto;padding:18px 6px 18px 0;scrollbar-width:thin}
+.toc .toc-title{font:700 .72rem var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 10px 12px}
+.toc a{display:flex;gap:10px;align-items:flex-start;padding:7px 12px;border-radius:10px;color:var(--text-2);text-decoration:none;font-size:.9rem;line-height:1.4;border-left:2px solid transparent;transition:.15s}
+.toc a:hover{background:var(--surface);color:var(--text)}
+.toc a.active{color:var(--text);background:rgba(var(--accent-rgb),.10);border-left-color:var(--accent)}
+.toc a .dot{flex:none;width:18px;height:18px;margin-top:1px;border-radius:50%;border:1.5px solid var(--line-2);display:grid;place-items:center;font-size:.6rem;color:transparent;transition:.2s}
+.toc a.seen .dot{background:var(--accent);border-color:var(--accent);color:#0B0D14}
+.toc .toc-progress{margin:16px 12px 0;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:.82rem;color:var(--text-2)}
+.toc .bar{height:6px;border-radius:9px;background:var(--surface-2);overflow:hidden;margin-top:8px}
+.toc .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .4s}
+@media (max-width:1020px){.toc{position:fixed;inset:0 auto 0 0;width:min(320px,86vw);top:0;max-height:none;z-index:60;background:var(--bg-2);padding:20px 10px;transform:translateX(-102%);transition:transform .3s;box-shadow:var(--shadow)}
+  .toc.open{transform:none}}
+.toc-toggle{display:none}
+@media (max-width:1020px){.toc-toggle{display:grid}}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:55;opacity:0;pointer-events:none;transition:.3s}
+.scrim.show{opacity:1;pointer-events:auto}
+main{min-width:0}
+
+/* ===== Hero ===== */
+.hero{position:relative;margin:28px 0 10px;padding:clamp(26px,4vw,48px);border-radius:28px;overflow:hidden;border:1px solid var(--line);
+  background:linear-gradient(140deg,rgba(var(--accent-rgb),.20),rgba(var(--accent-rgb),.03) 55%),var(--surface)}
+.hero::after{content:"";position:absolute;right:-80px;top:-80px;width:340px;height:340px;border-radius:50%;
+  background:conic-gradient(from 200deg,var(--accent),var(--accent-2),transparent 70%);filter:blur(60px);opacity:.35;pointer-events:none}
+.hero .kicker{display:inline-flex;align-items:center;gap:8px;font:700 .76rem var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);
+  padding:6px 12px;border-radius:99px;background:rgba(var(--accent-rgb),.12);border:1px solid rgba(var(--accent-rgb),.3)}
+.hero h1{font-size:clamp(1.9rem,4.4vw,3.2rem);font-weight:750;margin:18px 0 12px;max-width:22ch;position:relative;z-index:1}
+.hero .lead{font-size:1.1rem;color:var(--text-2);max-width:62ch;position:relative;z-index:1}
+.hero .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;position:relative;z-index:1}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:99px;background:var(--surface);border:1px solid var(--line);font-size:.85rem;color:var(--text-2)}
+.chip b{color:var(--text);font-weight:650}
+.hero .num{position:absolute;right:clamp(16px,4vw,44px);bottom:-30px;font:800 clamp(7rem,16vw,12rem)/1 var(--f-display);color:transparent;-webkit-text-stroke:1.5px rgba(var(--accent-rgb),.35);pointer-events:none;user-select:none}
+
+/* ===== Sections ===== */
+.sec{margin-top:clamp(44px,6vw,72px);scroll-margin-top:80px}
+.sec-head{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.sec-head .sec-no{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font:750 1rem var(--f-display);color:#0B0D14;background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 6px 24px rgba(var(--accent-rgb),.35)}
+.sec-head .sec-sub{display:block;font:600 .75rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(18px,2.6vw,28px);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.card + .card{margin-top:16px}
+.grid{display:grid;gap:16px}
+.grid.c2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.grid.c3{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.grid.c4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.feature{padding:20px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line);transition:.25s;position:relative;overflow:hidden}
+.feature:hover{transform:translateY(-3px);border-color:rgba(var(--accent-rgb),.45)}
+.feature .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.14);color:var(--accent);font:700 1.1rem var(--f-display);margin-bottom:12px}
+.feature h4{margin:0 0 6px}
+.feature p{margin:0;color:var(--text-2);font-size:.94rem}
+.lead-p{font-size:1.08rem;color:var(--text-2)}
+ul.clean,ol.clean{padding-left:1.2em}
+ul.clean li,ol.clean li{margin:.35em 0}
+ol.num-list{counter-reset:n;list-style:none;padding:0;margin:1em 0;display:grid;gap:10px}
+ol.num-list>li{counter-increment:n;position:relative;padding:14px 16px 14px 58px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+ol.num-list>li::before{content:counter(n);position:absolute;left:14px;top:13px;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.15);color:var(--accent);font:700 .9rem var(--f-display)}
+
+/* goals / plan */
+.plan{display:grid;gap:8px;counter-reset:p;margin:0;padding:0;list-style:none}
+.plan li{counter-increment:p;display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.plan li::before{content:counter(p,decimal-leading-zero);font:700 .85rem var(--f-mono);color:var(--accent)}
+
+/* ===== Callouts ===== */
+.callout{position:relative;margin:22px 0;padding:18px 20px 18px 64px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.callout::before{position:absolute;left:18px;top:17px;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font:700 1rem var(--f-display)}
+.callout .ct{display:block;font:700 .74rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;margin-bottom:4px}
+.callout p:first-of-type{margin-top:0}.callout p:last-child{margin-bottom:0}
+.callout.def{border-color:rgba(var(--accent-rgb),.4);background:linear-gradient(120deg,rgba(var(--accent-rgb),.12),var(--surface))}
+.callout.def::before{content:"✎";background:rgba(var(--accent-rgb),.2);color:var(--accent)}.callout.def .ct{color:var(--accent)}
+.callout.tip{border-color:rgba(61,220,151,.35)}.callout.tip::before{content:"✓";background:rgba(61,220,151,.16);color:var(--ok)}.callout.tip .ct{color:var(--ok)}
+.callout.warn{border-color:rgba(255,193,69,.4)}.callout.warn::before{content:"!";background:rgba(255,193,69,.16);color:var(--warn)}.callout.warn .ct{color:var(--warn)}
+.callout.info{border-color:rgba(82,182,255,.35)}.callout.info::before{content:"?";background:rgba(82,182,255,.16);color:var(--info)}.callout.info .ct{color:var(--info)}
+.callout.note::before{content:"i";background:var(--surface-2);color:var(--text-2)}.callout.note .ct{color:var(--text-2)}
+.callout.bad{border-color:rgba(255,107,122,.4)}.callout.bad::before{content:"✕";background:rgba(255,107,122,.16);color:var(--bad)}.callout.bad .ct{color:var(--bad)}
+
+/* ===== Tables ===== */
+.table-wrap{overflow-x:auto;margin:20px 0;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.table-wrap .cap{padding:14px 18px 0;font:650 .9rem var(--f-display);color:var(--text-2)}
+table{width:100%;border-collapse:collapse;font-size:.94rem}
+th,td{padding:12px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font:650 .78rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--surface-2)}
+tr:last-child td{border-bottom:0}
+tbody tr{transition:background .15s}
+tbody tr:hover{background:rgba(var(--accent-rgb),.06)}
+td:first-child{font-weight:600;color:var(--text)}
+
+/* ===== Figures ===== */
+figure.fig{margin:26px 0;padding:clamp(14px,2vw,22px);border-radius:var(--radius);background:var(--surface);border:1px solid var(--line)}
+figure.fig svg{display:block;width:100%;height:auto}
+figure.fig figcaption{margin-top:12px;font-size:.88rem;color:var(--muted);text-align:center}
+figure.fig figcaption b{color:var(--accent)}
+.svg-text{fill:var(--text);font-family:var(--f-body)}
+.svg-muted{fill:var(--muted);font-family:var(--f-body)}
+.svg-accent{fill:var(--accent)}
+.svg-stroke{stroke:var(--line-2)}
+.svg-surface{fill:var(--surface-2)}
+
+/* ===== Tabs ===== */
+.tabs{margin:22px 0;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface);overflow:hidden}
+.tabs .tab-list{display:flex;gap:4px;padding:6px;overflow-x:auto;border-bottom:1px solid var(--line);background:var(--surface-2);scrollbar-width:none}
+.tabs .tab-btn{flex:none;padding:9px 16px;border-radius:11px;border:0;background:transparent;color:var(--text-2);font:600 .9rem var(--f-body);cursor:pointer;transition:.2s}
+.tabs .tab-btn:hover{color:var(--text)}
+.tabs .tab-btn[aria-selected="true"]{background:var(--bg-2);color:var(--text);box-shadow:0 2px 10px rgba(0,0,0,.2),inset 0 -2px 0 var(--accent)}
+.tabs .tab{padding:clamp(16px,2.4vw,24px);display:none;animation:fade .3s}
+.tabs .tab.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ===== Accordion / QA ===== */
+details.acc,details.qa{margin:10px 0;border-radius:14px;border:1px solid var(--line);background:var(--surface);overflow:hidden;transition:border-color .2s}
+details.acc[open],details.qa[open]{border-color:rgba(var(--accent-rgb),.45)}
+details.acc summary,details.qa summary{cursor:pointer;list-style:none;padding:14px 50px 14px 18px;font-weight:600;position:relative}
+details summary::-webkit-details-marker{display:none}
+details.acc summary::after,details.qa summary::after{content:"+";position:absolute;right:16px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);color:var(--accent);font-weight:700;transition:.25s}
+details[open] summary::after{transform:translateY(-50%) rotate(45deg)}
+details.acc .acc-body,details.qa .acc-body{padding:0 18px 16px;color:var(--text-2)}
+details.qa summary{padding-left:56px}
+details.qa summary::before{content:attr(data-n);position:absolute;left:16px;top:13px;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.14);color:var(--accent);font:700 .8rem var(--f-display)}
+details.qa .acc-body::before{content:"Javob namunasi";display:block;font:700 .7rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--ok);margin-bottom:4px}
+
+/* ===== Buttons ===== */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:600 .92rem var(--f-body);cursor:pointer;transition:.2s;text-decoration:none}
+.btn:hover{border-color:var(--accent);background:rgba(var(--accent-rgb),.12)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0B0D14;border:0;box-shadow:0 6px 22px rgba(var(--accent-rgb),.35)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.sm{padding:7px 12px;font-size:.84rem;border-radius:10px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* ===== Widget shell ===== */
+.widget{margin:26px 0;border-radius:22px;border:1px solid rgba(var(--accent-rgb),.3);background:linear-gradient(160deg,rgba(var(--accent-rgb),.09),var(--surface) 50%);padding:clamp(18px,2.6vw,28px);position:relative}
+.widget .w-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.widget .w-badge{font:700 .7rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;color:var(--accent);padding:5px 10px;border-radius:99px;background:rgba(var(--accent-rgb),.13)}
+.widget .w-title{font:700 1.12rem var(--f-display)}
+.widget .w-score{margin-left:auto;font:600 .88rem var(--f-body);color:var(--text-2)}
+.widget .w-desc{color:var(--text-2);margin:-6px 0 16px;font-size:.95rem}
+.fb{margin-top:12px;padding:12px 14px;border-radius:12px;font-size:.93rem;display:none}
+.fb.show{display:block;animation:fade .3s}
+.fb.ok{background:rgba(61,220,151,.12);border:1px solid rgba(61,220,151,.35)}
+.fb.no{background:rgba(255,107,122,.10);border:1px solid rgba(255,107,122,.35)}
+
+/* quiz */
+.q-item{display:none}.q-item.on{display:block;animation:fade .3s}
+.q-num{font:600 .8rem var(--f-display);color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.q-text{font:650 1.12rem/1.45 var(--f-display);margin:6px 0 16px}
+.q-opts{display:grid;gap:10px}
+.q-opt{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:13px 15px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:.97rem;cursor:pointer;transition:.18s;line-height:1.45}
+.q-opt:hover:not(:disabled){border-color:rgba(var(--accent-rgb),.6);transform:translateX(3px)}
+.q-opt .k{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);font:700 .8rem var(--f-display);color:var(--text-2)}
+.q-opt.right{border-color:var(--ok);background:rgba(61,220,151,.12)}.q-opt.right .k{background:var(--ok);color:#0B0D14}
+.q-opt.wrong{border-color:var(--bad);background:rgba(255,107,122,.10)}.q-opt.wrong .k{background:var(--bad);color:#0B0D14}
+.q-opt:disabled{cursor:default}
+.q-nav{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:10px;flex-wrap:wrap}
+.q-dots{display:flex;gap:5px;flex-wrap:wrap}
+.q-dots i{width:9px;height:9px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line-2)}
+.q-dots i.cur{background:var(--accent);border-color:var(--accent)}.q-dots i.ok{background:var(--ok);border-color:var(--ok)}.q-dots i.no{background:var(--bad);border-color:var(--bad)}
+.q-result{text-align:center;padding:16px 0;display:none}
+.q-result.on{display:block;animation:fade .4s}
+.q-ring{--p:0;width:130px;height:130px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--surface-2) 0)}
+.q-ring span{width:104px;height:104px;border-radius:50%;background:var(--bg-2);display:grid;place-items:center;font:750 1.8rem var(--f-display)}
+
+/* flip cards */
+.flip-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.flip{perspective:1000px;height:170px;cursor:pointer;outline:none}
+.flip .fi{position:relative;width:100%;height:100%;transition:transform .55s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
+.flip.on .fi{transform:rotateY(180deg)}
+.flip .ff,.flip .fbk{position:absolute;inset:0;border-radius:16px;padding:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;justify-content:center;border:1px solid var(--line)}
+.flip .ff{background:linear-gradient(145deg,rgba(var(--accent-rgb),.18),var(--surface));text-align:center;align-items:center}
+.flip .ff b{font:700 1.12rem var(--f-display)}
+.flip .ff small{margin-top:8px;color:var(--muted);font-size:.75rem}
+.flip .fbk{transform:rotateY(180deg);background:var(--bg-2);font-size:.9rem;color:var(--text-2);line-height:1.5;overflow:auto}
+.flip:focus-visible .fi{outline:2px solid var(--accent);border-radius:16px}
+
+/* match */
+.match-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:560px){.match-cols{grid-template-columns:1fr}}
+.match-cols .mc{display:grid;gap:9px;align-content:start}
+.m-item{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:.93rem;text-align:left;cursor:pointer;transition:.18s;line-height:1.4}
+.m-item:hover:not(:disabled){border-color:rgba(var(--accent-rgb),.6)}
+.m-item.sel{border-color:var(--accent);background:rgba(var(--accent-rgb),.16);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.18)}
+.m-item.done{border-color:var(--ok);background:rgba(61,220,151,.1);opacity:.75;cursor:default}
+.m-item.shake{animation:shake .4s;border-color:var(--bad)}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+/* true/false */
+.tf-item{display:flex;gap:14px;align-items:center;padding:13px 15px;border-radius:14px;border:1px solid var(--line);background:var(--surface);margin:9px 0;flex-wrap:wrap}
+.tf-item .tf-s{flex:1;min-width:220px}
+.tf-item .tf-b{display:flex;gap:6px}
+.tf-item.ok{border-color:var(--ok)}.tf-item.no{border-color:var(--bad)}
+.tf-item .tf-e{flex-basis:100%;font-size:.88rem;color:var(--text-2);display:none}
+.tf-item.ok .tf-e,.tf-item.no .tf-e{display:block}
+
+/* order */
+.ord-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ord-list li{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:grab;user-select:none;transition:border-color .2s,background .2s}
+.ord-list li.drag{opacity:.4}
+.ord-list li.ok{border-color:var(--ok);background:rgba(61,220,151,.08)}
+.ord-list li.no{border-color:var(--bad)}
+.ord-list .grip{color:var(--muted);font-size:1.1rem;letter-spacing:-2px}
+.ord-list .t{flex:1;font-size:.94rem}
+.ord-list .mv{display:flex;gap:4px}
+.ord-list .mv button{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);cursor:pointer}
+
+/* kbd trainer */
+.kt-q{font:650 1.2rem var(--f-display);margin:4px 0 14px}
+.kt-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kt-opts button{padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;font:600 .95rem var(--f-mono);transition:.18s}
+.kt-opts button:hover:not(:disabled){border-color:var(--accent)}
+.kt-opts button.right{border-color:var(--ok);background:rgba(61,220,151,.12)}
+.kt-opts button.wrong{border-color:var(--bad);background:rgba(255,107,122,.1)}
+.kt-stats{display:flex;gap:16px;font-size:.88rem;color:var(--text-2);margin-top:14px;flex-wrap:wrap}
+.kt-stats b{color:var(--text)}
+
+/* hotspot map */
+.hs-wrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--bg-2)}
+.hs-wrap svg{display:block;width:100%;height:auto}
+.hs-dot{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:var(--accent);color:#0B0D14;font:800 .75rem var(--f-display);cursor:pointer;display:grid;place-items:center;box-shadow:0 0 0 0 rgba(var(--accent-rgb),.6);animation:pulse 2.2s infinite;padding:0}
+.hs-dot.on{background:#fff;animation:none;box-shadow:0 0 0 6px rgba(var(--accent-rgb),.35)}
+.hs-dot.seen{background:var(--ok)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),.6)}70%{box-shadow:0 0 0 14px rgba(var(--accent-rgb),0)}100%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),0)}}
+.hs-info{margin-top:14px;padding:16px 18px;border-radius:14px;background:var(--surface);border:1px solid var(--line);min-height:76px}
+.hs-info b{font:700 1.05rem var(--f-display);color:var(--accent)}
+.hs-info p{margin:4px 0 0;color:var(--text-2);font-size:.94rem}
+
+/* steps (practical) */
+.steps{list-style:none;margin:20px 0;padding:0;counter-reset:s;position:relative}
+.steps>li{counter-increment:s;position:relative;padding:0 0 22px 62px}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--line-2);font:750 1rem var(--f-display);color:var(--text-2);transition:.25s;z-index:1}
+.steps>li::after{content:"";position:absolute;left:20px;top:46px;bottom:4px;width:2px;background:var(--line)}
+.steps>li:last-child::after{display:none}
+.steps>li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:#0B0D14}
+.steps>li.done::after{background:var(--ok)}
+.steps .st-card{padding:16px 18px;border-radius:16px;background:var(--surface);border:1px solid var(--line);transition:.25s}
+.steps>li.done .st-card{border-color:rgba(61,220,151,.4)}
+.steps .st-title{font:700 1.05rem var(--f-display);margin:0 0 6px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.steps .st-check{flex:none;font:600 .78rem var(--f-body);padding:6px 10px;border-radius:9px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text-2);cursor:pointer;white-space:nowrap}
+.steps>li.done .st-check{background:rgba(61,220,151,.15);color:var(--ok);border-color:rgba(61,220,151,.4)}
+.steps .st-card p{margin:.4em 0;color:var(--text-2)}
+
+/* checklist */
+.checklist{list-style:none;padding:0;margin:16px 0;display:grid;gap:8px}
+.checklist li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);cursor:pointer;transition:.2s}
+.checklist li .box{flex:none;width:22px;height:22px;margin-top:2px;border-radius:7px;border:2px solid var(--line-2);display:grid;place-items:center;font-size:.75rem;color:transparent;transition:.2s}
+.checklist li.on{border-color:rgba(61,220,151,.4)}
+.checklist li.on .box{background:var(--ok);border-color:var(--ok);color:#0B0D14}
+.checklist li .pts{margin-left:auto;font:600 .8rem var(--f-mono);color:var(--muted);white-space:nowrap}
+.cl-sum{display:flex;align-items:center;gap:12px;margin-top:10px;font-size:.92rem;color:var(--text-2)}
+.cl-sum .bar{flex:1;height:8px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+.cl-sum .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .3s}
+
+/* variant picker */
+.vp-in{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.vp-in input{width:120px;padding:11px 14px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:600 1rem var(--f-body)}
+.vp-out{margin-top:14px;padding:18px;border-radius:16px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.2),var(--surface));border:1px solid rgba(var(--accent-rgb),.4);display:none}
+.vp-out.on{display:block;animation:fade .35s}
+.vp-out .vn{font:700 .78rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.vp-out .vt{font:700 1.35rem var(--f-display);margin-top:4px}
+.vp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-top:14px}
+.vp-grid div{padding:9px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:.86rem;color:var(--text-2)}
+.vp-grid div.hl{border-color:var(--accent);color:var(--text);background:rgba(var(--accent-rgb),.12)}
+.vp-grid div b{color:var(--accent);margin-right:6px}
+
+/* timer */
+.timer{display:inline-flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.timer .tv{font:700 1.4rem var(--f-mono);min-width:5ch}
+
+/* notes */
+.notes-box textarea{width:100%;min-height:150px;padding:14px 16px;border-radius:14px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;resize:vertical}
+.notes-box .saved{font-size:.8rem;color:var(--muted);margin-top:6px}
+
+/* summary / key takeaways */
+.takeaways{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.takeaways div{padding:16px;border-radius:14px;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--accent);font-size:.94rem;color:var(--text-2)}
+.takeaways div b{display:block;color:var(--text);font-family:var(--f-display);margin-bottom:4px}
+
+/* do / dont */
+.dodont{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:20px 0}
+.dodont>div{padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}
+.dodont .do{border-top:3px solid var(--ok)}.dodont .dont{border-top:3px solid var(--bad)}
+.dodont h4{margin:0 0 8px}.dodont .do h4{color:var(--ok)}.dodont .dont h4{color:var(--bad)}
+.dodont ul{margin:0;padding-left:1.1em;color:var(--text-2);font-size:.94rem}
+
+/* timeline */
+.timeline{position:relative;margin:22px 0;padding-left:28px}
+.timeline::before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--accent),var(--accent-2))}
+.timeline .tl{position:relative;margin-bottom:18px;padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.timeline .tl::before{content:"";position:absolute;left:-26px;top:18px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--accent)}
+.timeline .tl .yr{font:700 .82rem var(--f-mono);color:var(--accent)}
+.timeline .tl h4{margin:2px 0 4px}
+.timeline .tl p{margin:0;color:var(--text-2);font-size:.93rem}
+
+/* demo playground */
+.demo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:760px){.demo{grid-template-columns:1fr}}
+.demo .stage{border-radius:16px;border:1px solid var(--line);background:var(--bg-2);min-height:240px;display:grid;place-items:center;overflow:hidden;position:relative}
+.demo .controls{display:grid;gap:14px}
+.ctrl label{display:flex;justify-content:space-between;font-size:.86rem;color:var(--text-2);margin-bottom:5px}
+.ctrl label output{font:600 .84rem var(--f-mono);color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+select,.inp{padding:9px 12px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;font-size:.92rem}
+input[type=color]{width:44px;height:36px;border:1px solid var(--line-2);border-radius:10px;background:none;padding:2px;cursor:pointer}
+.seg{display:inline-flex;padding:4px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);flex-wrap:wrap;gap:2px}
+.seg button{padding:7px 12px;border-radius:9px;border:0;background:transparent;color:var(--text-2);font:600 .85rem var(--f-body);cursor:pointer}
+.seg button.on{background:var(--bg-2);color:var(--text);box-shadow:0 1px 6px rgba(0,0,0,.2)}
+
+/* result panel */
+.final{margin-top:60px;padding:clamp(22px,3vw,34px);border-radius:26px;border:1px solid rgba(var(--accent-rgb),.4);background:linear-gradient(140deg,rgba(var(--accent-rgb),.18),var(--surface) 60%)}
+.final h2{margin-bottom:6px}
+.final .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
+.final .stat{padding:16px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.final .stat b{display:block;font:750 1.7rem var(--f-display)}
+.final .stat span{font-size:.84rem;color:var(--muted)}
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:26px}
+.pager a{display:block;padding:18px 20px;border-radius:18px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--text);transition:.2s}
+.pager a:hover{border-color:var(--accent);transform:translateY(-2px)}
+.pager a small{display:block;color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+.pager a b{font-family:var(--f-display);font-weight:650}
+.pager a.next{text-align:right}
+.pager .ph{visibility:hidden}
+footer.foot{text-align:center;color:var(--muted);font-size:.82rem;padding:30px 0 10px}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);opacity:0;padding:12px 18px;border-radius:14px;background:var(--bg-2);border:1px solid var(--line-2);box-shadow:var(--shadow);z-index:100;transition:.35s;font-size:.92rem}
+.toast.show{transform:translate(-50%,0);opacity:1}
+.to-top{position:fixed;right:18px;bottom:18px;z-index:40;opacity:0;pointer-events:none;transition:.3s}
+.to-top.show{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media print{.topbar,.toc,.to-top,.widget .btn,.pager{display:none!important}.layout{display:block}body{background:#fff;color:#000}}
+@media (max-width:600px){.menu,kbd{white-space:normal}}
+.demo .controls,.demo .stage{min-width:0}code{overflow-wrap:anywhere}
+
+/* ===== Sinov ishlari (Predict–Observe–Explain) ===== */
+.trials{display:grid;gap:16px}
+.tr-card{border-radius:20px;border:1px solid var(--line);background:var(--surface);overflow:hidden;transition:border-color .25s}
+.tr-card.done{border-color:rgba(61,220,151,.45)}
+.tr-head{display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;background:var(--surface-2)}
+.tr-no{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:750 .95rem var(--f-display);color:#0B0D14;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+.tr-card.done .tr-no{background:var(--ok)}
+.tr-ttl{flex:1;min-width:0;font:700 1.03rem/1.35 var(--f-display)}
+.tr-ttl small{display:block;font:600 .7rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.tr-tog{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--surface);color:var(--accent);font-weight:700;transition:transform .25s}
+.tr-card.open .tr-tog{transform:rotate(45deg)}
+.tr-body{display:none;padding:6px 18px 18px}
+.tr-card.open .tr-body{display:block;animation:fade .3s}
+.tr-part{margin-top:14px}
+.tr-lab{display:inline-flex;align-items:center;gap:6px;font:700 .7rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;margin-bottom:6px}
+.tr-lab.t1{color:var(--accent)}.tr-lab.t2{color:var(--info)}.tr-lab.t3{color:var(--warn)}.tr-lab.t4{color:var(--ok)}.tr-lab.t5{color:var(--text-2)}
+.tr-part p{margin:.35em 0;color:var(--text-2)}
+.tr-part ol,.tr-part ul{margin:.3em 0;padding-left:1.25em;color:var(--text-2)}
+.tr-part li{margin:.25em 0}
+.tr-pred{display:grid;gap:8px}
+.tr-pred button{text-align:left;padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:var(--bg-2);color:var(--text);font:inherit;font-size:.93rem;cursor:pointer;line-height:1.4}
+.tr-pred button:hover:not(:disabled){border-color:var(--accent)}
+.tr-pred button.right{border-color:var(--ok);background:rgba(61,220,151,.12)}
+.tr-pred button.wrong{border-color:var(--bad);background:rgba(255,107,122,.1)}
+.tr-reveal{display:none;margin-top:14px;padding:16px 18px;border-radius:16px;background:linear-gradient(140deg,rgba(61,220,151,.10),var(--surface));border:1px solid rgba(61,220,151,.3)}
+.tr-card.shown .tr-reveal{display:block;animation:fade .35s}
+.tr-reveal .tr-part:first-child{margin-top:0}
+.tr-note textarea{width:100%;min-height:74px;padding:10px 12px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;font-size:.93rem;resize:vertical}
+.tr-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tr-sum{display:flex;align-items:center;gap:12px;margin-bottom:14px;font-size:.92rem;color:var(--text-2);flex-wrap:wrap}
+.tr-sum .bar{flex:1;min-width:120px;height:8px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+.tr-sum .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .3s}
+
+:root{--code-bg:#0B1020;--code-line:#1B2440}
+/* --- statik kod bloklari --- */
+pre.code,pre.pe-static{margin:14px 0;padding:14px 16px;border-radius:14px;background:var(--code-bg);border:1px solid var(--code-line);color:#E6EAFF;font:14px/1.6 var(--f-mono);overflow:auto;white-space:pre;tab-size:4}
+pre.code .cap,.code-cap{display:block;font:600 11px/1 var(--f-mono);color:#7A84A8;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.tc{color:#6B7699;font-style:italic}.ts{color:#FDE68A}.tk{color:#C4B5FD;font-weight:600}.tb{color:#5EEAD4}.tn{color:#FDBA74}
+/* terminal ko'rinishidagi natija */
+.term{margin:12px 0;border-radius:14px;overflow:hidden;border:1px solid var(--code-line);background:#05080F}
+.term .tbar{display:flex;gap:6px;align-items:center;padding:8px 12px;background:#0E1426;font:600 12px var(--f-mono);color:#7A84A8}
+.term .tbar i{width:10px;height:10px;border-radius:50%;background:#FF5F57}.term .tbar i:nth-child(2){background:#FEBC2E}.term .tbar i:nth-child(3){background:#28C840}
+.term .tbar span{margin-left:8px}
+.term pre{margin:0;padding:12px 16px;color:#CFFFE3;font:14px/1.55 var(--f-mono);white-space:pre-wrap}
+
+/* --- Python vidjeti --- */
+.pyw .pe-wrap{display:flex;border-radius:14px;overflow:hidden;border:1px solid var(--code-line);background:var(--code-bg);font:14px/1.55 var(--f-mono)}
+.pe-gut{flex:0 0 auto;padding:.65em .55em;text-align:right;color:#4B5577;background:#080D1C;user-select:none;overflow:hidden;min-width:2.6em}
+.pe-gut span{display:block;line-height:1.55}
+.pe-box{position:relative;flex:1;min-width:0}
+.pe-hl,.pe-ta{position:absolute;inset:0;margin:0;padding:.65em .9em;font:inherit;line-height:1.55;white-space:pre;overflow:auto;tab-size:4;border:0;letter-spacing:0;word-spacing:0}
+.pe-hl{color:#E6EAFF;pointer-events:none}
+.pe-ta{background:transparent;color:transparent;caret-color:var(--accent);resize:none;outline:none;-webkit-text-fill-color:transparent}
+.pe-ta::selection{background:rgba(var(--accent-rgb),.25);-webkit-text-fill-color:#fff}
+.pe-wrap:focus-within{border-color:rgba(var(--accent-rgb),.55);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.12)}
+.pe-stdin{margin-top:10px}
+.pe-stdin label{display:block;font-size:.85rem;color:var(--text-2);margin-bottom:4px}
+.pe-stdin label small{color:var(--muted)}
+.pe-stdin textarea{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:14px/1.5 var(--f-mono);padding:8px 10px;resize:vertical}
+.pe-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 10px}
+.pe-bar .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent));color:var(--bg);border-color:transparent;font-weight:700}
+.py-holat{font-size:.85rem;color:var(--muted);font-family:var(--f-mono)}
+.pe-out{margin:0;min-height:2.6em;max-height:340px;overflow:auto;padding:10px 14px;border-radius:12px;background:#05080F;border:1px solid var(--code-line);color:#CFFFE3;font:14px/1.55 var(--f-mono);white-space:pre-wrap;word-break:break-word}
+.pe-out .pe-err{color:#FF8FA3}.pe-out .pe-in{color:#FACC15}.pe-ph{color:#4B5577;font-style:italic}
+.pe-hint{margin-top:10px;padding:10px 14px;border-radius:12px;background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.35);font-size:.94rem}
+.pe-hint .pe-q{color:var(--warn);font-weight:600}
+.pe-gui{margin-top:12px}
+.pe-turtle{display:block;margin:12px auto 0;max-width:100%;border-radius:12px;border:1px solid var(--line-2);background:#fff}
+.pe-tests{margin-top:10px}
+.pe-tsum{padding:10px 14px;border-radius:12px;font-weight:600;margin-bottom:8px}
+.pe-tsum.ok{background:rgba(var(--accent-rgb),.10);border:1px solid rgba(var(--accent-rgb),.45);color:var(--ok)}
+.pe-tsum.no{background:rgba(255,92,122,.08);border:1px solid rgba(255,92,122,.4);color:var(--bad)}
+details.pe-t{border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--surface)}
+details.pe-t summary{cursor:pointer;padding:8px 12px;font-weight:600}
+details.pe-t.ok summary{color:var(--ok)}details.pe-t.no summary{color:var(--bad)}
+details.pe-t div{padding:0 12px 10px;display:grid;gap:4px}
+details.pe-t code{display:block;white-space:pre-wrap;padding:6px 10px;color:var(--text)}
+/* qadamma-qadam */
+.pe-iz{margin-top:14px;border:1px solid var(--line-2);border-radius:14px;padding:12px;background:var(--surface)}
+.iz-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.iz-n{font:600 .85rem var(--f-mono);color:var(--accent)}
+.iz-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}
+@media (max-width:760px){.iz-grid{grid-template-columns:1fr}}
+.iz-kod{max-height:320px;overflow:auto;border-radius:10px;background:var(--code-bg);padding:8px 0;font:13.5px/1.6 var(--f-mono);color:#E6EAFF}
+.iz-l{display:flex;gap:10px;padding:0 10px;border-left:3px solid transparent;white-space:pre}
+.iz-l code{background:none;padding:0;color:inherit;font:inherit}
+.iz-l.on{background:rgba(var(--accent-rgb),.14);border-left-color:var(--accent)}
+.iz-l.on .iz-no:before{content:"➜ ";color:var(--accent)}
+.iz-no{color:#4B5577;min-width:2.4em;text-align:right;user-select:none}
+.iz-stek{font-size:.85rem;color:var(--text-2);margin-bottom:6px}
+.iz-var{width:100%;border-collapse:collapse;font:13px var(--f-mono)}
+.iz-var th,.iz-var td{border:1px solid var(--line);padding:5px 8px;text-align:left}
+.iz-var th{background:var(--surface-2);font-family:var(--f-body);font-size:.8rem}
+.iz-var tr.yangi td{background:rgba(250,204,21,.14);transition:background .3s}
+.iz-var tr.glob td{background:var(--surface-2);color:var(--muted);font-size:.75rem}
+.iz-lab{margin:8px 0 4px;font-size:.8rem;color:var(--muted)}
+.iz-out{margin:0;padding:8px 10px;border-radius:8px;background:#05080F;color:#CFFFE3;font:13px/1.5 var(--f-mono);min-height:2em;max-height:140px;overflow:auto;white-space:pre-wrap}
+.iz-nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.iz-nav input[type=range]{flex:1;min-width:120px;accent-color:var(--accent)}
+/* tkinter oynasi */
+.tk-oyna{display:inline-block;max-width:100%;border-radius:10px;overflow:hidden;border:1px solid #9aa3b5;box-shadow:0 10px 30px rgba(0,0,0,.35);background:#f0f0f0;color:#111;font:14px "Segoe UI",system-ui,sans-serif;margin:0 12px 12px 0;vertical-align:top}
+.tk-sarl{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:6px 10px;background:#fff;border-bottom:1px solid #d5d8de;font-size:12.5px}
+.tk-b{display:flex;gap:12px}.tk-b i{display:block;width:10px;height:10px;border-radius:2px;border:1.5px solid #666}.tk-b i:last-child{border-color:#c33}
+.tk-ich{padding:10px;min-width:220px;min-height:60px;box-sizing:border-box;position:relative}
+.tk-ich.tk-grid,.tk-frame.tk-grid{display:grid;align-items:center;justify-items:start}
+.tkw{box-sizing:border-box;font:inherit;color:inherit}
+.tk-label{padding:2px 4px}
+.tk-btn{padding:5px 14px;border:1px solid #adadad;border-radius:3px;background:#e1e1e1;color:#111;cursor:pointer}
+.tk-btn:hover{background:#e5f1fb;border-color:#0078d7}.tk-btn:active{background:#cce4f7}
+.tk-entry,.tk-text,.tk-list,.tk-check input{font:inherit}
+.tk-entry{padding:4px 6px;border:1px solid #7a7a7a;background:#fff;color:#111;border-radius:2px}
+.tk-text{border:1px solid #7a7a7a;background:#fff;color:#111;padding:4px;min-width:30ch}
+.tk-list{border:1px solid #7a7a7a;background:#fff;color:#111;min-width:16ch}
+.tk-frame{display:block;padding:2px}
+.tk-lframe{border:1px solid #c6c6c6;border-radius:4px;padding:14px 8px 8px;position:relative;margin-top:8px}
+.tk-lframe:before{content:attr(data-t);position:absolute;top:-9px;left:8px;background:#f0f0f0;padding:0 4px;font-size:12px}
+.tk-check{display:inline-flex;align-items:center;gap:2px;cursor:pointer}
+.tk-canvas{border:1px solid #bbb;background:#fff}
+/* Z-avlod elementlari */
+.hook{position:relative;margin:4px 0 22px;padding:18px 20px 18px 64px;border-radius:18px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.10),rgba(167,139,250,.12));border:1px solid rgba(var(--accent-rgb),.28)}
+.hook:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M13 2 4 14h7l-1 8 9-12h-7z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M13 2 4 14h7l-1 8 9-12h-7z%22/%3E%3C/svg%3E") center/contain no-repeat;position:absolute;left:18px;top:16px;font-size:28px}
+.hook b.q{display:block;font-family:var(--f-display);font-size:1.08rem;margin-bottom:4px}
+.hook p{margin:.2em 0 0}
+.minut{margin:22px 0;padding:18px 20px;border-radius:18px;border:1px dashed rgba(var(--accent-rgb),.5);background:rgba(var(--accent-rgb),.05)}
+.minut h4{margin:0 0 8px;font-family:var(--f-mono);color:var(--accent);font-size:.95rem;letter-spacing:.04em}
+.minut ol{margin:0;padding-left:1.3em}.minut li{margin:4px 0}
+.hayot{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0}
+.hayot>div{padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.hayot>div b{display:block;margin-bottom:4px}
+.hayot>div .e{font-size:1.6rem;line-height:1;display:block;margin-bottom:6px}
+.pyto{display:flex;gap:12px;align-items:flex-start;margin:16px 0;padding:12px 16px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line)}
+.pyto:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z%22/%3E%3C/svg%3E") center/contain no-repeat;font-size:26px;line-height:1}
+.pyto p{margin:0}
+.xp{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:rgba(250,204,21,.12);border:1px solid rgba(250,204,21,.4);color:var(--warn);font:700 .8rem var(--f-mono)}
+.boss{margin:26px 0;padding:20px 22px;border-radius:20px;background:linear-gradient(135deg,rgba(255,92,122,.12),rgba(167,139,250,.14));border:1px solid rgba(255,92,122,.35)}
+.boss h3{margin-top:0}
+.boss h3:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 19h18M4 16 3 7l5 4 4-6 4 6 5-4-1 9z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 19h18M4 16 3 7l5 4 4-6 4 6 5-4-1 9z%22/%3E%3C/svg%3E") center/contain no-repeat;margin-right:.35em;}
+.xarita{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.xarita a,.xarita div{display:block;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--text)}
+.xarita small{display:block;color:var(--muted);font-family:var(--f-mono);font-size:.75rem}
+@media (max-width:600px){.pe-out{font-size:13px}.pyw .pe-wrap{font-size:13px}.hook{padding-left:54px}}
+
+/* --- SQL va veb vidjetlari --- */
+.sql-out{margin-top:4px}.sql-nat{margin:0}.sql-nat table{font:13.5px var(--f-mono)}.sql-nat td,.sql-nat th{padding:6px 10px}
+.sql-n{display:block;color:var(--muted);font-size:.8rem;margin-top:4px}.nul{color:var(--muted)}
+.sql-jad{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.9rem}
+.web-tab{display:flex;gap:6px;margin-bottom:8px}
+.web-natija{display:block;width:100%;border:1px solid var(--line-2);border-radius:12px;background:#fff}
+.web-t{padding:6px 12px;border-radius:10px;margin:4px 0;font-size:.92rem}.web-t.ok{color:var(--ok);background:rgba(var(--accent-rgb),.06)}.web-t.no{color:var(--bad);background:rgba(255,92,122,.06)}
+
+/* «Ma’lumot koni — oltin qazish shaxtasi» mavzusi */
+:root{--accent:#F5B83D;--accent-2:#4FD1C5;--accent-rgb:245,184,61;--bg:#14110C;--bg-2:#1D1912;--text:#F4EEE2;--text-2:#C8BEA8;--muted:#8C836F;--code-bg:#0B1020;--code-line:#1B2440;--surface:rgba(255,255,255,.05);--surface-2:rgba(255,255,255,.085);--line:rgba(255,255,255,.12);--line-2:rgba(255,255,255,.22);
+  --ok:#34D399;--bad:#FB7185;--warn:#FBBF24;--info:#60A5FA;
+  --f-display:"Rajdhani","Segoe UI",system-ui,sans-serif;--f-body:"Work Sans","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;--f-mono:"JetBrains Mono",Consolas,Menlo,monospace}
+[data-theme="light"]{--accent:#B45309;--accent-2:#0F766E;--accent-rgb:180,83,9;--bg:#FAF7F0;--bg-2:#F1EBDD;--text:#1E1A12;--text-2:#4E4636;--muted:#82796A;--code-bg:#0F172A;--code-line:#1B2440;--surface:#FFFFFF;--surface-2:rgba(0,0,0,.035);--line:rgba(20,30,60,.12);--line-2:rgba(20,30,60,.22);
+  --ok:#059669;--bad:#DC2626;--warn:#B45309;--info:#2563EB}
+body{background-image:radial-gradient(1000px 460px at 90% -15%,rgba(245,184,61,.14),transparent 60%),radial-gradient(800px 400px at -10% 25%,rgba(79,209,197,.10),transparent 60%);background-attachment:fixed}
+.brand .logo{background:linear-gradient(135deg,var(--accent),var(--accent-2))!important;color:var(--bg)!important;font-weight:800}
+.hero h1{font-size:clamp(1.6rem,3.4vw,2.6rem)!important;line-height:1.15}
+.hero h1.uzun{font-size:clamp(1.35rem,2.6vw,2.05rem)!important}
+code{color:var(--accent)}
+.pyto:before{content:"";flex:none;width:28px;height:28px;background:var(--accent);-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%206c0-1.7%203.6-3%208-3s8%201.3%208%203-3.6%203-8%203-8-1.3-8-3zM4%206v12c0%201.7%203.6%203%208%203s8-1.3%208-3V6M4%2012c0%201.7%203.6%203%208%203s8-1.3%208-3%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%206c0-1.7%203.6-3%208-3s8%201.3%208%203-3.6%203-8%203-8-1.3-8-3zM4%206v12c0%201.7%203.6%203%208%203s8-1.3%208-3V6M4%2012c0%201.7%203.6%203%208%203s8-1.3%208-3%22/%3E%3C/svg%3E") center/contain no-repeat}
+.pe-bar .btn.primary{color:#fff}
+[data-theme="dark"] .pe-bar .btn.primary{color:var(--bg)}
+
+
+</style>
+</head>
+<body data-prog="dwdm">
+<script type="application/json" id="lesson-meta">{"id": "M13", "kind": "maruza", "num": 13, "prog": "dwdm", "title": "Vaqt qatorlari va dinamik tahlil", "lead": "Korzinka Navro‘z va yangi yil oldidan qancha guruch, yog‘ va shirinlik buyurtma qilishi kerak? Toshkent metrosi dushanba ertalab nechta poyezd chiqarsin? Bu savollarning barchasi bitta turdagi ma’lumotga tayanadi — <b>vaqt qatori</b>ga. Bu darsda qatorni trend, mavsumiylik va tasodifiy qismlarga ajratishni, ARIMA, Prophet va LSTM modellarining g‘oyasi va formulalarini, prognozni to‘g‘ri baholash va vaqt o‘qida chiroyli hamda halol vizuallashtirishni o‘rganasiz. Dekompozitsiya, SARIMA va prognoz simulyatorlari shu sahifaning o‘zida ishlaydi.", "duration": "2 akademik soat (80 daqiqa)", "goals": ["vaqt qatorini trend, mavsumiy, siklik va tasodifiy komponentlarga ajratib, additiv va multiplikativ modelni tanlay olasiz", "statsionarlik, avtokorrelyatsiya (ACF) va farqlash tushunchalarini qo‘llab, qatorni modellashga tayyorlay olasiz", "naive, mavsumiy naive va Holt–Winters bazaviy prognozlarini qurib, murakkab modellarni ular bilan solishtira olasiz", "ARIMA(p,d,q) va SARIMA modellarining tuzilishini, Box–Jenkins metodologiyasini va statsmodels’da qurishni tushuntira olasiz", "Prophet (trend + Fourier mavsumiylik + bayramlar) va LSTM g‘oyalarini formulalari bilan izohlab, qachon qaysi biri mosligini asoslay olasiz", "MAE, RMSE, MAPE va vaqt bo‘yicha kross-validatsiya bilan prognoz sifatini baholay olasiz", "natijalarni mavsumiy grafik, issiqlik xaritasi va ishonch oralig‘i «yelpig‘ichi» bilan vizuallashtira olasiz"], "plan": ["Trend, mavsumiylik, tasodifiy komponentlar", "ARIMA, Prophet, LSTM asosida prognozlash", "Tahlil natijalarini vaqt o‘qi bo‘yicha vizualizatsiya qilish"], "file": "13_Vaqt_qatorlari_va_dinamik_tahlil.html"}</script>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Mundarija"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+  <a class="brand" href="../index.html"><span class="logo">DM</span><span>Data warehousing and data mining</span></a>
+  <span class="crumb">/ Ma’ruza darsi / 13-ma’ruza</span>
+  <div class="actions">
+    <a class="icon-btn" href="../index.html" aria-label="Bosh sahifa" title="Bosh sahifa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="Mavzu rangini almashtirish" title="Qorong‘i / yorug‘ rejim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  </div>
+  <div class="read-progress"></div>
+</header>
+<div class="scrim"></div>
+<div class="layout">
+<aside class="toc" aria-label="Mundarija">
+  <div class="toc-title">Mundarija</div>
+  <nav id="tocList"></nav>
+  <div class="toc-progress">O‘zlashtirish: <span id="tocPct"></span><div class="bar"><i id="tocBar"></i></div></div>
+</aside>
+<main>
+<header class="hero">
+  <span class="kicker">Ma’ruza darsi · Data warehousing · Data mining</span>
+  <h1>Vaqt qatorlari va dinamik tahlil</h1>
+  <p class="lead">Korzinka Navro‘z va yangi yil oldidan qancha guruch, yog‘ va shirinlik buyurtma qilishi kerak? Toshkent metrosi dushanba ertalab nechta poyezd chiqarsin? Bu savollarning barchasi bitta turdagi ma’lumotga tayanadi — <b>vaqt qatori</b>ga. Bu darsda qatorni trend, mavsumiylik va tasodifiy qismlarga ajratishni, ARIMA, Prophet va LSTM modellarining g‘oyasi va formulalarini, prognozni to‘g‘ri baholash va vaqt o‘qida chiroyli hamda halol vizuallashtirishni o‘rganasiz. Dekompozitsiya, SARIMA va prognoz simulyatorlari shu sahifaning o‘zida ishlaydi.</p>
+  <div class="meta">
+    <span class="chip">:ik-kitob: <b>13-ma’ruza</b></span>
+    <span class="chip">⏱ <b>2 akademik soat (80 daqiqa)</b></span>
+    <span class="chip">:ik-baza: <b>SQL va Python</b> · brauzerda</span>
+    <span class="chip">⚡ Kelajak — o‘tmish naqshida</span>
+  </div>
+  <div class="num">13</div>
+</header>
+<section class="sec" data-toc="Maqsad va reja" data-no="★"><h2>Dars maqsadi va rejasi</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">Dars yakunida siz…</h4><ul class="clean"><li>vaqt qatorini trend, mavsumiy, siklik va tasodifiy komponentlarga ajratib, additiv va multiplikativ modelni tanlay olasiz</li><li>statsionarlik, avtokorrelyatsiya (ACF) va farqlash tushunchalarini qo‘llab, qatorni modellashga tayyorlay olasiz</li><li>naive, mavsumiy naive va Holt–Winters bazaviy prognozlarini qurib, murakkab modellarni ular bilan solishtira olasiz</li><li>ARIMA(p,d,q) va SARIMA modellarining tuzilishini, Box–Jenkins metodologiyasini va statsmodels’da qurishni tushuntira olasiz</li><li>Prophet (trend + Fourier mavsumiylik + bayramlar) va LSTM g‘oyalarini formulalari bilan izohlab, qachon qaysi biri mosligini asoslay olasiz</li><li>MAE, RMSE, MAPE va vaqt bo‘yicha kross-validatsiya bilan prognoz sifatini baholay olasiz</li><li>natijalarni mavsumiy grafik, issiqlik xaritasi va ishonch oralig‘i «yelpig‘ichi» bilan vizuallashtira olasiz</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Reja (fan dasturi bo‘yicha)</h4><ol class="plan"><li>Trend, mavsumiylik, tasodifiy komponentlar</li><li>ARIMA, Prophet, LSTM asosida prognozlash</li><li>Tahlil natijalarini vaqt o‘qi bo‘yicha vizualizatsiya qilish</li></ol></div></div><div class="pyto"><p>Vaqt qatori — konning qatlamlari: eng pastda sekin o‘sgan trend, ustida har yili qaytadigan mavsumiy to‘lqinlar, eng ustida tasodifiy changlar. Prognozdan oldin har doim qatlamlarni ajrating va <b>eng oddiy bazaviy prognoz</b>ni yengib bo‘lmasa, murakkab modelga ishonmang.</p></div></section>
+<div class="hook"><b class="q">Nega «o‘tgan oydagidek» prognozi ba’zan eng aqlli neyron tarmoqdan yaxshi chiqadi?</b><p>Makro’ning oylik savdosi grafigiga qarang: yil sayin o‘sib boradi (trend), har dekabrda keskin cho‘qqi beradi (mavsumiylik) va oyma-oy biroz «titraydi» (shovqin). Agar qator shu uch qatlamdan iborat bo‘lsa, ularni to‘g‘ri ajratgan oddiy model ham kuchli prognoz beradi. Xalqaro M4 prognoz musobaqasi (2018) ham shuni ko‘rsatdi: sof mashinali o‘qitish usullari klassik statistik usullar kombinatsiyasidan ortda qolgan, g‘olib esa eksponensial silliqlash va rekurrent tarmoq gibridi bo‘lgan. Bugun shu qatlamlar bilan ishlashni o‘rganamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval atamaning ma’nosini o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Vaqt qatori (time series)","d":"Teng vaqt oraliqlarida (soat, kun, oy) o‘lchangan kuzatuvlar ketma-ketligi: <code>y<sub>1</sub>, y<sub>2</sub>, …, y<sub>T</sub></code>. Tartibni buzib bo‘lmaydi."},
+   {"t":"Trend","d":"Qatorning uzoq muddatli o‘sishi yoki kamayishi: aholi o‘sishi, inflyatsiya, bozor kengayishi."},
+   {"t":"Mavsumiylik (seasonality)","d":"Qat’iy davr <code>m</code> bilan takrorlanuvchi naqsh: kun ichida (m = 24 soat), haftada (m = 7 kun), yilda (m = 12 oy)."},
+   {"t":"Tasodifiy komponent (qoldiq)","d":"Trend va mavsumiylik olib tashlangandan keyin qolgan, oldindan aytib bo‘lmaydigan qism. Yaxshi modelda u «oq shovqin»ga o‘xshaydi."},
+   {"t":"Additiv / multiplikativ model","d":"<code>y = T + S + R</code> — mavsumiy tebranish amplitudasi doimiy; <code>y = T · S · R</code> — amplituda daraja bilan birga o‘sadi. Logarifm multiplikativni additivga aylantiradi."},
+   {"t":"Statsionarlik","d":"O‘rtacha, dispersiya va avtokovariatsiya vaqtga bog‘liq emas. ARIMA statsionar (yoki farqlash bilan statsionarga keltirilgan) qatorni talab qiladi."},
+   {"t":"ACF","d":"Avtokorrelyatsiya funksiyasi: <code>r<sub>k</sub></code> — qatorning k qadam oldingi o‘zi bilan korrelyatsiyasi. Mavsumiy qatorda k = m da cho‘qqi bo‘ladi."},
+   {"t":"Farqlash (differencing)","d":"<code>y′<sub>t</sub> = y<sub>t</sub> − y<sub>t−1</sub></code> (trendni yo‘qotadi) yoki <code>y<sub>t</sub> − y<sub>t−m</sub></code> (mavsumiylikni yo‘qotadi). ARIMA dagi «I» harfi."},
+   {"t":"ARIMA(p, d, q)","d":"AvtoRegressiya (p ta oldingi qiymat) + d marta farqlash + Moving Average (q ta oldingi xato). Mavsumiy kengaytmasi — SARIMA(p,d,q)(P,D,Q)<sub>m</sub>."},
+   {"t":"MAPE","d":"O‘rtacha absolyut foiz xatosi: <code>(100%/n)·Σ|y − ŷ|/|y|</code>. Tushunarli, lekin y nolga yaqin bo‘lganda yaroqsiz."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Trend va mavsumiylik" data-sub="13.1-mavzu">
+  <h2>Trend, mavsumiylik, tasodifiy komponentlar</h2>
+  <p class="lead-p">Vaqt qatorining boshqa jadvallardan farqi — <b>tartib ma’noga ega</b>. Qatorlarni aralashtirib yuborsangiz, eng muhim ma’lumot — «nima nimadan keyin keldi» — yo‘qoladi. Shuning uchun tahlil qatorni tashkil etuvchi qatlamlarni ajratishdan boshlanadi.</p>
+
+  <div class="table-wrap"><div class="cap">13.1-jadval. Vaqt qatori komponentlari</div>
+  <table><thead><tr><th>Komponent</th><th>Ta’rif</th><th>O‘zbekistondan misol</th></tr></thead><tbody>
+    <tr><td>Trend <code>T<sub>t</sub></code></td><td>uzoq muddatli yo‘nalish</td><td>onlayn to‘lovlar sonining yildan-yilga o‘sishi; narxlar darajasining inflyatsiya bilan oshishi</td></tr>
+    <tr><td>Mavsumiylik <code>S<sub>t</sub></code></td><td>qat’iy davrli takror (kalendarga bog‘liq)</td><td>dekabrda savdo cho‘qqisi, yozda konditsioner savdosi, metroda ertalab 8:00 va kechqurun 18:00 tig‘izligi</td></tr>
+    <tr><td>Siklik komponent <code>C<sub>t</sub></code></td><td>davri qat’iy bo‘lmagan uzoq to‘lqinlar</td><td>qurilish bozoridagi bir necha yillik iqtisodiy sikllar</td></tr>
+    <tr><td>Kalendar / bayram effekti</td><td>aniq sanalarga bog‘liq sakrashlar; ba’zilari har yili siljiydi</td><td>Navro‘z (21-mart, qat’iy), Ramazon va Qurbon hayiti (hijriy kalendar — har yili taxminan 11 kun oldinga siljiydi)</td></tr>
+    <tr><td>Tasodifiy qoldiq <code>R<sub>t</sub></code></td><td>tushuntirilmagan shovqin</td><td>ob-havo, tasodifiy aksiya, texnik uzilish</td></tr>
+  </tbody></table></div>
+
+  <div class="grid c2">
+    <div class="callout def"><span class="ct">Additiv model</span><p><code>y<sub>t</sub> = T<sub>t</sub> + S<sub>t</sub> + R<sub>t</sub></code><br>Mavsumiy tebranish amplitudasi trend darajasiga bog‘liq emas: har dekabrda savdo taxminan <b>+6 mlrd so‘m</b> ga oshadi.</p></div>
+    <div class="callout def"><span class="ct">Multiplikativ model</span><p><code>y<sub>t</sub> = T<sub>t</sub> · S<sub>t</sub> · R<sub>t</sub></code><br>Tebranish daraja bilan proporsional: har dekabrda savdo <b>+12%</b>. Logarifmlansa: <code>log y = log T + log S + log R</code> — additivga keladi.</p></div>
+  </div>
+
+  <h3>Klassik dekompozitsiya algoritmi</h3>
+  <ol class="steps">
+    <li><span class="st-title">Trend: markazlashgan sirpanuvchi o‘rtacha</span> m juft bo‘lsa (m = 12), «2×12-MA» ishlatiladi: og‘irliklar <code>[½, 1, 1, …, 1, ½] / 12</code> (13 ta). Natijada qator boshi va oxiridagi 6 tadan qiymat uchun trend yo‘q.</li>
+    <li><span class="st-title">Trenddan tozalash</span> additivda <code>y − T</code>, multiplikativda <code>y / T</code>.</li>
+    <li><span class="st-title">Mavsumiy indekslar</span> har bir oy (fasl) uchun trendsiz qiymatlar o‘rtachasi olinadi va yig‘indisi 0 ga (multiplikativda o‘rtachasi 1 ga) normallanadi.</li>
+    <li><span class="st-title">Qoldiq</span> <code>R = y − T − S</code>. Qoldiqda naqsh qolsa — model nimanidir «ko‘rmagan».</li>
+  </ol>
+  <p>Zamonaviy alternativa — <b>STL</b> (Seasonal-Trend decomposition using LOESS, Cleveland va boshq., 1990): mavsumiylikning vaqt bilan sekin o‘zgarishiga ruxsat beradi va outlierlarga chidamli.</p>
+
+  <h3>Statsionarlik va avtokorrelyatsiya</h3>
+  <p>Qator <b>statsionar</b> (keng ma’noda) bo‘lsa, uning o‘rtachasi <code>E[y<sub>t</sub>] = μ</code>, dispersiyasi va <code>Cov(y<sub>t</sub>, y<sub>t+k</sub>)</code> faqat k ga bog‘liq, t ga emas. Trendli yoki mavsumiy qator statsionar emas. Bog‘liqlikni o‘lchash vositasi — avtokorrelyatsiya:</p>
+  <div class="callout tip"><span class="ct">ACF formulasi</span><p><code>r<sub>k</sub> = Σ<sub>t=k+1..T</sub> (y<sub>t</sub> − ȳ)(y<sub>t−k</sub> − ȳ) / Σ<sub>t=1..T</sub> (y<sub>t</sub> − ȳ)²</code><br>Oq shovqin uchun <code>r<sub>k</sub></code> taxminan <code>±1.96/√T</code> chegarasida qoladi. Trendli qatorda ACF juda sekin so‘nadi, mavsumiyda k = m, 2m, … da cho‘qqilar beradi. Statsionarlik formal ravishda kengaytirilgan Dikki–Fuller (ADF) yoki KPSS testlari bilan tekshiriladi.</p></div>
+
+  <h3>Simulyator: vaqt qatori konstruktori</h3>
+  <p>Slayderlar bilan qatorni o‘zingiz «yasang». Yuqori panelda — qator (sariq) va m uzunlikdagi markazlashgan sirpanuvchi o‘rtacha (feruza) — u mavsumiylikni «yutib», trendni ajratadi. O‘rtadagi panellar — haqiqiy mavsumiy va tasodifiy komponentlar, pastda — ACF. ACF rejimini «1-tartibli farq» va «mavsumiy farq»ga almashtirib, trend va mavsumiylik ACF’da qanday iz qoldirishini ko‘ring.</p>
+  <div class="card" id="m13-komp">
+    <style>
+      #m13-komp .m13-ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 18px;margin-bottom:10px;font-size:.9rem}
+      #m13-komp input[type=range]{accent-color:var(--accent);width:100%}
+      #m13-komp select{background:var(--surface-2);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:4px 6px;font:inherit}
+      #m13-komp canvas{width:100%;max-width:680px;height:auto;display:block;border-radius:12px;border:1px solid var(--line-2);background:#0E0B07}
+      #m13-komp .m13-msg{font:.86rem/1.5 var(--f-mono);padding:8px 12px;border-left:3px solid var(--accent-2);background:var(--surface);min-height:40px;white-space:pre-wrap;border-radius:0 8px 8px 0;margin-top:10px}
+    </style>
+    <div class="m13-ctl">
+      <label>Trend qiyaligi: <b class="m13-bv">0.30</b><input type="range" class="m13-b" min="-0.5" max="1.5" step="0.05" value="0.3"></label>
+      <label>Mavsumiy amplituda: <b class="m13-av">8</b><input type="range" class="m13-a" min="0" max="20" step="1" value="8"></label>
+      <label>Davr m: <b class="m13-mv">12</b><input type="range" class="m13-m" min="4" max="24" step="1" value="12"></label>
+      <label>Shovqin σ: <b class="m13-sv">2.0</b><input type="range" class="m13-s" min="0" max="8" step="0.5" value="2"></label>
+      <label>Model: <select class="m13-mod"><option value="add">additiv: T + S + R</option><option value="mul">multiplikativ: T · S · R</option></select></label>
+      <label>ACF: <select class="m13-acf"><option value="0">asl qator</option><option value="1">1-tartibli farq</option><option value="m">mavsumiy farq (lag m)</option></select></label>
+    </div>
+    <canvas width="680" height="420"></canvas>
+    <div class="m13-msg"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m13-komp'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var cv=q('canvas'),cx=cv.getContext('2d'),W=680,n=144;
+    function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;var t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+    var R=rng(5),E=[];for(var i=0;i<n;i++){var u=1-R(),v=R();E.push(Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v));}
+    function panel(y0,h,arr,col,lbl,mn,mx,arr2,col2){
+      cx.strokeStyle='rgba(255,255,255,.12)';cx.strokeRect(40,y0,W-50,h);cx.fillStyle='#C8BEA8';cx.font='11px JetBrains Mono, monospace';cx.fillText(lbl,46,y0+13);
+      if(mx-mn<1e-9){mx=mn+1;}
+      function Y(v){return y0+h-4-(v-mn)/(mx-mn)*(h-18);}
+      if(mn<0&&mx>0){cx.strokeStyle='rgba(255,255,255,.18)';cx.beginPath();cx.moveTo(40,Y(0));cx.lineTo(W-10,Y(0));cx.stroke();}
+      [[arr,col],[arr2,col2]].forEach(function(p){if(!p[0])return;cx.strokeStyle=p[1];cx.lineWidth=p[0]===arr?1.6:2.2;cx.beginPath();var st=false;p[0].forEach(function(v,i){if(v===null||isNaN(v)){st=false;return;}var x=42+i*(W-54)/(n-1);if(!st){cx.moveTo(x,Y(v));st=true;}else cx.lineTo(x,Y(v));});cx.stroke();});cx.lineWidth=1;
+    }
+    function acf(y,K){var N=y.length,m=y.reduce(function(a,b){return a+b;},0)/N,d=0,r=[];y.forEach(function(v){d+=(v-m)*(v-m);});for(var k=1;k<=K;k++){var s=0;for(var t=k;t<N;t++)s+=(y[t]-m)*(y[t-k]-m);r.push(s/d);}return r;}
+    function draw(){
+      var b=+q('.m13-b').value,A=+q('.m13-a').value,m=+q('.m13-m').value,sg=+q('.m13-s').value,mul=q('.m13-mod').value==='mul';
+      q('.m13-bv').textContent=b.toFixed(2);q('.m13-av').textContent=A;q('.m13-mv').textContent=m;q('.m13-sv').textContent=sg.toFixed(1);
+      var T=[],S=[],Rr=[],Y=[];
+      for(var t=0;t<n;t++){var tr=50+b*t,s=Math.sin(2*Math.PI*t/m),e=E[t]*sg;T.push(tr);
+        if(mul){var sf=1+(A/50)*s,rf=1+e/50;S.push(tr*(sf-1));Rr.push(tr*sf*(rf-1));Y.push(tr*sf*rf);}else{S.push(A*s);Rr.push(e);Y.push(tr+A*s+e);}}
+      var MA=Y.map(function(){return null;}),h=Math.floor(m/2);
+      for(var t=h;t<n-h;t++){var s=0,wsum=0;for(var j=-h;j<=h;j++){var wt=(m%2===0&&Math.abs(j)===h)?0.5:1;s+=wt*Y[t+j];wsum+=wt;}MA[t]=s/wsum;}
+      cx.fillStyle='#0E0B07';cx.fillRect(0,0,W,420);
+      var mn=Math.min.apply(null,Y),mx=Math.max.apply(null,Y);
+      panel(8,150,Y,'#F5B83D','qator y(t)  ·  feruza: '+(m%2===0?'2×':'')+m+'-MA (trend bahosi)',mn,mx,MA,'#4FD1C5');
+      var sm=Math.max(1,Math.max.apply(null,S.map(Math.abs)));panel(166,62,S,'#60A5FA','mavsumiy komponent S(t)',-sm,sm);
+      var rm=Math.max(1,Math.max.apply(null,Rr.map(Math.abs)));panel(236,62,Rr,'#C084FC','tasodifiy komponent R(t)',-rm,rm);
+      var mode=q('.m13-acf').value,z=Y.slice();if(mode==='1')z=Y.slice(1).map(function(v,i){return v-Y[i];});else if(mode==='m')z=Y.slice(m).map(function(v,i){return v-Y[i];});
+      var K=36,r=acf(z,K),y0=306,hh=108;cx.strokeStyle='rgba(255,255,255,.12)';cx.strokeRect(40,y0,W-50,hh);cx.fillStyle='#C8BEA8';cx.fillText('ACF ('+(mode==='0'?'asl qator':(mode==='1'?'y(t) − y(t−1)':'y(t) − y(t−'+m+')'))+'), lag 1…36',46,y0+13);
+      var mid=y0+hh/2+6,sc=(hh-24)/2,cb=1.96/Math.sqrt(z.length);
+      cx.fillStyle='rgba(96,165,250,.13)';cx.fillRect(42,mid-cb*sc,W-54,2*cb*sc);
+      r.forEach(function(v,k){var x=46+k*(W-62)/K;cx.fillStyle=((k+1)%m===0)?'#F5B83D':'#4FD1C5';cx.fillRect(x,v>0?mid-v*sc:mid,Math.max(3,(W-62)/K-4),Math.abs(v)*sc);});
+      cx.strokeStyle='rgba(255,255,255,.25)';cx.beginPath();cx.moveTo(42,mid);cx.lineTo(W-10,mid);cx.stroke();
+      var slow=r[0]>0.8&&r[5]>0.5,peak=r[m-1]!==undefined&&r[m-1]>cb&&r[m-1]>r[Math.max(0,m-3)];
+      q('.m13-msg').textContent=(mode==='0'?(slow?'ACF juda sekin so‘nmoqda → qatorda kuchli trend bor, u statsionar emas. 1-tartibli farqni sinab ko‘ring.':(peak?'Sariq ustunlar (lag = '+m+', '+(2*m)+', …) ko‘tarilgan → mavsumiylik bor.':'Aniq tuzilma ko‘rinmayapti: shovqin ustun.')):
+        (mode==='1'?(peak?'Trend yo‘qoldi, lekin lag '+m+' dagi cho‘qqi qoldi → mavsumiy farqlash (D = 1) ham kerak.':'1-tartibli farqdan keyin ACF tezda chegara ichiga tushdi.'):'Mavsumiy farqdan keyin lag m dagi cho‘qqi '+(Math.abs(r[m-1])<cb*1.5?'deyarli yo‘qoldi':'kamaydi')+'. Qolgan avtokorrelyatsiya ARIMA ning AR/MA qismlari bilan modellanadi.'))+
+        (mul?'\nMultiplikativ: tebranish amplitudasi trend bilan birga o‘sayotganini yuqori panelda ko‘ring.':'');
+    }
+    w.querySelectorAll('input,select').forEach(function(el){el.addEventListener('input',draw);el.addEventListener('change',draw);});
+    draw();
+  })();
+  </script>
+
+  <p>Endi klassik dekompozitsiyani numpy’da qo‘lda bajaramiz. Ma’lumot — supermarketlar tarmog‘ining 2022–2025-yillardagi oylik savdosi (mlrd so‘m, o‘quv maqsadida sintez qilingan). 2×12-MA og‘irliklari <code>np.convolve</code> bilan qo‘llanadi.</p>
+  <div class="w-py" id="py-1" data-title="Klassik additiv dekompozitsiya (numpy)" data-desc="Mavsumiy indekslardan qaysi oy eng kuchli? Qoldiqning standart chetlanishi shovqin darajasini ko‘rsatadi.">
+  <script type="text/plain" class="kod">
+import numpy as np
+y = np.array([36.5, 36.8, 43.5, 41.6, 42.0, 41.2, 42.1, 45.8, 45.4, 43.9, 46.9, 52.9,
+              43.8, 43.1, 50.9, 50.1, 48.5, 48.8, 47.8, 50.9, 51.5, 51.4, 52.7, 60.0,
+              51.0, 50.9, 56.1, 56.3, 56.8, 56.5, 55.3, 58.7, 59.4, 58.2, 61.7, 66.4,
+              58.1, 58.9, 64.8, 63.8, 64.1, 63.7, 62.7, 66.4, 68.5, 64.8, 68.8, 74.3])
+oylar = ["Yan", "Fev", "Mar", "Apr", "May", "Iyun", "Iyul", "Avg", "Sen", "Okt", "Noy", "Dek"]
+m, n = 12, len(y)
+
+w = np.r_[0.5, np.ones(11), 0.5] / 12                 # 2x12-MA og‘irliklari
+trend = np.full(n, np.nan)
+trend[6:n - 6] = np.convolve(y, w, mode="valid")
+
+trendsiz = y - trend
+S = np.array([np.nanmean(trendsiz[i::m]) for i in range(m)])
+S -= S.mean()                                          # yig‘indi 0 bo‘lsin
+mavsumiy = np.tile(S, n // m)
+qoldiq = y - trend - mavsumiy
+
+print("Mavsumiy indekslar (mlrd so‘m):")
+for o, s in zip(oylar, S):
+    print(f"  {o:5s} {s:+6.2f} " + ("+" * int(max(s, 0) * 3) if s > 0 else "-" * int(-s * 3)))
+print("Trend o‘sishi oyiga ≈", round(np.nanmean(np.diff(trend)), 3), "mlrd so‘m")
+print("Qoldiq std:", round(np.nanstd(qoldiq), 3))
+  </script></div>
+
+  <h3>Ombordagi vaqt omili: SQL bilan mavsumiy tahlil</h3>
+  <p>Ma’lumotlar omborida vaqt — eng muhim o‘lchov (<code>dim_sana</code>: kun, hafta, oy, chorak, yil, bayram belgisi). Yildan-yilga o‘sish (YoY) mavsumiylikni avtomatik «chiqarib tashlaydi»: dekabrni dekabr bilan solishtiradi. Boshlang‘ich so‘rov 3 oylik sirpanuvchi o‘rtachani hisoblaydi — ishga tushirib ko‘ring, keyin topshiriqni bajaring.</p>
+  <div class="w-sql" data-title="YoY o‘sish: LAG(…, 12)" data-desc="Topshiriq: savdo_oy jadvalidan faqat 2025-yil oylari uchun yil, oy, summa va yoy_foiz (o‘tgan yilning shu oyiga nisbatan o‘sish, %, 1 xona aniqlikda) ustunlarini chiqaring; oy bo‘yicha tartiblang. Maslahat: LAG(summa, 12) OVER (ORDER BY yil, oy) ni ichki so‘rovda hisoblang.">
+  <script type="text/plain" class="baza">
+CREATE TABLE savdo_oy(yil INTEGER, oy INTEGER, summa REAL);
+INSERT INTO savdo_oy VALUES
+(2024,1,51.0),(2024,2,50.9),(2024,3,56.1),(2024,4,56.3),(2024,5,56.8),(2024,6,56.5),
+(2024,7,55.3),(2024,8,58.7),(2024,9,59.4),(2024,10,58.2),(2024,11,61.7),(2024,12,66.4),
+(2025,1,58.1),(2025,2,58.9),(2025,3,64.8),(2025,4,63.8),(2025,5,64.1),(2025,6,63.7),
+(2025,7,62.7),(2025,8,66.4),(2025,9,68.5),(2025,10,64.8),(2025,11,68.8),(2025,12,74.3);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT yil, oy, summa,
+       ROUND(AVG(summa) OVER (ORDER BY yil, oy ROWS BETWEEN 2 PRECEDING AND CURRENT ROW), 2) AS ort_3oy
+FROM savdo_oy
+ORDER BY yil, oy;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT yil, oy, summa, yoy_foiz
+FROM (
+  SELECT yil, oy, summa,
+         ROUND(100.0 * (summa - LAG(summa, 12) OVER (ORDER BY yil, oy))
+               / LAG(summa, 12) OVER (ORDER BY yil, oy), 1) AS yoy_foiz
+  FROM savdo_oy
+)
+WHERE yil = 2025
+ORDER BY oy;
+  </script></div>
+
+  <div class="w-tf" data-title="Tez tekshiruv: 13.1-mavzu"><script type="application/json">
+  [{"s":"Multiplikativ modelda mavsumiy tebranish amplitudasi trend darajasi bilan birga o‘sadi.","a":true,"e":"Mavsumiy omil foiz ko‘rinishida ta’sir qiladi: daraja ikki baravar bo‘lsa, tebranish ham ikki baravar."},
+   {"s":"Trendli qator statsionar hisoblanadi.","a":false,"e":"O‘rtacha vaqtga bog‘liq — statsionarlik buziladi. Farqlash yordam beradi."},
+   {"s":"12 oylik mavsumiylikda ACF ning 12-lagida cho‘qqi kutiladi.","a":true,"e":"Qator o‘zining 12 oy oldingi qiymatiga o‘xshaydi."},
+   {"s":"Ramazon hayiti har yili grigorian kalendarining bir xil sanasiga to‘g‘ri keladi.","a":false,"e":"Hijriy kalendar qisqaroq, shuning uchun bayram har yili taxminan 11 kun oldinga siljiydi — oddiy 12 oylik mavsumiylik buni ushlamaydi, alohida bayram belgisi kerak."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="ARIMA, Prophet, LSTM" data-sub="13.2-mavzu">
+  <h2>ARIMA, Prophet, LSTM asosida prognozlash</h2>
+  <p class="lead-p">Uchta model — uchta yondashuv: <b>ARIMA</b> qatorni o‘zining o‘tmishi va xatolari orqali tushuntiradi, <b>Prophet</b> uni trend, Fourier to‘lqinlari va bayramlar yig‘indisi deb qaraydi, <b>LSTM</b> esa naqshni neyron tarmoq xotirasida o‘zi o‘rganadi. Lekin hammasidan oldin — bazaviy prognozlar.</p>
+
+  <h3>0. Bazaviy prognozlar va eksponensial silliqlash</h3>
+  <div class="table-wrap"><div class="cap">13.2-jadval. Bazaviy (benchmark) prognozlar — har qanday modeldan oldin</div>
+  <table><thead><tr><th>Usul</th><th>Prognoz <code>ŷ<sub>T+h</sub></code></th><th>Qachon yaxshi</th></tr></thead><tbody>
+    <tr><td>Naive</td><td><code>y<sub>T</sub></code></td><td>tasodifiy daydish (valyuta kursi, aksiya narxi)</td></tr>
+    <tr><td>Mavsumiy naive</td><td><code>y<sub>T+h−m·k</sub></code> — o‘tgan mavsumning shu davri</td><td>kuchli mavsumiylik, trend sust</td></tr>
+    <tr><td>Drift</td><td><code>y<sub>T</sub> + h·(y<sub>T</sub> − y<sub>1</sub>)/(T − 1)</code></td><td>barqaror chiziqli trend</td></tr>
+    <tr><td>Oddiy eksponensial silliqlash (SES)</td><td><code>ℓ<sub>t</sub> = α y<sub>t</sub> + (1 − α) ℓ<sub>t−1</sub></code>, <code>ŷ = ℓ<sub>T</sub></code></td><td>trendsiz, mavsumsiz daraja</td></tr>
+    <tr><td>Holt (trend bilan)</td><td><code>ℓ<sub>t</sub> = α y<sub>t</sub> + (1−α)(ℓ<sub>t−1</sub> + b<sub>t−1</sub>)</code>, <code>b<sub>t</sub> = β(ℓ<sub>t</sub> − ℓ<sub>t−1</sub>) + (1−β) b<sub>t−1</sub></code></td><td>trendli qator</td></tr>
+    <tr><td>Holt–Winters (additiv)</td><td>yuqoridagiga mavsumiy tenglama: <code>s<sub>t</sub> = γ(y<sub>t</sub> − ℓ<sub>t</sub>) + (1−γ) s<sub>t−m</sub></code>; <code>ŷ = ℓ<sub>T</sub> + h b<sub>T</sub> + s<sub>T+h−m</sub></code></td><td>trend + mavsumiylik</td></tr>
+  </tbody></table></div>
+
+  <h3>1. ARIMA: qator o‘zini o‘zi tushuntiradi</h3>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">AR</div><h4>AvtoRegressiya, p</h4><p><code>y<sub>t</sub> = c + φ<sub>1</sub>y<sub>t−1</sub> + … + φ<sub>p</sub>y<sub>t−p</sub> + ε<sub>t</sub></code> — bugungi qiymat oldingi p ta qiymatning chiziqli kombinatsiyasi.</p></div>
+    <div class="feature"><div class="ic">I</div><h4>Integratsiya, d</h4><p>Qator d marta farqlanadi: <code>y′<sub>t</sub> = y<sub>t</sub> − y<sub>t−1</sub></code>. Odatda d = 0, 1 yoki 2 — statsionarlikka erishish uchun.</p></div>
+    <div class="feature"><div class="ic">MA</div><h4>Sirpanuvchi o‘rtacha, q</h4><p><code>y<sub>t</sub> = μ + ε<sub>t</sub> + θ<sub>1</sub>ε<sub>t−1</sub> + … + θ<sub>q</sub>ε<sub>t−q</sub></code> — oldingi «kutilmagan zarbalar» ta’siri.</p></div>
+  </div>
+  <div class="callout def"><span class="ct">ARIMA(p, d, q) va SARIMA</span><p>Lag operatori <code>B y<sub>t</sub> = y<sub>t−1</sub></code> bilan: <code>(1 − φ<sub>1</sub>B − … − φ<sub>p</sub>B<sup>p</sup>)(1 − B)<sup>d</sup> y<sub>t</sub> = c + (1 + θ<sub>1</sub>B + … + θ<sub>q</sub>B<sup>q</sup>) ε<sub>t</sub></code>.<br><b>SARIMA(p,d,q)(P,D,Q)<sub>m</sub></b> bunga mavsumiy qismlar qo‘shadi: <code>(1 − B<sup>m</sup>)<sup>D</sup></code> mavsumiy farqlash, mavsumiy AR va MA ko‘phadlari <code>Φ(B<sup>m</sup>)</code>, <code>Θ(B<sup>m</sup>)</code>. Masalan, oylik savdo uchun SARIMA(1,0,0)(0,1,0)<sub>12</sub>: «o‘tgan yilning shu oyidan farq + shu farqning AR(1) dinamikasi».</p></div>
+
+  <h3>Box–Jenkins metodologiyasi (1970)</h3>
+  <ol class="steps">
+    <li><span class="st-title">Identifikatsiya</span> grafik, ACF/PACF, ADF testi → d va D ni tanlash; farqlangan qatorning ACF/PACF ko‘rinishidan p, q nomzodlari.</li>
+    <li><span class="st-title">Baholash</span> parametrlar maksimal haqiqatga o‘xshashlik (MLE) usuli bilan baholanadi; nomzodlar AIC = 2k − 2 ln L (yoki BIC) bo‘yicha solishtiriladi.</li>
+    <li><span class="st-title">Diagnostika</span> qoldiqlar oq shovqinmi? Ljung–Box testi, qoldiqlar ACF’i, taqsimoti.</li>
+    <li><span class="st-title">Prognoz</span> nuqtaviy prognoz va ishonch oralig‘i; vaqt bo‘yicha test to‘plamida baholash.</li>
+  </ol>
+  <div class="table-wrap"><div class="cap">13.3-jadval. ACF/PACF bo‘yicha tartibni tanlash</div>
+  <table><thead><tr><th>Model</th><th>ACF</th><th>PACF</th></tr></thead><tbody>
+    <tr><td>AR(p)</td><td>asta-sekin (eksponensial yoki to‘lqinsimon) so‘nadi</td><td>p-lagdan keyin keskin uziladi</td></tr>
+    <tr><td>MA(q)</td><td>q-lagdan keyin keskin uziladi</td><td>asta-sekin so‘nadi</td></tr>
+    <tr><td>ARMA(p, q)</td><td>asta-sekin so‘nadi</td><td>asta-sekin so‘nadi</td></tr>
+    <tr><td>Farqlash kerak</td><td>juda sekin, deyarli chiziqli so‘nadi</td><td>1-lagda ~1 ga yaqin</td></tr>
+  </tbody></table></div>
+
+  <p>ARIMA’ning «yuragi» oddiy chiziqli regressiya ekanini ko‘rish uchun mavsumiy farqlangan qatorga AR(2) modelini <b>eng kichik kvadratlar</b> bilan o‘zimiz moslaymiz va 2025-yilni (12 oy) prognoz qilamiz. Taqqoslash uchun bazaviy prognozlar ham hisoblanadi.</p>
+  <div class="w-py" id="py-2" data-title="SARIMA g‘oyasi: mavsumiy farq + AR(p), numpy’da" data-desc="p ni 1 yoki 3 ga o‘zgartiring. Nega mavsumiy naive naive’dan ham yomon chiqdi? (Ishora: trend.)">
+  <script type="text/plain" class="kod">
+import numpy as np
+y = np.array([36.5, 36.8, 43.5, 41.6, 42.0, 41.2, 42.1, 45.8, 45.4, 43.9, 46.9, 52.9,
+              43.8, 43.1, 50.9, 50.1, 48.5, 48.8, 47.8, 50.9, 51.5, 51.4, 52.7, 60.0,
+              51.0, 50.9, 56.1, 56.3, 56.8, 56.5, 55.3, 58.7, 59.4, 58.2, 61.7, 66.4,
+              58.1, 58.9, 64.8, 63.8, 64.1, 63.7, 62.7, 66.4, 68.5, 64.8, 68.8, 74.3])
+train, test = y[:36], y[36:]                # 2022–2024 o‘qitish, 2025 test
+m, p, h = 12, 2, 12
+
+def mae(a, b):  return np.mean(np.abs(a - b))
+def mape(a, b): return np.mean(np.abs((a - b) / a)) * 100
+
+# 1) mavsumiy farq: d_t = y_t - y_(t-12)  -> trend + mavsumiylik «yo‘qoladi»
+d = train[m:] - train[:-m]
+# 2) AR(p): d_t = c + phi1*d_(t-1) + ... + phip*d_(t-p)
+X = np.column_stack([np.ones(len(d) - p)] + [d[p - i - 1:len(d) - i - 1] for i in range(p)])
+coef = np.linalg.lstsq(X, d[p:], rcond=None)[0]
+print("c, phi:", np.round(coef, 3).tolist())
+# 3) rekursiv prognoz va farqni «qaytarish» (integratsiya)
+dd, tarix, prog = list(d), list(train), []
+for k in range(h):
+    nd = coef[0] + sum(coef[j + 1] * dd[-j - 1] for j in range(p))
+    dd.append(nd)
+    tarix.append(tarix[-m] + nd)
+    prog.append(tarix[-1])
+prog = np.array(prog)
+
+natijalar = {
+    "Naive":            np.repeat(train[-1], h),
+    "Mavsumiy naive":   train[-m:],
+    "Mavs. naive+drift": train[-m:] + (train[-m:].mean() - train[-2*m:-m].mean()),
+    f"SAR({p}) numpy":  prog,
+}
+print(f"{'Model':20s}  MAE   MAPE%")
+for nom, f in natijalar.items():
+    print(f"{nom:20s} {mae(test, f):5.2f} {mape(test, f):6.1f}")
+  </script></div>
+
+  <p>Amalda ARIMA <code>statsmodels</code> kutubxonasida quriladi: parametrlar MLE bilan baholanadi, AIC va ishonch oraliqlari avtomatik chiqadi. Quyidagi kod uchta SARIMA nomzodini AIC bo‘yicha solishtiradi va Holt–Winters bilan taqqoslaydi. <b>Diqqat:</b> statsmodels birinchi marta yuklanishi 20–60 soniya oladi.</p>
+  <div class="w-py" id="py-3" data-title="statsmodels: SARIMA va Holt–Winters" data-desc="order va seasonal_order ni o‘zgartiring. AIC kichik bo‘lgan model test MAE’da ham yaxshimi?">
+  <script type="text/plain" class="kod">
+import numpy as np
+import warnings
+from statsmodels.tsa.statespace.sarimax import SARIMAX
+from statsmodels.tsa.holtwinters import ExponentialSmoothing
+from statsmodels.tsa.stattools import adfuller
+warnings.simplefilter("ignore")
+
+y = np.array([36.5, 36.8, 43.5, 41.6, 42.0, 41.2, 42.1, 45.8, 45.4, 43.9, 46.9, 52.9,
+              43.8, 43.1, 50.9, 50.1, 48.5, 48.8, 47.8, 50.9, 51.5, 51.4, 52.7, 60.0,
+              51.0, 50.9, 56.1, 56.3, 56.8, 56.5, 55.3, 58.7, 59.4, 58.2, 61.7, 66.4,
+              58.1, 58.9, 64.8, 63.8, 64.1, 63.7, 62.7, 66.4, 68.5, 64.8, 68.8, 74.3])
+train, test = y[:36], y[36:]
+
+print("ADF p-qiymati: asl qator =", round(adfuller(train)[1], 3),
+      "| mavsumiy farq =", round(adfuller(train[12:] - train[:-12])[1], 3))
+for order in [(1, 0, 0), (0, 0, 1), (1, 0, 1)]:
+    model = SARIMAX(train, order=order, seasonal_order=(0, 1, 0, 12), trend="c").fit(disp=False)
+    f = model.get_forecast(12)
+    mae = np.abs(test - f.predicted_mean).mean()
+    print(f"SARIMA{order}(0,1,0)12  AIC = {model.aic:6.1f}   test MAE = {mae:.2f}")
+
+oraliq = f.conf_int(alpha=0.05)
+print("2025-yil yanvar–mart, 95% oraliq:", np.round(oraliq[:3], 1).tolist())
+hw = ExponentialSmoothing(train, trend="add", seasonal="add", seasonal_periods=12).fit()
+print("Holt–Winters test MAE =", round(np.abs(test - hw.forecast(12)).mean(), 2))
+  </script></div>
+
+  <h3>2. Prophet: trend + to‘lqinlar + bayramlar</h3>
+  <p>Meta (Facebook) jamoasi tomonidan 2017-yilda e’lon qilingan <b>Prophet</b> (Taylor va Letham) qatorni egri chiziqqa moslash (curve fitting) masalasi sifatida qaraydi:</p>
+  <div class="callout def"><span class="ct">Prophet modeli</span><p><code>y(t) = g(t) + s(t) + h(t) + ε<sub>t</sub></code><br><b>g(t)</b> — bo‘lakli chiziqli (yoki to‘yinuvchi logistik) trend; burilish nuqtalari (changepoints) avtomatik tanlanadi.<br><b>s(t)</b> — Fourier qatori: <code>s(t) = Σ<sub>n=1..N</sub> [a<sub>n</sub> cos(2πnt/P) + b<sub>n</sub> sin(2πnt/P)]</code>, yillik (P = 365.25) va haftalik (P = 7) mavsumlar.<br><b>h(t)</b> — bayramlar va maxsus kunlar: foydalanuvchi bergan sanalar ro‘yxati va ularning oldi-keyingi kunlari oynasi.</p></div>
+  <p>Prophet’ning O‘zbekiston uchun kuchli tomoni — <b>siljiydigan bayramlar</b>: Ramazon va Qurbon hayiti sanalarini ro‘yxat sifatida berish mumkin, model ularning ta’sirini alohida baholaydi. Kamchiligi — qisqa muddatli avtokorrelyatsiyani (AR dinamikasini) yaxshi ushlamaydi; ko‘p tadqiqotlarda u yaxshi sozlangan ARIMA yoki ETS’dan har doim ham yaxshi chiqmaydi.</p>
+  <pre class="code"><span class="code-cap">Prophet (kompyuteringizda: pip install prophet)</span><span class="tk">from</span> prophet <span class="tk">import</span> Prophet
+<span class="tk">import</span> pandas <span class="tk">as</span> pd
+hayit = pd.DataFrame({<span class="ts">"holiday"</span>: <span class="ts">"ramazon_hayiti"</span>,
+                      <span class="ts">"ds"</span>: pd.to_datetime([<span class="ts">"2024-04-10"</span>, <span class="ts">"2025-03-30"</span>, <span class="ts">"2026-03-20"</span>]),
+                      <span class="ts">"lower_window"</span>: -<span class="tn">3</span>, <span class="ts">"upper_window"</span>: <span class="tn">1</span>})
+m = Prophet(holidays=hayit, yearly_seasonality=<span class="tn">10</span>, weekly_seasonality=<span class="tb">True</span>)
+m.fit(df)                                   <span class="tc"># df ustunlari: ds (sana), y (qiymat)</span>
+kelajak = m.make_future_dataframe(periods=<span class="tn">90</span>)
+prognoz = m.predict(kelajak)                <span class="tc"># yhat, yhat_lower, yhat_upper</span></pre>
+  <p>Prophet brauzerda ishlamaydi, lekin uning yadrosini — chiziqli trend + Fourier mavsumiylik regressiyasini — numpy’da qurish mumkin. N (Fourier juftliklari soni) mavsumiy naqshning «egiluvchanligi»ni boshqaradi:</p>
+  <div class="w-py" id="py-4" data-title="Prophet yadrosi: trend + Fourier regressiya" data-desc="K ni 1, 3, 5 qilib solishtiring. K = 6 da 12 oylik naqshning barcha erkinlik darajalari qamrab olinadi.">
+  <script type="text/plain" class="kod">
+import numpy as np
+y = np.array([36.5, 36.8, 43.5, 41.6, 42.0, 41.2, 42.1, 45.8, 45.4, 43.9, 46.9, 52.9,
+              43.8, 43.1, 50.9, 50.1, 48.5, 48.8, 47.8, 50.9, 51.5, 51.4, 52.7, 60.0,
+              51.0, 50.9, 56.1, 56.3, 56.8, 56.5, 55.3, 58.7, 59.4, 58.2, 61.7, 66.4,
+              58.1, 58.9, 64.8, 63.8, 64.1, 63.7, 62.7, 66.4, 68.5, 64.8, 68.8, 74.3])
+t = np.arange(len(y), dtype=float)
+P = 12                                        # yillik davr (oylarda)
+
+def belgilar(t, K):
+    cols = [np.ones_like(t), t]               # g(t) = k + b*t
+    for n in range(1, K + 1):                 # s(t) = sum a_n cos + b_n sin
+        cols += [np.cos(2 * np.pi * n * t / P), np.sin(2 * np.pi * n * t / P)]
+    return np.column_stack(cols)
+
+for K in (1, 3, 5):
+    beta = np.linalg.lstsq(belgilar(t[:36], K), y[:36], rcond=None)[0]
+    f = belgilar(t[36:], K) @ beta
+    print(f"K = {K}: trend = {beta[1]:.3f} mlrd/oy,  test MAE = {np.abs(y[36:] - f).mean():.2f},"
+          f"  MAPE = {np.mean(np.abs((y[36:] - f) / y[36:])) * 100:.1f}%")
+  </script></div>
+
+  <h3>3. LSTM: xotirali neyron tarmoq</h3>
+  <p>Oddiy rekurrent tarmoqlar (RNN) uzun ketma-ketliklarda gradientning so‘nishi (vanishing gradient) muammosiga uchraydi. Hochreiter va Schmidhuber (1997) taklif qilgan <b>LSTM</b> (Long Short-Term Memory) uzun muddatli xotira — <b>hujayra holati</b> <code>C<sub>t</sub></code> va uni boshqaruvchi uchta «darvoza»dan iborat:</p>
+  <div class="callout def"><span class="ct">LSTM hujayrasi tenglamalari</span><p>
+  <code>f<sub>t</sub> = σ(W<sub>f</sub>[h<sub>t−1</sub>, x<sub>t</sub>] + b<sub>f</sub>)</code> — unutish darvozasi (eski xotiraning qancha qismi qoladi)<br>
+  <code>i<sub>t</sub> = σ(W<sub>i</sub>[h<sub>t−1</sub>, x<sub>t</sub>] + b<sub>i</sub>)</code>, <code>C̃<sub>t</sub> = tanh(W<sub>C</sub>[h<sub>t−1</sub>, x<sub>t</sub>] + b<sub>C</sub>)</code> — kirish darvozasi va yangi nomzod<br>
+  <code>C<sub>t</sub> = f<sub>t</sub> ⊙ C<sub>t−1</sub> + i<sub>t</sub> ⊙ C̃<sub>t</sub></code> — xotirani yangilash (qo‘shish orqali — gradient yaxshi o‘tadi)<br>
+  <code>o<sub>t</sub> = σ(W<sub>o</sub>[h<sub>t−1</sub>, x<sub>t</sub>] + b<sub>o</sub>)</code>, <code>h<sub>t</sub> = o<sub>t</sub> ⊙ tanh(C<sub>t</sub>)</code> — chiqish darvozasi va yashirin holat</p></div>
+  <p>Vaqt qatorini LSTM’ga berish uchun u <b>nazoratli o‘qitish</b> masalasiga aylantiriladi: oxirgi L ta qiymatlik «oyna» → keyingi qiymat. Quyidagi kod oyna jadvalini quradi va bitta LSTM hujayrasidan bitta oyna o‘tishini (tasodifiy og‘irliklar bilan) ko‘rsatadi — o‘qitish emas, faqat ichki mexanizm.</p>
+  <div class="w-py" id="py-5" data-title="LSTM: oynalash va bitta hujayra ichida" data-desc="L ni 6 ga o‘zgartiring: X matritsa o‘lchami qanday o‘zgaradi? Hujayra holati C qanday «yig‘ilib» borishini kuzating.">
+  <script type="text/plain" class="kod">
+import numpy as np
+y = np.array([36.5, 36.8, 43.5, 41.6, 42.0, 41.2, 42.1, 45.8, 45.4, 43.9, 46.9, 52.9,
+              43.8, 43.1, 50.9, 50.1, 48.5, 48.8, 47.8, 50.9, 51.5, 51.4, 52.7, 60.0])
+L = 12                                            # lookback oynasi
+z = (y - y.mean()) / y.std()                      # neyron tarmoq uchun masshtablash
+X = np.lib.stride_tricks.sliding_window_view(z[:-1], L)   # (namunalar, L)
+t = z[L:]                                         # har oynadan keyingi qiymat
+print("X shakli:", X.shape, " maqsad shakli:", t.shape)
+
+rng = np.random.default_rng(0)
+H = 4                                             # yashirin holat o‘lchami
+sig = lambda v: 1 / (1 + np.exp(-v))
+Wf, Wi, Wc, Wo = (rng.normal(0, 0.5, (H, H + 1)) for _ in range(4))
+h, C = np.zeros(H), np.zeros(H)
+for k, x in enumerate(X[0]):                      # birinchi oyna bo‘ylab qadamlar
+    v = np.r_[h, x]                               # [h_(t-1), x_t]
+    f, i = sig(Wf @ v), sig(Wi @ v)
+    C = f * C + i * np.tanh(Wc @ v)               # xotira yangilanadi
+    h = sig(Wo @ v) * np.tanh(C)
+    if k in (0, 5, 11):
+        print(f"qadam {k:2d}: f={f.mean():.2f} i={i.mean():.2f}  C={np.round(C, 2)}")
+print("Oxirgi h (Dense qatlamga beriladi):", np.round(h, 3))
+  </script></div>
+  <pre class="code"><span class="code-cap">Keras’da LSTM prognoz modeli (kompyuteringizda)</span><span class="tk">from</span> tensorflow <span class="tk">import</span> keras
+model = keras.Sequential([
+    keras.layers.Input(shape=(L, <span class="tn">1</span>)),       <span class="tc"># L qadam, 1 belgi</span>
+    keras.layers.LSTM(<span class="tn">32</span>),
+    keras.layers.Dense(<span class="tn">1</span>)])
+model.compile(optimizer=<span class="ts">"adam"</span>, loss=<span class="ts">"mse"</span>)
+model.fit(X[..., <span class="tb">None</span>], t, epochs=<span class="tn">200</span>, validation_split=<span class="tn">0.2</span>, verbose=<span class="tn">0</span>)</pre>
+
+  <h3>Prognozni to‘g‘ri baholash</h3>
+  <div class="table-wrap"><div class="cap">13.4-jadval. Prognoz aniqligi o‘lchovlari</div>
+  <table><thead><tr><th>Ko‘rsatkich</th><th>Formula</th><th>Izoh</th></tr></thead><tbody>
+    <tr><td>MAE</td><td><code>(1/n) Σ |y − ŷ|</code></td><td>qator birligida, tushunarli; medianani bashorat qilishni rag‘batlantiradi</td></tr>
+    <tr><td>RMSE</td><td><code>√((1/n) Σ (y − ŷ)²)</code></td><td>katta xatolarni qattiqroq jazolaydi</td></tr>
+    <tr><td>MAPE</td><td><code>(100%/n) Σ |y − ŷ| / |y|</code></td><td>foizda; y ≈ 0 da yaroqsiz, ortiqcha prognozni kamroq jazolaydi</td></tr>
+    <tr><td>sMAPE</td><td><code>(100%/n) Σ 2|y − ŷ| / (|y| + |ŷ|)</code></td><td>MAPE’ning simmetrik varianti (M4 musobaqasida ishlatilgan)</td></tr>
+    <tr><td>MASE</td><td>MAE / (o‘qitishdagi mavsumiy naive MAE)</td><td>1 dan kichik — bazaviy prognozdan yaxshi; qatorlararo solishtirish mumkin</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">Vaqt bo‘yicha kross-validatsiya</span><p>Oddiy k-fold aralashtirish vaqt qatorida <b>kelajakni o‘tmishga sizdiradi</b>. To‘g‘ri usul — <b>sirpanuvchi boshlang‘ich nuqta</b> (rolling origin, walk-forward): 1–24 oyda o‘qitib 25-oyni, 1–25 da o‘qitib 26-oyni bashorat qilish va hokazo. scikit-learn’da <code>TimeSeriesSplit</code> shu g‘oyani amalga oshiradi.</p></div>
+
+  <div class="table-wrap"><div class="cap">13.5-jadval. ARIMA, Prophet va LSTM: qachon qaysi biri?</div>
+  <table><thead><tr><th>Mezon</th><th>ARIMA / SARIMA</th><th>Prophet</th><th>LSTM</th></tr></thead><tbody>
+    <tr><td>Ma’lumot hajmi</td><td>kichik (o‘nlab–yuzlab nuqta)</td><td>o‘rtacha, kunlik ma’lumot (1+ yil)</td><td>katta: ko‘p qatorlar yoki uzun tarix</td></tr>
+    <tr><td>Mavsumiylik</td><td>bitta davr (SARIMA); bir nechta — qiyin</td><td>bir nechta (yil + hafta) oson</td><td>har qanday — ma’lumotdan o‘rganadi</td></tr>
+    <tr><td>Bayramlar, tashqi omillar</td><td>ARIMAX / SARIMAX regressorlari</td><td>bayramlar ro‘yxati, qo‘shimcha regressorlar</td><td>qo‘shimcha kirish belgilari sifatida</td></tr>
+    <tr><td>Talqin qilish</td><td>yuqori (koeffitsientlar)</td><td>yuqori (komponentlar grafigi)</td><td>past («qora quti»)</td></tr>
+    <tr><td>Ishonch oralig‘i</td><td>nazariy, tayyor</td><td>simulyatsiya orqali</td><td>alohida usul kerak (kvantil yo‘qotish, ansambl)</td></tr>
+    <tr><td>Tipik masala</td><td>oylik savdo, makroiqtisodiy ko‘rsatkichlar</td><td>veb-trafik, kunlik buyurtmalar</td><td>sensorlar, minglab mahsulotlar talabi, energiya iste’moli</td></tr>
+  </tbody></table></div>
+
+  <div class="w-quiz" data-title="13.2-mavzu: modelni tanlang"><script type="application/json">
+  [{"q":"Farqlangan qatorning PACF’i 2-lagdan keyin keskin uziladi, ACF’i esa asta-sekin so‘nadi. Qaysi model nomzodi?","o":["AR(2)","MA(2)","MA(1)","Oq shovqin"],"a":0,"e":"PACF ning uzilishi AR tartibini ko‘rsatadi."},
+   {"q":"ARIMA(1,1,1) dagi o‘rtadagi «1» nimani bildiradi?","o":["Qator bir marta farqlanadi","Bitta mavsumiy davr","Bitta tashqi regressor","Prognoz ufqi 1"],"a":0,"e":"d — farqlash tartibi."},
+   {"q":"Yillik va haftalik mavsumiylik hamda Ramazon hayiti ta’siri bor kunlik buyurtmalar qatori. Tez va talqin qilinadigan boshlang‘ich model?","o":["Prophet (bayramlar ro‘yxati bilan)","Naive","Oddiy AR(1)","K-means"],"a":0,"e":"Bir nechta mavsumiylik va siljiydigan bayramlar Prophet’ning kuchli tomoni."},
+   {"q":"LSTM’da qaysi darvoza eski xotiraning qancha qismi saqlanishini boshqaradi?","o":["Unutish darvozasi f<sub>t</sub>","Chiqish darvozasi o<sub>t</sub>","Kirish darvozasi i<sub>t</sub>","Yashirin holat h<sub>t</sub>"],"a":0,"e":"C<sub>t</sub> = f<sub>t</sub> ⊙ C<sub>t−1</sub> + i<sub>t</sub> ⊙ C̃<sub>t</sub>."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Vaqt o‘qida vizualizatsiya" data-sub="13.3-mavzu">
+  <h2>Tahlil natijalarini vaqt o‘qi bo‘yicha vizualizatsiya qilish</h2>
+  <p class="lead-p">Rahbariyat prognoz modelining AIC’ini emas, grafigini ko‘radi. Yaxshi grafik naqshni bir qarashda ko‘rsatadi; yomon grafik esa — noto‘g‘ri masshtab, kesilgan o‘q yoki ishonch oralig‘isiz «aniq» chiziq — noto‘g‘ri qarorga olib keladi.</p>
+
+  <div class="table-wrap"><div class="cap">13.6-jadval. Vaqt qatorlari uchun asosiy grafiklar</div>
+  <table><thead><tr><th>Grafik</th><th>Nimani ko‘rsatadi</th><th>Maslahat</th></tr></thead><tbody>
+    <tr><td>Chiziqli grafik (time plot)</td><td>umumiy dinamika, trend, uzilishlar, outlierlar</td><td>muhim hodisalarni izoh bilan belgilang (aksiya, karantin, narx o‘zgarishi)</td></tr>
+    <tr><td>Mavsumiy grafik (seasonal plot)</td><td>har yil alohida chiziq, x o‘qi — oylar</td><td>yildan-yilga mavsumiy naqsh barqarorligini ko‘rsatadi</td></tr>
+    <tr><td>Mavsumiy kichik qatorlar (subseries)</td><td>har oy uchun yillar bo‘yicha mini-grafik va o‘rtacha</td><td>qaysi oyda o‘sish tezroq ekanini ko‘rsatadi</td></tr>
+    <tr><td>Issiqlik xaritasi (heatmap / kalendar)</td><td>yil × oy yoki hafta × kun jadvali rang bilan</td><td>kunlik ma’lumotda hafta kunlari va bayramlar effektini ko‘rsatadi</td></tr>
+    <tr><td>Sirpanuvchi o‘rtacha va std</td><td>daraja va o‘zgaruvchanlik dinamikasi</td><td>statsionarlikni ko‘z bilan tekshirish</td></tr>
+    <tr><td>ACF / PACF va lag grafigi</td><td>avtokorrelyatsiya tuzilmasi</td><td>model tartibini tanlash va qoldiqlarni tekshirish</td></tr>
+    <tr><td>Dekompozitsiya grafigi</td><td>T, S, R alohida panellarda</td><td>panellar uchun alohida, lekin halol masshtab</td></tr>
+    <tr><td>Prognoz «yelpig‘ichi» (fan chart)</td><td>nuqtaviy prognoz + 80% va 95% ishonch oraliqlari</td><td>noaniqlik ufq bilan o‘sishini doim ko‘rsating</td></tr>
+  </tbody></table></div>
+
+  <div class="grid c2">
+    <div class="callout tip"><span class="ct">Halol vizualizatsiya qoidalari</span><p>Bitta o‘lchov birligidagi qatorlar uchun bitta o‘q; ikki o‘qli grafiklardan ehtiyot bo‘ling (istalgan «korrelyatsiya»ni chizib berish mumkin). Foizli o‘sishni ko‘rsatish uchun logarifmik shkala. Grafik nisbati: Cleveland tavsiyasiga ko‘ra, chiziqlarning o‘rtacha qiyaligi taxminan 45° atrofida bo‘lganda o‘zgarishlar eng yaxshi ko‘rinadi.</p></div>
+    <div class="callout bad"><span class="ct">Keng tarqalgan manipulyatsiyalar</span><p>Y o‘qini noldan boshlamay, 2% o‘sishni «portlash» qilib ko‘rsatish (ustunli grafikda ayniqsa xavfli); qulay davrni tanlab kesib olish (cherry-picking); prognozni oraliqsiz chizib, uni aniq faktdek ko‘rsatish; turli davrdagi ma’lumotni bir chiziqda ulash.</p></div>
+  </div>
+
+  <h3>Simulyator: prognoz «yelpig‘ichi»</h3>
+  <p>2022–2024-yillar savdosi (sariq) bo‘yicha 2025-yil prognozi (feruza) quriladi va haqiqiy 2025-yil qiymatlari (oq punktir) bilan solishtiriladi. Usulni va ufqni o‘zgartiring: ishonch oralig‘i ufq bilan qanday kengayadi, qaysi usul haqiqiy qiymatlarni oraliq ichida ushlab qoladi?</p>
+  <div class="card" id="m13-prog">
+    <style>
+      #m13-prog .m13-ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:10px;font-size:.92rem}
+      #m13-prog select{background:var(--surface-2);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:4px 6px;font:inherit}
+      #m13-prog input[type=range]{accent-color:var(--accent-2);vertical-align:middle;width:140px}
+      #m13-prog canvas{width:100%;max-width:680px;height:auto;display:block;border-radius:12px;border:1px solid var(--line-2);background:#0E0B07}
+      #m13-prog table{width:100%;border-collapse:collapse;margin-top:10px;font:.84rem var(--f-mono)}
+      #m13-prog td,#m13-prog th{border:1px solid var(--line);padding:4px 8px;text-align:left}
+      #m13-prog tr.on td{background:rgba(79,209,197,.15);color:var(--text)}
+      #m13-prog .m13-msg{font:.86rem/1.5 var(--f-mono);padding:8px 12px;border-left:3px solid var(--accent);background:var(--surface);white-space:pre-wrap;border-radius:0 8px 8px 0;margin-top:10px}
+    </style>
+    <div class="m13-ctl">
+      <label>Usul: <select class="m13-u"><option value="0">Naive</option><option value="1">Mavsumiy naive</option><option value="2">Drift</option><option value="3">Mavsumiy naive + drift</option><option value="4" selected>Holt–Winters (additiv)</option></select></label>
+      <label>Ufq h = <b class="m13-hv">12</b> oy <input type="range" class="m13-h" min="1" max="12" value="12"></label>
+      <label><input type="checkbox" class="m13-ci" checked> 80% va 95% oraliqlar</label>
+    </div>
+    <canvas width="680" height="300"></canvas>
+    <div class="m13-msg"></div>
+    <table><thead><tr><th>Usul (h = 12)</th><th>MAE</th><th>MAPE, %</th><th>95% oraliqqa tushgan</th></tr></thead><tbody class="m13-tb"></tbody></table>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m13-prog'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var Y=[36.5,36.8,43.5,41.6,42.0,41.2,42.1,45.8,45.4,43.9,46.9,52.9,43.8,43.1,50.9,50.1,48.5,48.8,47.8,50.9,51.5,51.4,52.7,60.0,51.0,50.9,56.1,56.3,56.8,56.5,55.3,58.7,59.4,58.2,61.7,66.4,58.1,58.9,64.8,63.8,64.1,63.7,62.7,66.4,68.5,64.8,68.8,74.3];
+    var TR=Y.slice(0,36),TE=Y.slice(36),T=36,m=12,cv=q('canvas'),cx=cv.getContext('2d'),W=680,H=300;
+    var NOM=['Naive','Mavsumiy naive','Drift','Mavsumiy naive + drift','Holt–Winters (additiv)'];
+    function sd(a){var mu=a.reduce(function(x,y){return x+y;},0)/a.length,v=0;a.forEach(function(x){v+=(x-mu)*(x-mu);});return Math.sqrt(v/(a.length-1));}
+    var d1=TR.slice(1).map(function(v,i){return v-TR[i];}),ds=TR.slice(m).map(function(v,i){return v-TR[i];}),s1=sd(d1),ss=sd(ds);
+    function mean(a){return a.reduce(function(x,y){return x+y;},0)/a.length;}
+    function hw(){var a=.3,b=.1,g=.3,Tt=(mean(TR.slice(m,2*m))-mean(TR.slice(0,m)))/m,L=mean(TR.slice(0,m))+(m-1)/2*Tt,S=[],err=[];
+      for(var i=0;i<m;i++)S.push(TR[i]-(mean(TR.slice(0,m))+(i-(m-1)/2)*Tt));
+      for(var t=m;t<T;t++){var f=L+Tt+S[t-m];err.push(TR[t]-f);var Lo=L;L=a*(TR[t]-S[t-m])+(1-a)*(L+Tt);Tt=b*(L-Lo)+(1-b)*Tt;S.push(g*(TR[t]-L)+(1-g)*S[t-m]);}
+      var F=[];for(var h=1;h<=12;h++)F.push(L+h*Tt+S[T-m+(h-1)%m]);return {f:F,s:sd(err)};}
+    var HW=hw();
+    function fc(u){var F=[],B=[];for(var h=1;h<=12;h++){var f,s;
+      if(u===0){f=TR[T-1];s=s1*Math.sqrt(h);}
+      else if(u===1){f=TR[T-m+(h-1)%m];s=ss*Math.sqrt(Math.floor((h-1)/m)+1);}
+      else if(u===2){f=TR[T-1]+h*(TR[T-1]-TR[0])/(T-1);s=s1*Math.sqrt(h*(1+h/(T-1)));}
+      else if(u===3){f=TR[T-m+(h-1)%m]+(mean(TR.slice(T-m))-mean(TR.slice(T-2*m,T-m)));s=ss*Math.sqrt(1+1/m);}
+      else{f=HW.f[h-1];s=HW.s*Math.sqrt(1+(h-1)*0.15);}
+      F.push(f);B.push(s);}return {F:F,B:B};}
+    function metr(F,B,h){var ae=0,pe=0,inn=0;for(var i=0;i<h;i++){var e=Math.abs(TE[i]-F[i]);ae+=e;pe+=e/TE[i];if(e<=1.96*B[i])inn++;}return [ae/h,pe/h*100,inn];}
+    var tb='';for(var u=0;u<5;u++){var r=fc(u),mm=metr(r.F,r.B,12);tb+='<tr data-u="'+u+'"><td>'+NOM[u]+'</td><td>'+mm[0].toFixed(2)+'</td><td>'+mm[1].toFixed(1)+'</td><td>'+mm[2]+' / 12</td></tr>';}
+    q('.m13-tb').innerHTML=tb;
+    function X(i){return 46+i*(W-60)/47;} function Yp(v){return H-26-(v-30)/(82-30)*(H-46);}
+    function draw(){
+      var u=+q('.m13-u').value,h=+q('.m13-h').value,ci=q('.m13-ci').checked,r=fc(u);q('.m13-hv').textContent=h;
+      cx.fillStyle='#0E0B07';cx.fillRect(0,0,W,H);cx.font='11px JetBrains Mono, monospace';
+      for(var v=30;v<=80;v+=10){cx.strokeStyle='rgba(255,255,255,.07)';cx.beginPath();cx.moveTo(44,Yp(v));cx.lineTo(W-10,Yp(v));cx.stroke();cx.fillStyle='#8C836F';cx.fillText(v,14,Yp(v)+4);}
+      for(var yy=0;yy<4;yy++){cx.fillStyle='#8C836F';cx.fillText(2022+yy,X(yy*12)+2,H-8);cx.strokeStyle='rgba(255,255,255,.12)';cx.beginPath();cx.moveTo(X(yy*12),14);cx.lineTo(X(yy*12),H-24);cx.stroke();}
+      if(ci){[[1.96,'rgba(79,209,197,.13)'],[1.28,'rgba(79,209,197,.22)']].forEach(function(p){cx.fillStyle=p[1];cx.beginPath();cx.moveTo(X(35),Yp(TR[35]));
+        for(var i=0;i<h;i++)cx.lineTo(X(36+i),Yp(r.F[i]+p[0]*r.B[i]));for(var i=h-1;i>=0;i--)cx.lineTo(X(36+i),Yp(r.F[i]-p[0]*r.B[i]));cx.closePath();cx.fill();});}
+      cx.strokeStyle='#F5B83D';cx.lineWidth=2;cx.beginPath();TR.forEach(function(v,i){if(i)cx.lineTo(X(i),Yp(v));else cx.moveTo(X(i),Yp(v));});cx.stroke();
+      cx.strokeStyle='#F4EEE2';cx.setLineDash([4,4]);cx.lineWidth=1.5;cx.beginPath();cx.moveTo(X(35),Yp(TR[35]));TE.forEach(function(v,i){cx.lineTo(X(36+i),Yp(v));});cx.stroke();cx.setLineDash([]);
+      cx.strokeStyle='#4FD1C5';cx.lineWidth=2.4;cx.beginPath();cx.moveTo(X(35),Yp(TR[35]));for(var i=0;i<h;i++)cx.lineTo(X(36+i),Yp(r.F[i]));cx.stroke();cx.lineWidth=1;
+      for(var i=0;i<h;i++){cx.beginPath();cx.arc(X(36+i),Yp(r.F[i]),2.6,0,7);cx.fillStyle='#4FD1C5';cx.fill();}
+      cx.fillStyle='#C8BEA8';cx.fillText('mlrd so‘m · sariq: o‘qitish · oq punktir: haqiqiy 2025 · feruza: prognoz',48,12);
+      var mm=metr(r.F,r.B,h);
+      q('.m13-msg').textContent=NOM[u]+', h = '+h+': MAE = '+mm[0].toFixed(2)+' mlrd so‘m, MAPE = '+mm[1].toFixed(1)+'%. 95% oraliqqa tushdi: '+mm[2]+' / '+h+'.\n'+
+        (u===0?'Naive dekabr cho‘qqisini butun yilga «cho‘zib» yubordi — mavsumiylikni bilmaydi.':u===1?'Mavsumiy naive naqshni to‘g‘ri takrorlaydi, lekin bir yillik o‘sishni (trend) yo‘qotadi.':u===2?'Drift trendni oladi, lekin naive kabi mavsumiylikni ko‘rmaydi.':u===3?'Oddiy, ammo kuchli: mavsumiy naqsh + yillik o‘sish. Murakkab modellar shu bazani yengishi shart.':'Holt–Winters daraja, trend va mavsumiylikni eksponensial silliqlash bilan yangilaydi.');
+      w.querySelectorAll('tbody tr').forEach(function(tr){tr.classList.toggle('on',+tr.getAttribute('data-u')===u);});
+    }
+    w.querySelectorAll('select,input').forEach(function(el){el.addEventListener('input',draw);el.addEventListener('change',draw);});
+    draw();
+  })();
+  </script>
+
+  <p>Grafik kutubxonasiz ham ko‘p narsani ko‘rish mumkin. Quyidagi kod pandas bilan <b>yil × oy</b> jadvalini (pivot), matnli issiqlik xaritasini, oy profilini (yil o‘rtachasiga nisbatan %) va 12 oylik sirpanuvchi statistikani chiqaradi — bular Power BI yoki Tableau’dagi mavsumiy grafiklarning «xom» ko‘rinishi.</p>
+  <div class="w-py" id="py-6" data-title="pandas: pivot, issiqlik xaritasi va oy profili" data-desc="Issiqlik xaritasida qaysi oylar har yili eng «to‘q»? Oy profilining yillar bo‘yicha barqarorligi qanday?">
+  <script type="text/plain" class="kod">
+import warnings
+warnings.filterwarnings("ignore")
+import numpy as np
+import pandas as pd
+
+y = [36.5, 36.8, 43.5, 41.6, 42.0, 41.2, 42.1, 45.8, 45.4, 43.9, 46.9, 52.9,
+     43.8, 43.1, 50.9, 50.1, 48.5, 48.8, 47.8, 50.9, 51.5, 51.4, 52.7, 60.0,
+     51.0, 50.9, 56.1, 56.3, 56.8, 56.5, 55.3, 58.7, 59.4, 58.2, 61.7, 66.4,
+     58.1, 58.9, 64.8, 63.8, 64.1, 63.7, 62.7, 66.4, 68.5, 64.8, 68.8, 74.3]
+df = pd.DataFrame({"sana": pd.date_range("2022-01-01", periods=48, freq="MS"), "savdo": y})
+df["yil"], df["oy"] = df.sana.dt.year, df.sana.dt.month
+
+jad = df.pivot(index="yil", columns="oy", values="savdo")
+belgi = " .:-=+*#%@"
+mn, mx = df.savdo.min(), df.savdo.max()
+print("Issiqlik xaritasi (yil x oy), to‘qroq = ko‘proq savdo:")
+print("      " + " ".join(f"{o:>2d}" for o in range(1, 13)))
+for yil, qator in jad.iterrows():
+    print(yil, " ".join(" " + belgi[min(9, int((v - mn) / (mx - mn) * 10))] for v in qator))
+
+print("\nOy profili: yil o‘rtachasiga nisbatan, %")
+print((jad.div(jad.mean(axis=1), axis=0) * 100).round(0).astype(int).to_string())
+
+df["ort_12"] = df.savdo.rolling(12).mean()
+df["std_12"] = df.savdo.rolling(12).std()
+print("\nSirpanuvchi 12 oylik o‘rtacha va std (oxirgi 4 oy):")
+print(df.tail(4)[["sana", "savdo", "ort_12", "std_12"]].round(2).to_string(index=False))
+  </script></div>
+
+  <div class="w-match" data-title="Savol va grafik turi"><script type="application/json">
+  [["Har yili dekabr cho‘qqisi bir xil darajadami?","mavsumiy grafik (yillar ustma-ust)"],["Hafta kunlari va bayramlar kunlik savdoga qanday ta’sir qiladi?","kalendar issiqlik xaritasi"],["Prognoz qanchalik noaniq?","yelpig‘ich grafik (80% va 95% oraliqlar)"],["Qator statsionarmi?","sirpanuvchi o‘rtacha va std grafigi, ACF"],["Model qoldiqlarida naqsh qoldimi?","qoldiqlar ACF’i va vaqt grafigi"],["Trend va mavsumiylik ulushi qanday?","dekompozitsiya panellari"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘ri yo‘l</th></tr></thead><tbody>
+    <tr><td>Train/test’ni tasodifiy aralashtirib bo‘lish</td><td>kelajak ma’lumoti o‘qitishga sizadi, aniqlik sun’iy yuqori</td><td>vaqt bo‘yicha bo‘lish, rolling origin, <code>TimeSeriesSplit</code></td></tr>
+    <tr><td>Bazaviy prognozsiz «murakkab model yaxshi ishladi» deyish</td><td>LSTM mavsumiy naive’dan yomon bo‘lishi mumkin</td><td>har doim naive, mavsumiy naive, ETS bilan solishtiring (MASE)</td></tr>
+    <tr><td>Trendli qatorga to‘g‘ridan-to‘g‘ri ARMA</td><td>soxta regressiya, noto‘g‘ri prognoz</td><td>ADF/KPSS, grafik, ACF → farqlash</td></tr>
+    <tr><td>Haddan ortiq farqlash (d = 2 o‘rniga 1 yetarli)</td><td>dispersiya oshadi, MA ildizlari muammosi</td><td>farqlangan qator ACF’ini tekshirib, minimal d tanlash</td></tr>
+    <tr><td>MAPE’ni nolga yaqin qiymatli qatorlarda ishlatish</td><td>cheksiz yoki ulkan foizlar</td><td>MAE, RMSE, sMAPE yoki MASE</td></tr>
+    <tr><td>Siljiydigan bayramlarni e’tiborsiz qoldirish</td><td>Ramazon oyi har yili boshqa oyga tushadi — 12 oylik mavsumiylik uni «surkab» yuboradi</td><td>bayram belgisi (dummy) yoki Prophet holidays</td></tr>
+    <tr><td>Prognozni oraliqsiz taqdim etish</td><td>qaror qabul qiluvchi noaniqlikni ko‘rmaydi</td><td>80% va 95% oraliqlar, ssenariylar</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Komponentlar: trend, mavsumiylik (qat’iy davr m), sikl, bayram effekti, qoldiq; additiv yoki multiplikativ (log bilan additivga).</li>
+    <li>Dekompozitsiya: 2×m-MA → trendsiz → mavsumiy indekslar → qoldiq; zamonaviysi — STL.</li>
+    <li>Statsionarlik + ACF; trend → 1-tartibli farq, mavsumiylik → mavsumiy farq.</li>
+    <li>Bazaviy prognozlar (naive, mavsumiy naive, drift, ETS) — majburiy taqqoslash nuqtasi.</li>
+    <li>ARIMA(p,d,q)/SARIMA — Box–Jenkins; Prophet = trend + Fourier + bayramlar; LSTM = darvozali xotira, oynalash.</li>
+    <li>Baholash: MAE, RMSE, MAPE, MASE, vaqt bo‘yicha kross-validatsiya; vizual: mavsumiy grafik, heatmap, yelpig‘ich.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-savat:</span><b>Chakana savdo</b>Korzinka va Makro: mahsulot talabini haftalik prognoz qilib, ombor zaxirasini va yetkazib berishni rejalash.</div>
+    <div><span class="e">:ik-avtobus:</span><b>Transport</b>Toshkent metrosi: soatlik yo‘lovchi oqimi (kunlik va haftalik mavsumiylik) bo‘yicha poyezdlar oralig‘ini belgilash.</div>
+    <div><span class="e">:ik-tez:</span><b>Energetika</b>Elektr iste’molini qish sovuqlari va yozgi issiqni hisobga olib prognoz qilish — tarmoq yuklamasini muvozanatlash.</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"Mavsumiy naive prognozi har doim naive prognozidan yaxshi.","a":false,"e":"Kuchli trend bo‘lsa, mavsumiy naive bir yillik o‘sishni yo‘qotadi va yomonroq chiqishi mumkin (darsdagi misolda shunday bo‘ldi)."},
+   {"s":"ARIMA modelidagi «I» qator necha marta farqlanishini bildiradi.","a":true,"e":"d parametri — Integrated."},
+   {"s":"Vaqt qatorida oddiy k-fold kross-validatsiya xavfsiz.","a":false,"e":"Aralashtirish kelajakni o‘tmishga sizdiradi. Rolling origin ishlatiladi."},
+   {"s":"Prophet modelida mavsumiylik Fourier qatori bilan ifodalanadi.","a":true,"e":"s(t) = Σ [a<sub>n</sub> cos(2πnt/P) + b<sub>n</sub> sin(2πnt/P)]."},
+   {"s":"Ishonch oralig‘i odatda prognoz ufqi oshgani sari torayadi.","a":false,"e":"Noaniqlik to‘planadi — oraliq kengayadi («yelpig‘ich»)."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Kod topshiriqlari" data-sub="Amaliyot">
+  <h2>Kod topshiriqlari</h2>
+  <p class="lead-p">Prognozlashning asosiy «g‘ishtlari»ni toza Python’da yozing va <b>Tekshirish</b> tugmasini bosing.</p>
+  <div class="w-py" id="py-7" data-title="1. Mavsumiy farqlash" data-desc="1-qatorda lag m, 2-qatorda butun sonlar. y(t) − y(t−m) farqlarini bitta qatorda probel bilan chiqaring. Sonlar m tadan ko‘p bo‘lmasa — «Ma’lumot yetarli emas»." data-stdin="4\n10 12 15 11 13 16 18 14">
+  <script type="text/plain" class="kod">
+m = int(input())
+y = list(map(int, input().split()))
+# davom ettiring
+  </script>
+  <script type="application/json" class="testlar">[{"in":"4\n10 12 15 11 13 16 18 14","out":"3 4 3 3","nom":"choraklik, m = 4"},{"in":"1\n5 7 6","out":"2 -1","nom":"oddiy farq, m = 1"},{"in":"3\n1 2","out":"Ma’lumot yetarli emas"}]</script>
+  <script type="text/plain" class="yechim">
+m = int(input())
+y = list(map(int, input().split()))
+if len(y) <= m:
+    print("Ma’lumot yetarli emas")
+else:
+    print(*[y[t] - y[t - m] for t in range(m, len(y))])
+  </script></div>
+
+  <div class="w-py" id="py-8" data-title="2. Oddiy eksponensial silliqlash (SES)" data-desc="1-qatorda α (0 < α ≤ 1), 2-qatorda qator qiymatlari. ℓ1 = y1, keyin ℓt = α·yt + (1 − α)·ℓt−1. Keyingi davr prognozini «Prognoz: X.XX» ko‘rinishida chiqaring." data-stdin="0.5\n10 20 30">
+  <script type="text/plain" class="kod">
+alfa = float(input())
+y = list(map(float, input().split()))
+# davom ettiring
+  </script>
+  <script type="application/json" class="testlar">[{"in":"0.5\n10 20 30","out":"Prognoz: 22.50"},{"in":"1\n4 8 6","out":"Prognoz: 6.00","nom":"α = 1 → naive"},{"in":"0.2\n100 100 100 160","out":"Prognoz: 112.00","nom":"sakrashga sekin reaksiya"}]</script>
+  <script type="text/plain" class="yechim">
+alfa = float(input())
+y = list(map(float, input().split()))
+l = y[0]
+for v in y[1:]:
+    l = alfa * v + (1 - alfa) * l
+print(f"Prognoz: {l:.2f}")
+  </script></div>
+
+  <div class="boss">
+    <h3>Boss level: bazaviy prognozlar jangi</h3>
+    <p>1-qatorda mavsum davri m, 2-qatorda o‘qitish qatori, 3-qatorda test qatori. Naive (<code>ŷ = oxirgi qiymat</code>) va mavsumiy naive (<code>ŷ<sub>h</sub> = o‘qitishning oxirgi m ta qiymatidan (h−1) mod m -chisi</code>) uchun test MAE’ni 2 xona aniqlikda chiqaring va g‘olibni ayting: <code>naive</code>, <code>mavsumiy naive</code> yoki <code>teng</code>. <span class="xp">+40 XP</span></p>
+    <div class="w-py" id="py-9" data-title="3. Naive va mavsumiy naive" data-stdin="4\n10 20 30 40 12 22 32 42\n14 24 34">
+    <script type="text/plain" class="kod">
+m = int(input())
+train = list(map(float, input().split()))
+test = list(map(float, input().split()))
+# Naive MAE: ...
+# Mavsumiy naive MAE: ...
+# G‘olib: ...
+    </script>
+    <script type="application/json" class="testlar">[{"in":"4\n10 20 30 40 12 22 32 42\n14 24 34","out":"Naive MAE: 18.00\nMavsumiy naive MAE: 2.00\nG‘olib: mavsumiy naive","nom":"kuchli mavsumiylik"},{"in":"2\n5 6 7 8\n9 10","out":"Naive MAE: 1.50\nMavsumiy naive MAE: 2.00\nG‘olib: naive","nom":"trend ustun"},{"in":"1\n3 5\n4 6","out":"Naive MAE: 1.00\nMavsumiy naive MAE: 1.00\nG‘olib: teng","nom":"m = 1"}]</script>
+    <script type="text/plain" class="yechim">
+m = int(input())
+train = list(map(float, input().split()))
+test = list(map(float, input().split()))
+n = len(test)
+naive = [train[-1]] * n
+mavs = [train[-m:][(h - 1) % m] for h in range(1, n + 1)]
+mae1 = sum(abs(a - b) for a, b in zip(test, naive)) / n
+mae2 = sum(abs(a - b) for a, b in zip(test, mavs)) / n
+print(f"Naive MAE: {mae1:.2f}")
+print(f"Mavsumiy naive MAE: {mae2:.2f}")
+if abs(mae1 - mae2) < 1e-9:
+    print("G‘olib: teng")
+elif mae1 < mae2:
+    print("G‘olib: naive")
+else:
+    print("G‘olib: mavsumiy naive")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="13-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"Mavsumiy tebranish amplitudasi savdo darajasi bilan birga o‘sib bormoqda. Qaysi model mos?","o":["Multiplikativ (yoki log + additiv)","Additiv","Faqat trend","Oq shovqin"],"a":0,"e":"Amplituda darajaga proporsional — multiplikativ tuzilma."},
+   {"q":"Oylik qator uchun klassik dekompozitsiyada trend qanday hisoblanadi?","o":["2×12 markazlashgan sirpanuvchi o‘rtacha bilan","Oxirgi qiymat bilan","Mavsumiy indekslar yig‘indisi bilan","ACF bilan"],"a":0,"e":"Juft m uchun [½, 1, …, 1, ½]/12 og‘irliklar."},
+   {"q":"ACF juda sekin, deyarli chiziqli so‘nmoqda. Bu nimani bildiradi?","o":["Qator statsionar emas — farqlash kerak","Qator oq shovqin","MA(1) model","Mavsumiylik yo‘q"],"a":0,"e":"Trend yoki birlik ildiz belgisi."},
+   {"q":"SARIMA(1,0,0)(0,1,0)<sub>12</sub> modelida D = 1 nimani anglatadi?","o":["Bir marta 12 lagli mavsumiy farqlash","Bir marta oddiy farqlash","Bitta mavsumiy AR hadi","12 ta MA hadi"],"a":0,"e":"(1 − B<sup>12</sup>) y<sub>t</sub> = y<sub>t</sub> − y<sub>t−12</sub>."},
+   {"q":"Box–Jenkins metodologiyasidagi diagnostika bosqichida nima tekshiriladi?","o":["Qoldiqlar oq shovqinga o‘xshashmi (masalan, Ljung–Box testi)","Ma’lumot omborga yuklanganmi","Prognoz ufqi","Klasterlar soni"],"a":0,"e":"Qoldiqda tuzilma qolsa — model yetarli emas."},
+   {"q":"Prophet modelida h(t) nimani ifodalaydi?","o":["Bayramlar va maxsus kunlar ta’sirini","Yashirin holatni","Farqlash tartibini","Xatolar dispersiyasini"],"a":0,"e":"y(t) = g(t) + s(t) + h(t) + ε."},
+   {"q":"LSTM uchun vaqt qatori qanday tayyorlanadi?","o":["Oynalash: oxirgi L qiymat → keyingi qiymat (nazoratli juftliklar)","Qatorni tasodifiy aralashtirish","Faqat mavsumiy indekslarni berish","Qatorni klasterlash"],"a":0,"e":"Sliding window bilan (namuna, L, belgi) shaklidagi tenzor quriladi."},
+   {"q":"Qaysi ko‘rsatkich 1 dan kichik bo‘lsa, model mavsumiy naive’dan yaxshi ekanini bildiradi?","o":["MASE","MAPE","RMSE","R²"],"a":0,"e":"MASE = MAE / bazaviy (mavsumiy naive) MAE."},
+   {"q":"Vaqt qatori modelini baholashda qaysi usul to‘g‘ri?","o":["Rolling origin (walk-forward) validatsiya","Tasodifiy 10-fold","Faqat o‘qitish to‘plamidagi xato","Leave-one-out tasodifiy tartibda"],"a":0,"e":"O‘qitish har doim test davridan oldin bo‘lishi kerak."},
+   {"q":"Prognoz grafigida ishonch oraliqlarini ko‘rsatishning asosiy sababi?","o":["Noaniqlik ufq bilan o‘sishini va qaror xavfini ko‘rsatish","Grafikni chiroyli qilish","Y o‘qini noldan boshlash","Trendni yashirish"],"a":0,"e":"Yelpig‘ich grafik — halol vizualizatsiyaning majburiy qismi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Vaqt qatorining asosiy komponentlarini misollar bilan ayting.</summary><p>Trend (onlayn to‘lovlar o‘sishi), mavsumiylik (dekabr cho‘qqisi, ertalabki metro tig‘izligi), siklik komponent (bir necha yillik iqtisodiy to‘lqinlar), bayram effekti (Navro‘z, hayitlar), tasodifiy qoldiq.</p></details>
+    <details class="qa"><summary>Additiv va multiplikativ modellar qachon ishlatiladi?</summary><p>Additiv — mavsumiy tebranish amplitudasi doimiy; multiplikativ — amplituda daraja bilan proporsional o‘sadi. Logarifm multiplikativ modelni additivga aylantiradi.</p></details>
+    <details class="qa"><summary>Klassik dekompozitsiya qadamlarini tushuntiring.</summary><p>2×m markazlashgan sirpanuvchi o‘rtacha bilan trend; qatorni trenddan tozalash; har fasl uchun o‘rtacha olib, normallangan mavsumiy indekslar; qoldiq = y − T − S.</p></details>
+    <details class="qa"><summary>Statsionarlik nima va uni qanday tekshirish mumkin?</summary><p>O‘rtacha, dispersiya va avtokovariatsiya vaqtga bog‘liq emas. Tekshiruv: grafik, sirpanuvchi o‘rtacha/std, ACF ko‘rinishi, ADF va KPSS testlari.</p></details>
+    <details class="qa"><summary>ARIMA(p,d,q) parametrlari nimani bildiradi va ular qanday tanlanadi?</summary><p>p — AR tartibi, d — farqlash soni, q — MA tartibi. d — statsionarlikka yetguncha farqlash; p va q — ACF/PACF ko‘rinishi va AIC/BIC bo‘yicha nomzodlarni solishtirish orqali.</p></details>
+    <details class="qa"><summary>Prophet modelining tarkibiy qismlari qanday?</summary><p>g(t) — burilish nuqtali bo‘lakli chiziqli yoki logistik trend, s(t) — Fourier qatori orqali yillik/haftalik mavsumiylik, h(t) — bayramlar ta’siri, ε — shovqin.</p></details>
+    <details class="qa"><summary>LSTM hujayrasidagi darvozalar vazifasini tushuntiring.</summary><p>Unutish darvozasi eski xotiraning saqlanadigan qismini, kirish darvozasi yangi ma’lumot qancha qo‘shilishini, chiqish darvozasi hujayra holatidan qancha qismi yashirin holatga o‘tishini boshqaradi.</p></details>
+    <details class="qa"><summary>Nima uchun prognoz modelini bazaviy prognozlar bilan solishtirish shart?</summary><p>Murakkab model oddiy naive yoki mavsumiy naive’dan yomon bo‘lishi mumkin; MASE kabi ko‘rsatkichlar aynan shu taqqoslashga asoslanadi.</p></details>
+    <details class="qa"><summary>MAE, RMSE va MAPE ning farqlari va kamchiliklari qanday?</summary><p>MAE — o‘rtacha absolyut xato (birlikda); RMSE — katta xatolarni ko‘proq jazolaydi; MAPE — foizli, tushunarli, lekin nolga yaqin qiymatlarda yaroqsiz va asimmetrik.</p></details>
+    <details class="qa"><summary>Vaqt qatori natijalarini vizuallashtirishda qanday qoidalarga amal qilish kerak?</summary><p>Mos grafik turi (mavsumiy grafik, heatmap, yelpig‘ich), halol masshtab, muhim hodisalarni izohlash, prognozni ishonch oraliqlari bilan ko‘rsatish, ikki o‘qli grafiklardan ehtiyot bo‘lish.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi (5 soat): <b>«Data warehousingda vaqt omilining ahamiyati. Data mining tushunchasi va asosiy maqsadlarini tahlil qilish.»</b> Ushbu ma’ruza mavzuning vaqt omili qismini amaliy jihatdan qamraydi.</p>
+  <ol class="num-list">
+    <li>Ma’lumotlar omboridagi vaqt o‘lchovi (<code>dim_sana</code>) jadvalini loyihalang: kamida 10 ta atribut (kun, hafta kuni, oy, chorak, yil, bayram belgisi, ish kuni belgisi, hijriy oy va h.k.) va ular qaysi tahlilda kerakligini izohlang.</li>
+    <li>Variantingizdagi qator uchun 3–4 yillik oylik (yoki 8–12 haftalik kunlik) ma’lumot tuzing; dekompozitsiya, ACF va YoY o‘sish (SQL LAG yoki pandas) tahlilini bajaring.</li>
+    <li>Kamida uchta bazaviy prognoz va bitta model (SARIMA, Holt–Winters yoki Fourier regressiya) qurib, vaqt bo‘yicha test qismida MAE va MAPE bilan solishtiring; natijani yelpig‘ich grafik yoki jadval bilan taqdim eting.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Korzinka filialining kunlik savdosi: haftalik mavsumiylik va Navro‘z effekti.","Toshkent metrosi bekatining soatlik yo‘lovchi oqimi: kunlik va haftalik mavsumiylik.","Uzum Market kategoriyasi (elektronika) oylik buyurtmalari: 11.11 va yangi yil aksiyalari.","Payme orqali kommunal to‘lovlar soni: oy boshidagi va oxiridagi cho‘qqilar.","Andijon viloyati oylik elektr energiyasi iste’moli: qish va yoz mavsumiyligi.","hh.uz’dagi IT vakansiyalar soni: oylik trend va yozgi pasayish.","Universitet kutubxonasiga kunlik tashriflar: sessiya va ta’til davrlari.","Makro’da shirinliklar savdosi: Ramazon va Qurbon hayiti (siljiydigan bayramlar) effekti.","Humo kartalari bo‘yicha haftalik tranzaksiyalar soni: maosh kunlari effekti.","my.gov.uz’ga kunlik murojaatlar: ish kuni va dam olish kuni farqi.","Toshkent shahri havo sifati (PM2.5) kunlik ko‘rsatkichi: qishki isitish mavsumi.","Mobil operator tarmog‘ining soatlik internet trafigi: kechki cho‘qqi va dam olish kunlari."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Vaqt o‘lchovi jadvali loyihalangan va atributlar asoslangan</td><td>1</td></tr>
+    <tr><td>Dekompozitsiya va ACF tahlili to‘g‘ri bajarilgan, xulosalar yozilgan</td><td>1</td></tr>
+    <tr><td>Bazaviy prognozlar va kamida bitta model qurilgan</td><td>1</td></tr>
+    <tr><td>Baholash vaqt bo‘yicha bo‘linishda, MAE/MAPE bilan</td><td>1</td></tr>
+    <tr><td>Natijalar halol vizuallashtirilgan (oraliqlar, izohlar)</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Komponentlar</b>Trend, mavsumiylik, sikl, bayram effekti, qoldiq; additiv yoki multiplikativ.</div>
+    <div><b>Dekompozitsiya</b>2×m-MA, mavsumiy indekslar, qoldiq; STL — moslashuvchan alternativa.</div>
+    <div><b>Statsionarlik</b>ACF, ADF/KPSS; trendga 1-tartibli, mavsumiylikka mavsumiy farqlash.</div>
+    <div><b>Bazaviy prognozlar</b>Naive, mavsumiy naive, drift, Holt–Winters — majburiy taqqoslash.</div>
+    <div><b>ARIMA / SARIMA</b>AR + I + MA; Box–Jenkins: identifikatsiya, baholash, diagnostika, prognoz.</div>
+    <div><b>Prophet</b>g(t) + s(t) + h(t): trend, Fourier mavsumiylik, siljiydigan bayramlar.</div>
+    <div><b>LSTM</b>Darvozali xotira; oynalash; katta ma’lumotda kuchli, kichigida bazadan yutqazishi mumkin.</div>
+    <div><b>Baholash va vizual</b>MAE, RMSE, MAPE, MASE, rolling origin; mavsumiy grafik, heatmap, yelpig‘ich.</div>
+  </div>
+</section>
+<section class="final" id="natija">
+  <h2>Darsdagi natijangiz</h2>
+  <p style="color:var(--text-2);margin:0">Natijalar shu brauzerda saqlanadi. Barcha bo‘limlarni o‘qing, mashqlar va topshiriqlarni bajaring.</p>
+  <div class="stats" id="finalStats"></div>
+  <div id="finalList" class="row"></div>
+  <h3>Shaxsiy eslatmalarim</h3>
+  <div class="notes-box"></div>
+  <div class="row" style="margin-top:16px"><button class="btn sm" id="resetBtn" type="button">↻ Natijalarni tozalash</button></div>
+</section>
+<nav class="pager"><a class="prev" href="12_Intellektual_tahlil_oqimi_va_real_vaqtli_ishlovlar.html"><small>← Oldingi dars</small><b>12-ma’ruza. Intellektual tahlil oqimi va real vaqtli ishlovlar</b></a><a class="next" href="14_Grafik_malumotlar_va_ijtimoiy_tarmoq_tahlili.html"><small>Keyingi dars →</small><b>14-ma’ruza. Grafik ma’lumotlar va ijtimoiy tarmoq tahlili</b></a></nav>
+<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · «Data warehousing and data mining» fan dasturi (DWDM2106) asosida · Andijon davlat universiteti · <a href="../index.html">Kurs sahifasi</a> · <a href="https://eduhakimov.github.io/" rel="author">:ik-uy: Bosh sahifa · eduhakimov.github.io</a></footer>
+</main>
+</div>
+<button class="icon-btn to-top" type="button" aria-label="Yuqoriga">↑</button>
+<script>
+/* ===== Dasturlash asoslari — interaktiv dars dvigateli ===== */
+(function(){
+"use strict";
+var META = {};
+try{ META = JSON.parse(document.getElementById('lesson-meta').textContent); }catch(e){}
+var LID = 'dm26:' + (META.id || location.pathname);
+var store = {
+  get:function(k,d){ try{ var v = localStorage.getItem(LID+':'+k); return v===null?d:JSON.parse(v);}catch(e){return d;} },
+  set:function(k,v){ try{ localStorage.setItem(LID+':'+k, JSON.stringify(v)); }catch(e){} }
+};
+window.KG = {store:store, meta:META, toast:toast, shuffle:shuffle, prefix:'dm26:', setScore:function(a,b,c,d){setScore(a,b,c,d);}, refresh:function(){renderFinal();}};
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+function el(tag,cls,html){var e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e;}
+function shuffle(a){a=a.slice(); for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t;} return a;}
+function readJSON(w){ var s=w.querySelector('script[type="application/json"]'); if(!s) return null; try{return JSON.parse(s.textContent);}catch(e){ console.error('JSON xato', w, e); return null;} }
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var tt;
+function toast(msg){ var t=$('.toast'); if(!t){t=el('div','toast');document.body.appendChild(t);} t.innerHTML=msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(function(){t.classList.remove('show');},2200); }
+
+/* ---- theme ---- */
+var root=document.documentElement;
+function applyTheme(t){ root.setAttribute('data-theme',t); try{localStorage.setItem('dm26:theme',t);}catch(e){} }
+var savedTheme='dark'; try{savedTheme=localStorage.getItem('dm26:theme')||'dark';}catch(e){}
+applyTheme(savedTheme);
+var tb=$('#themeBtn'); if(tb) tb.addEventListener('click',function(){applyTheme(root.getAttribute('data-theme')==='light'?'dark':'light');});
+
+/* ---- scores registry ---- */
+var SCORES = {}; // id -> {got,total,label}
+function setScore(id,got,total,label){ SCORES[id]={got:got,total:total,label:label}; store.set('score:'+id,SCORES[id]); renderFinal(); }
+
+/* ---- sections & toc ---- */
+var secs=$$('main .sec');
+var tocList=$('#tocList');
+secs.forEach(function(s,i){
+  if(!s.id) s.id='s'+(i+1);
+  var h=s.querySelector('h2');
+  if(h && !s.querySelector('.sec-head')){
+    var head=el('div','sec-head');
+    var no=el('div','sec-no', s.getAttribute('data-no') || String(i+1));
+    var wrap=el('div');
+    if(s.dataset.sub){ wrap.appendChild(el('span','sec-sub',esc(s.dataset.sub))); }
+    h.parentNode.insertBefore(head,h); wrap.appendChild(h); head.appendChild(no); head.appendChild(wrap);
+  }
+  if(tocList){
+    var a=el('a',null,'<span class="dot">✓</span><span>'+esc(s.dataset.toc || (h?h.textContent:'Bo\'lim'))+'</span>');
+    a.href='#'+s.id; a.dataset.for=s.id; tocList.appendChild(a);
+  }
+});
+var seen=store.get('seen',{}); store.set('secTotal',secs.length);
+function markSeen(id){ if(!seen[id]){ seen[id]=1; store.set('seen',seen); } var a=$('.toc a[data-for="'+id+'"]'); if(a) a.classList.add('seen'); updateTocProg(); }
+function updateTocProg(){ var n=secs.filter(function(s){return seen[s.id];}).length; var p=secs.length?Math.round(n/secs.length*100):0; var b=$('#tocBar'); if(b) b.style.width=p+'%'; var t=$('#tocPct'); if(t) t.textContent=n+' / '+secs.length+' bo\'lim'; renderFinal(); }
+Object.keys(seen).forEach(function(id){var a=$('.toc a[data-for="'+id+'"]'); if(a)a.classList.add('seen');});
+if('IntersectionObserver' in window){
+  var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ $$('.toc a').forEach(function(a){a.classList.toggle('active',a.dataset.for===e.target.id);}); } }); },{rootMargin:'-30% 0px -60% 0px'});
+  secs.forEach(function(s){io.observe(s);});
+  var io2=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ var s=e.target; s._t=setTimeout(function(){markSeen(s.id);},2500);} else { clearTimeout(e.target._t);} }); },{threshold:.35});
+  secs.forEach(function(s){io2.observe(s);});
+}
+updateTocProg();
+var toc=$('.toc'), scrim=$('.scrim');
+var tg=$('#tocBtn'); if(tg) tg.addEventListener('click',function(){toc.classList.add('open');scrim.classList.add('show');});
+if(scrim) scrim.addEventListener('click',function(){toc.classList.remove('open');scrim.classList.remove('show');});
+$$('.toc a').forEach(function(a){a.addEventListener('click',function(){toc.classList.remove('open');scrim&&scrim.classList.remove('show');});});
+
+/* read progress + to top */
+var rp=$('.read-progress'), top=$('.to-top');
+window.addEventListener('scroll',function(){ var h=document.documentElement; var p=h.scrollTop/(h.scrollHeight-h.clientHeight)*100; if(rp) rp.style.width=p+'%'; if(top) top.classList.toggle('show',h.scrollTop>900); },{passive:true});
+if(top) top.addEventListener('click',function(){window.scrollTo({top:0});});
+
+/* ---- tabs ---- */
+$$('.tabs').forEach(function(t){
+  var tabs=$$(':scope > .tab',t); var list=el('div','tab-list'); list.setAttribute('role','tablist');
+  tabs.forEach(function(tab,i){ var b=el('button','tab-btn',esc(tab.dataset.label||('Tab '+(i+1)))); b.type='button'; b.setAttribute('role','tab');
+    b.addEventListener('click',function(){ tabs.forEach(function(x,j){x.classList.toggle('on',j===i); list.children[j].setAttribute('aria-selected',j===i);}); });
+    list.appendChild(b); });
+  t.insertBefore(list,t.firstChild); if(tabs.length){tabs[0].classList.add('on'); list.children[0].setAttribute('aria-selected','true');}
+});
+/* ---- qa numbering ---- */
+$$('.qa-list').forEach(function(l){ $$('details.qa',l).forEach(function(d,i){ var s=d.querySelector('summary'); if(s) s.setAttribute('data-n',i+1); }); });
+$$('details.qa, details.acc').forEach(function(d){ var s=d.querySelector('summary'); if(!s) return; if(!d.querySelector('.acc-body')){ var b=el('div','acc-body'); while(s.nextSibling) b.appendChild(s.nextSibling); d.appendChild(b);} });
+
+/* ---- widget shell helper ---- */
+var wcount=0;
+function shell(w,badge,defTitle){
+  wcount++; var id=w.id||('w'+wcount); w.id=id; w.classList.add('widget');
+  var head=el('div','w-head','<span class="w-badge">'+esc(badge)+'</span><span class="w-title">'+esc(w.dataset.title||defTitle)+'</span><span class="w-score"></span>');
+  w.insertBefore(head,w.firstChild);
+  if(w.dataset.desc){ head.insertAdjacentElement('afterend',el('p','w-desc',w.dataset.desc)); }
+  return id;
+}
+
+/* ---- QUIZ ---- */
+$$('.w-quiz').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Test','Bilimingizni tekshiring');
+  var body=el('div'); w.appendChild(body);
+  var L='ABCDEFG'; var answers=[]; var cur=0;
+  var items=data.map(function(q,qi){
+    var it=el('div','q-item'); it.innerHTML='<div class="q-num">Savol '+(qi+1)+' / '+data.length+'</div><div class="q-text">'+q.q+'</div>';
+    var opts=el('div','q-opts'); var order=shuffle(q.o.map(function(o,i){return i;}));
+    order.forEach(function(oi,k){ var b=el('button','q-opt','<span class="k">'+L[k]+'</span><span>'+q.o[oi]+'</span>'); b.type='button'; b.dataset.i=oi;
+      b.addEventListener('click',function(){ if(answers[qi]!=null) return; answers[qi]=oi;
+        $$('.q-opt',opts).forEach(function(x){x.disabled=true; if(+x.dataset.i===q.a) x.classList.add('right');});
+        if(oi!==q.a) b.classList.add('wrong');
+        var fb=it.querySelector('.fb'); fb.className='fb show '+(oi===q.a?'ok':'no'); fb.innerHTML=(oi===q.a?'<b>To\'g\'ri!</b> ':'<b>Noto\'g\'ri.</b> ')+(q.e||'');
+        dots(); nextBtn.disabled=false; upd(); });
+      opts.appendChild(b); });
+    it.appendChild(opts); it.appendChild(el('div','fb')); body.appendChild(it); return it; });
+  var nav=el('div','q-nav'); var dotsEl=el('div','q-dots'); var prevBtn=el('button','btn sm','← Oldingi'); var nextBtn=el('button','btn sm primary','Keyingi →');
+  prevBtn.type=nextBtn.type='button';
+  nav.appendChild(prevBtn); nav.appendChild(dotsEl); nav.appendChild(nextBtn); w.appendChild(nav);
+  var res=el('div','q-result'); w.appendChild(res);
+  function dots(){ dotsEl.innerHTML=''; data.forEach(function(q,i){ var d=el('i'); if(answers[i]!=null) d.className=answers[i]===q.a?'ok':'no'; if(i===cur) d.classList.add('cur'); dotsEl.appendChild(d); }); }
+  function show(i){ cur=i; items.forEach(function(x,j){x.classList.toggle('on',j===i);}); prevBtn.disabled=i===0; nextBtn.disabled=answers[i]==null; nextBtn.textContent=i===data.length-1?'Natija':'Keyingi →'; dots(); }
+  function upd(){ var got=answers.filter(function(a,i){return a===data[i].a;}).length; var done=answers.filter(function(a){return a!=null;}).length; $('.w-score',w).textContent=got+' / '+data.length; if(done===data.length) setScore(id,got,data.length,w.dataset.title||'Test'); }
+  function finish(){ var got=answers.filter(function(a,i){return a===data[i].a;}).length; var p=Math.round(got/data.length*100);
+    items.forEach(function(x){x.classList.remove('on');}); nav.style.display='none';
+    var msg=p>=86?'A\'lo! Mavzuni yaxshi o\'zlashtirgansiz.':p>=71?'Yaxshi natija. Xato qilgan savollaringizni qayta ko\'rib chiqing.':p>=56?'Qoniqarli. Mavzuni yana bir bor o\'qib chiqing.':'Mavzuni qaytadan o\'qib, testni yana ishlang.';
+    res.innerHTML='<div class="q-ring" style="--p:'+p+'"><span>'+p+'%</span></div><h3 style="margin:0">'+got+' ta to\'g\'ri javob ('+data.length+' tadan)</h3><p style="color:var(--text-2)">'+msg+'</p><button class="btn" type="button">↻ Qayta ishlash</button>';
+    res.classList.add('on'); res.querySelector('button').addEventListener('click',reset); }
+  function reset(){ answers=[]; res.classList.remove('on'); nav.style.display=''; items.forEach(function(it){ $$('.q-opt',it).forEach(function(b){b.disabled=false;b.classList.remove('right','wrong');}); var fb=it.querySelector('.fb'); fb.className='fb'; var o=it.querySelector('.q-opts'); shuffle($$('.q-opt',o)).forEach(function(b,k){ b.querySelector('.k').textContent=L[k]; o.appendChild(b);}); }); $('.w-score',w).textContent=''; show(0); }
+  prevBtn.addEventListener('click',function(){ if(cur>0) show(cur-1); });
+  nextBtn.addEventListener('click',function(){ if(cur<data.length-1) show(cur+1); else finish(); });
+  var prev=store.get('score:'+id,null); if(prev){ SCORES[id]=prev; $('.w-score',w).textContent='Oldingi natija: '+prev.got+' / '+prev.total; }
+  show(0);
+});
+
+/* ---- TRUE / FALSE ---- */
+$$('.w-tf').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'To\'g\'ri / Noto\'g\'ri','Fikr to\'g\'rimi?');
+  var got=0, done=0;
+  data.forEach(function(d){ var it=el('div','tf-item','<div class="tf-s">'+d.s+'</div><div class="tf-b"><button class="btn sm" type="button" data-v="1">To\'g\'ri</button><button class="btn sm" type="button" data-v="0">Noto\'g\'ri</button></div><div class="tf-e"></div>');
+    $$('button',it).forEach(function(b){ b.addEventListener('click',function(){ if(it.dataset.done) return; it.dataset.done=1; done++; var ok=(b.dataset.v==='1')===!!d.a; if(ok)got++; it.classList.add(ok?'ok':'no'); b.classList.add('primary');
+      $$('button',it).forEach(function(x){x.disabled=true;}); it.querySelector('.tf-e').innerHTML=(ok?'✓ ':'✕ ')+'<b>'+(d.a?'To\'g\'ri':'Noto\'g\'ri')+'.</b> '+(d.e||'');
+      $('.w-score',w).textContent=got+' / '+data.length; if(done===data.length) setScore(id,got,data.length,w.dataset.title||'To\'g\'ri/Noto\'g\'ri'); }); });
+    w.appendChild(it); });
+  var r=el('button','btn sm','↻ Qayta'); r.type='button'; r.style.marginTop='8px'; r.addEventListener('click',function(){ got=0;done=0; $$('.tf-item',w).forEach(function(it){ delete it.dataset.done; it.classList.remove('ok','no'); $$('button',it).forEach(function(x){x.disabled=false;x.classList.remove('primary');}); }); $('.w-score',w).textContent=''; }); w.appendChild(r);
+});
+
+/* ---- MATCH ---- */
+$$('.w-match').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Moslashtirish','Juftini toping');
+  if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','Chap ustundagi elementni, so\'ng unga mos keladigan o\'ng ustundagi elementni bosing.'));
+  var cols=el('div','match-cols'); var L=el('div','mc'), R=el('div','mc'); cols.appendChild(L); cols.appendChild(R); w.appendChild(cols);
+  var fb=el('div','fb'); w.appendChild(fb);
+  var sel=null, matched=0, errors=0;
+  function build(){ L.innerHTML='';R.innerHTML=''; sel=null; matched=0; errors=0; fb.className='fb'; $('.w-score',w).textContent='';
+    shuffle(data.map(function(p,i){return i;})).forEach(function(i){ var b=el('button','m-item',data[i][0]); b.type='button'; b.dataset.i=i; b.addEventListener('click',function(){ if(b.disabled)return; $$('.m-item',L).forEach(function(x){x.classList.remove('sel');}); b.classList.add('sel'); sel=b; }); L.appendChild(b); });
+    shuffle(data.map(function(p,i){return i;})).forEach(function(i){ var b=el('button','m-item',data[i][1]); b.type='button'; b.dataset.i=i; b.addEventListener('click',function(){ if(b.disabled)return; if(!sel){ toast('Avval chap ustundan tanlang'); return; }
+      if(sel.dataset.i===b.dataset.i){ sel.classList.remove('sel'); sel.classList.add('done'); b.classList.add('done'); sel.disabled=b.disabled=true; sel=null; matched++;
+        $('.w-score',w).textContent=matched+' / '+data.length;
+        if(matched===data.length){ var g=Math.max(0,data.length-errors); fb.className='fb show ok'; fb.innerHTML='<b>Barakalla!</b> Hammasi moslashtirildi. Xatolar soni: '+errors+'. <button class="btn sm" type="button">↻ Qayta</button>'; fb.querySelector('button').addEventListener('click',build); setScore(id,g,data.length,w.dataset.title||'Moslashtirish'); }
+      } else { errors++; b.classList.add('shake'); setTimeout(function(){b.classList.remove('shake');},420); } }); R.appendChild(b); });
+  }
+  build();
+});
+
+/* ---- ORDER ---- */
+$$('.w-order').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Ketma-ketlik','To\'g\'ri tartibga keltiring');
+  if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','Elementlarni sudrab yoki ↑ ↓ tugmalari bilan to\'g\'ri tartibga joylashtiring, so\'ng «Tekshirish»ni bosing.'));
+  var ul=el('ul','ord-list'); w.appendChild(ul);
+  var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','Tekshirish'), rs=el('button','btn sm','↻ Aralashtirish'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
+  var fb=el('div','fb'); w.appendChild(fb); var dragEl=null;
+  function build(){ ul.innerHTML=''; fb.className='fb'; var idx=shuffle(data.map(function(d,i){return i;})); if(data.length>2 && idx.every(function(v,i){return v===i;})) idx.reverse();
+    idx.forEach(function(i){ var li=el('li',null,'<span class="grip">⋮⋮</span><span class="t">'+data[i]+'</span><span class="mv"><button type="button" aria-label="Yuqoriga">↑</button><button type="button" aria-label="Pastga">↓</button></span>'); li.dataset.i=i; li.draggable=true;
+      var bs=$$('.mv button',li); bs[0].addEventListener('click',function(){ if(li.previousElementSibling) ul.insertBefore(li,li.previousElementSibling); clr(); }); bs[1].addEventListener('click',function(){ if(li.nextElementSibling) ul.insertBefore(li.nextElementSibling,li); clr(); });
+      li.addEventListener('dragstart',function(){dragEl=li;li.classList.add('drag');}); li.addEventListener('dragend',function(){li.classList.remove('drag');dragEl=null;clr();});
+      li.addEventListener('dragover',function(e){ e.preventDefault(); if(!dragEl||dragEl===li) return; var r=li.getBoundingClientRect(); ul.insertBefore(dragEl, (e.clientY-r.top)>r.height/2?li.nextSibling:li); });
+      ul.appendChild(li); }); }
+  function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
+  chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
+    fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>To\'g\'ri tartib!</b> Ajoyib.':'<b>'+got+' / '+data.length+'</b> ta element o\'z joyida. Qizil belgilanganlarni qayta joylashtiring.';
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'Ketma-ketlik'); });
+  rs.addEventListener('click',build); build();
+});
+
+/* ---- FLIP CARDS ---- */
+$$('.w-flip').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'Tayanch iboralar','Kartani bosib, ta\'rifini ko\'ring');
+  var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
+  data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>bosing — ta\'rifi</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
+  var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Hammasini ochish'), b=el('button','btn sm','Hammasini yopish'), s=el('button','btn sm','↻ Aralashtirish'); a.type=b.type=s.type='button';
+  a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
+  row.appendChild(a);row.appendChild(b);row.appendChild(s); w.appendChild(row);
+});
+
+/* ---- KEYBOARD TRAINER ---- */
+$$('.w-kbd').forEach(function(w){
+  var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Tezkor tugmalarni yodlang');
+  var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
+  var stats=el('div','kt-stats'); w.appendChild(stats);
+  var tbl=el('details','acc','<summary>Barcha tezkor tugmalar ro\'yxati</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Amal</th><th>Tugma</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  w.appendChild(tbl);
+  function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
+    var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
+    box.innerHTML='<div class="q-num">Qaysi tugma?</div><div class="kt-q">'+d.d+'</div>'; var o=el('div','kt-opts'); box.appendChild(o);
+    opts.forEach(function(k){ var b=el('button',null,esc(k)); b.type='button'; b.addEventListener('click',function(){ total++; var ok=k===d.k; if(ok){right++;streak++;best=Math.max(best,streak);} else streak=0;
+      $$('button',o).forEach(function(x){x.disabled=true; if(x.textContent===d.k) x.classList.add('right');}); if(!ok) b.classList.add('wrong');
+      upd(); setTimeout(next, ok?650:1500); }); o.appendChild(b); }); }
+  function upd(){ stats.innerHTML='<span>To\'g\'ri: <b>'+right+'</b> / '+total+'</span><span>Ketma-ket: <b>'+streak+'</b></span><span>Rekord: <b>'+best+'</b></span>'; $('.w-score',w).textContent=total?Math.round(right/total*100)+'%':''; if(total>=data.length) setScore(id,Math.min(right,data.length),data.length,w.dataset.title||'Tezkor tugmalar'); }
+  upd(); next();
+});
+
+/* ---- HOTSPOT MAP ---- */
+$$('.w-hotspot').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'Interfeys xaritasi','Nuqtalarni bosib o\'rganing');
+  var svg=w.querySelector('svg'); var wrap=el('div','hs-wrap'); if(svg){ svg.parentNode.insertBefore(wrap,svg); wrap.appendChild(svg); } else w.appendChild(wrap);
+  var info=el('div','hs-info','<b>Nuqtani tanlang</b><p>Rasm ustidagi raqamli nuqtalarni bosing — har bir element vazifasi shu yerda chiqadi.</p>'); w.appendChild(info);
+  var cnt=0;
+  data.forEach(function(d,i){ var b=el('button','hs-dot',String(i+1)); b.type='button'; b.style.left=d.x+'%'; b.style.top=d.y+'%'; b.title=d.t.replace(/<[^>]+>/g,'');
+    b.addEventListener('click',function(){ $$('.hs-dot',wrap).forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); if(!b.dataset.s){b.dataset.s=1;cnt++;} b.classList.add('seen'); info.innerHTML='<b>'+(i+1)+'. '+d.t+'</b><p>'+d.d+'</p>'; $('.w-score',w).textContent=cnt+' / '+data.length+' o\'rganildi'; });
+    wrap.appendChild(b); });
+});
+
+/* ---- VARIANT PICKER ---- */
+$$('.w-variant').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'Individual topshiriq','Variantingizni toping');
+  var inp=el('div','vp-in','<label for="'+w.id+'n">Jurnaldagi tartib raqamingiz:</label><input id="'+w.id+'n" type="number" min="1" max="99" placeholder="masalan, 7"><button class="btn primary sm" type="button">Ko\'rsatish</button>');
+  var out=el('div','vp-out'); var grid=el('div','vp-grid'); w.appendChild(inp); w.appendChild(out); w.appendChild(grid);
+  data.forEach(function(v,i){ grid.appendChild(el('div',null,'<b>'+(i+1)+'</b>'+v)); });
+  function go(){ var n=parseInt(inp.querySelector('input').value,10); if(!n||n<1){toast('Raqam kiriting');return;} var k=(n-1)%data.length; out.innerHTML='<div class="vn">Sizning variantingiz — '+(k+1)+'</div><div class="vt">'+data[k]+'</div>'+(n>data.length?'<p style="margin:.4em 0 0;color:var(--text-2);font-size:.88rem">'+n+'-raqam ro\'yxatning qaytadan takrorlanishi bo\'yicha '+(k+1)+'-variantga to\'g\'ri keladi.</p>':''); out.classList.add('on'); $$('div',grid).forEach(function(d,i){d.classList.toggle('hl',i===k);}); store.set('variant',n); }
+  inp.querySelector('button').addEventListener('click',go); inp.querySelector('input').addEventListener('keydown',function(e){if(e.key==='Enter')go();});
+  var sv=store.get('variant',null); if(sv){ inp.querySelector('input').value=sv; go(); }
+});
+
+/* ---- STEPS ---- */
+$$('ol.steps').forEach(function(ol,oi){
+  var key='steps'+oi; var st=store.get(key,{});
+  $$(':scope > li',ol).forEach(function(li,i){ var title=li.querySelector('.st-title'); if(!title) return; var b=el('button','st-check','Bajardim'); b.type='button'; title.appendChild(b);
+    function set(v){ li.classList.toggle('done',v); b.textContent=v?'✓ Bajarildi':'Bajardim'; }
+    set(!!st[i]); b.addEventListener('click',function(){ st[i]=!st[i]; store.set(key,st); set(st[i]); renderFinal(); }); });
+});
+
+/* ---- CHECKLIST ---- */
+$$('ul.checklist').forEach(function(ul,ci){
+  var key='cl'+ci; var st=store.get(key,{}); var items=$$(':scope > li',ul); var hasPts=items.some(function(li){return li.dataset.pts;});
+  var sum=el('div','cl-sum','<span class="v"></span><div class="bar"><i></i></div>'); ul.insertAdjacentElement('afterend',sum);
+  function upd(){ var tot=0,got=0,n=0; items.forEach(function(li,i){ var p=+(li.dataset.pts||1); tot+=p; if(st[i]){got+=p;n++;} }); sum.querySelector('.v').textContent=hasPts?(got+' / '+tot+' ball'):(n+' / '+items.length+' bajarildi'); sum.querySelector('i').style.width=(tot?got/tot*100:0)+'%'; renderFinal(); }
+  items.forEach(function(li,i){ li.insertAdjacentHTML('afterbegin','<span class="box">✓</span>'); if(li.dataset.pts) li.insertAdjacentHTML('beforeend','<span class="pts">'+li.dataset.pts+' b</span>'); li.classList.toggle('on',!!st[i]);
+    li.addEventListener('click',function(){ st[i]=!st[i]; store.set(key,st); li.classList.toggle('on',st[i]); upd(); }); });
+  upd();
+});
+
+/* ---- TIMER ---- */
+$$('.timer').forEach(function(t){
+  var mins=+(t.dataset.min||10); var left=mins*60, iv=null;
+  t.innerHTML='<span>⏱</span><span class="tv"></span><button class="btn sm" type="button">Boshlash</button><button class="btn sm" type="button">↻</button>'+(t.dataset.label?'<span style="color:var(--text-2);font-size:.88rem">'+esc(t.dataset.label)+'</span>':'');
+  var tv=t.querySelector('.tv'), bs=$$('button',t);
+  function r(){ var m=Math.floor(left/60), s=left%60; tv.textContent=(m<10?'0':'')+m+':'+(s<10?'0':'')+s; tv.style.color=left<60?'var(--bad)':''; }
+  bs[0].addEventListener('click',function(){ if(iv){clearInterval(iv);iv=null;bs[0].textContent='Davom etish';return;} bs[0].textContent='Pauza'; iv=setInterval(function(){ left--; r(); if(left<=0){clearInterval(iv);iv=null;bs[0].textContent='Boshlash';toast('⏰ Vaqt tugadi!');left=0;} },1000); });
+  bs[1].addEventListener('click',function(){ clearInterval(iv); iv=null; left=mins*60; bs[0].textContent='Boshlash'; r(); }); r();
+});
+
+/* ---- NOTES ---- */
+$$('.notes-box').forEach(function(n,i){
+  var key='notes'+i; n.innerHTML='<textarea placeholder="Shu darsdan o\'zingiz uchun eslatmalar, savollar va g\'oyalarni yozing — ular shu brauzerda saqlanib qoladi."></textarea><div class="saved"></div>';
+  var ta=n.querySelector('textarea'), sv=n.querySelector('.saved'); ta.value=store.get(key,''); var to;
+  ta.addEventListener('input',function(){ clearTimeout(to); sv.textContent='Saqlanmoqda…'; to=setTimeout(function(){ store.set(key,ta.value); sv.textContent='✓ Saqlandi'; },500); });
+});
+
+/* ---- FINAL PANEL ---- */
+function renderFinal(){
+  var f=$('#finalStats'); if(!f) return;
+  var ids=Object.keys(SCORES); var got=0,tot=0; ids.forEach(function(k){got+=SCORES[k].got; tot+=SCORES[k].total;});
+  var n=secs.filter(function(s){return seen[s.id];}).length;
+  var stepsDone=0, stepsTot=0; $$('ol.steps > li').forEach(function(li){ if(li.querySelector('.st-check')){stepsTot++; if(li.classList.contains('done'))stepsDone++;} });
+  var widgets=$$('.w-quiz,.w-tf,.w-match,.w-order,.w-kbd').length+$$('.w-py').filter(function(w){return w.querySelector('script.testlar');}).length+$$('.w-sql').filter(function(w){return w.querySelector('script.yechim');}).length+$$('.w-web').filter(function(w){return w.querySelector('script.talablar');}).length;
+  var html='<div class="stat"><b>'+n+' / '+secs.length+'</b><span>o\'qilgan bo\'limlar</span></div>'+
+    '<div class="stat"><b>'+ids.length+' / '+widgets+'</b><span>bajarilgan mashqlar</span></div>'+
+    '<div class="stat"><b>'+(tot?Math.round(got/tot*100):0)+'%</b><span>mashqlardagi umumiy natija</span></div>';
+  if(stepsTot) html+='<div class="stat"><b>'+stepsDone+' / '+stepsTot+'</b><span>bajarilgan amaliy qadamlar</span></div>';
+  f.innerHTML=html;
+  var list=$('#finalList'); if(list){ list.innerHTML=ids.map(function(k){var s=SCORES[k]; return '<span class="chip">'+esc(s.label)+': <b>'+s.got+'/'+s.total+'</b></span>';}).join(' '); }
+}
+$$('.w-quiz,.w-tf,.w-match,.w-order,.w-kbd,.w-py,.w-sql,.w-web').forEach(function(w){ if(!w.id) return; var p=store.get('score:'+w.id,null); if(p) SCORES[w.id]=p; });
+renderFinal();
+var rb=$('#resetBtn'); if(rb) rb.addEventListener('click',function(){ if(!confirm('Shu darsdagi barcha natija va belgilarni o\'chirasizmi?')) return; try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf(LID+':')===0) localStorage.removeItem(k); }); }catch(e){} location.reload(); });
+var pb=$('#printBtn'); if(pb) pb.addEventListener('click',function(){window.print();});
+})();
+
+/* ---- SINOV ISHLARI (w-trials) — Bashorat → Kuzatish → Izoh ---- */
+(function(){
+var LIDp = (function(){ try{ return document.getElementById('lesson-meta') ? JSON.parse(document.getElementById('lesson-meta').textContent).id : location.pathname; }catch(e){ return location.pathname; } })();
+var PFX = (window.KG && window.KG.prefix) || '';
+function sget(k,d){ try{ var v=localStorage.getItem(PFX+LIDp+':'+k); return v===null?d:JSON.parse(v);}catch(e){return d;} }
+function sset(k,v){ try{ localStorage.setItem(PFX+LIDp+':'+k,JSON.stringify(v)); }catch(e){} }
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var blocks=document.querySelectorAll('.w-trials');
+Array.prototype.forEach.call(blocks,function(w,wi){
+  var sc=w.querySelector('script[type="application/json"]'); if(!sc) return; var data;
+  try{ data=JSON.parse(sc.textContent); }catch(e){ console.error('w-trials JSON xato',e); return; }
+  var key='trials'+wi, st=sget(key,{});
+  w.classList.add('widget');
+  var head=document.createElement('div'); head.className='w-head';
+  head.innerHTML='<span class="w-badge">Sinov ishlari</span><span class="w-title">'+esc(w.dataset.title||'Sinab koʻring va izohlang')+'</span><span class="w-score"></span>';
+  w.insertBefore(head,w.firstChild);
+  var desc=document.createElement('p'); desc.className='w-desc';
+  desc.innerHTML=w.dataset.desc||'Har bir sinovni dasturda bajaring: avval natijani <b>bashorat qiling</b>, soʻng <b>kuzating</b>, keyin <b>izohni</b> oching va oʻz xulosangizni yozing. Barcha belgilar shu brauzerda saqlanadi.';
+  head.insertAdjacentElement('afterend',desc);
+  var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Hammasini ochish</button>'; w.appendChild(sum);
+  var list=document.createElement('div'); list.className='trials'; w.appendChild(list);
+  function upd(){ var d=0,p=0,pr=0; data.forEach(function(x,i){ var s=st[i]||{}; if(s.done)d++; if(x.predict){p++; if(s.pick!=null && s.pick===x.predict.a) pr++;} });
+    sum.querySelector('.v').innerHTML='Bajarildi: <b>'+d+' / '+data.length+'</b>'+(p?' · Toʻgʻri bashorat: <b>'+pr+' / '+p+'</b>':'');
+    sum.querySelector('i').style.width=(d/data.length*100)+'%'; head.querySelector('.w-score').textContent=d+' / '+data.length;
+    if(window.KG && window.KG.setScore && p){ var answered=data.filter(function(x,i){return x.predict && (st[i]||{}).pick!=null;}).length; if(answered===p) window.KG.setScore(w.id||('trials'+wi),pr,p,'Sinov bashoratlari'); }
+    if(window.KG && window.KG.refresh) window.KG.refresh(); }
+  sum.querySelector('button').onclick=function(){ var all=list.querySelectorAll('.tr-card'); var anyClosed=Array.prototype.some.call(all,function(c){return !c.classList.contains('open');}); Array.prototype.forEach.call(all,function(c){c.classList.toggle('open',anyClosed);}); this.textContent=anyClosed?'Hammasini yopish':'Hammasini ochish'; };
+  data.forEach(function(x,i){
+    var s=st[i]||(st[i]={});
+    var c=document.createElement('div'); c.className='tr-card'+(s.done?' done':'')+(s.shown?' shown':'');
+    var h='<div class="tr-head"><span class="tr-no">'+(i+1)+'</span><div class="tr-ttl"><small>Sinov '+(i+1)+' / '+data.length+(x.time?' · ⏱ '+esc(x.time):'')+'</small>'+x.t+'</div><span class="tr-tog">+</span></div><div class="tr-body">';
+    h+='<div class="tr-part"><div class="tr-lab t1">▶ Topshiriq — bajaring</div>'+x.task+'</div>';
+    if(x.observe) h+='<div class="tr-part"><div class="tr-lab t2">◉ Kuzating</div><p>'+x.observe+'</p></div>';
+    if(x.predict){ h+='<div class="tr-part"><div class="tr-lab t3">? Avval bashorat qiling</div><p>'+x.predict.q+'</p><div class="tr-pred">'+x.predict.o.map(function(o,k){return '<button type="button" data-k="'+k+'">'+o+'</button>';}).join('')+'</div></div>'; }
+    h+='<div class="tr-reveal"><div class="tr-part"><div class="tr-lab t4">✓ Natija</div><p>'+(x.result||'')+'</p></div><div class="tr-part"><div class="tr-lab t4">💡 Nima uchun shunday? — izoh</div>'+(/^\s*</.test(x.why||'')?x.why:'<p>'+(x.why||'')+'</p>')+'</div>'+(x.more?'<div class="tr-part"><div class="tr-lab t5">↻ Yana sinab koʻring</div><p>'+x.more+'</p></div>':'')+'</div>';
+    h+='<div class="tr-part tr-note"><div class="tr-lab t5">✎ Mening kuzatishim va xulosam</div><textarea placeholder="Nimani koʻrdingiz? Bashoratingiz toʻgʻri chiqdimi? Nima uchun?"></textarea></div>';
+    h+='<div class="tr-actions"><button class="btn sm tr-show" type="button">💡 Natija va izohni koʻrsatish</button><button class="btn sm primary tr-done" type="button">'+(s.done?'✓ Bajarildi':'Bajardim')+'</button></div></div>';
+    c.innerHTML=h; list.appendChild(c);
+    c.querySelector('.tr-head').onclick=function(){ c.classList.toggle('open'); };
+    var ta=c.querySelector('textarea'); ta.value=s.note||''; var to; ta.oninput=function(){ clearTimeout(to); to=setTimeout(function(){ s.note=ta.value; sset(key,st); },400); };
+    function reveal(){ c.classList.add('shown'); s.shown=1; sset(key,st); }
+    c.querySelector('.tr-show').onclick=function(){ if(x.predict && s.pick==null && !confirm('Avval bashorat qilsangiz, oʻrganish samaraliroq boʻladi. Baribir izohni ochasizmi?')) return; reveal(); };
+    c.querySelector('.tr-done').onclick=function(){ s.done=!s.done; c.classList.toggle('done',!!s.done); this.textContent=s.done?'✓ Bajarildi':'Bajardim'; sset(key,st); upd(); };
+    if(x.predict){ var bs=c.querySelectorAll('.tr-pred button');
+      function mark(){ Array.prototype.forEach.call(bs,function(b){ b.disabled=true; var k=+b.dataset.k; if(k===x.predict.a) b.classList.add('right'); else if(k===s.pick) b.classList.add('wrong'); }); }
+      Array.prototype.forEach.call(bs,function(b){ b.onclick=function(){ if(s.pick!=null) return; s.pick=+b.dataset.k; sset(key,st); mark(); reveal(); upd(); }; });
+      if(s.pick!=null) mark(); }
+  });
+  if(list.firstChild) list.firstChild.classList.add('open');
+  upd();
+});
+})();
+
+</script>
+<script src="../py.js?v=7e68ae99"></script>
+</body>
+</html>
