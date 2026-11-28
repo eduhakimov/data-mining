@@ -1,0 +1,608 @@
+<!--meta
+{
+  "lead": "Korzinka tarmog‘i direktori ekranda bitta raqamni ko‘radi: «2026-yil savdosi». Keyin u shu raqamni <b>choraklarga yoyadi</b>, faqat <b>elektronikani</b> qoldiradi, <b>Andijon va Farg‘ona</b>ni tanlaydi, jadvalni <b>aylantiradi</b> — va bularning hammasi bir necha soniyada. Bu OLAP kubining ishi. Bugun kub operatsiyalarini (slice, dice, roll-up, drill-down, pivot) simulyatorda qo‘lda bajarasiz, ularning SQL’dagi ekvivalentini yozasiz va kubni loyihalashni — o‘lchovlar, ierarxiyalar, yulduz va qorparcha sxemalarni o‘rganasiz.",
+  "goals": [
+    "OLAP operatsiyalarini (roll-up/drill-up, drill-down, slice, dice, pivot) ta’riflab, har biriga SQL ekvivalent yoza olasiz",
+    "ma’lumotlar kubini kuboidlar panjarasi sifatida tasavvur qilib, n o‘lchov uchun kuboidlar sonini hisoblay olasiz",
+    "o‘lchov, ko‘rsatkich (measure), ierarxiya va donadorlik (grain) tushunchalarini qo‘llab, yulduz, qorparcha va galaktika sxemalarini loyihalay olasiz",
+    "ko‘rsatkichlarni additiv / yarim additiv / noadditiv hamda distributiv / algebraik / golistik turlarga ajrata olasiz",
+    "sekin o‘zgaruvchan o‘lchovlarni (SCD 1, 2, 3-tur) SQL’da amalga oshira olasiz",
+    "ROLAP, MOLAP, HOLAP farqini va OLAP’ning BI vositalari bilan integratsiyasini tushuntira olasiz"
+  ],
+  "z": "Kubni kes, yoy, aylantir",
+  "pyto": "Kubni Rubik kubi deb tasavvur qiling: har qirrasi — bitta o‘lchov (vaqt, hudud, kategoriya), har kichik kubcha ichida — raqam (savdo). Slice — bitta qavatni kesib olish, dice — kichikroq kubcha kesib olish, roll-up — kubchalarni yirikroq bloklarga birlashtirish."
+}
+-->
+<div class="hook"><b class="q">Bitta raqamdan 144 ta raqamgacha — 3 klikda</b><p>Excel’da 12 oy × 4 viloyat × 3 kategoriya bo‘yicha savdo jadvalini qo‘lda yig‘ish uchun bir necha soat va o‘nlab formulalar kerak. BI vositasida esa sichqoncha bilan: «yil» ustiga bosasiz — choraklar ochiladi (<b>drill-down</b>), «Elektronika»ni tanlaysiz (<b>slice</b>), ikkita viloyatni belgilaysiz (<b>dice</b>), qatorlar va ustunlarni almashtirasiz (<b>pivot</b>). Orqada ishlayotgan model — <b>ko‘p o‘lchovli ma’lumotlar kubi</b>. Uning sirlari bu darsda.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval atamaning ma’nosini o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Ma’lumotlar kubi (data cube)","d":"Ma’lumotni bir nechta o‘lchov bo‘yicha ko‘rish modeli. Har katak — o‘lchovlar qiymatlari kombinatsiyasi uchun ko‘rsatkich (masalan, Q2 × Andijon × Elektronika → 340 mln so‘m)."},
+   {"t":"O‘lchov (dimension)","d":"Tahlil qilinadigan nuqtai nazar: vaqt, hudud, mahsulot, mijoz. O‘lchov jadvalida uning atributlari saqlanadi."},
+   {"t":"Ko‘rsatkich (measure, fact)","d":"Kubdagi raqamli qiymat: savdo summasi, soni, foyda. Agregat funksiya (SUM, COUNT, AVG) bilan jamlanadi."},
+   {"t":"Ierarxiya (hierarchy)","d":"O‘lchov darajalari zanjiri: kun → oy → chorak → yil; tuman → viloyat → mintaqa → mamlakat."},
+   {"t":"Roll-up (drill-up)","d":"Ierarxiyada yuqoriga chiqish yoki o‘lchovni olib tashlash orqali ma’lumotni yirikroq darajada jamlash: oylardan choraklarga."},
+   {"t":"Drill-down","d":"Roll-up ning teskarisi: batafsilroq darajaga tushish (chorakdan oylarga) yoki yangi o‘lchov qo‘shish."},
+   {"t":"Slice va dice","d":"Slice — bitta o‘lchov bo‘yicha bitta qiymatni tanlab, kubdan «qatlam» kesish. Dice — bir nechta o‘lchov bo‘yicha qiymatlar to‘plamini tanlab, kichik kub (subcube) olish."},
+   {"t":"Pivot (rotate)","d":"Ma’lumotni o‘zgartirmay, o‘qlarni aylantirish: qatorlar va ustunlardagi o‘lchovlarni almashtirish."},
+   {"t":"Kuboid (cuboid)","d":"O‘lchovlarning qism to‘plami bo‘yicha guruhlangan agregat. n o‘lchovli kubda (ierarxiyasiz) 2ⁿ ta kuboid bor; eng yuqorisi — apex (hammasi jamlangan)."},
+   {"t":"ROLAP / MOLAP / HOLAP","d":"OLAP serverining turlari: relyatsion jadvallar ustida (ROLAP), ko‘p o‘lchovli massivda (MOLAP) yoki gibrid (HOLAP)."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="OLAP operatsiyalari" data-sub="7.1-mavzu">
+  <h2>OLAP operatsiyalari: drill-up, slice, dice, roll-up</h2>
+  <p class="lead-p">OLAP (Online Analytical Processing) — foydalanuvchiga ma’lumotni «interaktiv aylantirib» ko‘rish imkonini beradigan texnologiya. Fan dasturida operatsiyalar drill-up, slice, dice va roll-up deb berilgan; <b>drill-up</b> — bu <b>roll-up</b>ning boshqa nomi (ierarxiyada yuqoriga ko‘tarilish). Uning juftini — <b>drill-down</b>ni — va <b>pivot</b>ni ham ko‘rib chiqamiz, chunki ularsiz OLAP to‘liq bo‘lmaydi.</p>
+
+  <div class="table-wrap"><div class="cap">7.1-jadval. Asosiy OLAP operatsiyalari va ularning SQL ekvivalenti</div>
+  <table><thead><tr><th>Operatsiya</th><th>Nima qiladi</th><th>Misol</th><th>SQL’dagi ma’nosi</th></tr></thead><tbody>
+    <tr><td><b>Roll-up</b> (drill-up)</td><td>Ierarxiyada yuqoriga yoki o‘lchovni olib tashlab jamlash</td><td>oy → chorak; shahar → mintaqa</td><td><code>GROUP BY</code> da yirikroq ustun (chorak) yoki kamroq ustun</td></tr>
+    <tr><td><b>Drill-down</b></td><td>Batafsilroq darajaga tushish</td><td>chorak → oy</td><td><code>GROUP BY</code> ga maydaroq ustun (oy) qo‘shish</td></tr>
+    <tr><td><b>Slice</b></td><td>Bitta o‘lchovni bitta qiymatga qotirish</td><td>Kategoriya = Elektronika</td><td><code>WHERE kategoriya = 'Elektronika'</code></td></tr>
+    <tr><td><b>Dice</b></td><td>Bir nechta o‘lchov bo‘yicha qism to‘plam tanlash</td><td>Q1–Q2 × {Toshkent, Andijon} × {Elektronika, Kiyim}</td><td><code>WHERE chorak IN (…) AND viloyat IN (…) AND …</code></td></tr>
+    <tr><td><b>Pivot</b></td><td>O‘qlarni almashtirish</td><td>Qatorda viloyat ↔ ustunda chorak</td><td>Shartli agregat: <code>SUM(CASE WHEN …)</code></td></tr>
+  </tbody></table></div>
+
+  <h3>Simulyator: OLAP kubini qo‘lda boshqaring</h3>
+  <p>Kub: <b>Vaqt</b> (oy → chorak → yil) × <b>Hudud</b> (viloyat → iqtisodiy hudud) × <b>Kategoriya</b>; katakdagi qiymat — 2026-yildagi savdo (mln so‘m, o‘quv ma’lumoti). Chiplarni bosib qiymatlarni tanlang yoki olib tashlang (dice), ↑/↓ bilan roll-up / drill-down qiling, «Slice» bilan bitta qatlamni kesing, «Pivot» bilan o‘qlarni almashtiring. Pastda har qadam uchun SQL ekvivalenti yoziladi.</p>
+  <div class="card" id="m07-cube">
+    <style>
+      #m07-cube{border:1px solid rgba(245,184,61,.4);background:linear-gradient(160deg,rgba(245,184,61,.07),rgba(79,209,197,.05))}
+      #m07-cube .top{display:grid;grid-template-columns:330px 1fr;gap:14px}
+      @media(max-width:760px){#m07-cube .top{grid-template-columns:1fr}}
+      #m07-cube svg{width:100%;height:auto;background:#0E0B07;border-radius:12px;border:1px solid var(--line)}
+      #m07-cube .dim{border:1px solid var(--line);border-radius:10px;padding:7px 9px;margin-bottom:8px;background:var(--surface)}
+      #m07-cube .dim .h{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px;font-size:.88rem}
+      #m07-cube .dim .h b{min-width:84px}
+      #m07-cube .lv{font:600 .78rem var(--f-mono);color:var(--accent-2);border:1px solid rgba(79,209,197,.4);border-radius:6px;padding:1px 6px}
+      #m07-cube .chip2{display:inline-block;margin:2px;padding:3px 8px;border-radius:999px;border:1px solid var(--line-2);font-size:.8rem;cursor:pointer;user-select:none;color:var(--text-2)}
+      #m07-cube .chip2.on{background:rgba(245,184,61,.22);border-color:var(--accent);color:var(--text)}
+      #m07-cube .ops{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+      #m07-cube select{background:var(--bg-2);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:4px 6px}
+      #m07-cube .res{overflow:auto;margin-top:6px}
+      #m07-cube .res table{border-collapse:collapse;font:500 .82rem var(--f-mono);min-width:100%}
+      #m07-cube .res th,#m07-cube .res td{border:1px solid var(--line);padding:4px 7px;text-align:right;white-space:nowrap}
+      #m07-cube .res th{color:var(--accent);background:rgba(245,184,61,.08)}
+      #m07-cube .res td.t,#m07-cube .res th.t{text-align:left}
+      #m07-cube .res tr.tot td{color:var(--accent-2);font-weight:700}
+      #m07-cube .log{font-size:.88rem;color:var(--text-2);margin:6px 0}
+      #m07-cube pre{background:#0B1020;color:#E5E7EB;border-radius:10px;padding:9px;font:500 .78rem var(--f-mono);white-space:pre-wrap;margin:6px 0 0}
+    </style>
+    <div class="top">
+      <div><svg viewBox="0 0 370 260" class="m07-svg" role="img" aria-label="OLAP kubi"></svg></div>
+      <div class="m07-dims"></div>
+    </div>
+    <div class="ops">
+      <select class="m07-sd" aria-label="Slice o‘lchovi"></select><select class="m07-sm" aria-label="Slice qiymati"></select>
+      <button type="button" class="btn sm m07-slice">Slice</button>
+      <button type="button" class="btn sm m07-pivot">Pivot ↔</button>
+      <button type="button" class="btn sm m07-reset">↺ Boshlang‘ich holat</button>
+    </div>
+    <div class="log m07-log">Boshlang‘ich holat: barcha qiymatlar tanlangan, Vaqt — chorak, Hudud — viloyat darajasida.</div>
+    <div class="res"></div>
+    <pre class="m07-sql"></pre>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m07-cube'); if(!w) return;
+    var OY=['Yan','Fev','Mar','Apr','May','Iyun','Iyul','Avg','Sen','Okt','Noy','Dek'];
+    var VIL=['Toshkent','Andijon','Samarqand','Farg‘ona'], HUD={'Toshkent':'Poytaxt','Andijon':'Farg‘ona vodiysi','Farg‘ona':'Farg‘ona vodiysi','Samarqand':'Zarafshon'};
+    var KAT=['Elektronika','Kiyim','Oziq-ovqat'];
+    var base=[120,62,54,48], kw=[1.0,0.55,0.8];
+    var sez=[[0,-.1,0,0,0,0,.05,.1,.15,.1,.35,.55],[-.2,-.15,.25,.3,.2,.05,0,.1,.3,.1,.15,.35],[.05,0,.1,.05,0,.1,.15,.1,0,0,.05,.25]];
+    function val(m,c,k){ return Math.round(base[c]*kw[k]*(1+sez[k][m])/3+((m*7+c*3+k*5)%9)); }
+    var D={
+      t:{nom:'Vaqt',lv:['oy','chorak','yil'],cur:1,base:OY.length,up:[function(i){return OY[i];},function(i){return 'Q'+(Math.floor(i/3)+1);},function(){return '2026';}],col:['oy','chorak','yil']},
+      g:{nom:'Hudud',lv:['viloyat','iqtisodiy hudud'],cur:0,base:4,up:[function(i){return VIL[i];},function(i){return HUD[VIL[i]];}],col:['viloyat','hudud']},
+      k:{nom:'Kategoriya',lv:['kategoriya'],cur:0,base:3,up:[function(i){return KAT[i];}],col:['kategoriya']}
+    };
+    var sel, rows, cols, log=w.querySelector('.m07-log');
+    function reset(){ sel={t:all(12),g:all(4),k:all(3)}; D.t.cur=1; D.g.cur=0; rows='g'; cols='t'; }
+    function all(n){ var a=[]; for(var i=0;i<n;i++) a.push(true); return a; }
+    function members(d){ var o=D[d], seen=[], map={}; for(var i=0;i<o.base;i++){ var m=o.up[o.cur](i); if(!(m in map)){ map[m]=[]; seen.push(m);} map[m].push(i);} return {list:seen,map:map}; }
+    function memOn(d,m){ var mm=members(d).map[m]; return mm.some(function(i){return sel[d][i];}); }
+    function setMem(d,m,v){ members(d).map[m].forEach(function(i){ sel[d][i]=v; }); }
+    function third(){ return ['t','g','k'].filter(function(x){return x!==rows&&x!==cols;})[0]; }
+    function drawDims(){
+      var box=w.querySelector('.m07-dims'); box.innerHTML='';
+      ['t','g','k'].forEach(function(d){
+        var o=D[d], div=document.createElement('div'); div.className='dim';
+        var h='<div class="h"><b>'+o.nom+'</b><span class="lv">'+o.lv[o.cur]+'</span>';
+        if(o.lv.length>1){ h+='<button type="button" class="btn sm" data-up="'+d+'" title="Roll-up">↑ roll-up</button><button type="button" class="btn sm" data-dn="'+d+'" title="Drill-down">↓ drill-down</button>'; }
+        h+='</div>'; div.innerHTML=h;
+        var ms=members(d).list; ms.forEach(function(m){ var s=document.createElement('span'); s.className='chip2'+(memOn(d,m)?' on':''); s.textContent=m; s.addEventListener('click',function(){
+            var on=memOn(d,m); var cnt=ms.filter(function(x){return memOn(d,x);}).length; if(on&&cnt===1){ log.textContent='Kamida bitta qiymat tanlangan qolishi kerak.'; return; }
+            setMem(d,m,!on); log.textContent='Dice: '+o.nom+' o‘lchovida «'+m+'» '+(on?'olib tashlandi':'qo‘shildi')+' — kichik kub (subcube) tanlanmoqda.'; render(); });
+          div.appendChild(s); });
+        box.appendChild(div);
+      });
+      [].forEach.call(box.querySelectorAll('[data-up]'),function(b){ b.addEventListener('click',function(){ var o=D[b.dataset.up]; if(o.cur<o.lv.length-1){ var a=o.lv[o.cur]; o.cur++; log.textContent='Roll-up (drill-up): '+o.nom+' '+a+' → '+o.lv[o.cur]+'. Qiymatlar SUM bilan yirikroq darajaga jamlandi.'; } else log.textContent='Bu ierarxiyaning eng yuqori darajasi.'; render(); }); });
+      [].forEach.call(box.querySelectorAll('[data-dn]'),function(b){ b.addEventListener('click',function(){ var o=D[b.dataset.dn]; if(o.cur>0){ var a=o.lv[o.cur]; o.cur--; log.textContent='Drill-down: '+o.nom+' '+a+' → '+o.lv[o.cur]+'. Batafsilroq ko‘rinish.'; } else log.textContent='Bu eng batafsil daraja.'; render(); }); });
+    }
+    function agg(){
+      var R=members(rows), C=members(cols), T=third(), res={}, rt={}, ct={}, tot=0;
+      for(var m=0;m<12;m++) for(var c=0;c<4;c++) for(var k=0;k<3;k++){
+        if(!(sel.t[m]&&sel.g[c]&&sel.k[k])) continue;
+        var idx={t:m,g:c,k:k}, v=val(m,c,k), r=D[rows].up[D[rows].cur](idx[rows]), cc=D[cols].up[D[cols].cur](idx[cols]);
+        res[r+'|'+cc]=(res[r+'|'+cc]||0)+v; rt[r]=(rt[r]||0)+v; ct[cc]=(ct[cc]||0)+v; tot+=v; }
+      var rl=R.list.filter(function(x){return memOn(rows,x);}), cl=C.list.filter(function(x){return memOn(cols,x);});
+      var h='<table><thead><tr><th class="t">'+D[rows].lv[D[rows].cur]+' \\ '+D[cols].lv[D[cols].cur]+'</th>';
+      cl.forEach(function(c){ h+='<th>'+c+'</th>'; }); h+='<th>Jami</th></tr></thead><tbody>';
+      rl.forEach(function(r){ h+='<tr><td class="t">'+r+'</td>'; cl.forEach(function(c){ h+='<td>'+(res[r+'|'+c]||0)+'</td>'; }); h+='<td>'+(rt[r]||0)+'</td></tr>'; });
+      h+='<tr class="tot"><td class="t">Jami</td>'; cl.forEach(function(c){ h+='<td>'+(ct[c]||0)+'</td>'; }); h+='<td>'+tot+'</td></tr></tbody></table>';
+      var tm=members(T).list.filter(function(x){return memOn(T,x);});
+      h+='<div class="log">Uchinchi o‘lchov (<b>'+D[T].nom+'</b>: '+tm.join(', ')+') bo‘yicha qiymatlar jamlangan. Birlik: mln so‘m.</div>';
+      w.querySelector('.res').innerHTML=h;
+      var wh=[]; ['t','g','k'].forEach(function(d){ var ms=members(d).list, on=ms.filter(function(x){return memOn(d,x);}); if(on.length<ms.length) wh.push(D[d].col[D[d].cur]+(on.length===1?" = '"+on[0]+"'":" IN ('"+on.join("', '")+"')")); });
+      var gb=[D[rows].col[D[rows].cur],D[cols].col[D[cols].cur]];
+      w.querySelector('.m07-sql').textContent='SELECT '+gb.join(', ')+', SUM(summa) AS savdo\nFROM fact_savdo JOIN dim_vaqt USING(vaqt_key)\n     JOIN dim_hudud USING(hudud_key) JOIN dim_kat USING(kat_key)'+(wh.length?'\nWHERE '+wh.join('\n  AND '):'')+'\nGROUP BY '+gb.join(', ')+';';
+    }
+    function cube(){
+      var s=w.querySelector('.m07-svg'), nt=members('t').list.length, ng=members('g').list.length, nk=3;
+      var W=200, H=150, dx=26, dy=20, x0=64, y0=30+nk*dy, cw=W/nt, ch=H/ng, out='';
+      var tl=members('t').list, gl=members('g').list;
+      function col(on){ return on?'rgba(245,184,61,.75)':'rgba(140,131,111,.12)'; }
+      for(var j=0;j<ng;j++) for(var i=0;i<nt;i++){ var on=memOn('t',tl[i])&&memOn('g',gl[j])&&sel.k[0];
+        out+='<rect x="'+(x0+i*cw)+'" y="'+(y0+j*ch)+'" width="'+cw+'" height="'+ch+'" fill="'+col(on)+'" stroke="#14110C" stroke-width="1.2"/>'; }
+      for(var k=0;k<nk;k++) for(var i2=0;i2<nt;i2++){ var on2=memOn('t',tl[i2])&&sel.k[k]&&memOn('g',gl[0]);
+        var ax=x0+i2*cw+k*dx, ay=y0-k*dy; out+='<path d="M'+ax+' '+ay+' L'+(ax+cw)+' '+ay+' L'+(ax+cw+dx)+' '+(ay-dy)+' L'+(ax+dx)+' '+(ay-dy)+' Z" fill="'+(on2?'rgba(245,184,61,.55)':'rgba(140,131,111,.08)')+'" stroke="#14110C" stroke-width="1.2"/>'; }
+      for(var k2=0;k2<nk;k2++) for(var j2=0;j2<ng;j2++){ var on3=memOn('g',gl[j2])&&sel.k[k2]&&memOn('t',tl[nt-1]);
+        var bx=x0+W+k2*dx, by=y0+j2*ch-k2*dy; out+='<path d="M'+bx+' '+by+' L'+(bx+dx)+' '+(by-dy)+' L'+(bx+dx)+' '+(by-dy+ch)+' L'+bx+' '+(by+ch)+' Z" fill="'+(on3?'rgba(79,209,197,.55)':'rgba(140,131,111,.08)')+'" stroke="#14110C" stroke-width="1.2"/>'; }
+      out+='<g font-family="Work Sans" font-size="10" fill="#C8BEA8">';
+      tl.forEach(function(t,i){ if(nt<=4||i%2===0) out+='<text x="'+(x0+i*cw+cw/2)+'" y="'+(y0+H+14)+'" text-anchor="middle">'+t+'</text>'; });
+      gl.forEach(function(g,j){ out+='<text x="'+(x0-4)+'" y="'+(y0+j*ch+ch/2+3)+'" text-anchor="end">'+(g.length>9?g.slice(0,8)+'.':g)+'</text>'; });
+      KAT.forEach(function(k,i){ out+='<text x="'+(x0+W+i*dx+dx+4)+'" y="'+(y0-i*dy-dy+H+2)+'" fill="'+(sel.k[i]?'#4FD1C5':'#5c5444')+'">'+k+'</text>'; });
+      out+='<text x="'+(x0+W/2)+'" y="'+(y0+H+30)+'" text-anchor="middle" fill="#F5B83D">Vaqt ('+D.t.lv[D.t.cur]+')</text></g>';
+      s.innerHTML=out;
+    }
+    function fillSlice(){
+      var sd=w.querySelector('.m07-sd'), sm=w.querySelector('.m07-sm'), cur=sd.value||'k';
+      sd.innerHTML=['t','g','k'].map(function(d){return '<option value="'+d+'"'+(d===cur?' selected':'')+'>'+D[d].nom+'</option>';}).join('');
+      sm.innerHTML=members(cur).list.map(function(m){return '<option>'+m+'</option>';}).join('');
+    }
+    function render(){ drawDims(); agg(); cube(); fillSlice(); }
+    w.querySelector('.m07-sd').addEventListener('change',function(){ var sm=w.querySelector('.m07-sm'); sm.innerHTML=members(this.value).list.map(function(m){return '<option>'+m+'</option>';}).join(''); });
+    w.querySelector('.m07-slice').addEventListener('click',function(){ var d=w.querySelector('.m07-sd').value, m=w.querySelector('.m07-sm').value;
+      members(d).list.forEach(function(x){ setMem(d,x,x===m); });
+      log.textContent='Slice: '+D[d].nom+' = «'+m+'». Kubdan bitta qatlam kesib olindi — endi bu o‘lchov bitta qiymatga qotirilgan.'; render(); w.querySelector('.m07-sd').value=d; fillSlice(); });
+    w.querySelector('.m07-pivot').addEventListener('click',function(){ var r=rows; rows=cols; cols=r;
+      log.textContent='Pivot: qatorlarda endi '+D[rows].nom+', ustunlarda '+D[cols].nom+'. Ma’lumot o‘zgarmadi — faqat ko‘rinish aylandi.'; render(); });
+    w.querySelector('.m07-pivot').addEventListener('dblclick',function(){ var t=third(); cols=t; log.textContent='Pivot (3-o‘lchov ustunga): ustunlarda endi '+D[cols].nom+'.'; render(); });
+    w.querySelector('.m07-reset').addEventListener('click',function(){ reset(); log.textContent='Boshlang‘ich holat tiklandi.'; render(); });
+    reset(); render();
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Sinab ko‘ring</span><p>(1) Vaqt uchun ↑ roll-up bosib yil darajasiga chiqing — jadvalda bitta ustun qoladi. (2) ↓ ikki marta bosib oylarga tushing. (3) Slice: Kategoriya = Elektronika — noyabr-dekabrda savdo qanday o‘zgaradi? (4) Hudud uchun roll-up — Andijon va Farg‘ona «Farg‘ona vodiysi»ga qo‘shiladi. (5) Pivot tugmasini bosing; ikki marta tez bossangiz (double-click), uchinchi o‘lchov ustunlarga chiqadi.</p></div>
+
+  <h3>Operatsiyalar SQL’da</h3>
+  <p>Ombor ichida kub — bu yulduz sxemadagi jadvallar. Quyidagi bazada <code>fact_savdo</code> (72 qator: 6 oy × 4 viloyat × 3 kategoriya) va uchta o‘lchov jadvali bor. Avval namunaviy so‘rovlarni ishga tushirib ko‘ring.</p>
+  <div class="w-sql" data-title="OLAP operatsiyalari SQL bilan" data-rows="12">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_vaqt(vaqt_key INTEGER PRIMARY KEY, oy TEXT, chorak TEXT, yil INTEGER);
+CREATE TABLE dim_hudud(hudud_key INTEGER PRIMARY KEY, viloyat TEXT, hudud TEXT);
+CREATE TABLE dim_kat(kat_key INTEGER PRIMARY KEY, kategoriya TEXT);
+CREATE TABLE fact_savdo(vaqt_key INTEGER, hudud_key INTEGER, kat_key INTEGER, summa INTEGER);
+INSERT INTO dim_vaqt VALUES (1,'2026-01','Q1',2026),(2,'2026-02','Q1',2026),(3,'2026-03','Q1',2026),(4,'2026-04','Q2',2026),(5,'2026-05','Q2',2026),(6,'2026-06','Q2',2026);
+INSERT INTO dim_hudud VALUES (1,'Toshkent','Poytaxt'),(2,'Andijon','Farg‘ona vodiysi'),(3,'Samarqand','Zarafshon'),(4,'Farg‘ona','Farg‘ona vodiysi');
+INSERT INTO dim_kat VALUES (1,'Elektronika'),(2,'Kiyim'),(3,'Oziq-ovqat');
+INSERT INTO fact_savdo SELECT v.vaqt_key, h.hudud_key, k.kat_key, (h.hudud_key*37 + k.kat_key*53 + v.vaqt_key*11) % 90 + 10
+FROM dim_vaqt v, dim_hudud h, dim_kat k;
+  </script>
+  <script type="text/plain" class="kod">
+-- 1) Bazaviy ko‘rinish: chorak × viloyat
+SELECT v.chorak, h.viloyat, SUM(f.summa) AS savdo
+FROM fact_savdo f JOIN dim_vaqt v USING(vaqt_key) JOIN dim_hudud h USING(hudud_key)
+GROUP BY v.chorak, h.viloyat;
+
+-- 2) ROLL-UP: viloyat -> iqtisodiy hudud (yuqoridagini izohga oling, buni oching)
+-- SELECT v.chorak, h.hudud, SUM(f.summa) AS savdo
+-- FROM fact_savdo f JOIN dim_vaqt v USING(vaqt_key) JOIN dim_hudud h USING(hudud_key)
+-- GROUP BY v.chorak, h.hudud;
+
+-- 3) DRILL-DOWN: chorak -> oy, faqat Andijon uchun (slice + drill-down)
+-- SELECT v.oy, SUM(f.summa) AS savdo
+-- FROM fact_savdo f JOIN dim_vaqt v USING(vaqt_key) JOIN dim_hudud h USING(hudud_key)
+-- WHERE h.viloyat = 'Andijon'
+-- GROUP BY v.oy;
+
+-- 4) PIVOT: qatorda viloyat, ustunlarda choraklar
+-- SELECT h.viloyat,
+--   SUM(CASE WHEN v.chorak='Q1' THEN f.summa ELSE 0 END) AS Q1,
+--   SUM(CASE WHEN v.chorak='Q2' THEN f.summa ELSE 0 END) AS Q2
+-- FROM fact_savdo f JOIN dim_vaqt v USING(vaqt_key) JOIN dim_hudud h USING(hudud_key)
+-- GROUP BY h.viloyat;
+  </script></div>
+
+  <h3>ROLLUP va CUBE: oraliq jamilar</h3>
+  <p>Ko‘p omborlarda (PostgreSQL, Oracle, SQL Server, ClickHouse) <code>GROUP BY ROLLUP(viloyat, kategoriya)</code> bitta so‘rovda bazaviy guruhlarni, har viloyat bo‘yicha oraliq jamini va umumiy jamini qaytaradi. <code>CUBE(a, b)</code> esa barcha 2² = 4 kombinatsiyani beradi. SQLite’da bu operatorlar yo‘q — ularni <code>UNION ALL</code> bilan «qo‘lda» yig‘amiz. Bu, aslida, ROLLUP ichkarida nima qilishini ko‘rsatadi.</p>
+  <pre class="code"><span class="code-cap">PostgreSQL / SQL Server sintaksisi</span>SELECT viloyat, kategoriya, SUM(summa)
+FROM savdo_view
+GROUP BY ROLLUP (viloyat, kategoriya);   <span class="tc">-- (viloyat, kategoriya), (viloyat), ()</span>
+<span class="tc">-- GROUP BY CUBE (viloyat, kategoriya)  -&gt; yana (kategoriya) guruhi ham qo‘shiladi</span></pre>
+
+  <div class="w-sql" data-title="Topshiriq 1: ROLLUP’ni UNION ALL bilan yozing" data-rows="12" data-desc="Ustunlar: viloyat, kategoriya, savdo. Bazaviy guruhlar (viloyat, kategoriya) + har viloyat uchun oraliq jami (kategoriya = 'JAMI') + umumiy jami (viloyat = 'JAMI', kategoriya = 'JAMI').">
+  <script type="text/plain" class="baza">
+CREATE TABLE savdo(viloyat TEXT, kategoriya TEXT, summa INTEGER);
+INSERT INTO savdo VALUES ('Toshkent','Elektronika',120),('Toshkent','Kiyim',45),('Toshkent','Elektronika',80),('Andijon','Elektronika',60),('Andijon','Kiyim',35),('Andijon','Oziq-ovqat',50),('Samarqand','Kiyim',40),('Samarqand','Oziq-ovqat',55),('Toshkent','Oziq-ovqat',70);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT viloyat, kategoriya, SUM(summa) AS savdo
+FROM savdo GROUP BY viloyat, kategoriya
+UNION ALL
+-- har viloyat bo‘yicha oraliq jami
+-- ...
+-- umumiy jami
+-- ...
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT viloyat, kategoriya, SUM(summa) AS savdo
+FROM savdo GROUP BY viloyat, kategoriya
+UNION ALL
+SELECT viloyat, 'JAMI', SUM(summa) FROM savdo GROUP BY viloyat
+UNION ALL
+SELECT 'JAMI', 'JAMI', SUM(summa) FROM savdo;
+  </script></div>
+
+  <div class="w-sql" data-title="Topshiriq 2: dice" data-rows="9" data-desc="Faqat Q2 choragi, Toshkent va Andijon viloyatlari, Elektronika va Kiyim kategoriyalari bo‘yicha kichik kubni oling. Ustunlar: viloyat, kategoriya, savdo (SUM).">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_vaqt(vaqt_key INTEGER PRIMARY KEY, oy TEXT, chorak TEXT, yil INTEGER);
+CREATE TABLE dim_hudud(hudud_key INTEGER PRIMARY KEY, viloyat TEXT, hudud TEXT);
+CREATE TABLE dim_kat(kat_key INTEGER PRIMARY KEY, kategoriya TEXT);
+CREATE TABLE fact_savdo(vaqt_key INTEGER, hudud_key INTEGER, kat_key INTEGER, summa INTEGER);
+INSERT INTO dim_vaqt VALUES (1,'2026-01','Q1',2026),(2,'2026-02','Q1',2026),(3,'2026-03','Q1',2026),(4,'2026-04','Q2',2026),(5,'2026-05','Q2',2026),(6,'2026-06','Q2',2026);
+INSERT INTO dim_hudud VALUES (1,'Toshkent','Poytaxt'),(2,'Andijon','Farg‘ona vodiysi'),(3,'Samarqand','Zarafshon'),(4,'Farg‘ona','Farg‘ona vodiysi');
+INSERT INTO dim_kat VALUES (1,'Elektronika'),(2,'Kiyim'),(3,'Oziq-ovqat');
+INSERT INTO fact_savdo SELECT v.vaqt_key, h.hudud_key, k.kat_key, (h.hudud_key*37 + k.kat_key*53 + v.vaqt_key*11) % 90 + 10
+FROM dim_vaqt v, dim_hudud h, dim_kat k;
+  </script>
+  <script type="text/plain" class="kod">
+SELECT h.viloyat, k.kategoriya, SUM(f.summa) AS savdo
+FROM fact_savdo f
+JOIN dim_vaqt v USING(vaqt_key)
+JOIN dim_hudud h USING(hudud_key)
+JOIN dim_kat k USING(kat_key)
+-- WHERE ...
+GROUP BY h.viloyat, k.kategoriya;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT h.viloyat, k.kategoriya, SUM(f.summa) AS savdo
+FROM fact_savdo f
+JOIN dim_vaqt v USING(vaqt_key)
+JOIN dim_hudud h USING(hudud_key)
+JOIN dim_kat k USING(kat_key)
+WHERE v.chorak = 'Q2' AND h.viloyat IN ('Toshkent','Andijon') AND k.kategoriya IN ('Elektronika','Kiyim')
+GROUP BY h.viloyat, k.kategoriya;
+  </script></div>
+
+  <div class="w-match" data-title="So‘rov va OLAP operatsiyasi"><script type="application/json">
+  [["«Oylik ko‘rinishdan choraklik ko‘rinishga o‘ting»","Roll-up (drill-up)"],["«2-chorakni oylarga yoying»","Drill-down"],["«Faqat 2026-yilni ko‘rsating»","Slice"],["«Q1–Q2, Toshkent va Andijon, Elektronika va Kiyim»","Dice"],["«Viloyatlarni ustunga, oylarni qatorga o‘tkazing»","Pivot"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Kub va o‘lchovli modellash" data-sub="7.2-mavzu">
+  <h2>Ma’lumotlar kubi (data cube) va dimension modellash</h2>
+  <p class="lead-p">«Kub» so‘zi aldamasin: o‘lchovlar 3 tadan ko‘p bo‘lishi mumkin (vaqt, hudud, mahsulot, mijoz, kanal…) — bunday kubni <b>giperkub</b> (n-D kub) deyishadi. Kub — bu bitta jadval emas, balki <b>kuboidlar panjarasi</b>: har bir o‘lchovlar to‘plami bo‘yicha guruhlash bitta kuboid.</p>
+
+  <h3>Kuboidlar panjarasi</h3>
+  <figure class="fig">
+    <svg viewBox="0 0 640 250" role="img" aria-label="3 o‘lchovli kub kuboidlari panjarasi">
+      <g font-family="JetBrains Mono, monospace" font-size="12" fill="#F4EEE2" text-anchor="middle">
+        <g stroke="#8C836F" stroke-width="1.3">
+          <line x1="320" y1="40" x2="170" y2="95"/><line x1="320" y1="40" x2="320" y2="95"/><line x1="320" y1="40" x2="470" y2="95"/>
+          <line x1="170" y1="115" x2="120" y2="165"/><line x1="170" y1="115" x2="320" y2="165"/><line x1="320" y1="115" x2="120" y2="165"/><line x1="320" y1="115" x2="520" y2="165"/><line x1="470" y1="115" x2="320" y2="165"/><line x1="470" y1="115" x2="520" y2="165"/>
+          <line x1="120" y1="185" x2="320" y2="215"/><line x1="320" y1="185" x2="320" y2="215"/><line x1="520" y1="185" x2="320" y2="215"/>
+        </g>
+        <rect x="270" y="18" width="100" height="26" rx="8" fill="#F5B83D" fill-opacity=".3" stroke="#F5B83D"/><text x="320" y="36">()  apex</text>
+        <rect x="120" y="93" width="100" height="24" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="170" y="110">(vaqt)</text>
+        <rect x="270" y="93" width="100" height="24" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="320" y="110">(hudud)</text>
+        <rect x="420" y="93" width="100" height="24" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="470" y="110">(mahsulot)</text>
+        <rect x="50" y="163" width="140" height="24" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="120" y="180">(vaqt, hudud)</text>
+        <rect x="245" y="163" width="150" height="24" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="320" y="180">(vaqt, mahsulot)</text>
+        <rect x="440" y="163" width="160" height="24" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="520" y="180">(hudud, mahsulot)</text>
+        <rect x="205" y="213" width="230" height="26" rx="8" fill="#F5B83D" fill-opacity=".3" stroke="#F5B83D"/><text x="320" y="231">(vaqt, hudud, mahsulot)  bazaviy</text>
+        <text x="600" y="36" fill="#8C836F" font-size="11">0-D</text><text x="600" y="110" fill="#8C836F" font-size="11">1-D</text><text x="620" y="180" fill="#8C836F" font-size="11">2-D</text><text x="600" y="231" fill="#8C836F" font-size="11">3-D</text>
+      </g>
+    </svg>
+    <figcaption><b>7.1-rasm.</b> 3 o‘lchovli kubning 2³ = 8 kuboidi. Pastga — drill-down, yuqoriga — roll-up</figcaption>
+  </figure>
+  <p>Agar o‘lchovlarda ierarxiya bo‘lsa, kuboidlar soni yanada ko‘payadi: <i>i</i>-o‘lchovda <i>L<sub>i</sub></i> ta daraja bo‘lsa, kuboidlar soni <b>T = ∏ (L<sub>i</sub> + 1)</b> (qo‘shimcha «+1» — o‘lchovning umuman yo‘qligi, ya’ni «all» darajasi). Masalan, vaqt (kun, oy, chorak, yil — 4), hudud (tuman, viloyat, mamlakat — 3), mahsulot (SKU, brend, kategoriya — 3) uchun T = 5 × 4 × 4 = 80 ta kuboid. Bu son tez o‘sadi — kelasi ma’ruzada uni qanday «jilovlash»ni o‘rganamiz.</p>
+
+  <h3>Ko‘rsatkichlar turlari</h3>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Hisoblash bo‘yicha (Han)</h4><ul>
+      <li><b>Distributiv</b>: qismlar natijasidan butun natija olinadi — <code>SUM, COUNT, MIN, MAX</code>. Kub hisoblash uchun eng qulay.</li>
+      <li><b>Algebraik</b>: bir nechta distributiv qiymatdan hisoblanadi — <code>AVG = SUM/COUNT</code>, standart og‘ish.</li>
+      <li><b>Golistik</b>: chekli o‘lchamli oraliq natija yo‘q — <code>MEDIAN</code>, moda, rang. Kub uchun eng qimmat.</li>
+    </ul></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent-2)">Jamlanuvchanlik bo‘yicha (Kimball)</h4><ul>
+      <li><b>Additiv</b>: barcha o‘lchovlar bo‘yicha qo‘shiladi — savdo summasi, sotilgan dona.</li>
+      <li><b>Yarim additiv</b>: ba’zi o‘lchovlar bo‘yicha qo‘shilmaydi — karta qoldig‘i, ombordagi zaxira (vaqt bo‘yicha qo‘shib bo‘lmaydi, o‘rtacha yoki oxirgisi olinadi).</li>
+      <li><b>Noadditiv</b>: umuman qo‘shilmaydi — foizlar, nisbatlar, narx. Ularni summa va sondan qayta hisoblash kerak.</li>
+    </ul></div>
+  </div>
+  <div class="callout warn"><span class="ct">Diqqat</span><p>Humo kartasining kunlik qoldig‘ini 30 kun bo‘yicha qo‘shib «oylik qoldiq» deb chiqarish — klassik xato. Qoldiq <b>yarim additiv</b>: vaqt bo‘yicha uning oxirgi (yoki o‘rtacha) qiymati olinadi, lekin filiallar bo‘yicha qo‘shish mumkin.</p></div>
+
+  <h3>Kimball bo‘yicha o‘lchovli loyihalashning 4 qadami</h3>
+  <ol class="steps">
+    <li><div class="st-title">Biznes jarayonini tanlang</div><p>Masalan, «chakana savdo» (kassa cheklari) yoki «Payme to‘lovlari».</p></li>
+    <li><div class="st-title">Donadorlikni (grain) e’lon qiling</div><p>Fakt jadvalining bitta qatori nimani anglatadi? «Bitta chekdagi bitta mahsulot qatori» — eng mayda va eng moslashuvchan tanlov.</p></li>
+    <li><div class="st-title">O‘lchovlarni aniqlang</div><p>Kim? Qachon? Qayerda? Nima? — dim_mijoz, dim_sana, dim_dokon, dim_mahsulot, dim_aksiya.</p></li>
+    <li><div class="st-title">Faktlarni aniqlang</div><p>Donadorlikka mos raqamlar: soni, summa, chegirma, tannarx. Donadorlikka mos kelmaydigan fakt (masalan, butun chek uchun yetkazib berish narxi) alohida fakt jadvaliga ketadi.</p></li>
+  </ol>
+
+  <h3>Yulduz, qorparcha va galaktika sxemalari</h3>
+  <figure class="fig">
+    <svg viewBox="0 0 720 260" role="img" aria-label="Yulduz va qorparcha sxemalari">
+      <g font-family="JetBrains Mono, monospace" font-size="11" fill="#F4EEE2" text-anchor="middle">
+        <text x="180" y="18" fill="#F5B83D" font-family="Work Sans" font-size="13" font-weight="700">Yulduz (star)</text>
+        <g stroke="#F5B83D" stroke-width="1.4"><line x1="180" y1="130" x2="70" y2="60"/><line x1="180" y1="130" x2="290" y2="60"/><line x1="180" y1="130" x2="70" y2="205"/><line x1="180" y1="130" x2="290" y2="205"/></g>
+        <rect x="120" y="105" width="120" height="50" rx="8" fill="#F5B83D" fill-opacity=".3" stroke="#F5B83D" stroke-width="2"/><text x="180" y="126">fact_savdo</text><text x="180" y="143" font-size="10" fill="#C8BEA8">soni, summa</text>
+        <rect x="20" y="40" width="100" height="36" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="70" y="62">dim_sana</text>
+        <rect x="240" y="40" width="100" height="36" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="290" y="62">dim_dokon</text>
+        <rect x="20" y="188" width="100" height="36" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="70" y="210">dim_mahsulot</text>
+        <rect x="240" y="188" width="100" height="36" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="290" y="210">dim_mijoz</text>
+        <text x="540" y="18" fill="#4FD1C5" font-family="Work Sans" font-size="13" font-weight="700">Qorparcha (snowflake)</text>
+        <g stroke="#4FD1C5" stroke-width="1.4"><line x1="540" y1="130" x2="440" y2="60"/><line x1="540" y1="130" x2="640" y2="60"/><line x1="540" y1="130" x2="460" y2="205"/><line x1="640" y1="60" x2="660" y2="120"/><line x1="460" y1="205" x2="590" y2="235"/><line x1="660" y1="120" x2="690" y2="185"/></g>
+        <rect x="480" y="105" width="120" height="50" rx="8" fill="#F5B83D" fill-opacity=".3" stroke="#F5B83D" stroke-width="2"/><text x="540" y="126">fact_savdo</text><text x="540" y="143" font-size="10" fill="#C8BEA8">soni, summa</text>
+        <rect x="390" y="40" width="100" height="36" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="440" y="62">dim_sana</text>
+        <rect x="590" y="40" width="100" height="36" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="640" y="62">dim_dokon</text>
+        <rect x="620" y="110" width="90" height="30" rx="8" fill="#1D1912" stroke="#8C836F"/><text x="665" y="129">dim_shahar</text>
+        <rect x="640" y="172" width="80" height="30" rx="8" fill="#1D1912" stroke="#8C836F"/><text x="680" y="191">dim_viloyat</text>
+        <rect x="405" y="188" width="110" height="36" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="460" y="210">dim_mahsulot</text>
+        <rect x="545" y="222" width="100" height="30" rx="8" fill="#1D1912" stroke="#8C836F"/><text x="595" y="241">dim_kategoriya</text>
+      </g>
+    </svg>
+    <figcaption><b>7.2-rasm.</b> Yulduz sxemada o‘lchovlar bitta denormallashgan jadval; qorparchada ular ierarxiya bo‘yicha normallashtirilgan</figcaption>
+  </figure>
+  <div class="table-wrap"><div class="cap">7.2-jadval. Uch sxema taqqoslanishi</div>
+  <table><thead><tr><th>Sxema</th><th>Tuzilishi</th><th>Afzalligi</th><th>Kamchiligi</th></tr></thead><tbody>
+    <tr><td><b>Yulduz</b></td><td>Bitta fakt + denormallashgan o‘lchovlar</td><td>Oddiy, JOIN kam, BI vositalari uchun eng qulay</td><td>O‘lchovlarda takrorlanish (viloyat nomi har do‘konda)</td></tr>
+    <tr><td><b>Qorparcha</b></td><td>O‘lchovlar ierarxiya bo‘yicha normallashtirilgan</td><td>Kam joy, o‘lchovni yangilash oson</td><td>Ko‘proq JOIN, so‘rov sekinroq va murakkabroq</td></tr>
+    <tr><td><b>Galaktika</b> (fact constellation)</td><td>Bir nechta fakt jadvali umumiy o‘lchovlarni bo‘lishadi</td><td>Bir nechta biznes jarayonini (savdo, yetkazish, qaytarish) birga tahlil qilish</td><td>Loyihalash va boshqarish murakkab</td></tr>
+  </tbody></table></div>
+
+  <h3>Sekin o‘zgaruvchan o‘lchovlar (SCD)</h3>
+  <p>Mijoz Aziz 2026-yil aprelda Andijondan Toshkentga ko‘chdi. Uning mart oyidagi xaridlari qaysi viloyat hisobiga yozilishi kerak? Bu — <b>Slowly Changing Dimension</b> muammosi.</p>
+  <div class="table-wrap"><div class="cap">7.3-jadval. SCD turlari</div>
+  <table><thead><tr><th>Tur</th><th>Usul</th><th>Natija</th></tr></thead><tbody>
+    <tr><td>0-tur</td><td>Atribut hech qachon o‘zgarmaydi</td><td>Tug‘ilgan sana kabi «qotirilgan» qiymatlar</td></tr>
+    <tr><td>1-tur</td><td>Eski qiymat ustiga yoziladi (UPDATE)</td><td>Tarix yo‘qoladi: mart xaridlari ham «Toshkent»ga o‘tib qoladi</td></tr>
+    <tr><td>2-tur</td><td>Yangi qator (yangi surrogat kalit) + amal qilish muddati</td><td>To‘liq tarix: mart — Andijon, aprel — Toshkent</td></tr>
+    <tr><td>3-tur</td><td>Qo‘shimcha ustun: <code>oldingi_viloyat</code></td><td>Faqat bitta oldingi qiymat saqlanadi</td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-title="SCD 2-tur: ko‘chishni tarix bilan saqlash" data-rows="14">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_mijoz(mijoz_key INTEGER PRIMARY KEY, mijoz_id INTEGER, ism TEXT, viloyat TEXT, amal_boshi TEXT, amal_oxiri TEXT, joriy INTEGER);
+INSERT INTO dim_mijoz VALUES (1,501,'Aziz','Andijon','2024-01-01','9999-12-31',1),(2,502,'Malika','Toshkent','2024-01-01','9999-12-31',1);
+CREATE TABLE fact_savdo(sana TEXT, mijoz_key INTEGER, summa INTEGER);
+INSERT INTO fact_savdo VALUES ('2026-03-10',1,300),('2026-03-20',2,500);
+  </script>
+  <script type="text/plain" class="kod">
+-- 1-qadam: eski versiyani yopamiz
+UPDATE dim_mijoz SET amal_oxiri='2026-03-31', joriy=0
+WHERE mijoz_id=501 AND joriy=1;
+-- 2-qadam: yangi versiya (yangi sirrogat kalit) qo‘shamiz
+INSERT INTO dim_mijoz VALUES (3,501,'Aziz','Toshkent','2026-04-01','9999-12-31',1);
+-- 3-qadam: aprel xaridi yangi kalit bilan yoziladi
+INSERT INTO fact_savdo VALUES ('2026-04-15',3,700);
+-- Natija: xaridlar QAYSI viloyat hisobiga tushdi?
+SELECT d.viloyat, SUM(f.summa) AS savdo, GROUP_CONCAT(f.sana) AS sanalar
+FROM fact_savdo f JOIN dim_mijoz d ON d.mijoz_key=f.mijoz_key
+GROUP BY d.viloyat;
+  </script></div>
+  <p>Natijada Aziz’ning mart xaridi Andijonda, aprel xaridi Toshkentda qoldi — tarix buzilmadi. Mijozning <b>hozirgi</b> viloyati kerak bo‘lsa, <code>WHERE joriy = 1</code> bilan olinadi.</p>
+
+  <div class="w-sql" data-title="Topshiriq 3: qorparcha sxemada so‘rov" data-rows="9" data-desc="Qorparcha sxemada mahsulot → kategoriya alohida jadval. Har kategoriya bo‘yicha sotilgan jami dona (soni) va summani chiqaring. Ustunlar: kategoriya, dona, summa.">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_kategoriya(kat_id INTEGER PRIMARY KEY, kategoriya TEXT);
+CREATE TABLE dim_mahsulot(mahsulot_key INTEGER PRIMARY KEY, nom TEXT, kat_id INTEGER);
+CREATE TABLE fact_savdo(mahsulot_key INTEGER, soni INTEGER, summa INTEGER);
+INSERT INTO dim_kategoriya VALUES (1,'Sut mahsulotlari'),(2,'Ichimliklar'),(3,'Non mahsulotlari');
+INSERT INTO dim_mahsulot VALUES (10,'Sut 1 l',1),(11,'Qatiq',1),(20,'Choy 100 g',2),(21,'Mineral suv',2),(30,'Non',3);
+INSERT INTO fact_savdo VALUES (10,3,36000),(11,2,18000),(20,1,25000),(21,6,24000),(30,5,20000),(10,1,12000),(30,2,8000);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT k.kategoriya, SUM(f.soni) AS dona, SUM(f.summa) AS summa
+FROM fact_savdo f
+-- ikki JOIN kerak: fakt -> mahsulot -> kategoriya
+GROUP BY k.kategoriya;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT k.kategoriya, SUM(f.soni) AS dona, SUM(f.summa) AS summa
+FROM fact_savdo f
+JOIN dim_mahsulot m ON m.mahsulot_key = f.mahsulot_key
+JOIN dim_kategoriya k ON k.kat_id = m.kat_id
+GROUP BY k.kategoriya;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="OLAP va BI" data-sub="7.3-mavzu">
+  <h2>OLAP va BI tizimlar integratsiyasi</h2>
+  <p class="lead-p">Biznes-tahlil (Business Intelligence, BI) — ma’lumotni qarorga aylantiruvchi vositalar va jarayonlar majmuasi. OLAP uning «dvigateli»: dashboard’dagi har bir filtr, har bir grafik orqada kub so‘roviga aylanadi.</p>
+
+  <h3>OLAP serverlari: ROLAP, MOLAP, HOLAP</h3>
+  <div class="table-wrap"><div class="cap">7.4-jadval. OLAP saqlash modellari</div>
+  <table><thead><tr><th>Tur</th><th>Ma’lumot qayerda</th><th>Kuchli tomoni</th><th>Zaif tomoni</th><th>Misollar</th></tr></thead><tbody>
+    <tr><td><b>ROLAP</b></td><td>Relyatsion ombor (yulduz sxema); so‘rovlar SQL’ga aylantiriladi</td><td>Katta hajm, batafsil ma’lumot, standart SQL</td><td>Murakkab agregatlar sekinroq bo‘lishi mumkin</td><td>Mondrian, ko‘plab BI vositalarining DirectQuery rejimi</td></tr>
+    <tr><td><b>MOLAP</b></td><td>Ko‘p o‘lchovli massiv, oldindan hisoblangan agregatlar</td><td>Juda tez javob, siqilgan saqlash</td><td>Yuklash vaqti, kub o‘lchami cheklanadi</td><td>Microsoft SSAS (Multidimensional), Oracle Essbase</td></tr>
+    <tr><td><b>HOLAP</b></td><td>Agregatlar MOLAP’da, batafsil ma’lumot ROLAP’da</td><td>Tezlik va hajm muvozanati</td><td>Arxitektura murakkabroq</td><td>SSAS HOLAP rejimi</td></tr>
+  </tbody></table></div>
+  <div class="callout info"><span class="ct">Zamonaviy tendensiya</span><p>Bugungi ustunli omborlar (ClickHouse, Snowflake, BigQuery) shunchalik tezki, ko‘p BI vositalari «kub»ni oldindan hisoblamasdan to‘g‘ridan-to‘g‘ri ombordan so‘raydi. Kub g‘oyasi esa <b>semantik qatlam</b> (semantic layer) ko‘rinishida yashaydi: o‘lchovlar, ierarxiyalar va ko‘rsatkich formulalari bir marta ta’riflanadi (Power BI semantik modeli, dbt metrics, Cube.dev) va barcha dashboard’lar ulardan foydalanadi.</p></div>
+
+  <h3>Kub so‘rov tillari: MDX va DAX</h3>
+  <pre class="code"><span class="code-cap">MDX (Multidimensional Expressions) — kubga so‘rov</span>SELECT  { [Measures].[Savdo] }            ON COLUMNS,
+        { [Hudud].[Viloyat].Members }     ON ROWS
+FROM    [SavdoKubi]
+WHERE   ( [Vaqt].[2026].[Q2], [Kategoriya].[Elektronika] )   <span class="tc">-- slice</span></pre>
+  <pre class="code"><span class="code-cap">DAX (Power BI) — ko‘rsatkich formulasi</span>Savdo YTD = TOTALYTD( SUM( fact_savdo[summa] ), dim_sana[sana] )
+O‘sish %   = DIVIDE( [Savdo] - [Savdo o‘tgan yil], [Savdo o‘tgan yil] )</pre>
+
+  <h3>BI hisob-kitoblari SQL oyna funksiyalari bilan</h3>
+  <p>Dashboard’dagi «yig‘ma jami», «o‘tgan oyga nisbatan o‘sish», «viloyatlar reytingi» kabi ko‘rsatkichlar SQL’dagi <b>oyna funksiyalari</b> (window functions) bilan hisoblanadi. Hisoblashni o‘zgartirib ko‘ring.</p>
+  <div class="w-sql" data-title="Running total, LAG va RANK" data-rows="14">
+  <script type="text/plain" class="baza">
+CREATE TABLE oylik(oy TEXT, viloyat TEXT, savdo INTEGER);
+INSERT INTO oylik VALUES ('2026-01','Toshkent',420),('2026-01','Andijon',180),('2026-01','Samarqand',150),
+('2026-02','Toshkent',390),('2026-02','Andijon',205),('2026-02','Samarqand',160),
+('2026-03','Toshkent',510),('2026-03','Andijon',240),('2026-03','Samarqand',175),
+('2026-04','Toshkent',530),('2026-04','Andijon',260),('2026-04','Samarqand',210);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT oy, viloyat, savdo,
+  SUM(savdo) OVER (PARTITION BY viloyat ORDER BY oy) AS yigma_jami,
+  savdo - LAG(savdo) OVER (PARTITION BY viloyat ORDER BY oy) AS oyga_farq,
+  ROUND(100.0 * (savdo - LAG(savdo) OVER (PARTITION BY viloyat ORDER BY oy))
+        / LAG(savdo) OVER (PARTITION BY viloyat ORDER BY oy), 1) AS osish_foiz,
+  RANK() OVER (PARTITION BY oy ORDER BY savdo DESC) AS oy_reytingi
+FROM oylik
+ORDER BY viloyat, oy;
+  </script></div>
+
+  <h3>Python’da kub: pandas.pivot_table</h3>
+  <p>Data mining bosqichida tahlilchi ko‘pincha ombordan «kesim» olib, Python’da ishlaydi. <code>pivot_table</code> — xuddi pivot + roll-up: <code>margins=True</code> oraliq jamilarni (ROLLUP kabi) qo‘shadi.</p>
+  <div class="w-py" data-title="pandas pivot_table — OLAP Python’da" data-desc="Birinchi ishga tushirishda pandas yuklanadi (biroz vaqt oladi). values, index, columns va aggfunc ni o‘zgartirib ko‘ring.">
+  <script type="text/plain" class="kod">
+import warnings; warnings.filterwarnings("ignore", category=DeprecationWarning)
+import pandas as pd
+
+df = pd.DataFrame({
+    "chorak":     ["Q1","Q1","Q1","Q1","Q2","Q2","Q2","Q2","Q1","Q2"],
+    "viloyat":    ["Toshkent","Andijon","Toshkent","Samarqand","Toshkent","Andijon","Andijon","Samarqand","Andijon","Toshkent"],
+    "kategoriya": ["Elektronika","Kiyim","Kiyim","Elektronika","Elektronika","Elektronika","Kiyim","Kiyim","Elektronika","Kiyim"],
+    "summa":      [120, 35, 45, 60, 140, 70, 40, 38, 55, 50],
+})
+
+# Pivot: qatorlar - viloyat, ustunlar - chorak, qiymat - SUM(summa), Jami - margins
+kub = pd.pivot_table(df, values="summa", index="viloyat", columns="chorak",
+                     aggfunc="sum", fill_value=0, margins=True, margins_name="Jami")
+print(kub, "\n")
+
+# Slice: faqat Elektronika
+print(df[df.kategoriya == "Elektronika"].groupby("viloyat")["summa"].sum(), "\n")
+
+# Roll-up: viloyatni olib tashlaymiz -> faqat chorak bo‘yicha
+print(df.groupby("chorak")["summa"].agg(["sum", "mean", "count"]))
+  </script></div>
+
+  <h3>BI integratsiyasining tipik zanjiri</h3>
+  <ol class="steps">
+    <li><div class="st-title">Ombor va mart’lar</div><p>ETL natijasida yulduz sxemalar tayyor (savdo, to‘lov, yetkazish).</p></li>
+    <li><div class="st-title">Semantik model / OLAP kub</div><p>O‘lchovlar, ierarxiyalar (kun → oy → chorak → yil), ko‘rsatkichlar (Savdo, O‘sish %, O‘rtacha chek) va ruxsatlar (qatorlar darajasidagi xavfsizlik: viloyat menejeri faqat o‘z viloyatini ko‘radi) ta’riflanadi.</p></li>
+    <li><div class="st-title">Kesh va agregatlar</div><p>Ko‘p so‘raladigan kuboidlar oldindan hisoblanadi yoki keshlanadi (8-ma’ruza mavzusi).</p></li>
+    <li><div class="st-title">Vizualizatsiya</div><p>Power BI, Tableau, Apache Superset, Metabase: dashboard, filtrlar (slice/dice), drill-down grafiklar.</p></li>
+    <li><div class="st-title">Harakat</div><p>Ogohlantirishlar (alert), hisobot obunasi, data mining modellariga ma’lumot uzatish.</p></li>
+  </ol>
+  <div class="w-tf" data-title="Tez tekshiruv: 7.3-mavzu"><script type="application/json">
+  [{"s":"MOLAP odatda ROLAP dan ko‘ra kattaroq hajmdagi batafsil ma’lumotni saqlashga mos.","a":false,"e":"Aksincha: MOLAP tez, lekin hajm cheklanadi; katta batafsil ma’lumot uchun ROLAP qulay."},
+   {"s":"Dashboard’dagi filtr tugmasi aslida slice yoki dice operatsiyasini bajaradi.","a":true,"e":"Filtr — WHERE shartiga aylanadi."},
+   {"s":"MDX — ko‘p o‘lchovli kublarga so‘rov yuborish tili.","a":true,"e":"Multidimensional Expressions; SSAS, Essbase va boshqa OLAP serverlarida ishlatiladi."},
+   {"s":"Semantik qatlam ko‘rsatkich formulalarini har bir dashboard’da qayta yozishni talab qiladi.","a":false,"e":"Semantik qatlamning maqsadi — formulani bir marta ta’riflab, hamma joyda bir xil ishlatish."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Fakt jadvalining donadorligini aniqlamasdan loyihalash</td><td>Har xil darajadagi faktlar aralashadi, summalar ikki marta sanaladi</td><td>Avval «bitta qator = …» deb yozing</td></tr>
+    <tr><td>Qoldiq yoki zaxirani vaqt bo‘yicha SUM qilish</td><td>Mantiqsiz «oylik qoldiq»</td><td>Yarim additiv: oxirgi yoki o‘rtacha qiymat</td></tr>
+    <tr><td>Foizlarni o‘rtachalash yoki qo‘shish</td><td>Noto‘g‘ri umumiy foiz</td><td>Surat va maxrajni alohida jamlab, keyin bo‘lish</td></tr>
+    <tr><td>Slice va dice ni chalkashtirish</td><td>Tushuntirishda noaniqlik</td><td>Slice — bitta o‘lchov bitta qiymat; dice — bir nechta o‘lchov, qiymatlar to‘plami</td></tr>
+    <tr><td>O‘lchovni 1-tur SCD bilan yangilab, tarixiy hisobotlarni o‘zgartirib yuborish</td><td>O‘tgan yil hisobotlari endi boshqacha chiqadi</td><td>Tarix muhim atributlar uchun 2-tur SCD</td></tr>
+    <tr><td>Qorparcha sxemani «normallashtirish yaxshi» deb har joyda qo‘llash</td><td>JOIN’lar ko‘payib, BI sekinlashadi</td><td>Odatda yulduz; qorparcha — juda katta yoki tez o‘zgaradigan ierarxiyalarda</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Roll-up (= drill-up) — yuqoriga jamlash; drill-down — pastga batafsillash; slice — bitta qiymat; dice — qism kub; pivot — o‘qlarni aylantirish.</li>
+    <li>Kub — kuboidlar panjarasi: ierarxiyasiz 2ⁿ, ierarxiya bilan ∏(L<sub>i</sub> + 1).</li>
+    <li>Ko‘rsatkichlar: distributiv / algebraik / golistik; additiv / yarim additiv / noadditiv.</li>
+    <li>Loyihalash: jarayon → donadorlik → o‘lchovlar → faktlar. Sxemalar: yulduz, qorparcha, galaktika.</li>
+    <li>SCD 2-tur — tarixni yangi qator va amal muddati bilan saqlaydi.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-grafik:</span><b>Power BI dashboard</b>Viloyat bo‘yicha filtr — slice; grafikda yildan oyga «tushish» — drill-down.</div>
+    <div><span class="e">:ik-tanga:</span><b>Click / Payme</b>To‘lov kubi: vaqt × provayder × hudud × kanal (ilova, terminal, veb).</div>
+    <div><span class="e">:ik-talaba:</span><b>Universitet</b>Baholar kubi: semestr × fakultet × fan; «kafedra bo‘yicha o‘rtacha» — roll-up.</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"Drill-up va roll-up — bir xil operatsiya.","a":true,"e":"Ikkalasi ham ierarxiyada yuqoriga chiqib, ma’lumotni yirikroq darajada jamlaydi."},
+   {"s":"4 o‘lchovli kubda (ierarxiyasiz) 8 ta kuboid bor.","a":false,"e":"2⁴ = 16 ta kuboid."},
+   {"s":"AVG — algebraik agregat funksiya.","a":true,"e":"U ikkita distributiv qiymat — SUM va COUNT — orqali hisoblanadi."},
+   {"s":"Galaktika sxemasida bir nechta fakt jadvali umumiy o‘lchovlardan foydalanadi.","a":true,"e":"Shuning uchun uni fact constellation ham deyishadi."},
+   {"s":"Pivot operatsiyasi kubdagi qiymatlarni o‘zgartiradi.","a":false,"e":"Pivot faqat ko‘rinishni (o‘qlarni) aylantiradi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="7-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"«Vaqt o‘lchovini oylardan choraklarga o‘tkazish» qaysi operatsiya?","o":["Roll-up (drill-up)","Drill-down","Slice","Pivot"],"a":0,"e":"Ierarxiyada yuqoriga ko‘tarilish."},
+   {"q":"Slice operatsiyasining SQL ekvivalenti qaysi?","o":["Bitta o‘lchov bo‘yicha WHERE ustun = qiymat","GROUP BY ga ustun qo‘shish","Qatorlar va ustunlarni almashtirish","ORDER BY"],"a":0,"e":"Bitta o‘lchov bitta qiymatga qotiriladi."},
+   {"q":"Dice ning slice dan farqi nimada?","o":["Bir nechta o‘lchov bo‘yicha qiymatlar to‘plami tanlanadi","Dice faqat vaqt o‘lchovida ishlaydi","Dice agregatlarni o‘chiradi","Farqi yo‘q"],"a":0,"e":"Dice natijasi — qism kub (subcube)."},
+   {"q":"Vaqt (4 daraja), hudud (3 daraja), mahsulot (2 daraja) bo‘lsa, kuboidlar soni?","o":["5 × 4 × 3 = 60","2³ = 8","4 × 3 × 2 = 24","4 + 3 + 2 = 9"],"a":0,"e":"T = ∏(L_i + 1)."},
+   {"q":"Qaysi agregat funksiya golistik?","o":["MEDIAN","SUM","COUNT","AVG"],"a":0,"e":"Medianani qismlarning chekli oraliq natijasidan hisoblab bo‘lmaydi."},
+   {"q":"Bank kartasidagi qoldiq qanday ko‘rsatkich?","o":["Yarim additiv","Additiv","Noadditiv","Golistik"],"a":0,"e":"Hisoblar bo‘yicha qo‘shiladi, vaqt bo‘yicha qo‘shilmaydi."},
+   {"q":"Kimball loyihalashida ikkinchi qadam nima?","o":["Fakt jadvali donadorligini e’lon qilish","Faktlarni tanlash","OLAP serverini o‘rnatish","Dashboard chizish"],"a":0,"e":"Jarayon → donadorlik → o‘lchovlar → faktlar."},
+   {"q":"Qorparcha sxemaning yulduz sxemadan asosiy farqi?","o":["O‘lchov jadvallari ierarxiya bo‘yicha normallashtirilgan","Bir nechta fakt jadvali bor","O‘lchov jadvallari yo‘q","Faktlar matn ko‘rinishida"],"a":0,"e":"Masalan, dim_mahsulot → dim_kategoriya."},
+   {"q":"SCD 2-tur qanday ishlaydi?","o":["Yangi surrogat kalitli yangi qator va amal qilish muddati qo‘shiladi","Eski qiymat ustiga yoziladi","Oldingi qiymat uchun bitta ustun qo‘shiladi","O‘lchov o‘chiriladi"],"a":0,"e":"Shu tufayli to‘liq tarix saqlanadi."},
+   {"q":"Agregatlar ko‘p o‘lchovli massivda, batafsil ma’lumot relyatsion omborda saqlanadigan model?","o":["HOLAP","ROLAP","MOLAP","OLTP"],"a":0,"e":"Gibrid OLAP."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>OLAP nima va u OLTP’dan qanday maqsadda farq qiladi?</summary><p>Katta tarixiy ma’lumotni ko‘p o‘lchovli interaktiv tahlil qilish texnologiyasi; maqsadi tranzaksiya emas, qaror uchun ma’lumotni turli kesimlarda tez ko‘rsatish.</p></details>
+    <details class="qa"><summary>Roll-up, drill-down, slice, dice va pivot operatsiyalarini misol bilan tushuntiring.</summary><p>Roll-up: oy → chorak; drill-down: chorak → oy; slice: Kategoriya = Elektronika; dice: Q1–Q2 × {Toshkent, Andijon} × {Elektronika, Kiyim}; pivot: viloyatlarni ustunga, choraklarni qatorga o‘tkazish.</p></details>
+    <details class="qa"><summary>Roll-up ning ikki usuli qanday?</summary><p>Ierarxiyada yuqoriga ko‘tarilish (shahar → viloyat) yoki o‘lchovni butunlay olib tashlash (vaqt × hudud → faqat vaqt).</p></details>
+    <details class="qa"><summary>Kuboid va kuboidlar panjarasi nima? Apex va bazaviy kuboidni ayting.</summary><p>Kuboid — o‘lchovlar qism to‘plami bo‘yicha agregat. Panjara — barcha kuboidlar va ular orasidagi roll-up munosabatlari. Apex — hech qanday o‘lchovsiz (umumiy jami), bazaviy — barcha o‘lchovlar bo‘yicha eng batafsil kuboid.</p></details>
+    <details class="qa"><summary>Ierarxiyali kubda kuboidlar soni qanday hisoblanadi?</summary><p>T = ∏(L<sub>i</sub> + 1), bunda L<sub>i</sub> — i-o‘lchovdagi darajalar soni, «+1» — «all» darajasi.</p></details>
+    <details class="qa"><summary>Distributiv, algebraik va golistik ko‘rsatkichlarga misol keltiring.</summary><p>Distributiv: SUM, COUNT, MAX. Algebraik: AVG, standart og‘ish. Golistik: MEDIAN, moda, rang.</p></details>
+    <details class="qa"><summary>Yulduz, qorparcha va galaktika sxemalarini solishtiring.</summary><p>Yulduz: bitta fakt + denormallashgan o‘lchovlar, oddiy va tez. Qorparcha: o‘lchovlar normallashtirilgan, kam joy, ko‘proq JOIN. Galaktika: bir nechta fakt jadvali umumiy o‘lchovlar bilan.</p></details>
+    <details class="qa"><summary>Donadorlik (grain) nima va nega u birinchi aniqlanadi?</summary><p>Fakt jadvalining bitta qatori nimani anglatishi. Usiz o‘lchov va faktlarni izchil tanlab bo‘lmaydi, turli darajadagi raqamlar aralashib ketadi.</p></details>
+    <details class="qa"><summary>SCD 1, 2, 3-turlarning farqi nimada?</summary><p>1 — ustiga yozish (tarix yo‘q), 2 — yangi qator va amal muddati (to‘liq tarix), 3 — oldingi qiymat uchun alohida ustun (cheklangan tarix).</p></details>
+    <details class="qa"><summary>ROLAP, MOLAP va HOLAP ning afzallik va kamchiliklari qanday?</summary><p>ROLAP — katta hajm, standart SQL, lekin sekinroq; MOLAP — juda tez, lekin hajm va yuklash vaqti cheklovi; HOLAP — agregatlarni massivda, batafsilni relyatsion omborda saqlab, muvozanat beradi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzulari: <b>«OLAP kublari va ular orqali ko‘p o‘lchamli tahlil qilish.»</b> (5 soat) va <b>«Snowflake schema va Galaxy schema: afzalliklari va qo‘llanishini amalda qo‘llash.»</b> (5 soat).</p>
+  <ol class="num-list">
+    <li>Variantingizdagi biznes jarayoni uchun Kimball’ning 4 qadamini yozing: jarayon, donadorlik, kamida 4 ta o‘lchov (ierarxiyalari bilan), kamida 3 ta fakt (har birining additivlik turi bilan).</li>
+    <li>Shu model uchun yulduz va qorparcha sxemalarini chizing; ikkinchi fakt jadvalini qo‘shib, galaktika sxemasini ham ko‘rsating.</li>
+    <li>SQLite (yoki shu sahifadagi SQL vidjeti) da sxemani yarating, kamida 40 qator test ma’lumot kiriting va 5 ta OLAP operatsiyasi (roll-up, drill-down, slice, dice, pivot) uchun so‘rov yozing.</li>
+    <li>Kuboidlar sonini ∏(L<sub>i</sub> + 1) formula bilan hisoblang va qaysi 3 ta kuboidni oldindan hisoblash foydali ekanini asoslang.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq: kub mavzusi"><script type="application/json">
+  ["Uzum Market buyurtmalari: vaqt × sotuvchi × kategoriya × viloyat","Korzinka kassa cheklari: sana × do‘kon × mahsulot × aksiya","Payme to‘lovlari: vaqt × provayder × hudud × kanal","Humo karta tranzaksiyalari: vaqt × bank × MCC toifasi × hudud","Toshkent metro yo‘lovchi oqimi: soat × bekat × liniya × to‘lov turi","hh.uz vakansiyalari: oy × soha × shahar × tajriba darajasi","Universitet baholari: semestr × fakultet × fan × o‘qituvchi","my.gov.uz arizalari: kun × xizmat × hudud × holat","Poliklinika qabullari: sana × shifokor × bo‘lim × tashxis guruhi","Mobil operator trafigi: soat × tarif × hudud × xizmat turi","Makro yetkazib beruvchilari: hafta × yetkazuvchi × ombor × kategoriya","Taksi safarlari: soat × tuman × tarif × to‘lov usuli"]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Donadorlik, o‘lchovlar va faktlar to‘g‘ri aniqlangan, additivlik ko‘rsatilgan</td><td>1</td></tr>
+    <tr><td>Yulduz, qorparcha va galaktika sxemalari to‘g‘ri chizilgan</td><td>1</td></tr>
+    <tr><td>Sxema yaratilib, test ma’lumot kiritilgan</td><td>1</td></tr>
+    <tr><td>5 ta OLAP operatsiyasi uchun to‘g‘ri SQL so‘rovlar</td><td>1</td></tr>
+    <tr><td>Kuboidlar hisobi va materializatsiya taklifi asoslangan</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>5 ta operatsiya</b>Roll-up (drill-up), drill-down, slice, dice, pivot — hammasi SQL’da GROUP BY, WHERE va CASE ga aylanadi.</div>
+    <div><b>Kub = panjara</b>Kuboidlar soni 2ⁿ yoki ∏(L<sub>i</sub> + 1); apex — umumiy jami, bazaviy — eng batafsil.</div>
+    <div><b>ROLLUP / CUBE</b>Oraliq jamilar; SQLite’da UNION ALL bilan emulyatsiya qilinadi.</div>
+    <div><b>Ko‘rsatkich turlari</b>Distributiv / algebraik / golistik va additiv / yarim additiv / noadditiv.</div>
+    <div><b>Loyihalash</b>Jarayon → donadorlik → o‘lchovlar → faktlar.</div>
+    <div><b>Sxemalar</b>Yulduz — oddiy va tez; qorparcha — normallashgan; galaktika — bir nechta fakt.</div>
+    <div><b>SCD</b>Tarix muhim bo‘lsa — 2-tur: yangi qator + amal muddati.</div>
+    <div><b>BI</b>ROLAP/MOLAP/HOLAP, semantik qatlam, MDX/DAX, oyna funksiyalari va dashboard’lar.</div>
+  </div>
+</section>

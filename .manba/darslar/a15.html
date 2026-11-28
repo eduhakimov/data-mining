@@ -1,0 +1,626 @@
+<!--meta
+{
+  "lead": "Payme’da har soniyada minglab to‘lov o‘tadi, Toshkent metrosi turniketlari esa har daqiqada yangi yozuv yuboradi. Bunday ma’lumotni «avval yig‘ib, keyin tahlil qilish» kech: firibgarlik 3 soniyada sodir bo‘ladi. Bugun <b>ma’lumotlar oqimi</b> bilan ishlaymiz: oynalar (tumbling, sliding, session), bir o‘tishli onlayn algoritmlar (EWMA, Welford), SQL’da oynali agregatsiya va real vaqtli anomaliya detektorini o‘zingiz quriysiz.",
+  "goals": [
+    "batch va stream rejimlarini, hodisa vaqti va qayta ishlash vaqtini farqlay olasiz",
+    "tumbling, sliding va session oynalarini Python’da (generator, deque) amalga oshira olasiz",
+    "EWMA va Welford algoritmlari bilan o‘rtacha va dispersiyani bir o‘tishda hisoblay olasiz",
+    "z-score asosida oqimdagi anomaliyalarni aniqlab, chegara k ning ta’sirini baholay olasiz",
+    "SQL oyna funksiyalari (LAG, AVG OVER ROWS) bilan daqiqalik va sirpanuvchi agregatlar tuza olasiz",
+    "kontsept dreyfi (concept drift) va modelni avtomatik yangilash zaruratini tushuntira olasiz",
+    "bir nechta qoidali real vaqtli firibgarlik detektorini yoza olasiz"
+  ],
+  "z": "Oqim to‘xtamaydi",
+  "pyto": "Oqim bilan ishlashning oltin qoidasi: <b>har bir hodisani bir marta ko‘rasiz va xotirada hammasini saqlay olmaysiz</b>. Shuning uchun ro‘yxatga yig‘ib keyin <code>mean()</code> chaqirish o‘rniga, har yangi qiymatda holatni (n, o‘rtacha, M2) yangilab boring."
+}
+-->
+<div class="hook"><b class="q">Kartangizdan tunda 2 daqiqada 4 marta pul yechildi. Bank buni qanday qilib 1 soniyada sezadi?</b><p>Bank kechasi barcha tranzaksiyalarni yig‘ib, ertalab hisobot tuzsa — pul allaqachon ketgan bo‘ladi. Shuning uchun Humo va Uzcard protsessing markazlari, Payme va Click kabi to‘lov tizimlari ma’lumotni <b>oqim</b> sifatida qayta ishlaydi: har bir to‘lov kelishi bilan uning summasi, vaqti va joyi kartaning «odatiy xulqi» bilan solishtiriladi. Bu darsda xuddi shunday detektorni noldan yozasiz — avval sirpanuvchi oyna, keyin onlayn statistika, oxirida bir nechta qoidali «firibgar ovchisi».</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Ma’lumotlar oqimi (data stream)","d":"Cheksiz, vaqt bo‘yicha tartiblangan hodisalar ketma-ketligi: to‘lovlar, turniket o‘tishlari, sensor o‘lchovlari. Har bir hodisa odatda <b>bir marta</b> ko‘riladi."},
+   {"t":"Hodisa vaqti va qayta ishlash vaqti","d":"<b>Event time</b> — hodisa haqiqatda sodir bo‘lgan payt; <b>processing time</b> — tizim uni qabul qilgan payt. Tarmoq kechikishi tufayli ular farq qiladi."},
+   {"t":"Tumbling oyna","d":"Bir-birini qoplamaydigan teng bo‘laklar: 00:00–00:59, 01:00–01:59 … Har hodisa aynan bitta oynaga tushadi."},
+   {"t":"Sliding (sirpanuvchi) oyna","d":"«Oxirgi W hodisa» yoki «oxirgi 5 daqiqa». Oynalar qoplanadi, har yangi hodisada oyna bir qadam suriladi."},
+   {"t":"Session oyna","d":"Faollik orasidagi tanaffus G dan oshganda yopiladigan oyna. Foydalanuvchi sessiyalarini (Uzum ilovasida bitta kirish) ajratishda qo‘llanadi."},
+   {"t":"Watermark","d":"«T vaqtgacha bo‘lgan hodisalar asosan yetib keldi» degan belgi. Kechikkan hodisalarni qachongacha kutishni hal qiladi (Apache Flink, Spark)."},
+   {"t":"Onlayn (inkremental) algoritm","d":"Natijani har yangi qiymat bilan yangilaydigan, butun tarixni saqlamaydigan algoritm: EWMA, Welford, reservoir sampling."},
+   {"t":"Kontsept dreyfi (concept drift)","d":"Ma’lumot taqsimotining vaqt o‘tishi bilan o‘zgarishi: bayram oldi savdo, yangi tarif, inflyatsiya. Eski model sekin-asta «eskiradi»."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>12-ma’ruzada oqimli tahlil arxitekturasini ko‘rgan edik. Qisqacha takrorlaymiz: hodisalar <b>manbadan</b> (ilova, POS-terminal, IoT datchik) <b>xabar brokeriga</b> (Apache Kafka, RabbitMQ) yoziladi, <b>oqim protsessori</b> (Apache Flink, Spark Structured Streaming, Kafka Streams) ularni oynalarga bo‘lib hisoblaydi, natija esa <b>qabul qiluvchiga</b> — dashboard, ogohlantirish xizmati yoki ma’lumotlar omboriga tushadi.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 760 170" role="img" aria-label="Oqimli ishlov berish konveyeri">
+      <defs><marker id="a15ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F5B83D"/></marker></defs>
+      <g font-family="JetBrains Mono, monospace" font-size="13" text-anchor="middle">
+        <rect x="10" y="45" width="130" height="80" rx="12" fill="rgba(79,209,197,.12)" stroke="#4FD1C5"/>
+        <text x="75" y="78" fill="#4FD1C5">Manbalar</text><text x="75" y="98" fill="#C8BEA8" font-size="11">POS, ilova, turniket</text>
+        <rect x="190" y="45" width="130" height="80" rx="12" fill="rgba(245,184,61,.12)" stroke="#F5B83D"/>
+        <text x="255" y="78" fill="#F5B83D">Broker</text><text x="255" y="98" fill="#C8BEA8" font-size="11">Kafka topic</text>
+        <rect x="370" y="30" width="170" height="110" rx="12" fill="rgba(245,184,61,.18)" stroke="#F5B83D" stroke-width="2"/>
+        <text x="455" y="62" fill="#F5B83D">Oqim protsessori</text><text x="455" y="84" fill="#C8BEA8" font-size="11">oynalar, holat,</text><text x="455" y="100" fill="#C8BEA8" font-size="11">model, qoidalar</text><text x="455" y="122" fill="#C8BEA8" font-size="11">Flink / Spark</text>
+        <rect x="590" y="15" width="160" height="56" rx="12" fill="rgba(251,113,133,.12)" stroke="#FB7185"/>
+        <text x="670" y="48" fill="#FB7185">Ogohlantirish</text>
+        <rect x="590" y="99" width="160" height="56" rx="12" fill="rgba(52,211,153,.12)" stroke="#34D399"/>
+        <text x="670" y="124" fill="#34D399">Dashboard / DWH</text><text x="670" y="142" fill="#C8BEA8" font-size="11">ClickHouse, BI</text>
+        <path d="M140 85H186M320 85H366M540 70L586 46M540 100L586 124" stroke="#F5B83D" stroke-width="2" fill="none" marker-end="url(#a15ar)"/>
+      </g>
+    </svg>
+    <figcaption><b>15.1-rasm.</b> Real vaqtli konveyer: hodisa manbadan to ogohlantirishgacha millisekundlarda o‘tadi</figcaption>
+  </figure>
+  <div class="table-wrap"><div class="cap">15.1-jadval. Batch va stream rejimlari</div>
+  <table><thead><tr><th>Mezon</th><th>Batch (paketli)</th><th>Stream (oqimli)</th></tr></thead><tbody>
+    <tr><td>Ma’lumot</td><td>chekli, to‘liq yig‘ilgan</td><td>cheksiz, uzluksiz keladi</td></tr>
+    <tr><td>Kechikish</td><td>soatlar, kunlar (tungi ETL)</td><td>millisekund – soniya</td></tr>
+    <tr><td>Hisoblash</td><td>bir necha o‘tish, istalgan saralash</td><td>bir o‘tish, cheklangan xotira</td></tr>
+    <tr><td>Natija</td><td>aniq, yakuniy</td><td>taxminiy, doimiy yangilanadi</td></tr>
+    <tr><td>Misol</td><td>oylik savdo hisoboti, DWH yuklash</td><td>firibgarlik aniqlash, metro yuklamasi monitoringi</td></tr>
+  </tbody></table></div>
+  <div class="callout def"><span class="ct">Formulalar</span><p><b>EWMA</b> (eksponensial silliqlangan o‘rtacha): <code>s<sub>t</sub> = α·x<sub>t</sub> + (1 − α)·s<sub>t−1</sub></code>, 0 &lt; α ≤ 1. α katta — yangi qiymatlarga tez moslashadi, kichik — silliqroq.<br>
+  <b>Welford</b> (onlayn o‘rtacha va dispersiya): <code>n ← n+1; δ = x − μ; μ ← μ + δ/n; M2 ← M2 + δ·(x − μ)</code>, dispersiya <code>σ² = M2/n</code>.<br>
+  <b>z-score</b>: <code>z = (x − μ)/σ</code>; |z| &gt; k (odatda k = 3) bo‘lsa — anomaliya.</p></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Oqimli tahlilda barcha hodisalarni ro‘yxatda saqlab, keyin saralash odatiy yondashuv.","a":false,"e":"Oqim cheksiz: xotira yetmaydi. Shuning uchun onlayn algoritmlar va oynalar ishlatiladi."},
+   {"s":"Tumbling oynada bitta hodisa ikki oynaga tushishi mumkin.","a":false,"e":"Tumbling oynalar qoplanmaydi — har hodisa aynan bitta oynada. Ikki oynaga tushish sliding oynaga xos."},
+   {"s":"EWMA’da α = 1 bo‘lsa, silliqlangan qiymat har doim oxirgi kuzatuvga teng.","a":true,"e":"s = 1·x + 0·s(oldingi) = x. Silliqlash umuman yo‘q."},
+   {"s":"Hodisa vaqti (event time) va qayta ishlash vaqti har doim bir xil.","a":false,"e":"Telefon internetsiz qolsa, to‘lov ma’lumoti bir necha daqiqa kechikib keladi — shuning uchun watermark kerak."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Oqimli tahlil" data-sub="15-amaliy">
+  <h2>Real vaqt rejimida ma’lumotlarni yig‘ish va intellektual tahlil qilish</h2>
+  <p class="lead-p">To‘rtta namunaviy topshiriqni qadamma-qadam bajaramiz: oqim generatori va tumbling oyna, onlayn statistika bilan anomaliya, SQL’dagi oynali agregatsiya va dreyfga moslashuvchi model. Har birida avval g‘oya, keyin kod, oxirida tajriba.</p>
+
+  <h3>Namunaviy topshiriq 1. Oqimni yig‘ish: generator va tumbling oyna</h3>
+  <p><b>Shart:</b> Toshkent metrosining bitta bekatidagi turniket har bir o‘tishni <code>(soniya, karta_turi)</code> ko‘rinishida yuboradi. Har bir 60 soniyalik oynadagi o‘tishlar sonini va ATTO kartasi ulushini hisoblang. Ma’lumot <b>generator</b> orqali keladi — xuddi Kafka’dan o‘qilgandek, butun ro‘yxat oldindan mavjud emas.</p>
+  <ol class="steps">
+    <li><div class="st-title">Manbani generator qiling</div><p><code>yield</code> bilan yozilgan funksiya har chaqirilganda bitta hodisa qaytaradi. Bu xotirani tejaydi va real oqimni modellashtiradi.</p></li>
+    <li><div class="st-title">Oyna kaliti</div><p>Tumbling oyna raqami: <code>t // W</code>. Masalan, W = 60 bo‘lsa, 125-soniya → 2-oyna (120–179).</p></li>
+    <li><div class="st-title">Oynani yopish</div><p>Yangi hodisaning oyna raqami joriydan katta bo‘lsa — joriy oyna <b>yopiladi</b> va natijasi chiqariladi. Oqim tartiblangan deb faraz qilamiz (kechikkan hodisalar yo‘q).</p></li>
+    <li><div class="st-title">Holat — faqat hisoblagichlar</div><p>Oyna ichida faqat ikki son saqlanadi: jami o‘tishlar va ATTO o‘tishlar. Hodisalarning o‘zi saqlanmaydi.</p></li>
+  </ol>
+  <div class="w-py" data-title="Namuna 1: turniket oqimi" data-desc="W ni 30 yoki 90 ga o‘zgartirib ko‘ring. random.seed bo‘lgani uchun natija har safar bir xil.">
+  <script type="text/plain" class="kod">
+import random
+random.seed(7)
+
+def turniket_oqimi(n):
+    """Kafka'dan o'qilayotgandek: hodisalarni birma-bir beradi."""
+    t = 0
+    for _ in range(n):
+        t += random.choice([1, 2, 3, 5, 8])          # hodisalar orasidagi interval
+        karta = random.choices(["ATTO", "bir martalik"], [0.8, 0.2])[0]
+        yield t, karta
+
+W = 60
+joriy, jami, atto = None, 0, 0
+for t, karta in turniket_oqimi(80):
+    oyna = t // W
+    if joriy is not None and oyna != joriy:            # oyna yopildi -> natija
+        print(f"[{joriy*W:4d}-{joriy*W+W:4d}) o'tish={jami:3d}  ATTO={atto/jami:.0%}")
+        jami, atto = 0, 0
+    joriy = oyna
+    jami += 1
+    atto += karta == "ATTO"
+print(f"[{joriy*W:4d}-{joriy*W+W:4d}) o'tish={jami:3d}  ATTO={atto/jami:.0%}  (ochiq oyna)")
+  </script></div>
+  <div class="callout tip"><span class="ct">Amaliyotda</span><p>Apache Flink’da xuddi shu mantiq bitta qator: <code>stream.keyBy(bekat).window(TumblingEventTimeWindows.of(Time.minutes(1))).aggregate(...)</code>. Spark’da — <code>groupBy(window(col("ts"), "1 minute"))</code>. Biz uni qo‘lda yozib, ichida nima bo‘layotganini ko‘ramiz.</p></div>
+
+  <h3>Namunaviy topshiriq 2. Onlayn statistika va z-score anomaliyasi</h3>
+  <p><b>Shart:</b> bitta Humo kartasining to‘lov summalari (ming so‘m) oqim bo‘lib keladi. Har yangi to‘lovni <b>oldingi</b> to‘lovlarning o‘rtachasi va standart chetlanishi bilan solishtiring; |z| &gt; 3 bo‘lsa — ogohlantirish.</p>
+  <ol class="steps">
+    <li><div class="st-title">Avval baholang, keyin yangilang</div><p>Yangi x ni statistikaga qo‘shishdan <b>oldin</b> z ni hisoblang. Aks holda anomal qiymat o‘zining o‘rtachasini «tortib», o‘zini yashiradi.</p></li>
+    <li><div class="st-title">Isinish davri</div><p>Dastlabki 5 ta qiymatda σ ishonchsiz — bu davrda ogohlantirish bermang (cold start muammosi).</p></li>
+    <li><div class="st-title">Welford — sonli barqaror</div><p><code>Σx²/n − μ²</code> formulasi katta sonlarda yaxlitlash xatosi beradi; Welford usuli esa bir o‘tishda va barqaror ishlaydi.</p></li>
+  </ol>
+  <div class="w-py" data-title="Namuna 2: Welford + z-score" data-trace data-desc="Qadamma-qadam rejimda n, mu, m2 qanday o‘zgarishini kuzating.">
+  <script type="text/plain" class="kod">
+summalar = [120, 95, 130, 110, 105, 125, 115, 980, 100, 118]
+n, mu, m2 = 0, 0.0, 0.0
+for x in summalar:
+    if n >= 5:
+        sigma = (m2 / n) ** 0.5
+        z = (x - mu) / sigma
+        belgi = "OGOHLANTIRISH" if abs(z) > 3 else "ok"
+        print(f"x={x:4d}  mu={mu:6.1f}  sigma={sigma:5.1f}  z={z:6.2f}  {belgi}")
+    n += 1
+    d = x - mu
+    mu += d / n
+    m2 += d * (x - mu)
+print("Yakuniy o'rtacha:", round(mu, 1))
+  </script></div>
+  <p>980 ming so‘mlik to‘lov keskin ajralib turibdi (z ≈ 78). Lekin e’tibor bering: undan keyin σ shunchalik kattalashadiki, keyingi bir necha haqiqiy anomaliya endi «ko‘rinmay» qoladi. Bunga qarshi ikki usul bor: anomal qiymatni statistikaga qo‘shmaslik yoki faqat oxirgi W qiymat bo‘yicha (<b>sirpanuvchi oyna</b>) hisoblash. Quyidagi simulyatorda ikkinchisini sinaymiz.</p>
+
+  <h3>Laboratoriya: Payme oqimidagi anomaliya detektori</h3>
+  <p>Simulyator oqim bo‘lib kelayotgan to‘lovlarni chizadi. Sariq chiziq — oxirgi W hodisa bo‘yicha o‘rtacha, soya — <code>μ ± kσ</code> «normal koridor». Koridordan chiqqan nuqta qizil bo‘ladi. «Firibgarlik qo‘shish» 3 ta katta to‘lovni oqimga qo‘shadi (aylana bilan belgilanadi), «Kontsept dreyfi» esa o‘rtacha summani keskin oshiradi (masalan, Navro‘z oldi xaridlar). Quyidagilarni tajribada aniqlang:</p>
+  <ul>
+    <li>W = 10 va W = 70 da dreyfdan keyin yolg‘on signallar soni qanday farq qiladi?</li>
+    <li>k = 2 va k = 4 da ushlangan firibgarlik ulushi va yolg‘on signallar qanday o‘zgaradi? (precision va recall o‘rtasidagi murosa)</li>
+  </ul>
+  <div class="card" id="a15-sim">
+    <style>
+      #a15-sim canvas{width:100%;height:auto;display:block;background:var(--code-bg);border-radius:12px}
+      #a15-sim .a15-ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:12px 0}
+      #a15-sim label{font-size:.85rem;color:var(--text-2);display:block;margin-bottom:2px}
+      #a15-sim input[type=range]{width:100%;accent-color:var(--accent)}
+      #a15-sim .a15-st{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:12px}
+      #a15-sim .a15-st div{background:var(--surface-2);border-radius:10px;padding:8px 10px;font:.8rem var(--f-mono);color:var(--text-2)}
+      #a15-sim .a15-st b{display:block;font-size:1.2rem;color:var(--accent)}
+      #a15-sim .a15-log{height:110px;overflow:auto;font:.78rem/1.5 var(--f-mono);background:var(--surface-2);border-radius:10px;padding:8px 10px;margin-top:10px;white-space:pre-wrap}
+      #a15-sim .row{display:flex;flex-wrap:wrap;gap:8px}
+    </style>
+    <h4 style="margin-top:0">:ik-tez: Payme oqimi: sirpanuvchi oyna va z-score detektori</h4>
+    <canvas width="900" height="280" aria-label="Oqim grafigi"></canvas>
+    <div class="a15-ctl">
+      <div><label>Oyna uzunligi W = <b class="a15-wv">30</b> hodisa</label><input type="range" class="a15-w" min="6" max="80" value="30" aria-label="Oyna uzunligi"></div>
+      <div><label>Chegara k = <b class="a15-kv">3.0</b> σ</label><input type="range" class="a15-k" min="15" max="50" value="30" aria-label="Chegara"></div>
+      <div><label>Tezlik: <b class="a15-sv">6</b> hodisa/soniya</label><input type="range" class="a15-s" min="1" max="30" value="6" aria-label="Tezlik"></div>
+    </div>
+    <div class="row"><button class="btn sm primary a15-play" type="button">▶ Boshlash</button><button class="btn sm a15-fr" type="button">Firibgarlik qo‘shish</button><button class="btn sm a15-dr" type="button">Kontsept dreyfi</button><button class="btn sm a15-rs" type="button">↺ Qaytadan</button></div>
+    <div class="a15-st">
+      <div>Hodisalar<b class="a15-n">0</b></div>
+      <div>Ogohlantirishlar<b class="a15-a">0</b></div>
+      <div>Ushlangan firibgarlik<b class="a15-tp">0 / 0</b></div>
+      <div>Yolg‘on signal<b class="a15-fp">0</b></div>
+      <div>Precision<b class="a15-pr">–</b></div>
+    </div>
+    <div class="a15-log">Boshlash tugmasini bosing…</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a15-sim'); if(!w) return;
+    var cv=w.querySelector('canvas'), cx=cv.getContext('2d');
+    var D=[], t=0, base=120, pend=0, tim=null, nF=0, tp=0, fp=0, nA=0;
+    function q(s){return w.querySelector(s);}
+    function col(n,d){var v=getComputedStyle(w).getPropertyValue(n).trim();return v||d;}
+    function gauss(){var u=1-Math.random(),v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+    function W(){return +q('.a15-w').value;} function K(){return +q('.a15-k').value/10;}
+    function log(s){var l=q('.a15-log'); if(l.textContent.indexOf('Boshlash')===0) l.textContent=''; l.textContent=s+'\n'+l.textContent;}
+    function step(){
+      var fr=false,x;
+      if(pend>0&&D.length>=12){pend--;fr=true;nF++;x=base*(3.2+Math.random()*2.5);}
+      else x=Math.max(5,base+gauss()*base*0.22);
+      var win=D.slice(-W()), m=0, s=0, fl=false;
+      if(win.length>=5){
+        for(var i=0;i<win.length;i++) m+=win[i].x; m/=win.length;
+        for(i=0;i<win.length;i++) s+=(win[i].x-m)*(win[i].x-m); s=Math.sqrt(s/win.length);
+        fl= s>0 && Math.abs(x-m)/s>K();
+      }
+      D.push({x:x,m:m,s:s,fl:fl,fr:fr,t:++t}); if(D.length>500) D.shift();
+      if(fl){nA++; if(fr){tp++;log('#'+t+'  '+Math.round(x)+' ming so‘m  z='+((x-m)/s).toFixed(1)+'  firibgarlik ushlandi');} else {fp++;log('#'+t+'  '+Math.round(x)+' ming so‘m  z='+((x-m)/s).toFixed(1)+'  yolg‘on signal');}}
+      else if(fr) log('#'+t+'  '+Math.round(x)+' ming so‘m  firibgarlik O‘TIB KETDI');
+      stat(); draw();
+    }
+    function stat(){
+      q('.a15-n').textContent=t; q('.a15-a').textContent=nA; q('.a15-tp').textContent=tp+' / '+nF; q('.a15-fp').textContent=fp;
+      q('.a15-pr').textContent=nA?(100*tp/nA).toFixed(0)+'%':'–';
+    }
+    function draw(){
+      var Wd=cv.width,H=cv.height,P=34; cx.clearRect(0,0,Wd,H);
+      var v=D.slice(-110), mx=10;
+      v.forEach(function(d){mx=Math.max(mx,d.x,d.m+K()*d.s);}); mx*=1.08;
+      function X(i){return P+i*(Wd-P-10)/109;} function Y(y){return H-22-(y/mx)*(H-40);}
+      cx.strokeStyle='rgba(255,255,255,.08)'; cx.fillStyle=col('--muted','#8C836F'); cx.font='11px JetBrains Mono, monospace';
+      for(var g=0;g<=4;g++){var yy=mx*g/4; cx.beginPath(); cx.moveTo(P,Y(yy)); cx.lineTo(Wd-6,Y(yy)); cx.stroke(); cx.fillText(Math.round(yy),2,Y(yy)+4);}
+      cx.fillText('ming so‘m',P+4,14);
+      var ok=v.filter(function(d){return d.s>0;});
+      if(ok.length>1){
+        cx.beginPath(); var st=true;
+        v.forEach(function(d,i){if(d.s>0){var yv=Y(d.m+K()*d.s); if(st){cx.moveTo(X(i),yv);st=false;} else cx.lineTo(X(i),yv);}});
+        for(var i=v.length-1;i>=0;i--){var d=v[i]; if(d.s>0) cx.lineTo(X(i),Y(Math.max(0,d.m-K()*d.s)));}
+        cx.closePath(); cx.fillStyle='rgba(79,209,197,.14)'; cx.fill();
+        cx.beginPath(); st=true; cx.strokeStyle=col('--accent','#F5B83D'); cx.lineWidth=2;
+        v.forEach(function(d,i){if(d.s>0){if(st){cx.moveTo(X(i),Y(d.m));st=false;} else cx.lineTo(X(i),Y(d.m));}}); cx.stroke(); cx.lineWidth=1;
+      }
+      v.forEach(function(d,i){
+        cx.beginPath(); cx.arc(X(i),Y(d.x),d.fl?5:3,0,7);
+        cx.fillStyle=d.fl?col('--bad','#FB7185'):col('--accent-2','#4FD1C5'); cx.fill();
+        if(d.fr){cx.beginPath(); cx.arc(X(i),Y(d.x),9,0,7); cx.strokeStyle=col('--warn','#FBBF24'); cx.lineWidth=2; cx.stroke(); cx.lineWidth=1;}
+      });
+    }
+    function run(){ if(tim){clearInterval(tim);} tim=setInterval(step,1000/+q('.a15-s').value); q('.a15-play').textContent='Pauza'; }
+    function stop(){ clearInterval(tim); tim=null; q('.a15-play').textContent='▶ Davom etish'; }
+    q('.a15-play').addEventListener('click',function(){ tim?stop():run(); });
+    q('.a15-fr').addEventListener('click',function(){ pend+=3; if(!tim) run(); });
+    q('.a15-dr').addEventListener('click',function(){ base=base<200?base*1.9:120; log('--- Dreyf: o‘rtacha summa endi '+Math.round(base)+' ming so‘m ---'); if(!tim) run(); });
+    q('.a15-rs').addEventListener('click',function(){ stop(); D=[];t=0;base=120;pend=0;nF=0;tp=0;fp=0;nA=0; q('.a15-log').textContent='Boshlash tugmasini bosing…'; q('.a15-play').textContent='▶ Boshlash'; stat(); draw(); });
+    q('.a15-w').addEventListener('input',function(){q('.a15-wv').textContent=W();});
+    q('.a15-k').addEventListener('input',function(){q('.a15-kv').textContent=K().toFixed(1); draw();});
+    q('.a15-s').addEventListener('input',function(){q('.a15-sv').textContent=this.value; if(tim) run();});
+    draw();
+  })();
+  </script>
+  <div class="callout note"><span class="ct">Kuzatish</span><p>Kichik W dreyfga tez moslashadi, lekin σ «shovqinli» bo‘lgani uchun yolg‘on signallar ko‘payadi. Katta W barqaror, ammo dreyfdan keyin uzoq vaqt hamma narsani «anomaliya» deb biladi. Sanoatda bu murosa adaptiv oynalar (ADWIN algoritmi) yoki EWMA bilan hal qilinadi.</p></div>
+
+  <h3>Namunaviy topshiriq 3. SQL’da oynali agregatsiya</h3>
+  <p><b>Shart:</b> Click to‘lovlari <code>tolov</code> jadvaliga yozilmoqda. Har bir daqiqa bo‘yicha to‘lovlar sonini, summasini va <b>oxirgi 3 to‘lov bo‘yicha sirpanuvchi o‘rtacha</b>ni chiqaring. Oqim protsessorlari ko‘pincha natijani aynan shunday jadvallarga (ClickHouse, PostgreSQL) yozadi va analitik SQL bilan o‘qiladi.</p>
+  <ol class="steps">
+    <li><div class="st-title">Daqiqa kaliti</div><p><code>substr(vaqt, 1, 16)</code> — «2026-03-20 14:05» ko‘rinishidagi tumbling oyna kaliti. Umumiy usul: <code>sekund / 60</code> (butun bo‘lish).</p></li>
+    <li><div class="st-title">Sirpanuvchi o‘rtacha</div><p><code>AVG(summa) OVER (ORDER BY vaqt ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)</code> — har qator uchun o‘zi va oldingi ikki qator.</p></li>
+    <li><div class="st-title">Kechikishni ko‘rish</div><p><code>LAG(vaqt) OVER (...)</code> oldingi hodisa vaqtini beradi — hodisalar orasidagi interval shundan topiladi.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna 3: daqiqalik va sirpanuvchi agregat">
+  <script type="text/plain" class="baza">
+CREATE TABLE tolov(id INTEGER PRIMARY KEY, karta TEXT, summa INTEGER, vaqt TEXT);
+INSERT INTO tolov(karta, summa, vaqt) VALUES
+('8600-11', 45000, '2026-03-20 14:05:03'), ('9860-27', 120000, '2026-03-20 14:05:17'),
+('8600-11', 38000, '2026-03-20 14:05:41'), ('5614-02', 15000, '2026-03-20 14:06:02'),
+('9860-27', 990000, '2026-03-20 14:06:09'), ('8600-11', 52000, '2026-03-20 14:06:30'),
+('5614-02', 17000, '2026-03-20 14:06:58'), ('9860-27', 980000, '2026-03-20 14:07:04'),
+('9860-27', 975000, '2026-03-20 14:07:11'), ('8600-11', 41000, '2026-03-20 14:08:45');
+  </script>
+  <script type="text/plain" class="kod">
+-- 1) Tumbling oyna: daqiqalik hisobot
+SELECT substr(vaqt, 1, 16) AS daqiqa, COUNT(*) AS soni, SUM(summa) AS jami
+FROM tolov GROUP BY daqiqa ORDER BY daqiqa;
+
+-- 2) Sirpanuvchi o'rtacha va interval (oxirgi SELECT natijasi ko'rsatiladi)
+SELECT vaqt, karta, summa,
+       ROUND(AVG(summa) OVER (ORDER BY vaqt ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)) AS ort_3,
+       CAST(strftime('%s', vaqt) - strftime('%s', LAG(vaqt) OVER (ORDER BY vaqt)) AS INTEGER) AS interval_s
+FROM tolov ORDER BY vaqt;
+  </script></div>
+  <p>Natijada <code>9860-27</code> kartasi 14:06–14:07 da 3 ta deyarli millionlik to‘lov qilganini ko‘rasiz — sirpanuvchi o‘rtacha keskin sakraydi. 1-so‘rov natijasini ko‘rish uchun 2-so‘rovni o‘chirib qayta ishga tushiring.</p>
+
+  <h3>Namunaviy topshiriq 4. Kontsept dreyfi va modelni avtomatik yangilash</h3>
+  <p><b>Shart:</b> Uzum Market yetkazib berish vaqtini (daqiqa) buyurtma masofasiga qarab bashorat qiluvchi chiziqli model <code>vaqt ≈ a·km + b</code> bor. 200-buyurtmadan keyin qish boshlanib, yo‘llar sekinlashdi (dreyf). Ikki strategiyani solishtiramiz: <b>statik</b> model (bir marta o‘qitilgan) va <b>onlayn</b> model (har buyurtmadan keyin stoxastik gradient tushish — SGD bilan yangilanadi).</p>
+  <div class="w-py" data-title="Namuna 4: statik va onlayn model" data-desc="lr (o‘qish tezligi)ni 0.001 va 0.05 ga o‘zgartirib, onlayn modelning dreyfga moslashish tezligini kuzating.">
+  <script type="text/plain" class="kod">
+import random
+random.seed(3)
+
+def oqim(n):
+    for i in range(n):
+        km = random.uniform(1, 15)
+        a, b = (3.0, 10) if i < 200 else (4.5, 18)     # 200-dan keyin dreyf
+        yield i, km, a * km + b + random.gauss(0, 3)
+
+lr = 0.01
+a_on, b_on = 3.0, 10.0          # ikkala model ham bir xil boshlanadi
+a_st, b_st = 3.0, 10.0          # statik model o'zgarmaydi
+xato_on = xato_st = 0
+for i, km, y in oqim(400):
+    p_on = a_on * km + b_on
+    p_st = a_st * km + b_st
+    xato_on += abs(y - p_on)
+    xato_st += abs(y - p_st)
+    g = p_on - y                 # SGD qadami: avval bashorat, keyin yangilash
+    a_on -= lr * g * km / 10
+    b_on -= lr * g
+    if (i + 1) % 100 == 0:
+        print(f"{i+1:3d}-buyurtma: MAE statik={xato_st/100:5.2f}  onlayn={xato_on/100:5.2f}"
+              f"   onlayn model: {a_on:.2f}*km + {b_on:.2f}")
+        xato_on = xato_st = 0
+  </script></div>
+  <div class="callout info"><span class="ct">Bilasizmi?</span><p>Bu yondashuv «prequential» (predict-then-update) baholash deyiladi: har bir hodisa avval test, keyin o‘qitish uchun ishlatiladi. scikit-learn’da <code>SGDRegressor.partial_fit()</code>, River kutubxonasida esa <code>learn_one()</code> / <code>predict_one()</code> aynan shu tamoyil bilan ishlaydi.</p></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Tumbling oyna kaliti","task":"<p>W = 60 soniya. Hodisa 119-soniyada keldi. <code>t // W</code> nechaga teng va hodisa qaysi oralikka tushadi?</p>","predict":{"q":"Javob?","o":["1-oyna: 60–119","2-oyna: 120–179","1-oyna: 119–178","0-oyna"],"a":0},"result":"<code>119 // 60 = 1</code> → oraliq [60, 120)","why":"Tumbling oyna raqami — butun bo‘lish natijasi; chegara o‘ng tomondan ochiq.","more":"120-soniyadagi hodisa allaqachon 2-oynaga tushadi."},
+   {"t":"EWMA xotirasi","task":"<p>α = 0.5, qiymatlar: 10, 10, 10, 50. Oxirgi silliqlangan qiymat qancha?</p>","predict":{"q":"s₄ = ?","o":["30","50","20","22.5"],"a":0},"result":"<code>30</code>","why":"s₁=s₂=s₃=10; s₄ = 0.5·50 + 0.5·10 = 30.","more":"Sirpanuvchi o‘rtacha (W=4) esa 20 berardi — EWMA yangi qiymatga ko‘proq vazn beradi."},
+   {"t":"Anomaliyani o‘z statistikasiga qo‘shish","task":"<p>Agar x ni <b>avval</b> o‘rtachaga qo‘shib, keyin z ni hisoblasak, katta anomaliya uchun |z| qanday o‘zgaradi?</p>","predict":{"q":"Natija?","o":["Kichrayadi — anomaliya o‘zini qisman yashiradi","Kattalashadi","O‘zgarmaydi","Har doim 0 bo‘ladi"],"a":0},"result":"|z| kichrayadi","why":"x o‘rtachani o‘ziga tortadi va σ ni kattalashtiradi, natijada (x − μ)/σ kamayadi.","more":"Shuning uchun detektorlarda doim «avval baholash, keyin yangilash» tartibi qo‘llanadi."},
+   {"t":"LAG funksiyasi","task":"<pre class=\"code\">SELECT vaqt, LAG(vaqt) OVER (ORDER BY vaqt) FROM tolov;</pre><p>Birinchi qatordagi LAG qiymati qanday?</p>","predict":{"q":"Javob?","o":["NULL","birinchi vaqtning o‘zi","0","xato beradi"],"a":0},"result":"<code>NULL</code>","why":"Birinchi qatordan oldin qator yo‘q. LAG(vaqt, 1, standart) shaklida standart qiymat berish mumkin.","more":"Interval ustunida ham birinchi qator NULL bo‘lishi shundan."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">Oson → qiyin tartibida 7 ta topshiriq. Python topshiriqlarida <code>input()</code> ni taklif matnisiz yozing; SQL topshiriqlarida natija jadvali avtomatik solishtiriladi. Har biriga <b>Tekshirish</b> tugmasi bor.</p>
+
+  <div class="w-py" data-title="1. Tumbling oyna hisoblagichi" data-desc="1-qatorda oyna uzunligi W (soniya), 2-qatorda o‘sish tartibidagi hodisa vaqtlari (butun sonlar, probel bilan). Har bir bo‘sh bo‘lmagan oyna uchun «boshi-oxiri: soni» chiqaring, masalan 0-60: 3." data-stdin="60\n3 15 59 60 61 130">
+  <script type="text/plain" class="kod">
+W = int(input())
+vaqtlar = list(map(int, input().split()))
+# oyna raqami: t // W
+  </script>
+  <script type="application/json" class="testlar">[{"in":"60\n3 15 59 60 61 130","out":"0-60: 3\n60-120: 2\n120-180: 1","nom":"misol"},{"in":"10\n0 9 10 10 35","out":"0-10: 2\n10-20: 2\n30-40: 1","nom":"bo‘sh oyna tashlab ketiladi"},{"in":"100\n5 6 7","out":"0-100: 3","nom":"bitta oyna"}]</script>
+  <script type="text/plain" class="yechim">
+W = int(input())
+vaqtlar = list(map(int, input().split()))
+sanoq = {}
+for t in vaqtlar:
+    k = t // W
+    sanoq[k] = sanoq.get(k, 0) + 1
+for k in sorted(sanoq):
+    print(f"{k*W}-{k*W+W}: {sanoq[k]}")
+  </script></div>
+
+  <div class="w-py" data-title="2. Sirpanuvchi o‘rtacha (deque)" data-desc="1-qatorda oyna uzunligi k, 2-qatorda qiymatlar. Oyna to‘lgan paytdan boshlab har yangi qiymatda oxirgi k qiymat o‘rtachasini 1 xona aniqlikda, probel bilan bitta qatorda chiqaring. Oyna hech to‘lmasa — «Oyna to‘lmadi». collections.deque(maxlen=k) dan foydalaning." data-stdin="3\n10 20 30 40">
+  <script type="text/plain" class="kod">
+from collections import deque
+k = int(input())
+xs = list(map(float, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\n10 20 30 40","out":"20.0 30.0"},{"in":"2\n5 7 9 11 13","out":"6.0 8.0 10.0 12.0"},{"in":"4\n1 2 3","out":"Oyna to‘lmadi","nom":"oyna to‘lmaydi"},{"in":"1\n4 8","out":"4.0 8.0","nom":"k = 1"}]</script>
+  <script type="text/plain" class="yechim">
+from collections import deque
+k = int(input())
+xs = list(map(float, input().split()))
+oyna = deque(maxlen=k)
+natija = []
+for x in xs:
+    oyna.append(x)
+    if len(oyna) == k:
+        natija.append(f"{sum(oyna)/k:.1f}")
+print(" ".join(natija) if natija else "Oyna to‘lmadi")
+  </script></div>
+
+  <div class="w-py" data-title="3. EWMA silliqlash" data-desc="1-qatorda α (0 &lt; α ≤ 1), 2-qatorda qiymatlar. s₁ = x₁, keyin s = α·x + (1−α)·s. Barcha s qiymatlarini 2 xona aniqlikda probel bilan chiqaring." data-stdin="0.5\n10 20 30">
+  <script type="text/plain" class="kod">
+alfa = float(input())
+xs = list(map(float, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in":"0.5\n10 20 30","out":"10.00 15.00 22.50"},{"in":"0.2\n100 100 200","out":"100.00 100.00 120.00"},{"in":"1\n3 7 2","out":"3.00 7.00 2.00","nom":"α = 1"},{"in":"0.1\n50","out":"50.00","nom":"bitta qiymat"}]</script>
+  <script type="text/plain" class="yechim">
+alfa = float(input())
+xs = list(map(float, input().split()))
+s = xs[0]
+natija = [s]
+for x in xs[1:]:
+    s = alfa * x + (1 - alfa) * s
+    natija.append(s)
+print(" ".join(f"{v:.2f}" for v in natija))
+  </script></div>
+
+  <div class="w-py" data-title="4. Welford + z-score detektori" data-desc="1-qatorda chegara k, 2-qatorda summalar oqimi. Kamida 5 ta oldingi qiymat bo‘lsa va σ &gt; 0 bo‘lsa, |x − μ|/σ &gt; k shartida «Anomaliya #i: x» chiqaring (i — 1 dan boshlanadigan tartib raqami, x — :g formatida). μ va σ (σ² = M2/n) faqat OLDINGI qiymatlar bo‘yicha; har qiymat tekshirilgach statistikaga qo‘shiladi. Anomaliya bo‘lmasa — «Anomaliya yo‘q»." data-stdin="3\n100 102 98 101 99 100 400 101 97">
+  <script type="text/plain" class="kod">
+k = float(input())
+xs = list(map(float, input().split()))
+n, mu, m2 = 0, 0.0, 0.0
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\n100 102 98 101 99 100 400 101 97","out":"Anomaliya #7: 400"},{"in":"2\n10 12 11 13 12 30 11 12 2","out":"Anomaliya #6: 30"},{"in":"3\n5 5 5 5 5 5","out":"Anomaliya yo‘q","nom":"σ = 0"},{"in":"3\n1 900 2 3","out":"Anomaliya yo‘q","nom":"isinish davri"}]</script>
+  <script type="text/plain" class="yechim">
+k = float(input())
+xs = list(map(float, input().split()))
+n, mu, m2 = 0, 0.0, 0.0
+topildi = False
+for i, x in enumerate(xs, 1):
+    if n >= 5:
+        sigma = (m2 / n) ** 0.5
+        if sigma > 0 and abs(x - mu) / sigma > k:
+            print(f"Anomaliya #{i}: {x:g}")
+            topildi = True
+    n += 1
+    d = x - mu
+    mu += d / n
+    m2 += d * (x - mu)
+if not topildi:
+    print("Anomaliya yo‘q")
+  </script></div>
+
+  <div class="w-sql" data-title="5. Daqiqalik hisobot (tumbling oyna)" data-desc="metro jadvalida har bir turniket o‘tishi yozilgan. Har bir bekat va daqiqa (vaqt ning dastlabki 16 belgisi) uchun o‘tishlar sonini chiqaring. Ustunlar: bekat, daqiqa, soni. Tartib: bekat, daqiqa.">
+  <script type="text/plain" class="baza">
+CREATE TABLE metro(id INTEGER PRIMARY KEY, bekat TEXT, vaqt TEXT, karta TEXT);
+INSERT INTO metro(bekat, vaqt, karta) VALUES
+('Chorsu','2026-03-20 08:00:05','ATTO'),('Chorsu','2026-03-20 08:00:31','ATTO'),
+('Chorsu','2026-03-20 08:00:59','QR'),('Chorsu','2026-03-20 08:01:12','ATTO'),
+('Mustaqillik maydoni','2026-03-20 08:00:44','ATTO'),('Mustaqillik maydoni','2026-03-20 08:01:02','ATTO'),
+('Mustaqillik maydoni','2026-03-20 08:01:40','QR'),('Mustaqillik maydoni','2026-03-20 08:01:55','ATTO'),
+('Chorsu','2026-03-20 08:02:20','ATTO'),('Yunus Rajabiy','2026-03-20 08:02:01','ATTO');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT bekat, vaqt FROM metro;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT bekat, substr(vaqt, 1, 16) AS daqiqa, COUNT(*) AS soni
+FROM metro
+GROUP BY bekat, daqiqa
+ORDER BY bekat, daqiqa;
+  </script></div>
+
+  <div class="w-sql" data-title="6. Tezlik qoidasi: 60 soniyada 3 ta to‘lov" data-desc="tranz jadvalida sek — kun boshidan o‘tgan soniya. 60 soniya ichida (oxirgi va undan ikki oldingi to‘lov orasidagi farq ≤ 60) kamida 3 ta to‘lov qilgan kartalarni chiqaring. Ustun: karta; takrorlanmasin; karta bo‘yicha tartiblang. Maslahat: LAG(sek, 2) OVER (PARTITION BY karta ORDER BY sek).">
+  <script type="text/plain" class="baza">
+CREATE TABLE tranz(id INTEGER PRIMARY KEY, karta TEXT, summa INTEGER, sek INTEGER);
+INSERT INTO tranz(karta, summa, sek) VALUES
+('A',50000,100),('A',70000,130),('A',20000,155),('A',90000,400),
+('B',10000,10),('B',12000,80),('B',15000,150),
+('C',300000,500),('C',310000,520),('C',305000,540),('C',290000,560),
+('D',5000,1000);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT karta, sek,
+       LAG(sek, 2) OVER (PARTITION BY karta ORDER BY sek) AS ikki_oldingi
+FROM tranz;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT DISTINCT karta
+FROM (SELECT karta, sek,
+             LAG(sek, 2) OVER (PARTITION BY karta ORDER BY sek) AS ikki_oldingi
+      FROM tranz)
+WHERE sek - ikki_oldingi <= 60
+ORDER BY karta;
+  </script></div>
+
+  <div class="w-py" data-title="7. Session oyna: Uzum ilovasidagi sessiyalar" data-desc="1-qatorda tanaffus chegarasi G (daqiqa), 2-qatorda yozuvlar soni n, keyin n qatorda «foydalanuvchi daqiqa» (tartibsiz bo‘lishi mumkin). Ketma-ket ikki faollik orasidagi farq G dan katta bo‘lsa, yangi sessiya boshlanadi. Har bir foydalanuvchi (alifbo tartibida) uchun «ism: sessiyalar_soni» chiqaring." data-stdin="30\n6\naziz 0\nmalika 5\naziz 20\naziz 60\nmalika 200\naziz 91">
+  <script type="text/plain" class="kod">
+G = int(input())
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"30\n6\naziz 0\nmalika 5\naziz 20\naziz 60\nmalika 200\naziz 91","out":"aziz: 3\nmalika: 2"},{"in":"10\n3\nbek 50\nbek 10\nbek 30","out":"bek: 3","nom":"tartibsiz vaqtlar"},{"in":"60\n4\nzarina 0\nzarina 60\nzarina 120\nanvar 7","out":"anvar: 1\nzarina: 1","nom":"farq = G (yangi sessiya emas)"}]</script>
+  <script type="text/plain" class="yechim">
+G = int(input())
+n = int(input())
+vaqtlar = {}
+for _ in range(n):
+    u, t = input().split()
+    vaqtlar.setdefault(u, []).append(int(t))
+for u in sorted(vaqtlar):
+    ts = sorted(vaqtlar[u])
+    sessiya = 1
+    for a, b in zip(ts, ts[1:]):
+        if b - a > G:
+            sessiya += 1
+    print(f"{u}: {sessiya}")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Oqimni <code>list(oqim)</code> bilan to‘liq xotiraga yuklash</td><td>cheksiz oqimda xotira tugaydi, kechikish ortadi</td><td>generator + holat (hisoblagich, deque, Welford)</td></tr>
+    <tr><td>x ni statistikaga qo‘shib, keyin z hisoblash</td><td>anomaliya o‘zini yashiradi</td><td>avval baholash, keyin yangilash</td></tr>
+    <tr><td>Isinish davrisiz z-score</td><td>dastlabki 2–3 qiymatda σ ≈ 0 → nolga bo‘lish yoki yolg‘on signal</td><td>n ≥ 5 (yoki ko‘proq) va σ &gt; 0 tekshiruvi</td></tr>
+    <tr><td>Qayta ishlash vaqti bo‘yicha oynalash</td><td>kechikkan hodisa noto‘g‘ri oynaga tushadi</td><td>hodisa vaqti + watermark</td></tr>
+    <tr><td><code>ROWS BETWEEN 2 PRECEDING</code> o‘rniga <code>RANGE</code> ni o‘ylamay ishlatish</td><td>bir xil vaqtli qatorlar birga olinadi, oyna kutilganidan katta</td><td>«oxirgi N qator» — ROWS, «oxirgi N birlik qiymat» — RANGE</td></tr>
+    <tr><td>Bir marta o‘qitilgan modelni yillab ishlatish</td><td>dreyf tufayli aniqlik asta-sekin pasayadi</td><td>monitoring + onlayn yangilash yoki muntazam qayta o‘qitish</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: sirpanuvchi maksimum" data-desc="Dastur har bir qiymatdan keyin oxirgi k ta qiymatning maksimumini (oyna to‘lgandan boshlab) probel bilan chiqarishi kerak. Kodda 3 ta xato bor." data-stdin="3\n4 1 7 3 2 9">
+  <script type="text/plain" class="kod">
+from collections import deque
+k = int(input())
+xs = list(map(int, input().split()))
+oyna = deque(maxlen=k+1)
+natija = []
+for x in xs:
+    if len(oyna) == k:
+        natija.append(str(max(oyna)))
+    oyna.append(x)
+print(" ".join(natija)
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\n4 1 7 3 2 9","out":"7 7 7 9"},{"in":"2\n5 3 8","out":"5 8"},{"in":"1\n6 2","out":"6 2"}]</script>
+  <script type="text/plain" class="yechim">
+from collections import deque
+k = int(input())
+xs = list(map(int, input().split()))
+oyna = deque(maxlen=k)
+natija = []
+for x in xs:
+    oyna.append(x)
+    if len(oyna) == k:
+        natija.append(str(max(oyna)))
+print(" ".join(natija))
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: uch qoidali real vaqtli firibgarlik detektori</h3>
+    <p>1-qatorda hodisalar soni n, keyin n qatorda <code>karta summa sek shahar</code> (sek — o‘sish tartibida). Har bir hodisa kelishi bilan uchta qoidani <b>shu tartibda</b> tekshiring (har doim faqat shu kartaning <b>oldingi</b> hodisalari bo‘yicha) <span class="xp">+60 XP</span></p>
+    <ul>
+      <li><code>TEZLIK</code> — oxirgi 60 soniyada (<code>sek − t ≤ 60</code>) shu kartadan kamida 2 ta oldingi to‘lov bor (ya’ni joriy to‘lov bilan 3 ta);</li>
+      <li><code>SUMMA</code> — kartada kamida 3 ta oldingi to‘lov bor va joriy summa ularning o‘rtachasidan 3 baravardan ko‘p;</li>
+      <li><code>GEO</code> — oldingi to‘lov boshqa shaharda bo‘lgan va undan beri 600 soniyadan kam vaqt o‘tgan («imkonsiz sayohat»).</li>
+    </ul>
+    <p>Bayroqli hodisa uchun <code>#i karta: BAYROQ1,BAYROQ2</code> chiqaring (i — 1 dan boshlanadigan tartib raqami). Hech narsa topilmasa — <code>Shubhali tranzaksiya yo‘q</code>.</p>
+    <p><b>Maslahat:</b> <code>tarix = {}</code> lug‘atida har karta uchun <code>(summa, sek, shahar)</code> ro‘yxatini saqlang; tekshiruvdan <b>keyin</b> joriy hodisani qo‘shing.</p>
+    <div class="w-py" data-title="Firibgarlik detektori" data-stdin="7\nA 50 0 Andijon\nA 60 100 Andijon\nA 55 200 Andijon\nA 400 230 Andijon\nB 20 0 Toshkent\nA 50 250 Andijon\nB 25 300 Samarqand" data-rows="16">
+    <script type="text/plain" class="kod">
+n = int(input())
+tarix = {}
+for i in range(1, n + 1):
+    karta, summa, sek, shahar = input().split()
+    summa = float(summa); sek = int(sek)
+    # qoidalarni shu yerda tekshiring
+    </script>
+    <script type="application/json" class="testlar">[{"in":"7\nA 50 0 Andijon\nA 60 100 Andijon\nA 55 200 Andijon\nA 400 230 Andijon\nB 20 0 Toshkent\nA 50 250 Andijon\nB 25 300 Samarqand","out":"#4 A: SUMMA\n#6 A: TEZLIK\n#7 B: GEO","nom":"aralash oqim"},{"in":"3\nC 10 0 Namangan\nC 12 1000 Namangan\nD 5 5 Buxoro","out":"Shubhali tranzaksiya yo‘q","nom":"toza oqim"},{"in":"4\nE 10 0 Andijon\nE 10 10 Andijon\nE 10 20 Andijon\nE 10 30 Toshkent","out":"#3 E: TEZLIK\n#4 E: TEZLIK,GEO","nom":"bir nechta bayroq"}]</script>
+    <script type="text/plain" class="yechim">
+n = int(input())
+tarix = {}
+bor = False
+for i in range(1, n + 1):
+    karta, summa, sek, shahar = input().split()
+    summa = float(summa); sek = int(sek)
+    old = tarix.get(karta, [])
+    bayroq = []
+    if sum(1 for s, t, c in old if sek - t <= 60) >= 2:
+        bayroq.append("TEZLIK")
+    if len(old) >= 3 and summa > 3 * sum(s for s, t, c in old) / len(old):
+        bayroq.append("SUMMA")
+    if old and old[-1][2] != shahar and sek - old[-1][1] < 600:
+        bayroq.append("GEO")
+    if bayroq:
+        print(f"#{i} {karta}: {','.join(bayroq)}")
+        bor = True
+    tarix.setdefault(karta, []).append((summa, sek, shahar))
+if not bor:
+    print("Shubhali tranzaksiya yo‘q")
+    </script></div>
+    <p class="muted" style="margin-bottom:0">Qo‘shimcha (ixtiyoriy): xotirani cheklang — har karta uchun faqat oxirgi 20 hodisani saqlang (<code>deque(maxlen=20)</code>). Bu real tizimlardagi «holat hajmi» (state size) muammosining kichik modeli.</p>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Oqim — cheksiz va bir o‘tishli; holatni (hisoblagich, deque, μ, M2) saqlang, hodisalarni emas.</li>
+    <li>Tumbling — <code>t // W</code>; sliding — <code>deque(maxlen=W)</code>; session — tanaffus &gt; G.</li>
+    <li>EWMA: <code>s = αx + (1−α)s</code>; Welford: <code>δ = x−μ; μ += δ/n; M2 += δ(x−μ)</code>.</li>
+    <li>Anomaliya: avval z = (x−μ)/σ, keyin yangilash; isinish davri kerak.</li>
+    <li>SQL: <code>LAG()</code>, <code>AVG() OVER (ROWS BETWEEN … PRECEDING AND CURRENT ROW)</code>.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-karta:</span><b>Humo / Uzcard</b>Har bir to‘lov real vaqtda qoidalar va modeldan o‘tadi; shubhali bo‘lsa SMS-tasdiq so‘raladi.</div>
+    <div><span class="e">:ik-avtobus:</span><b>Toshkent metrosi</b>Turniketlar oqimi bekatlar yuklamasini daqiqalab ko‘rsatadi — poyezdlar oralig‘ini moslash uchun.</div>
+    <div><span class="e">:ik-savat:</span><b>Uzum Market</b>Buyurtmalar oqimidagi keskin o‘sish — aksiya ishladimi yoki bot hujummi — darhol ko‘rinadi.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Har bir hodisa aynan bitta oynaga tushadigan oyna turi qaysi?","o":["Tumbling","Sliding","Session","Hopping"],"a":0,"e":"Tumbling oynalar qoplanmaydi; sliding va hopping oynalar qoplanadi."},
+   {"q":"α = 0.3 bo‘lgan EWMA’da s = 20, yangi x = 30. Yangi s = ?","o":["23","27","25","30"],"a":0,"e":"0.3·30 + 0.7·20 = 9 + 14 = 23."},
+   {"q":"Welford algoritmining asosiy afzalligi nima?","o":["Dispersiyani bir o‘tishda va sonli barqaror hisoblaydi","Medianani aniq topadi","Ma’lumotni saralaydi","Faqat butun sonlar bilan ishlaydi"],"a":0,"e":"Butun tarixni saqlamaydi va Σx²/n − μ² dagi yaxlitlash xatosidan qochadi."},
+   {"q":"Kechikib kelgan hodisalar bilan ishlashda qaysi tushuncha qo‘llanadi?","o":["Watermark","Primary key","Normalizatsiya","Indeks"],"a":0,"e":"Watermark — «shu vaqtgacha hodisalar asosan keldi» degan belgi."},
+   {"q":"Dreyfdan keyin statik model xatosi oshib, onlayn model xatosi kamaydi. Sababi?","o":["Onlayn model har hodisadan keyin parametrlarini yangilaydi","Onlayn model ko‘proq xususiyat ishlatadi","Statik modelda xato hisoblanmaydi","Onlayn model ma’lumotni saralaydi"],"a":0,"e":"Predict-then-update: model yangi taqsimotga asta-sekin moslashadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Batch va stream ishlov berishning asosiy farqlari nimada?</summary><p>Batch — chekli, to‘liq yig‘ilgan ma’lumot, bir necha o‘tish, kechikish soatlab. Stream — cheksiz oqim, bir o‘tish, cheklangan xotira, millisekund–soniya kechikish, natija doimiy yangilanadi.</p></details>
+    <details class="qa"><summary>Tumbling, sliding va session oynalarini misollar bilan tushuntiring.</summary><p>Tumbling — har daqiqalik hisobot (qoplanmaydi); sliding — «oxirgi 5 daqiqadagi o‘rtacha», har hodisada suriladi; session — foydalanuvchi faolligi tanaffus G dan oshganda yopiladi (ilovadagi bitta kirish).</p></details>
+    <details class="qa"><summary>Hodisa vaqti va qayta ishlash vaqti nima uchun farqlanadi? Watermark nima?</summary><p>Tarmoq kechikishi, oflayn rejim, bufer tufayli hodisa tizimga kechroq yetadi. Watermark — tizimning «T gacha bo‘lgan hodisalar keldi» degan taxmini; oynani qachon yopishni belgilaydi.</p></details>
+    <details class="qa"><summary>EWMA formulasini yozing. α ning qiymati natijaga qanday ta’sir qiladi?</summary><p><code>s = αx + (1−α)s</code>. α kattaroq — yangi qiymatlarga tez moslashadi, shovqinliroq; kichikroq — silliqroq, lekin o‘zgarishlarga kech javob beradi.</p></details>
+    <details class="qa"><summary>Welford algoritmi qanday ishlaydi va nima uchun kerak?</summary><p>Har yangi x da: n += 1; δ = x − μ; μ += δ/n; M2 += δ(x − μ). Dispersiya M2/n. Tarixni saqlamaydi va sonli barqaror.</p></details>
+    <details class="qa"><summary>Oqimdagi anomaliyani z-score bilan aniqlashda qanday tuzoqlar bor?</summary><p>Anomaliyani statistikaga oldin qo‘shish (o‘zini yashiradi), isinish davri yo‘qligi, σ = 0 holati, dreyfdan keyin yolg‘on signallar ko‘payishi, ma’lumot normal taqsimlanmaganda k = 3 qoidasining noaniqligi.</p></details>
+    <details class="qa"><summary>Kontsept dreyfi nima? Unga qarshi qanday choralar bor?</summary><p>Ma’lumot taqsimotining vaqt o‘tishi bilan o‘zgarishi. Choralar: sifat monitoringi (MAE, AUC ni oqimda kuzatish), sirpanuvchi oyna bo‘yicha qayta o‘qitish, onlayn o‘qitish (partial_fit, SGD), dreyf detektorlari (ADWIN, DDM, Page–Hinkley).</p></details>
+    <details class="qa"><summary>SQL’da sirpanuvchi o‘rtacha qanday yoziladi?</summary><p><code>AVG(x) OVER (ORDER BY vaqt ROWS BETWEEN k−1 PRECEDING AND CURRENT ROW)</code>; guruhlar bo‘yicha alohida hisoblash uchun <code>PARTITION BY</code> qo‘shiladi.</p></details>
+    <details class="qa"><summary>Real vaqtli tizim arxitekturasining asosiy qismlarini ayting.</summary><p>Manbalar (ilova, POS, IoT) → xabar brokeri (Kafka) → oqim protsessori (Flink, Spark Structured Streaming) → qabul qiluvchilar (ogohlantirish xizmati, dashboard, DWH/ClickHouse).</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Data mining jarayonining asosiy bosqichlari (KDD – Knowledge Discovery in Databases) o‘rganish va amaliy misollar tuzish.»</b> (5 soat).</p>
+  <p>Variantingizdagi oqimli vazifani <b>KDD bosqichlari</b> bo‘yicha rasmiylashtiring: (1) tanlash — qaysi hodisalar va maydonlar olinadi; (2) dastlabki ishlov — kechikkan/takror hodisalar, bo‘sh qiymatlar; (3) transformatsiya — oyna turi va uzunligi; (4) data mining — qoida, z-score yoki onlayn model; (5) baholash — yolg‘on signallar, precision/recall. Python’da sintetik oqim generatori va detektor yozing, natijalarni jadval va grafik bilan bering.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Payme: bitta karta to‘lovlari oqimida sirpanuvchi oyna (W = 20) va z-score bilan anomaliya detektori; k = 2, 3, 4 uchun precision/recall jadvali.",
+   "Toshkent metrosi: 5 ta bekat turniket oqimi; har 5 daqiqalik tumbling oynada yuklama va «tirbandlik» ogohlantirishi (o‘rtachadan 2 baravar ko‘p).",
+   "Uzum Market: buyurtmalar oqimidagi soatlik sonlar; EWMA (α = 0.1 va 0.5) bilan silliqlash va keskin o‘sish (spike) detektori.",
+   "Korzinka kassalari: chek summalari oqimi; har kassa bo‘yicha Welford statistikasi va «g‘ayrioddiy katta chek» ogohlantirishi.",
+   "Click: kartalar bo‘yicha tezlik qoidasi (60 soniyada 3 ta) va GEO qoidasi; sintetik oqimda 5 ta firibgarlik ssenariysi.",
+   "IoT: issiqxona harorat datchigi oqimi; sirpanuvchi oyna minimum/maksimum va chegaradan chiqish ogohlantirishi.",
+   "Taksi buyurtmalari: session oyna (G = 15 daqiqa) bilan haydovchi smenalarini ajratish va smena uzunligi statistikasi.",
+   "hh.uz: vakansiyalar e’lon qilinishi oqimi; kunlik tumbling oyna va soha bo‘yicha top-3 (Misra–Gries yoki oddiy hisoblagich).",
+   "my.gov.uz: ariza yuborishlar oqimi; xizmat turlari bo‘yicha daqiqalik yuklama va server sekinlashuvi (javob vaqti EWMA) monitoringi.",
+   "Aqlli elektr hisoblagich: 15 daqiqalik iste’mol oqimi; tungi vaqtdagi g‘ayrioddiy iste’molni aniqlash (o‘g‘irlik signali).",
+   "Yetkazib berish vaqti modeli: dreyfli sintetik oqimda statik va onlayn (SGD) chiziqli modelni MAE bo‘yicha solishtirish.",
+   "Telegram kanal: post ko‘rishlar oqimi; reservoir sampling bilan 100 ta tasodifiy namunani saqlash va to‘liq statistika bilan solishtirish."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>KDD bosqichlari variant misolida to‘liq va aniq bayon qilingan</td><td>1</td></tr>
+    <tr><td>Oqim generatori va oyna mantiqi to‘g‘ri, xotira cheklangan (generator, deque, onlayn statistika)</td><td>2</td></tr>
+    <tr><td>Detektor yoki model natijalari baholangan (precision, recall yoki MAE), parametrlar ta’siri tahlil qilingan</td><td>1</td></tr>
+    <tr><td>Grafik, jadval va xulosa; kod izohlangan</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Oqim tabiati</b>Cheksiz, bir o‘tishli, cheklangan xotira — holat saqlanadi, hodisalar emas.</div>
+    <div><b>Oynalar</b>Tumbling (t // W), sliding (deque), session (tanaffus &gt; G) — vazifaga qarab tanlanadi.</div>
+    <div><b>Vaqt</b>Hodisa vaqti ≠ qayta ishlash vaqti; kechikishlar watermark bilan boshqariladi.</div>
+    <div><b>Onlayn statistika</b>EWMA va Welford o‘rtacha va dispersiyani bitta o‘tishda beradi.</div>
+    <div><b>Anomaliya</b>z = (x − μ)/σ; avval baholash, keyin yangilash; isinish davri va k murosasi.</div>
+    <div><b>SQL oqim tahlili</b>GROUP BY daqiqa, LAG(), AVG() OVER (ROWS …) — oqim natijalari jadvalida.</div>
+    <div><b>Dreyf</b>Model eskiradi: monitoring va onlayn yangilash (predict-then-update) zarur.</div>
+    <div><b>Qoidalar + model</b>Real detektorlar oddiy qoidalar (tezlik, geo) va statistik modelni birlashtiradi.</div>
+  </div>
+</section>

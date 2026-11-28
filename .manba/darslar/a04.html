@@ -1,0 +1,582 @@
+<!--meta
+{
+  "lead": "Shaxtadan chiqqan ruda hali oltin emas: unda tuproq, tosh va «soxta oltin» (pirit) aralash. Ma’lumot ham shunday — takroriy mijozlar, <code>+998 90 123-45-67</code> va <code>901234567</code> bo‘lib yozilgan bir xil telefon, bo‘sh ballar, 250 yoshli talaba va 2 milliardlik «kofe». Bugun ma’lumotni <b>yuvish</b>ni o‘rganasiz: takrorlar, bo‘sh qiymatlar, anomaliyalar, normalizatsiya va kodlash — SQL’da ham, Python’da ham.",
+  "goals": [
+    "aniq va «yashirin» (formati farqli) takrorlarni normallashtirish orqali topa va o‘chira olasiz",
+    "bo‘sh qiymatlarni o‘chirish, o‘rtacha/mediana/moda va guruh bo‘yicha to‘ldirish usullarini asoslab tanlay olasiz",
+    "IQR (Tyukey to‘siqlari) va z-ball usullari bilan anomaliyalarni aniqlab, ularni o‘chirish, kesish yoki belgilash qarorini qabul qila olasiz",
+    "matnli qiymatlarni (shahar nomlari, telefonlar) yagona standartga keltira olasiz",
+    "min-max va z-ball normalizatsiyasini hamda one-hot va tartibli kodlashni qo‘llay olasiz",
+    "tozalash bosqichlarini bitta takrorlanuvchan konveyerga (pipeline) yig‘a olasiz"
+  ],
+  "z": "Rudani yuv — oltin chiqadi",
+  "pyto": "Tozalashning oltin qoidasi: <b>xom ma’lumotni hech qachon o‘chirmang</b>. Tozalangan versiyani alohida jadval yoki ustunga yozing va har bir o‘zgarishni (nima, nega, nechta qator) jurnalga qayd eting. Ertaga «nega 37 ta talaba yo‘qoldi?» degan savolga javob berasiz."
+}
+-->
+<div class="hook"><b class="q">Nega «o‘rtacha chek» 2 milliard so‘m chiqdi?</b><p>Payme’ning sinov eksportida o‘rtacha to‘lov 87 000 so‘m atrofida bo‘lishi kerak edi. Hisobot esa 2 mlrd ko‘rsatdi. Sabab — bitta qator: kassir summani tiyinda kiritgan, tizim esa uni so‘m deb o‘qigan. Mingta to‘g‘ri qatorni bitta «iflos» qator buzib qo‘ydi. Mutaxassislarning taxminiy fikricha, data scientist vaqtining katta qismi model qurishga emas, aynan ma’lumotni tozalash va tayyorlashga ketadi. Bugun shu «iflos ish»ni tez va to‘g‘ri qilishni o‘rganamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Takroriy yozuv (duplicate)","d":"Bir obyektni ifodalovchi bir nechta qator. Aniq takror — barcha ustunlar bir xil; yashirin takror — format farqi tufayli («+998 90 123 45 67» va «901234567»)."},
+   {"t":"Bo‘sh qiymat (missing value)","d":"NULL / NaN. Turlari: MCAR (butunlay tasodifiy), MAR (boshqa ustunlarga bog‘liq), MNAR (qiymatning o‘ziga bog‘liq — masalan, yuqori daromadlilar daromadini yozmaydi)."},
+   {"t":"Imputatsiya","d":"Bo‘sh qiymatni baholangan qiymat bilan to‘ldirish: o‘rtacha, mediana, moda, guruh bo‘yicha qiymat, regressiya yoki k-NN bilan."},
+   {"t":"IQR va Tyukey to‘siqlari","d":"IQR = Q3 − Q1. Pastki to‘siq Q1 − 1.5·IQR, yuqori to‘siq Q3 + 1.5·IQR. Ulardan tashqaridagi qiymatlar — ehtimoliy anomaliya."},
+   {"t":"Winsorizatsiya (kesish, clipping)","d":"Chegaradan chiqqan qiymatlarni o‘chirish o‘rniga chegaraning o‘ziga tenglashtirish. Qator saqlanadi, ta’siri cheklanadi."},
+   {"t":"Min-max normalizatsiya","d":"x' = (x − min) / (max − min) → [0, 1] oralig‘i. Anomaliyalarga sezgir: bitta katta qiymat qolganlarini 0 ga yaqin «siqib» qo‘yadi."},
+   {"t":"z-ball standartlashtirish","d":"x' = (x − x̄) / s → o‘rtacha 0, std 1. Masofaga asoslangan algoritmlar (k-NN, K-means, SVM) uchun zarur."},
+   {"t":"One-hot kodlash","d":"Nominal ustunni har bir qiymat uchun alohida 0/1 ustunga aylantirish: shahar → shahar_Andijon, shahar_Toshkent… Tartib yo‘q joyda sun’iy tartib yaratmaydi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>4-ma’ruzada tozalash, to‘ldirish, normalizatsiya va xususiyatlarni tanlash nazariyasini ko‘rdik. Amalda tozalash odatda quyidagi tartibda bajariladi (tartib muhim!):</p>
+  <div class="w-order" data-title="Tozalash konveyeri bosqichlarini to‘g‘ri tartibga qo‘ying"><script type="application/json">
+  ["Xom ma’lumot nusxasini saqlash va profil olish (bo‘shlar, turlar, min/max)",
+   "Turlarni to‘g‘rilash (matn → son/sana) va matnni standartlashtirish (TRIM, registr, nomlar)",
+   "Takrorlarni aniqlash va o‘chirish (normallashtirilgan kalit bo‘yicha)",
+   "Domen qoidalari bo‘yicha xatolarni topish (yosh 0–120, ball 0–100)",
+   "Anomaliyalarni statistik aniqlash va qaror (o‘chirish / kesish / belgilash)",
+   "Bo‘sh qiymatlarni to‘ldirish (imputatsiya)",
+   "Normalizatsiya va kodlash (modelga tayyorlash)"]
+  </script></div>
+  <div class="callout warn"><span class="ct">Nega aynan shu tartib?</span><p>Agar takrorlarni o‘chirmasdan o‘rtachani hisoblab bo‘shlarni to‘ldirsangiz, takroriy qatorlar o‘rtachaga ikki marta ta’sir qiladi. Agar anomaliyalarni olib tashlamasdan o‘rtacha bilan to‘ldirsangiz, 2 mlrd lik «kofe» barcha bo‘sh kataklarga «yuqib» qoladi.</p></div>
+  <div class="table-wrap"><div class="cap">4.1-jadval. Bo‘sh qiymatlar bilan ishlash usullari</div>
+  <table><thead><tr><th>Usul</th><th>Qachon</th><th>Xavfi</th></tr></thead><tbody>
+    <tr><td>Qatorni o‘chirish</td><td>Bo‘shlar kam (&lt; 5%) va tasodifiy (MCAR)</td><td>Ma’lumot yo‘qotish, siljish (bias)</td></tr>
+    <tr><td>O‘rtacha</td><td>Simmetrik taqsimot, anomaliyasiz</td><td>Dispersiyani kamaytiradi</td></tr>
+    <tr><td>Mediana</td><td>Qiyshiq taqsimot (maosh, summa)</td><td>Dispersiyani kamaytiradi</td></tr>
+    <tr><td>Moda</td><td>Kategorial ustun</td><td>Eng ko‘p uchraydigan sinfni «shishiradi»</td></tr>
+    <tr><td>Guruh bo‘yicha</td><td>Guruhlar orasida farq katta (fakultet, shahar)</td><td>Kichik guruhlarda beqaror</td></tr>
+    <tr><td>Belgi ustuni + to‘ldirish</td><td>«Bo‘shligi»ning o‘zi ma’lumot (MNAR)</td><td>Ustunlar soni oshadi</td></tr>
+  </tbody></table></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Maosh ustunidagi bo‘shlarni to‘ldirish uchun o‘rtacha mediana’dan doim yaxshiroq.","a":false,"e":"Maosh odatda o‘ngga qiyshiq; o‘rtacha yuqori maoshlar tomon siljiydi. Mediana ishonchliroq."},
+   {"s":"Anomaliya har doim xato va uni o‘chirish kerak.","a":false,"e":"Anomaliya haqiqiy noyob hodisa ham bo‘lishi mumkin (firibgarlik, VIP mijoz). Avval sababini aniqlang."},
+   {"s":"Min-max normalizatsiyadan keyin barcha qiymatlar [0, 1] oralig‘ida bo‘ladi.","a":true,"e":"Lekin faqat o‘qitish to‘plami uchun; yangi ma’lumotda min/max’dan tashqari qiymatlar chiqishi mumkin."},
+   {"s":"«Shahar» ustunini 1, 2, 3 raqamlari bilan kodlash k-NN uchun yaxshi g‘oya.","a":false,"e":"Bu sun’iy tartib va masofa yaratadi (Andijon–Toshkent «masofasi» 2). Nominal ustun uchun one-hot kodlash kerak."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Tozalash amaliyoti" data-sub="4-amaliy">
+  <h2>Ma’lumotlarni dastlabki qayta ishlash va tozalash</h2>
+  <p class="lead-p">Ish obyekti — universitet kontingenti va to‘lovlar jadvallari. Uchta namunaviy topshiriq: (1) SQL’da standartlashtirish va takrorlarni topish, (2) bo‘shlarni guruh bo‘yicha to‘ldirish, (3) pandas’da to‘liq tozalash konveyeri. Keyin anomaliyalar laboratoriyasi.</p>
+
+  <h3>Namunaviy topshiriq 1. Standartlashtirish va yashirin takrorlar</h3>
+  <p><b>Vaziyat:</b> qabul komissiyasi, dekanat va yotoqxona bazalaridan yig‘ilgan talabalar ro‘yxatida bir talaba bir necha marta uchraydi: ismi turli registrda, ortiqcha bo‘sh joylar bilan, telefon raqami esa turli formatda.</p>
+  <ol class="steps">
+    <li><div class="st-title">Matnni normallashtirish</div><p><code>LOWER(TRIM(fio))</code> — registr va chetdagi bo‘sh joylar farqini yo‘qotadi.</p></li>
+    <li><div class="st-title">Telefonni normallashtirish</div><p>Barcha belgilarni (<code>+</code>, bo‘sh joy, <code>-</code>, qavslar) <code>REPLACE</code> bilan olib tashlab, oxirgi 9 raqamni olamiz: <code>substr(…, -9)</code>.</p></li>
+    <li><div class="st-title">Takrorlarni sanash</div><p>Normallashtirilgan kalit bo‘yicha <code>GROUP BY … HAVING COUNT(*) &gt; 1</code>.</p></li>
+    <li><div class="st-title">Qaysi birini qoldirish?</div><p>Odatda eng so‘nggi yangilangan yoki eng to‘liq yozuv (eng kam NULL). Bu — <b>biznes qoidasi</b>, uni hujjatlashtiring.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna 1: yashirin takrorlar" data-rows="14">
+  <script type="text/plain" class="baza">
+CREATE TABLE talaba(id INTEGER PRIMARY KEY, fio TEXT, telefon TEXT, fakultet TEXT, ball REAL, manba TEXT);
+INSERT INTO talaba VALUES
+(1,'Aliyev Aziz','+998 90 123-45-67','Kompyuter injiniringi',78,'qabul'),
+(2,'  aliyev aziz ','901234567','KI',NULL,'yotoqxona'),
+(3,'Karimova Malika','+998(93)555 12 12','Iqtisodiyot',91,'qabul'),
+(4,'Tursunov Sardor','998 97 700 00 01','Kompyuter injiniringi',65,'dekanat'),
+(5,'KARIMOVA MALIKA','93-555-12-12','iqtisodiyot',91,'dekanat'),
+(6,'Olimova Nodira','+998 91 444 22 11','Filologiya',NULL,'qabul'),
+(7,'Tursunov Sardor','+998977000001','Kompyuter injiniringi',65,'qabul');
+  </script>
+  <script type="text/plain" class="kod">
+WITH n AS (
+  SELECT id,
+         LOWER(TRIM(fio)) AS fio_n,
+         substr(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(telefon,'+',''),' ',''),'-',''),'(',''),')',''), -9) AS tel_n
+  FROM talaba
+)
+SELECT fio_n, tel_n, COUNT(*) AS nusxa, GROUP_CONCAT(id) AS idlar
+FROM n
+GROUP BY fio_n, tel_n
+HAVING COUNT(*) > 1;
+  </script></div>
+  <div class="callout tip"><span class="ct">Maslahat</span><p>Haqiqiy loyihalarda ism-familiyalar transliteratsiya farqi bilan ham keladi: «Aliyev» / «Aliev» / «Алиев». Ular uchun <b>noaniq moslashtirish</b> (fuzzy matching: Levenshtein masofasi, Jaro–Winkler) ishlatiladi — bu mavzu 5-amaliyotda xaritalash jadvali (obyektlarni bir xillashtirish) bilan davom etadi.</p></div>
+
+  <h3>Namunaviy topshiriq 2. Bo‘shlarni guruh bo‘yicha to‘ldirish</h3>
+  <p><b>Vaziyat:</b> ikki talabaning bali yo‘q. Umumiy o‘rtacha (≈ 79) bilan to‘ldirish adolatsiz: fakultetlar orasida farq katta. Fakultet o‘rtachasi bilan to‘ldiramiz va to‘ldirilganini <b>belgi ustunida</b> saqlaymiz.</p>
+  <div class="w-sql" data-title="Namuna 2: guruh o‘rtachasi bilan imputatsiya" data-rows="14">
+  <script type="text/plain" class="baza">
+CREATE TABLE baho(id INTEGER PRIMARY KEY, talaba TEXT, fakultet TEXT, ball REAL);
+INSERT INTO baho VALUES (1,'Aziz','KI',78),(2,'Sardor','KI',65),(3,'Jasur','KI',NULL),(4,'Bekzod','KI',84),
+(5,'Malika','Iqtisod',91),(6,'Laylo','Iqtisod',95),(7,'Dilnoza','Iqtisod',NULL),(8,'Nodira','Filologiya',72),(9,'Zarina','Filologiya',70);
+  </script>
+  <script type="text/plain" class="kod">
+ALTER TABLE baho ADD COLUMN toldirildi INTEGER DEFAULT 0;
+
+UPDATE baho
+SET toldirildi = 1,
+    ball = (SELECT ROUND(AVG(b2.ball), 1) FROM baho b2
+            WHERE b2.fakultet = baho.fakultet AND b2.ball IS NOT NULL)
+WHERE ball IS NULL;
+
+SELECT * FROM baho ORDER BY fakultet, id;
+  </script></div>
+
+  <h3>Namunaviy topshiriq 3. pandas’da tozalash konveyeri</h3>
+  <p>Endi xuddi shu ishlarni pandas’da bitta funksiya — <b>konveyer</b> sifatida yozamiz. Funksiya xom DataFrame oladi va toza DataFrame hamda «jurnal» (nima qilindi) qaytaradi. Bu — takrorlanuvchanlikning kaliti: ertaga yangi eksport kelsa, bitta chaqiruv yetadi.</p>
+  <div class="w-py" data-title="Namuna 3: tozalash konveyeri (pandas)" data-rows="30" data-desc="pandas birinchi marta yuklanayotganda biroz kuting. Har bir bosqichdan keyin jurnalga yozilgan qatorlarni kuzating.">
+  <script type="text/plain" class="kod">
+import pandas as pd
+import numpy as np
+
+xom = pd.DataFrame({
+    "fio": ["Aliyev Aziz", "  aliyev aziz ", "Karimova Malika", "Tursunov Sardor", "Olimova Nodira", "Rahimov Jasur", "Qodirova Zarina"],
+    "shahar": ["Toshkent", "toshkent sh.", "Andijon", "Tashkent", "Namangan", "andijon", None],
+    "yosh": [21, 21, 23, 250, 22, None, 24],
+    "ball": [78, None, 91, 65, None, 84, 70],
+})
+
+def tozala(df):
+    jurnal = []
+    df = df.copy()
+    df["fio"] = df["fio"].str.strip().str.title()
+    s = df["shahar"].str.lower().str.replace(" sh.", "", regex=False).str.strip()
+    df["shahar"] = s.replace({"tashkent": "toshkent"}).str.title()
+    jurnal.append("matn standartlashtirildi")
+
+    n0 = len(df)
+    df = df.sort_values("ball", na_position="first").drop_duplicates("fio", keep="last")
+    jurnal.append(f"takrorlar o‘chirildi: {n0 - len(df)}")
+
+    yomon = ~df["yosh"].between(16, 70) & df["yosh"].notna()
+    jurnal.append(f"domen qoidasi (16–70) buzilgan yosh -> NaN: {int(yomon.sum())}")
+    df.loc[yomon, "yosh"] = np.nan
+
+    for ustun in ["yosh", "ball"]:
+        k = int(df[ustun].isna().sum())
+        df[ustun] = df[ustun].fillna(df[ustun].median())
+        jurnal.append(f"{ustun}: {k} ta bo‘sh mediana bilan to‘ldirildi")
+    df["shahar"] = df["shahar"].fillna("Noma’lum")
+    return df.sort_index(), jurnal
+
+toza, jurnal = tozala(xom)
+print("\n".join(jurnal), "\n")
+print(toza)
+print("\nOne-hot:\n", pd.get_dummies(toza["shahar"], prefix="sh", dtype=int).head())
+  </script></div>
+
+  <h3>Laboratoriya: anomaliyalar detektori</h3>
+  <p>Quyida 40 ta Payme to‘lovi (ming so‘mda). Usulni (IQR yoki z-ball) va chegarani tanlang. Qizil nuqtalar — anomaliya deb belgilanganlar. «Kesish» yoqilsa, anomaliyalar chegara qiymatiga tenglashtiriladi (winsorizatsiya) — o‘rtacha va std qanday o‘zgarishini kuzating. Savol: nega z-ball usuli «hamma narsa joyida» deb aldanishi mumkin?</p>
+
+  <div class="card" id="a04-an">
+    <style>
+      #a04-an canvas{width:100%;display:block;border-radius:10px;background:var(--bg-2);border:1px solid var(--line)}
+      #a04-an .a04-c{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:10px 0}
+      #a04-an .a04-c label{font-size:.88rem}
+      #a04-an .a04-c b{font-family:var(--f-mono);color:var(--accent)}
+      #a04-an input[type=range]{width:160px;accent-color:var(--accent);vertical-align:middle}
+      #a04-an .a04-seg button.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+      #a04-an .a04-st{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:8px}
+      #a04-an .a04-st div{background:var(--surface-2);border-radius:10px;padding:6px 10px;font-size:.82rem}
+      #a04-an .a04-st b{display:block;font-family:var(--f-mono);font-size:1rem;color:var(--accent-2)}
+      #a04-an .a04-msg{margin-top:8px;font-size:.9rem;color:var(--text-2)}
+    </style>
+    <h4 style="margin-top:0">:ik-qidiruv: Anomaliyalar detektori: Payme to‘lovlari</h4>
+    <div class="a04-c">
+      <span class="a04-seg"><button class="btn sm on" type="button" data-m="iqr">IQR (Tyukey)</button> <button class="btn sm" type="button" data-m="z">z-ball</button></span>
+      <label><span class="a04-kl">k</span> = <b class="a04-kv">1.5</b> <input type="range" class="a04-k" min="5" max="40" value="15" aria-label="chegara koeffitsienti"></label>
+      <label><input type="checkbox" class="a04-cl"> kesish (winsorize)</label>
+      <label><input type="checkbox" class="a04-big"> 2 mlrd lik xato qatorni qo‘shish</label>
+    </div>
+    <canvas width="760" height="190" aria-label="to‘lovlar taqsimoti va chegaralar"></canvas>
+    <div class="a04-st"></div>
+    <div class="a04-msg"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a04-an'); if(!w) return;
+    var base=[45,52,60,61,64,68,70,72,74,75,78,80,81,83,85,86,88,90,91,93,95,96,98,100,102,105,108,110,112,115,118,120,125,130,140,150,175,240,310,560];
+    var m='iqr', cv=w.querySelector('canvas'), cx=cv.getContext('2d'), K=w.querySelector('.a04-k');
+    function q(s,p){ var pos=(s.length-1)*p, lo=Math.floor(pos), hi=Math.ceil(pos); return s[lo]+(s[hi]-s[lo])*(pos-lo); }
+    function stat(a){ var n=a.length, mu=a.reduce(function(x,y){return x+y;},0)/n, sd=Math.sqrt(a.reduce(function(x,y){return x+(y-mu)*(y-mu);},0)/(n-1)); var s=a.slice().sort(function(x,y){return x-y;}); return {mu:mu,sd:sd,med:q(s,.5),q1:q(s,.25),q3:q(s,.75),s:s}; }
+    function fmt(x){ return x>=1e6? (x/1e6).toFixed(2)+' mlrd' : x>=1000? (x/1000).toFixed(1)+' mln' : Math.round(x)+' ming'; }
+    function draw(){
+      var k=K.value/10; w.querySelector('.a04-kv').textContent=k.toFixed(1);
+      w.querySelector('.a04-kl').textContent=m==='iqr'?'k (IQR koeff.)':'|z| chegarasi';
+      var d=base.slice(); if(w.querySelector('.a04-big').checked) d.push(2000000);
+      var S=stat(d), lo, hi;
+      if(m==='iqr'){ var iqr=S.q3-S.q1; lo=S.q1-k*iqr; hi=S.q3+k*iqr; } else { lo=S.mu-k*S.sd; hi=S.mu+k*S.sd; }
+      var flag=d.map(function(x){return x<lo||x>hi;}), nf=flag.filter(Boolean).length;
+      var after=d.map(function(x){ return w.querySelector('.a04-cl').checked? Math.min(Math.max(x,lo),hi) : x; }), A=stat(after);
+      // chizish: log o‘q
+      var W=cv.width, H=cv.height, L=40, R=W-20, mn=Math.log10(30), mx=Math.log10(Math.max(3000000, 1000));
+      function X(v){ return L+(Math.log10(Math.max(v,30))-mn)/(mx-mn)*(R-L); }
+      cx.clearRect(0,0,W,H); cx.font='11px JetBrains Mono, monospace';
+      cx.strokeStyle='rgba(200,190,168,.3)'; cx.fillStyle='#8C836F';
+      [30,100,300,1000,10000,100000,1000000].forEach(function(t){ var x=X(t); cx.beginPath(); cx.moveTo(x,20); cx.lineTo(x,H-28); cx.stroke(); cx.fillText(t>=1000000?(t/1e6)+' mlrd':t>=1000?(t/1000)+' mln':t+' ming',x-14,H-12); });
+      cx.fillStyle='rgba(79,209,197,.12)'; cx.fillRect(X(Math.max(lo,30)),20,X(Math.max(hi,30))-X(Math.max(lo,30)),H-48);
+      cx.strokeStyle='#4FD1C5'; cx.lineWidth=2; [lo,hi].forEach(function(v){ if(v>30){ cx.beginPath(); cx.moveTo(X(v),18); cx.lineTo(X(v),H-28); cx.stroke(); } });
+      d.forEach(function(v,i){ var y=45+((i*37)%90); cx.beginPath(); cx.arc(X(v),y,5,0,7); cx.fillStyle=flag[i]?'#FB7185':'#F5B83D'; cx.fill(); });
+      cx.fillStyle='#C8BEA8'; cx.fillText('logarifmik o‘q, ming so‘m', L, 13);
+      w.querySelector('.a04-st').innerHTML='<div>n<b>'+d.length+'</b></div><div>chegaralar<b>'+fmt(Math.max(lo,0))+' … '+fmt(hi)+'</b></div><div>anomaliyalar<b>'+nf+'</b></div><div>o‘rtacha (keyin)<b>'+fmt(A.mu)+'</b></div><div>mediana<b>'+fmt(A.med)+'</b></div><div>std (keyin)<b>'+fmt(A.sd)+'</b></div>';
+      var msg='';
+      if(w.querySelector('.a04-big').checked && m==='z') msg='Xato qator o‘rtachani va std ni shunchalik shishirdiki, z-chegara ham juda kengaydi: «niqoblanish» (masking) effekti — katta anomaliya boshqalarini yashiradi. IQR esa kvartillarga tayanadi va bunga chidamli.';
+      else if(m==='iqr') msg='IQR to‘siqlari kvartillarga asoslanadi — anomaliyalarning o‘zi chegarani deyarli siljitmaydi. Qiyshiq taqsimotlarda (to‘lov summalari) k = 1.5 ko‘p «yolg‘on» signal berishi mumkin — k = 3 «ekstremal» anomaliyalarni ajratadi.';
+      else msg='z-ball usuli taqsimot normalga yaqin deb faraz qiladi. To‘lovlar esa o‘ngga qiyshiq, shuning uchun kichik summalar hech qachon belgilanmaydi.';
+      w.querySelector('.a04-msg').textContent=msg;
+    }
+    w.querySelectorAll('.a04-seg button').forEach(function(b){ b.addEventListener('click',function(){ m=b.dataset.m; w.querySelectorAll('.a04-seg button').forEach(function(x){x.className='btn sm'+(x===b?' on':'');}); K.value=m==='iqr'?15:30; draw(); }); });
+    [K,w.querySelector('.a04-cl'),w.querySelector('.a04-big')].forEach(function(e){ e.addEventListener('input',draw); e.addEventListener('change',draw); });
+    draw();
+  })();
+  </script>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"NULL bilan taqqoslash","task":"<pre class=\"code\">SELECT COUNT(*) FROM talaba WHERE ball = NULL;</pre><p>Jadvalda 2 ta bali NULL talaba bor.</p>","predict":{"q":"Natija?","o":["2","0","Xato","Barcha qatorlar soni"],"a":1},"result":"<code>0</code>","why":"NULL bilan har qanday taqqoslash NULL (noma’lum) beradi, rost emas.","more":"To‘g‘risi: <code>WHERE ball IS NULL</code>. pandas’da: <code>df[\"ball\"].isna()</code>."},
+   {"t":"Mediana bilan to‘ldirish","task":"<pre class=\"code\">import pandas as pd\ns = pd.Series([10, None, 30, 1000])\nprint(s.fillna(s.median()).tolist())</pre>","predict":{"q":"Bo‘sh joyga nima tushadi?","o":["30.0","346.67","10.0","0"],"a":0,"e":""},"result":"<code>[10.0, 30.0, 30.0, 1000.0]</code>","why":"Mediana [10, 30, 1000] → 30. O‘rtacha esa 346.67 bo‘lardi — 1000 ta’sirida.","more":"Qiyshiq ustunlarda mediana bilan to‘ldirish xavfsizroq."},
+   {"t":"Min-max va anomaliya","task":"<pre class=\"code\">x = [10, 20, 30, 40, 1000]\n# min-max dan keyin 40 qanday qiymat oladi?</pre>","predict":{"q":"Javob?","o":["≈ 0.03","0.8","1.0","0.04"],"a":0},"result":"<code>(40 − 10) / (1000 − 10) ≈ 0.0303</code>","why":"Bitta katta qiymat diapazonni cho‘zib, qolgan barcha qiymatlarni 0 atrofiga «siqdi».","more":"Avval anomaliyani hal qiling yoki robust masshtablash (mediana va IQR bilan: <code>RobustScaler</code>) ishlating."},
+   {"t":"drop_duplicates","task":"<pre class=\"code\">import pandas as pd\ndf = pd.DataFrame({\"fio\": [\"Aziz\", \"aziz \", \"Aziz\"]})\nprint(len(df.drop_duplicates()))</pre>","predict":{"q":"Nechta qator qoladi?","o":["1","2","3","0"],"a":1},"result":"<code>2</code>","why":"\"aziz \" boshqa satr (kichik harf va bo‘sh joy). Faqat aynan bir xil qatorlar o‘chiriladi.","more":"Avval normallashtiring: <code>df[\"fio\"].str.strip().str.lower()</code>, keyin takrorlarni o‘chiring."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq: 4 tasi SQL (ombor ichida tozalash), 4 tasi Python (telefonlar, IQR, normalizatsiya, kodlash). Python’da <code>input()</code> taklifsiz.</p>
+
+  <div class="w-sql" data-title="1. Shahar nomlarini standartlashtirish" data-desc="mijoz jadvalida shahar turli ko‘rinishda yozilgan. UPDATE bilan barcha qiymatlarni uchta standart nomga keltiring: 'Toshkent' (toshkent, tashkent, toshkent sh., TOSHKENT…), 'Andijon' (andijon, andijan), 'Namangan'. Maslahat: LOWER(TRIM(shahar)) va CASE … WHEN … IN (…)." data-tekshir="SELECT id, shahar FROM mijoz ORDER BY id" data-rows="10">
+  <script type="text/plain" class="baza">
+CREATE TABLE mijoz(id INTEGER PRIMARY KEY, ism TEXT, shahar TEXT);
+INSERT INTO mijoz VALUES (1,'Aziz','Toshkent'),(2,'Malika',' toshkent sh.'),(3,'Sardor','TASHKENT'),(4,'Nodira','andijan'),
+(5,'Bekzod','Andijon '),(6,'Laylo','namangan'),(7,'Jasur','Toshkent sh.'),(8,'Zarina','ANDIJON');
+  </script>
+  <script type="text/plain" class="kod">
+UPDATE mijoz
+SET shahar = CASE
+  WHEN LOWER(TRIM(shahar)) IN ('toshkent', 'tashkent', 'toshkent sh.') THEN 'Toshkent'
+  -- qolganlarini yozing
+END;
+SELECT * FROM mijoz;
+  </script>
+  <script type="text/plain" class="yechim">
+UPDATE mijoz
+SET shahar = CASE
+  WHEN LOWER(TRIM(shahar)) IN ('toshkent', 'tashkent', 'toshkent sh.') THEN 'Toshkent'
+  WHEN LOWER(TRIM(shahar)) IN ('andijon', 'andijan') THEN 'Andijon'
+  WHEN LOWER(TRIM(shahar)) = 'namangan' THEN 'Namangan'
+  ELSE shahar
+END;
+SELECT * FROM mijoz;
+  </script></div>
+
+  <div class="w-sql" data-title="2. Takrorlarni o‘chirish (eng yangisini qoldirib)" data-desc="tolov jadvalida bir xil (karta, summa, vaqt) bilan takror yozilgan to‘lovlar bor (integratsiya xatosi). Har bir takroriy guruhdan eng katta id’li qatorni qoldirib, qolganlarini DELETE bilan o‘chiring." data-tekshir="SELECT id, karta, summa, vaqt FROM tolov ORDER BY id" data-rows="8">
+  <script type="text/plain" class="baza">
+CREATE TABLE tolov(id INTEGER PRIMARY KEY, karta TEXT, summa INTEGER, vaqt TEXT);
+INSERT INTO tolov VALUES (1,'8600-11',85000,'2026-03-01 10:15'),(2,'8600-11',85000,'2026-03-01 10:15'),(3,'9860-22',120000,'2026-03-01 11:00'),
+(4,'8600-11',85000,'2026-03-01 10:15'),(5,'9860-22',45000,'2026-03-01 12:30'),(6,'9860-22',120000,'2026-03-01 11:00'),(7,'8600-33',60000,'2026-03-02 09:00');
+  </script>
+  <script type="text/plain" class="kod">
+DELETE FROM tolov
+WHERE id NOT IN (
+  SELECT MAX(id) FROM tolov
+  -- guruhlang
+);
+SELECT * FROM tolov;
+  </script>
+  <script type="text/plain" class="yechim">
+DELETE FROM tolov
+WHERE id NOT IN (SELECT MAX(id) FROM tolov GROUP BY karta, summa, vaqt);
+SELECT * FROM tolov;
+  </script></div>
+
+  <div class="w-sql" data-title="3. Bo‘sh joyni moda bilan to‘ldirish" data-desc="talaba jadvalida til ustunida (o‘qish tili) NULL lar bor. Ularni shu fakultetdagi eng ko‘p uchraydigan til (moda) bilan to‘ldiring. Teng bo‘lsa — alifbo bo‘yicha birinchisi. Maslahat: ichki so‘rovda GROUP BY til ORDER BY COUNT(*) DESC, til LIMIT 1." data-tekshir="SELECT id, fakultet, til FROM talaba ORDER BY id" data-rows="10">
+  <script type="text/plain" class="baza">
+CREATE TABLE talaba(id INTEGER PRIMARY KEY, fakultet TEXT, til TEXT);
+INSERT INTO talaba VALUES (1,'KI','o‘zbek'),(2,'KI','o‘zbek'),(3,'KI','rus'),(4,'KI',NULL),(5,'Iqtisod','rus'),(6,'Iqtisod','rus'),
+(7,'Iqtisod','o‘zbek'),(8,'Iqtisod',NULL),(9,'Filologiya','ingliz'),(10,'Filologiya','o‘zbek'),(11,'Filologiya',NULL);
+  </script>
+  <script type="text/plain" class="kod">
+UPDATE talaba
+SET til = (SELECT t2.til FROM talaba t2
+           WHERE ...
+          )
+WHERE til IS NULL;
+SELECT * FROM talaba;
+  </script>
+  <script type="text/plain" class="yechim">
+UPDATE talaba
+SET til = (SELECT t2.til FROM talaba t2
+           WHERE t2.fakultet = talaba.fakultet AND t2.til IS NOT NULL
+           GROUP BY t2.til
+           ORDER BY COUNT(*) DESC, t2.til
+           LIMIT 1)
+WHERE til IS NULL;
+SELECT * FROM talaba;
+  </script></div>
+
+  <div class="w-sql" data-title="4. |z| &gt; 2 ni ildizsiz topish" data-desc="SQLite’da SQRT har doim ham mavjud emas. |x − μ| &gt; 2σ sharti (x − μ)² &gt; 4σ² ga teng, σ² = AVG(x²) − AVG(x)² (populyatsiya). Shu usulda summasi g‘ayrioddiy bo‘lgan to‘lovlarning id va summasini chiqaring, id bo‘yicha saralang." data-rows="10">
+  <script type="text/plain" class="baza">
+CREATE TABLE tolov(id INTEGER PRIMARY KEY, summa REAL);
+INSERT INTO tolov VALUES (1,85),(2,92),(3,78),(4,110),(5,95),(6,88),(7,101),(8,79),(9,640),(10,97),(11,90),(12,83),(13,5),(14,99),(15,94);
+  </script>
+  <script type="text/plain" class="kod">
+WITH s AS (
+  SELECT AVG(summa) AS mu, AVG(summa * summa) - AVG(summa) * AVG(summa) AS var
+  FROM tolov
+)
+SELECT t.id, t.summa
+FROM tolov t, s
+  </script>
+  <script type="text/plain" class="yechim">
+WITH s AS (
+  SELECT AVG(summa) AS mu, AVG(summa * summa) - AVG(summa) * AVG(summa) AS var
+  FROM tolov
+)
+SELECT t.id, t.summa
+FROM tolov t, s
+WHERE (t.summa - s.mu) * (t.summa - s.mu) > 4 * s.var
+ORDER BY t.id;
+  </script></div>
+  <div class="callout info"><span class="ct">E’tibor bering</span><p>4-topshiriqda 640 topiladi, lekin 5 so‘mlik shubhali to‘lov <b>topilmaydi</b>: 640 std’ni shunchalik kattalashtirdiki, 5 «me’yorda» bo‘lib qoldi. Bu — laboratoriyadagi «niqoblanish» effektining o‘zi. Iterativ usul: eng katta anomaliyani olib tashlab, hisobni qaytarish yoki IQR.</p></div>
+
+  <div class="w-py" data-title="5. Telefon raqamlarini normallashtirish" data-desc="1-qatorda n, keyin n ta telefon raqami turli formatda. Har biridan faqat raqamlarni qoldiring. Agar 9 ta raqam bo‘lsa — oldiga 998 qo‘shing; 12 ta raqam va 998 bilan boshlansa — o‘zi. Natija: «+998XXXXXXXXX». Boshqa holatlarda — «Yaroqsiz». Oxirida «Noyob: k» — yaroqli noyob raqamlar soni." data-stdin="5\n+998 90 123-45-67\n901234567\n(93) 555 12 12\n12345\n998977000001">
+  <script type="text/plain" class="kod">
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"5\n+998 90 123-45-67\n901234567\n(93) 555 12 12\n12345\n998977000001","out":"+998901234567\n+998901234567\n+998935551212\nYaroqsiz\n+998977000001\nNoyob: 3"},{"in":"3\n+7 916 123 45 67\n8 90 123 45 67\n+998-91-444-22-11","out":"Yaroqsiz\nYaroqsiz\n+998914442211\nNoyob: 1","nom":"xorijiy va noto‘g‘ri"},{"in":"2\n99 888 77 66\n+998 (99) 888-77-66","out":"+998998887766\n+998998887766\nNoyob: 1"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+noyob = set()
+for _ in range(n):
+    r = "".join(c for c in input() if c.isdigit())
+    if len(r) == 9:
+        r = "998" + r
+    if len(r) == 12 and r.startswith("998"):
+        print("+" + r)
+        noyob.add(r)
+    else:
+        print("Yaroqsiz")
+print("Noyob:", len(noyob))
+  </script></div>
+
+  <div class="w-py" data-title="6. IQR bilan anomaliyalar" data-desc="Bitta qatorda sonlar. Kvartillarni chiziqli interpolyatsiya bilan hisoblang (numpy sukuti kabi): saralangan massivda p-kvantil pozitsiyasi = (n − 1)·p. Chiqaring: «Q1 = …, Q3 = …, IQR = …» (2 xona), «To‘siqlar: [past, yuqori]» (2 xona, k = 1.5) va «Anomaliyalar: …» (kiritilgan tartibda, bo‘sh joy bilan; bo‘lmasa — «yo‘q»)." data-stdin="85 92 78 110 95 88 101 79 640 97 90 83 5 99 94">
+  <script type="text/plain" class="kod">
+x = list(map(float, input().split()))
+s = sorted(x)
+def kvantil(s, p):
+    ...
+  </script>
+  <script type="application/json" class="testlar">[{"in":"85 92 78 110 95 88 101 79 640 97 90 83 5 99 94","out":"Q1 = 84.00, Q3 = 98.00, IQR = 14.00\nTo‘siqlar: [63.00, 119.00]\nAnomaliyalar: 640 5"},{"in":"1 2 3 4 5 6 7 8","out":"Q1 = 2.75, Q3 = 6.25, IQR = 3.50\nTo‘siqlar: [-2.50, 11.50]\nAnomaliyalar: yo‘q"},{"in":"10 12 11 13 12 100 11","out":"Q1 = 11.00, Q3 = 12.50, IQR = 1.50\nTo‘siqlar: [8.75, 14.75]\nAnomaliyalar: 100"}]</script>
+  <script type="text/plain" class="yechim">
+x = list(map(float, input().split()))
+s = sorted(x)
+def kvantil(s, p):
+    pos = (len(s) - 1) * p
+    lo = int(pos)
+    hi = min(lo + 1, len(s) - 1)
+    return s[lo] + (s[hi] - s[lo]) * (pos - lo)
+q1, q3 = kvantil(s, 0.25), kvantil(s, 0.75)
+iqr = q3 - q1
+past, yuqori = q1 - 1.5 * iqr, q3 + 1.5 * iqr
+print(f"Q1 = {q1:.2f}, Q3 = {q3:.2f}, IQR = {iqr:.2f}")
+print(f"To‘siqlar: [{past:.2f}, {yuqori:.2f}]")
+an = [v for v in x if v < past or v > yuqori]
+print("Anomaliyalar:", " ".join(f"{v:g}" for v in an) if an else "yo‘q")
+  </script></div>
+
+  <div class="w-py" data-title="7. Min-max va z-ball" data-desc="Bitta qatorda sonlar (kamida 2 ta, hammasi bir xil emas). Ikki qator chiqaring: «minmax: …» — min-max normalizatsiya natijalari va «z: …» — z-ball (tanlanma std, n − 1), har biri 2 xona aniqlikda, bo‘sh joy bilan." data-stdin="4 8 6 2">
+  <script type="text/plain" class="kod">
+x = list(map(float, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in":"4 8 6 2","out":"minmax: 0.33 1.00 0.67 0.00\nz: -0.39 1.16 0.39 -1.16"},{"in":"10 20 30 40 1000","out":"minmax: 0.00 0.01 0.02 0.03 1.00\nz: -0.48 -0.46 -0.44 -0.41 1.79","nom":"anomaliya min-max’ni siqadi"},{"in":"0 100","out":"minmax: 0.00 1.00\nz: -0.71 0.71"}]</script>
+  <script type="text/plain" class="yechim">
+x = list(map(float, input().split()))
+mn, mx = min(x), max(x)
+n = len(x)
+ort = sum(x) / n
+s = (sum((v - ort) ** 2 for v in x) / (n - 1)) ** 0.5
+print("minmax:", " ".join(f"{(v - mn) / (mx - mn):.2f}" for v in x))
+print("z:", " ".join(f"{(v - ort) / s:.2f}" for v in x))
+  </script></div>
+
+  <div class="w-py" data-title="8. One-hot va tartibli kodlash" data-desc="1-qatorda n, keyin n qatorda «shahar,daraja» (daraja: bakalavr, magistr, doktorant). Chiqaring: sarlavha «sh_SHAHAR1,sh_SHAHAR2,…,daraja_kod» (shaharlar alifbo tartibida), keyin har bir yozuv uchun 0/1 qiymatlar va darajaning tartibli kodi (bakalavr = 0, magistr = 1, doktorant = 2), vergul bilan." data-stdin="4\nToshkent,magistr\nAndijon,bakalavr\nToshkent,doktorant\nNamangan,magistr">
+  <script type="text/plain" class="kod">
+n = int(input())
+yozuvlar = [input().split(",") for _ in range(n)]
+DARAJA = {"bakalavr": 0, "magistr": 1, "doktorant": 2}
+  </script>
+  <script type="application/json" class="testlar">[{"in":"4\nToshkent,magistr\nAndijon,bakalavr\nToshkent,doktorant\nNamangan,magistr","out":"sh_Andijon,sh_Namangan,sh_Toshkent,daraja_kod\n0,0,1,1\n1,0,0,0\n0,0,1,2\n0,1,0,1"},{"in":"2\nXiva,bakalavr\nXiva,bakalavr","out":"sh_Xiva,daraja_kod\n1,0\n1,0","nom":"bitta shahar"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+yozuvlar = [input().split(",") for _ in range(n)]
+DARAJA = {"bakalavr": 0, "magistr": 1, "doktorant": 2}
+shaharlar = sorted({sh for sh, _ in yozuvlar})
+print(",".join("sh_" + s for s in shaharlar) + ",daraja_kod")
+for sh, d in yozuvlar:
+    print(",".join("1" if sh == s else "0" for s in shaharlar) + "," + str(DARAJA[d]))
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td><code>WHERE ball = NULL</code></td><td>Hech narsa topilmaydi</td><td><code>WHERE ball IS NULL</code></td></tr>
+    <tr><td>Takrorlarni normallashtirishsiz qidirish</td><td>Yashirin takrorlar qoladi</td><td>TRIM, LOWER, raqamlarni ajratish, keyin GROUP BY</td></tr>
+    <tr><td>Anomaliyalarni olib tashlamasdan o‘rtacha bilan to‘ldirish</td><td>Xato qiymat bo‘sh kataklarga «yuqadi»</td><td>Tartib: takror → anomaliya → imputatsiya</td></tr>
+    <tr><td>Normalizatsiya parametrlarini butun to‘plamdan olish</td><td>Ma’lumot sizib chiqishi (data leakage) — model sinovda yaxshiroq ko‘rinadi</td><td>min/max yoki μ/σ faqat o‘qitish to‘plamidan</td></tr>
+    <tr><td>Nominal ustunni 1, 2, 3 bilan kodlash</td><td>Sun’iy tartib va masofa</td><td>One-hot kodlash</td></tr>
+    <tr><td>Xom ma’lumotni joyida o‘zgartirish</td><td>Xatoni tiklab bo‘lmaydi</td><td>Nusxa + tozalash jurnali</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: imputatsiya funksiyasi" data-desc="Bitta qatorda qiymatlar, bo‘sh qiymat «NA» bilan berilgan. Dastur bo‘shlarni QOLGAN qiymatlar medianasi bilan to‘ldirib, natijani bo‘sh joy bilan (har biri :g formatida) chiqarishi kerak. Unda 3 ta xato bor." data-stdin="10 NA 30 1000">
+  <script type="text/plain" class="kod">
+x = input().split()
+toza = sorted(float(v) for v in x)
+n = len(toza)
+med = toza[n // 2]
+print(" ".join(f"{med:g}" if v == "NA" else v for v in x))
+  </script>
+  <script type="application/json" class="testlar">[{"in":"10 NA 30 1000","out":"10 30 30 1000"},{"in":"NA 4 1 NA 3 2","out":"2.5 4 1 2.5 3 2","nom":"juft sonli — o‘rtadagi ikkitasi"},{"in":"7.5 NA","out":"7.5 7.5"}]</script>
+  <script type="text/plain" class="yechim">
+x = input().split()
+toza = sorted(float(v) for v in x if v != "NA")
+n = len(toza)
+med = toza[n // 2] if n % 2 else (toza[n // 2 - 1] + toza[n // 2]) / 2
+print(" ".join(f"{med:g}" if v == "NA" else f"{float(v):g}" for v in x))
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: «Dekanat bazasini yuvish» <span class="xp">+100 XP</span></h3>
+    <p>Dekanat yig‘ma ro‘yxatini tozalash konveyerini yozing. 1-qatorda n, keyin n qatorda <code>id;fio;fakultet;ball</code> (ball — son yoki bo‘sh). Qoidalar (aynan shu tartibda):</p>
+    <ul class="checklist">
+      <li data-pts="1">fio: chetdagi bo‘sh joylar olib tashlanadi, har bir so‘z bosh harf bilan (<code>.title()</code>), so‘zlar orasida bitta bo‘sh joy; fakultet — katta harflarga (<code>.upper()</code>) va chetdagi bo‘sh joysiz;</li>
+      <li data-pts="1">takror id: <b>oxirgi</b> uchragan yozuv qoladi (yangilangan ma’lumot), tartib — id ning birinchi uchragan joyiga ko‘ra;</li>
+      <li data-pts="1">ball domeni 0–100: undan tashqaridagi ball — xato, bo‘sh deb hisoblanadi;</li>
+      <li data-pts="1">bo‘sh ball — shu fakultetdagi qolgan (bo‘sh bo‘lmagan) ballar medianasi bilan to‘ldiriladi; fakultetda birorta ball bo‘lmasa — 0;</li>
+      <li data-pts="1">chiqish: har bir yozuv <code>id;Fio;FAKULTET;ball</code> (ball <code>:g</code> formatida, to‘ldirilganlarga oxirida <code>*</code>), keyin <code>Takrorlar: k, xato ball: e, to‘ldirildi: f</code>.</li>
+    </ul>
+    <div class="w-py" data-title="Dekanat bazasini yuvish" data-stdin="6\n1;  aliyev   aziz ;ki;78\n2;karimova malika;iqtisod;\n3;TURSUNOV SARDOR;Ki ;250\n1;Aliyev Aziz;KI;81\n4;olimova nodira;iqtisod;91\n5;rahimov jasur;KI;64" data-rows="24">
+    <script type="text/plain" class="kod">
+n = int(input())
+yozuv = {}        # id -> [fio, fakultet, ball yoki None]
+tartib = []       # id larning birinchi uchragan tartibi
+for _ in range(n):
+    i, fio, fak, ball = input().split(";")
+    # davom ettiring
+    </script>
+    <script type="application/json" class="testlar">[{"in":"6\n1;  aliyev   aziz ;ki;78\n2;karimova malika;iqtisod;\n3;TURSUNOV SARDOR;Ki ;250\n1;Aliyev Aziz;KI;81\n4;olimova nodira;iqtisod;91\n5;rahimov jasur;KI;64","out":"1;Aliyev Aziz;KI;81\n2;Karimova Malika;IQTISOD;91*\n3;Tursunov Sardor;KI;72.5*\n4;Olimova Nodira;IQTISOD;91\n5;Rahimov Jasur;KI;64\nTakrorlar: 1, xato ball: 1, to‘ldirildi: 2","nom":"namuna"},{"in":"3\n7;a b;fil;\n8;c d;fil;-5\n9;e f;tarix;60","out":"7;A B;FIL;0*\n8;C D;FIL;0*\n9;E F;TARIX;60\nTakrorlar: 0, xato ball: 1, to‘ldirildi: 2","nom":"fakultetda ball yo‘q"},{"in":"4\n1;x;ki;10\n2;y;ki;20\n3;z;ki;\n2;y;ki;40","out":"1;X;KI;10\n2;Y;KI;40\n3;Z;KI;25*\nTakrorlar: 1, xato ball: 0, to‘ldirildi: 1","nom":"takror yangilandi"}]</script>
+    <script type="text/plain" class="yechim">
+n = int(input())
+yozuv = {}
+tartib = []
+takror = 0
+for _ in range(n):
+    i, fio, fak, ball = input().split(";")
+    i = i.strip()
+    fio = " ".join(fio.split()).title()
+    fak = fak.strip().upper()
+    b = float(ball) if ball.strip() else None
+    if i in yozuv:
+        takror += 1
+    else:
+        tartib.append(i)
+    yozuv[i] = [fio, fak, b]
+xato = 0
+for i in tartib:
+    b = yozuv[i][2]
+    if b is not None and not (0 <= b <= 100):
+        yozuv[i][2] = None
+        xato += 1
+def mediana(a):
+    a = sorted(a)
+    m = len(a)
+    return a[m // 2] if m % 2 else (a[m // 2 - 1] + a[m // 2]) / 2
+toldi = 0
+for i in tartib:
+    fio, fak, b = yozuv[i]
+    if b is None:
+        qolgan = [yozuv[j][2] for j in tartib if yozuv[j][1] == fak and yozuv[j][2] is not None]
+        print(f"{i};{fio};{fak};{(mediana(qolgan) if qolgan else 0):g}*")
+        toldi += 1
+    else:
+        print(f"{i};{fio};{fak};{b:g}")
+print(f"Takrorlar: {takror}, xato ball: {xato}, to‘ldirildi: {toldi}")
+    </script></div>
+    <p><b>Mulohaza:</b> to‘ldirishda medianani faqat <b>asl</b> (to‘ldirilmagan) ballar bo‘yicha hisoblang — aks holda birinchi to‘ldirilgan qiymat keyingilariga ta’sir qiladi va natija qatorlar tartibiga bog‘liq bo‘lib qoladi.</p>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Tartib: nusxa → turlar va matn → takrorlar → domen qoidalari → anomaliyalar → imputatsiya → normalizatsiya/kodlash.</li>
+    <li>NULL faqat <code>IS NULL</code> bilan; pandas’da <code>isna()</code>.</li>
+    <li>IQR to‘siqlari: Q1 − 1.5·IQR, Q3 + 1.5·IQR — anomaliyalarga chidamli; z-ball esa «niqoblanadi».</li>
+    <li>Qiyshiq ustun → mediana; kategorial → moda; guruhlar farqli → guruh bo‘yicha.</li>
+    <li>Nominal → one-hot, ordinal → tartibli kod; normalizatsiya parametrlari faqat o‘qitish to‘plamidan.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-telefon:</span><b>Mobil operatorlar</b>Bir abonentning raqami o‘nlab formatda — normallashtirmasdan CRM’da «klonlar» paydo bo‘ladi.</div>
+    <div><span class="e">:ik-talaba:</span><b>HEMIS / dekanat</b>Turli tizimlardan kelgan talabalar ro‘yxatini birlashtirishda takrorlar va bo‘sh ballar — kundalik muammo.</div>
+    <div><span class="e">:ik-karta:</span><b>To‘lov tizimlari</b>Tiyin/so‘m adashuvi kabi xatolar IQR va domen qoidalari bilan avtomatik ushlanadi.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Q1 = 80, Q3 = 100. k = 1.5 da yuqori to‘siq qancha?","o":["130","120","150","115"],"a":0,"e":"IQR = 20; 100 + 1.5·20 = 130."},
+   {"q":"Maosh ustunidagi bo‘shlarni to‘ldirish uchun eng mos statistik qiymat?","o":["Mediana","O‘rtacha","Moda","Maksimum"],"a":0,"e":"Maosh o‘ngga qiyshiq, mediana chetlanishlarga chidamli."},
+   {"q":"Nega normalizatsiya parametrlari faqat o‘qitish to‘plamidan olinadi?","o":["Test ma’lumoti modelga «sizib» o‘tmasligi uchun","Hisob tezroq bo‘lishi uchun","Test to‘plami kichik bo‘lgani uchun","sklearn boshqacha ruxsat bermaydi"],"a":0,"e":"Aks holda model test haqida oldindan «bilib» qoladi va baho haddan tashqari optimistik bo‘ladi (data leakage)."},
+   {"q":"«Shahar» ustuni (12 ta qiymat) one-hot kodlansa, nechta ustun hosil bo‘ladi?","o":["12 (yoki 11, bittasini tashlab)","1","2","24"],"a":0,"e":"Har bir qiymat — alohida ustun; chiziqli modellarda multikollinearlikdan qochish uchun bittasi tashlanishi mumkin (drop_first)."},
+   {"q":"Winsorizatsiya nima qiladi?","o":["Chegaradan chiqqan qiymatlarni chegara qiymatiga tenglashtiradi","Anomaliyali qatorlarni o‘chiradi","Bo‘shlarni o‘rtacha bilan to‘ldiradi","Takrorlarni o‘chiradi"],"a":0,"e":"Qator saqlanadi, lekin ekstremal qiymat ta’siri cheklanadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Ma’lumot sifati muammolarining asosiy turlarini sanang.</summary><p>Bo‘sh qiymatlar, takrorlar (aniq va yashirin), noto‘g‘ri turlar, standartlashtirilmagan matn, domen qoidalarini buzuvchi qiymatlar, statistik anomaliyalar, bir-biriga zid yozuvlar (masalan, tug‘ilgan sana va yosh mos emas).</p></details>
+    <details class="qa"><summary>MCAR, MAR va MNAR nima? Nega bu farq muhim?</summary><p>MCAR — bo‘shliq tasodifiy; MAR — boshqa kuzatilgan ustunlarga bog‘liq; MNAR — qiymatning o‘ziga bog‘liq. MCAR’da o‘chirish xavfsizroq, MNAR’da esa har qanday oddiy to‘ldirish siljish beradi — belgi ustuni kerak.</p></details>
+    <details class="qa"><summary>IQR va z-ball usullarini solishtiring.</summary><p>z-ball normal taqsimotni faraz qiladi va o‘rtacha/std ga tayanadi — anomaliyalarning o‘zi chegarani siljitadi (niqoblanish). IQR kvartillarga asoslangan, qiyshiq taqsimotlarda va anomaliyalar ko‘p bo‘lganda barqarorroq.</p></details>
+    <details class="qa"><summary>Anomaliya topilganda qanday qarorlar qabul qilinishi mumkin?</summary><p>O‘chirish (aniq xato bo‘lsa), tuzatish (manba ma’lum bo‘lsa — tiyin/so‘m), kesish/winsorizatsiya, belgilab qoldirish (firibgarlik yoki noyob hodisa bo‘lishi mumkin), alohida tahlil qilish.</p></details>
+    <details class="qa"><summary>Yashirin takrorlar qanday topiladi?</summary><p>Kalit ustunlar normallashtiriladi (TRIM, registr, belgilarni olib tashlash, transliteratsiya), so‘ng guruhlanadi; murakkab holatlarda noaniq moslashtirish (Levenshtein, Jaro–Winkler) ishlatiladi.</p></details>
+    <details class="qa"><summary>Min-max va z-ball normalizatsiyasi qachon ishlatiladi?</summary><p>Min-max — qiymatlar aniq diapazonda kerak bo‘lganda (neyron tarmoqlar, rasm piksellari), anomaliyalar yo‘q bo‘lsa. z-ball — masofaga asoslangan algoritmlar, chiziqli modellar uchun; anomaliyalarga nisbatan barqarorroq.</p></details>
+    <details class="qa"><summary>One-hot va tartibli kodlash farqi nimada?</summary><p>One-hot har bir kategoriya uchun alohida 0/1 ustun yaratadi va tartib kiritmaydi (nominal uchun). Tartibli kodlash bitta ustunda 0, 1, 2… beradi va tartibni saqlaydi (ordinal uchun).</p></details>
+    <details class="qa"><summary>Nega tozalash konveyer (funksiya) ko‘rinishida yozilishi kerak?</summary><p>Takrorlanuvchanlik: yangi ma’lumotga bir xil qoidalar qo‘llanadi; jurnal orqali har bir o‘zgarish hujjatlashtiriladi; xatoni topish va qoidani o‘zgartirish oson.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Data warehousingda ma’lumotlarni tozalash va normallashtirish usullarini o‘rganish.»</b> (5 soat). Variantingizdagi «iflos» ma’lumot to‘plamini o‘zingiz yarating (kamida 30 qator: kamida 3 ta takror, 3 ta bo‘sh, 2 ta anomaliya, 2 xil formatdagi matn) va: (1) profil hisobotini tuzing; (2) SQL’da va pandas’da tozalash konveyerini yozing; (3) tozalashdan oldingi va keyingi asosiy statistikalarni (o‘rtacha, mediana, std, qatorlar soni) jadvalda solishtiring; (4) normalizatsiya va kodlashni qo‘llang.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Payme to‘lovlari: tiyin/so‘m adashuvi, takroriy tranzaksiyalar, karta raqami formatlari.",
+   "Korzinka mijozlar bazasi: telefon formatlari, shahar nomlari, bo‘sh tug‘ilgan sanalar.",
+   "Universitet kontingenti: F.I.Sh. registri, fakultet nomlari, 0–100 dan tashqari ballar.",
+   "hh.uz vakansiyalari: maosh «dan-gacha» matnda, valyutalar (so‘m/USD), bo‘sh tajriba.",
+   "Toshkent metrosi: turniket ko‘rsatkichlari — manfiy qiymatlar, sensor nosozligi nollari, takroriy yozuvlar.",
+   "Uzum Market buyurtmalari: manzil formatlari, yetkazish vaqti (kelajakdagi sanalar), takroriy buyurtmalar.",
+   "Poliklinika qabullari: yosh va tug‘ilgan sana ziddiyati, bosim qiymatlari anomaliyalari.",
+   "Makro ombori: o‘lchov birliklari (kg/g/dona), manfiy qoldiqlar, mahsulot nomi variantlari.",
+   "Yandex Go safarlari: GPS sakrashlari (1000 km safar), nol narx, takror safarlar.",
+   "my.gov.uz arizalari: viloyat nomlari (lotin/kirill), bo‘sh holatlar, muddat anomaliyalari.",
+   "Ob-havo stansiyasi: harorat sensori xatolari (−99), bo‘sh soatlar, birliklar (°C/°F).",
+   "Kutubxona: ISBN formatlari, muallif ismlari, qaytarish sanasi berilgan sanadan oldin."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Profil hisoboti va muammolar ro‘yxati</td><td>1</td></tr>
+    <tr><td>SQL va pandas konveyeri to‘g‘ri ishlaydi, jurnal yuritilgan</td><td>2</td></tr>
+    <tr><td>«Oldin/keyin» statistikalari va usul tanlovi asoslangan</td><td>1</td></tr>
+    <tr><td>Normalizatsiya va kodlash to‘g‘ri qo‘llangan</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Tartib muhim</b>Takror → anomaliya → imputatsiya → normalizatsiya; aks holda xatolar «yuqadi».</div>
+    <div><b>Standartlashtirish</b>TRIM, registr, raqamlarni ajratish — yashirin takrorlarni ochadi.</div>
+    <div><b>Bo‘sh qiymatlar</b>Mediana (qiyshiq), moda (kategorial), guruh bo‘yicha va belgi ustuni.</div>
+    <div><b>Anomaliyalar</b>IQR chidamli, z-ball niqoblanadi; qaror — o‘chirish, kesish yoki belgilash.</div>
+    <div><b>Normalizatsiya</b>Min-max [0, 1], z-ball (0, 1); parametrlar faqat o‘qitish to‘plamidan.</div>
+    <div><b>Kodlash</b>Nominal — one-hot, ordinal — tartibli kod.</div>
+    <div><b>Konveyer</b>Funksiya + jurnal + xom nusxa = takrorlanuvchan va tekshiriladigan tozalash.</div>
+  </div>
+</section>

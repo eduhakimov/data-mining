@@ -1,0 +1,675 @@
+<!--meta
+{
+  "lead": "Eng yaxshi model ham, eng chiroyli klasterlar ham rahbar tushunadigan ko‘rinishda ko‘rsatilmasa, foydasiz qoladi. Bugun data mining natijalarini <b>vizual tilga</b> o‘girasiz: to‘g‘ri grafik turini tanlash, aldamchi grafiklarni tanish, dashboard uchun ombordan SQL bilan ma’lumot tayyorlash (KPI, top-N, ulush, pivot) va HTML/CSS/JS’da o‘z interaktiv dashboardingizni — KPI kartalari, SVG diagrammalar, filtrlar va kesishgan filtrlash bilan quriysiz.",
+  "goals": [
+    "savol turiga qarab grafik turini (taqqoslash, trend, taqsimot, bog‘liqlik, tarkib) asosli tanlay olasiz",
+    "aldamchi vizualizatsiya usullarini (kesilgan o‘q, 3D, ortiqcha ranglar) taniy olasiz",
+    "dashboard uchun KPI, top-N, ulush (%) va pivot jadvallarini SQL’da tayyorlay olasiz",
+    "histogramma uchun intervallar chastotasini hisoblay olasiz",
+    "HTML/CSS/JS’da KPI kartalari, SVG ustunli diagramma va issiqlik xaritasini (heatmap) yasay olasiz",
+    "filtr va kesishgan filtrlash (cross-filtering) bilan ishlaydigan interaktiv dashboard yarata olasiz",
+    "data mining natijalarini (chalkashlik matritsasi, klasterlar, qoidalar) vizuallashtira olasiz"
+  ],
+  "z": "Ko‘rsat — ishontir",
+  "pyto": "Dashboard yasashdan oldin bitta savol: <b>«Buni ko‘rgan odam qanday qaror qabul qiladi?»</b> Javobi yo‘q grafik — bezak. Har bir vidjet bitta savolga javob bersin, eng muhim raqam esa yuqori chap burchakda tursin."
+}
+-->
+<div class="hook"><b class="q">Bir xil ma’lumot — ikki xil grafik. Qaysi biri yolg‘on gapiradi?</b><p>Korzinka filialining savdosi yanvarda 980 mln, fevralda 1 010 mln so‘m. Agar Y o‘qini 0 dan boshlasangiz, ustunlar deyarli teng — o‘sish 3%. Agar Y o‘qini 970 dan boshlasangiz, fevral ustuni yanvardan <b>4 baravar</b> baland ko‘rinadi va hisobotda «rekord o‘sish» deb yoziladi. Raqamlar bir xil, taassurot — butunlay boshqa. Vizualizatsiya — bu kuchli vosita, va u halol ishlatilishi kerak. Bugun ham chiroyli, ham to‘g‘ri dashboard yasashni o‘rganamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Dashboard (boshqaruv paneli)","d":"Asosiy ko‘rsatkichlar va grafiklarni bitta ekranda jamlagan interaktiv sahifa. Operativ (real vaqt), taktik va strategik turlari bor."},
+   {"t":"KPI","d":"Key Performance Indicator — asosiy samaradorlik ko‘rsatkichi: savdo hajmi, buyurtmalar soni, o‘rtacha chek, konversiya, churn foizi."},
+   {"t":"Business Intelligence (BI)","d":"Ombordagi ma’lumotlarni hisobot, dashboard va ad-hoc tahlil orqali qarorlarga aylantirish vositalari: Power BI, Tableau, Apache Superset, Metabase."},
+   {"t":"Kesishgan filtrlash (cross-filtering)","d":"Bitta grafikda element tanlanganda (masalan, viloyat ustuni) qolgan barcha vidjetlar shu tanlov bo‘yicha qayta hisoblanadi."},
+   {"t":"Drill-down","d":"Umumiydan batafsilga o‘tish: yil → oy → kun, viloyat → shahar → filial. OLAP operatsiyalarining vizual ko‘rinishi."},
+   {"t":"Issiqlik xaritasi (heatmap)","d":"Jadval kataklari qiymatga qarab rang intensivligi bilan bo‘yaladi: korrelyatsiya matritsasi, chalkashlik matritsasi, soat × hafta kuni yuklamasi."},
+   {"t":"Data-ink nisbati","d":"E. Tufte g‘oyasi: grafikdagi «siyoh»ning qanchasi haqiqatan ma’lumotni ko‘rsatadi. Ortiqcha ramka, soya, 3D — shovqin."},
+   {"t":"Semantik qatlam","d":"Ombor jadvallari ustidagi biznes atamalari qatlami (o‘lchovlar, ierarxiyalar, formulalar) — BI vositasida «Savdo», «Viloyat» kabi tayyor maydonlar."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>Data mining va BI bir-birini to‘ldiradi: omborda ma’lumot yig‘iladi, data mining undan qonuniyat topadi (klaster, qoida, prognoz), BI esa bu natijalarni foydalanuvchiga yetkazadi. Grafik turini <b>ma’lumot turi</b> emas, <b>savol turi</b> belgilaydi:</p>
+  <div class="table-wrap"><div class="cap">20.1-jadval. Savolga qarab grafik tanlash</div>
+  <table><thead><tr><th>Savol</th><th>Grafik</th><th>Data mining misoli</th></tr></thead><tbody>
+    <tr><td>Qaysi biri ko‘p/kam? (taqqoslash)</td><td>gorizontal/vertikal ustun (bar)</td><td>xususiyatlar ahamiyati (feature importance)</td></tr>
+    <tr><td>Vaqt o‘tishi bilan qanday o‘zgardi? (trend)</td><td>chiziqli grafik</td><td>prognoz va ishonch oralig‘i</td></tr>
+    <tr><td>Qiymatlar qanday taqsimlangan?</td><td>histogramma, box plot</td><td>chek summalari, anomaliyalar</td></tr>
+    <tr><td>Ikki o‘zgaruvchi bog‘liqmi?</td><td>nuqtali (scatter)</td><td>klasterlar (PCA proyeksiyasi bilan)</td></tr>
+    <tr><td>Butun qanday qismlardan iborat? (tarkib)</td><td>to‘plangan ustun, treemap; doiraviy — faqat 2–4 qism</td><td>segmentlar ulushi</td></tr>
+    <tr><td>Ikki kategoriya kesishmasida qiymat?</td><td>issiqlik xaritasi</td><td>chalkashlik matritsasi, korrelyatsiya</td></tr>
+    <tr><td>Hududlar bo‘yicha farq?</td><td>xarita (choropleth)</td><td>viloyatlar bo‘yicha churn</td></tr>
+  </tbody></table></div>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--ok)">Yaxshi dashboard</h4><ul>
+      <li>Yuqorida 3–5 ta KPI kartasi (raqam + o‘zgarish)</li>
+      <li>Har bir grafik bitta savolga javob beradi</li>
+      <li>Ustun grafiklarida Y o‘qi 0 dan</li>
+      <li>Rang ma’noga ega (yaxshi/yomon, tanlangan)</li>
+      <li>Filtrlar barcha vidjetlarga ta’sir qiladi</li>
+    </ul></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--bad)">Yomon dashboard</h4><ul>
+      <li>20 ta grafik bitta ekranda</li>
+      <li>3D doiraviy diagramma 9 ta bo‘lakli</li>
+      <li>Kesilgan Y o‘qi bilan «dramatik» ustunlar</li>
+      <li>Kamalakning barcha ranglari ma’nosiz</li>
+      <li>Birliklar va davr ko‘rsatilmagan</li>
+    </ul></div>
+  </div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Ustunli diagrammada Y o‘qini 0 dan boshlash kerak.","a":true,"e":"Ustun uzunligi qiymatga proporsional idrok qilinadi; o‘q kesilsa, farq bo‘rttiriladi."},
+   {"s":"12 ta mahsulot toifasining ulushini doiraviy diagramma bilan ko‘rsatish eng yaxshi tanlov.","a":false,"e":"Ko‘p bo‘lakli doirada burchaklarni solishtirish qiyin — saralangan ustun yoki treemap yaxshiroq."},
+   {"s":"Klasterlash natijasini 2 o‘lchovli nuqtali grafikda ko‘rsatish uchun PCA kabi o‘lchamni kamaytirish usuli qo‘llanishi mumkin.","a":true,"e":"Ko‘p o‘lchovli ma’lumot 2D ga proyeksiyalanadi, nuqtalar klaster rangida bo‘yaladi."},
+   {"s":"Chiziqli grafik kategoriyalarni (viloyatlarni) taqqoslash uchun eng mos.","a":false,"e":"Chiziq uzluksizlik va tartibni bildiradi — vaqt qatorlari uchun. Kategoriyalar uchun ustun."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Vizualizatsiya va dashboard" data-sub="20-amaliy">
+  <h2>Data Mining natijalarini grafik vizualizatsiya qilish va interaktiv dashboard yaratish</h2>
+  <p class="lead-p">Ish tartibi: (1) ombordan dashboard uchun agregatlar (SQL); (2) interaktiv dashboard prototipi bilan tajriba; (3) HTML/CSS/JS’da o‘z vidjetlaringiz; (4) data mining natijalarini vizuallashtirish.</p>
+
+  <h3>Namunaviy topshiriq 1. Dashboard uchun ma’lumot: KPI, top-N, pivot</h3>
+  <p><b>Shart:</b> Uzum Market buyurtmalari data mart’i (<code>buyurtma</code> fakt jadvali). Dashboard uchun uchta so‘rov kerak: (a) KPI — tushum, buyurtmalar soni, o‘rtacha chek; (b) toifalar bo‘yicha tushum va ulushi; (c) viloyat × oy pivot jadvali.</p>
+  <ol class="steps">
+    <li><div class="st-title">KPI — bitta qator</div><p>Agregat funksiyalar <code>SUM</code>, <code>COUNT</code>, <code>AVG</code> guruhlashsiz — butun jadval bo‘yicha.</p></li>
+    <li><div class="st-title">Ulush — oyna funksiyasi</div><p><code>SUM(x) * 100.0 / SUM(SUM(x)) OVER ()</code> — har guruh jami umumiy jamiga nisbatan. <code>OVER ()</code> butun natija bo‘yicha oyna.</p></li>
+    <li><div class="st-title">Pivot — shartli agregatsiya</div><p><code>SUM(CASE WHEN oy = '2026-01' THEN summa ELSE 0 END)</code> — qatorlarni ustunlarga «aylantiradi». BI vositalari aynan shu so‘rovlarni avtomatik yasaydi.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna 1: dashboard agregatlari">
+  <script type="text/plain" class="baza">
+CREATE TABLE buyurtma(id INTEGER PRIMARY KEY, oy TEXT, viloyat TEXT, toifa TEXT, summa INTEGER);
+INSERT INTO buyurtma(oy, viloyat, toifa, summa) VALUES
+('2026-01','Toshkent','Elektronika',4200),('2026-01','Toshkent','Kiyim',900),('2026-01','Andijon','Elektronika',1800),
+('2026-01','Andijon','Uy-ro‘zg‘or',600),('2026-01','Samarqand','Kiyim',700),('2026-01','Samarqand','Elektronika',1500),
+('2026-02','Toshkent','Elektronika',3900),('2026-02','Toshkent','Uy-ro‘zg‘or',1100),('2026-02','Andijon','Kiyim',800),
+('2026-02','Andijon','Elektronika',2100),('2026-02','Samarqand','Uy-ro‘zg‘or',650),('2026-02','Samarqand','Kiyim',720),
+('2026-03','Toshkent','Kiyim',1300),('2026-03','Toshkent','Elektronika',4800),('2026-03','Andijon','Elektronika',2300),
+('2026-03','Andijon','Uy-ro‘zg‘or',700),('2026-03','Samarqand','Elektronika',1700),('2026-03','Samarqand','Kiyim',880);
+  </script>
+  <script type="text/plain" class="kod">
+-- (a) KPI
+SELECT SUM(summa) AS tushum, COUNT(*) AS buyurtmalar, ROUND(AVG(summa)) AS ortacha_chek FROM buyurtma;
+
+-- (b) toifalar va ulush
+SELECT toifa, SUM(summa) AS tushum,
+       ROUND(SUM(summa) * 100.0 / SUM(SUM(summa)) OVER (), 1) AS ulush_foiz
+FROM buyurtma GROUP BY toifa ORDER BY tushum DESC;
+
+-- (c) viloyat x oy pivot (oxirgi SELECT natijasi ko'rsatiladi)
+SELECT viloyat,
+       SUM(CASE WHEN oy = '2026-01' THEN summa ELSE 0 END) AS yanvar,
+       SUM(CASE WHEN oy = '2026-02' THEN summa ELSE 0 END) AS fevral,
+       SUM(CASE WHEN oy = '2026-03' THEN summa ELSE 0 END) AS mart,
+       SUM(summa) AS jami
+FROM buyurtma GROUP BY viloyat ORDER BY jami DESC;
+  </script></div>
+  <p>Summalar — ming so‘mda. (a) va (b) natijalarini ko‘rish uchun keyingi so‘rovlarni o‘chirib, qayta ishga tushiring.</p>
+
+  <h3>Laboratoriya: Uzum Market dashboard prototipi</h3>
+  <p>Quyidagi dashboard yuqoridagi turdagi data mart ustida ishlaydi (biroz kattaroq sintetik to‘plam). Sinab ko‘ring:</p>
+  <ul>
+    <li><b>Kesishgan filtrlash:</b> viloyat ustunini yoki toifa qatorini bosing — KPI va boshqa grafiklar qayta hisoblanadi. Yana bosish — filtrni olib tashlaydi.</li>
+    <li><b>Oylar oralig‘i</b> slayderlari — vaqt bo‘yicha filtr (drill-down’ning eng sodda shakli).</li>
+    <li><b>«Y o‘qi 0 dan»</b> belgisini olib tashlang — trend grafigi qanday «dramatik» bo‘lib qolishini ko‘ring.</li>
+  </ul>
+  <div class="card" id="a20-db">
+    <style>
+      #a20-db .a20-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:12px}
+      #a20-db .a20-kpi div{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+      #a20-db .a20-kpi small{display:block;color:var(--text-2);font-size:.78rem}
+      #a20-db .a20-kpi b{display:block;font:700 1.35rem var(--f-mono);color:var(--accent)}
+      #a20-db .a20-kpi i{font:normal .75rem var(--f-mono)}
+      #a20-db .a20-g{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+      @media (max-width:760px){#a20-db .a20-g{grid-template-columns:1fr}}
+      #a20-db .a20-p{background:var(--code-bg);border-radius:12px;padding:8px}
+      #a20-db .a20-p h5{margin:2px 4px 6px;font:600 .82rem var(--f-mono);color:#C8BEA8}
+      #a20-db svg{width:100%;height:auto;display:block}
+      #a20-db svg text{font:10px 'JetBrains Mono',monospace;fill:#C8BEA8}
+      #a20-db .a20-ctl{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:12px;font-size:.85rem;color:var(--text-2)}
+      #a20-db input[type=range]{accent-color:var(--accent);width:120px;vertical-align:middle}
+      #a20-db .a20-f{font:.82rem var(--f-mono);color:var(--accent)}
+      #a20-db .bar{cursor:pointer}
+    </style>
+    <h4 style="margin-top:0">:ik-grafik: Uzum Market: savdo dashboardi (ming so‘m, sintetik)</h4>
+    <div class="a20-ctl">
+      <span>Oylar: <input type="range" class="a20-m1" min="0" max="5" value="0" aria-label="boshlanish oyi"> <b class="a20-m1v">yan</b> — <input type="range" class="a20-m2" min="0" max="5" value="5" aria-label="tugash oyi"> <b class="a20-m2v">iyun</b></span>
+      <label><input type="checkbox" class="a20-zero" checked> Y o‘qi 0 dan</label>
+      <button class="btn sm a20-rs" type="button">↺ Filtrlarni tozalash</button>
+      <span class="a20-f"></span>
+    </div>
+    <div class="a20-kpi">
+      <div><small>Tushum</small><b class="a20-k1">–</b><i class="a20-d1"></i></div>
+      <div><small>Buyurtmalar</small><b class="a20-k2">–</b></div>
+      <div><small>O‘rtacha chek</small><b class="a20-k3">–</b></div>
+      <div><small>Eng yaxshi toifa</small><b class="a20-k4" style="font-size:1rem">–</b></div>
+    </div>
+    <div class="a20-g">
+      <div class="a20-p"><h5>Viloyatlar bo‘yicha tushum (bosing)</h5><svg class="a20-s1" viewBox="0 0 420 230"></svg></div>
+      <div class="a20-p"><h5>Oylik trend</h5><svg class="a20-s2" viewBox="0 0 420 230"></svg></div>
+      <div class="a20-p"><h5>Toifalar ulushi (bosing)</h5><svg class="a20-s3" viewBox="0 0 420 200"></svg></div>
+      <div class="a20-p"><h5>Viloyat × toifa issiqlik xaritasi</h5><svg class="a20-s4" viewBox="0 0 420 200"></svg></div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a20-db'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var NS='http://www.w3.org/2000/svg', OY=['yan','fev','mar','apr','may','iyun'];
+    var VIL=['Toshkent','Samarqand','Andijon','Farg‘ona','Buxoro'], TOI=['Elektronika','Kiyim','Uy-ro‘zg‘or','Go‘zallik'];
+    var vk=[1,.45,.42,.38,.25], tk=[1,.55,.4,.3], seed=20, D=[];
+    function r(){seed=(seed*16807)%2147483647;return seed/2147483647;}
+    for(var m=0;m<6;m++) for(var v=0;v<5;v++) for(var t=0;t<4;t++){ var n=Math.round((18+m*1.6)*vk[v]*tk[t]*(0.8+r()*0.4)*(m===2?1.25:1)); for(var k=0;k<n;k++) D.push({m:m,v:v,t:t,s:Math.round((t===0?620:t===1?210:t===2?260:150)*(0.6+r()*0.8))}); }
+    var fV=-1,fT=-1;
+    function el(tg,a,tx){var e=document.createElementNS(NS,tg);for(var k in a) e.setAttribute(k,a[k]); if(tx!==undefined) e.textContent=tx; return e;}
+    function clr(s){while(s.firstChild) s.removeChild(s.firstChild);}
+    function fmt(x){return Math.round(x).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
+    function rows(ignV,ignT){var a=+q('.a20-m1').value,b=+q('.a20-m2').value; if(a>b){var z=a;a=b;b=z;} return D.filter(function(d){return d.m>=a&&d.m<=b&&(ignV||fV<0||d.v===fV)&&(ignT||fT<0||d.t===fT);});}
+    function sum(R,key,n){var s=[];for(var i=0;i<n;i++) s.push(0); R.forEach(function(d){s[d[key]]+=d.s;}); return s;}
+    function draw(){
+      var a=+q('.a20-m1').value,b=+q('.a20-m2').value; q('.a20-m1v').textContent=OY[Math.min(a,b)]; q('.a20-m2v').textContent=OY[Math.max(a,b)];
+      q('.a20-f').textContent=(fV>=0?'viloyat: '+VIL[fV]+'  ':'')+(fT>=0?'toifa: '+TOI[fT]:'');
+      var R=rows(false,false), tot=0; R.forEach(function(d){tot+=d.s;});
+      q('.a20-k1').textContent=fmt(tot); q('.a20-k2').textContent=fmt(R.length); q('.a20-k3').textContent=R.length?fmt(tot/R.length):'–';
+      var byT=sum(R,'t',4), bt=byT.indexOf(Math.max.apply(null,byT)); q('.a20-k4').textContent=R.length?TOI[bt]:'–';
+      var hi=Math.max(a,b), lo=Math.min(a,b), last=0, prev=0; R.forEach(function(d){if(d.m===hi) last+=d.s; if(d.m===hi-1) prev+=d.s;});
+      var di=q('.a20-d1'); if(hi>lo&&prev){var p=100*(last-prev)/prev; di.textContent=(p>=0?'↑ ':'↓ ')+Math.abs(p).toFixed(1)+'% oxirgi oy'; di.style.color=p>=0?'var(--ok)':'var(--bad)';} else di.textContent='';
+      var s1=q('.a20-s1'); clr(s1); var byV=sum(rows(true,false),'v',5), mx=Math.max.apply(null,byV)||1;
+      byV.forEach(function(x,i){var h=x/mx*170, y=200-h, g=el('g',{'class':'bar'}); g.appendChild(el('rect',{x:20+i*80,y:y,width:56,height:h,rx:4,fill:fV<0||fV===i?'#F5B83D':'rgba(245,184,61,.3)'}));
+        g.appendChild(el('text',{x:48+i*80,y:y-4,'text-anchor':'middle'},fmt(x))); g.appendChild(el('text',{x:48+i*80,y:216,'text-anchor':'middle'},VIL[i]));
+        g.addEventListener('click',function(){fV=fV===i?-1:i;draw();}); s1.appendChild(g);});
+      var s2=q('.a20-s2'); clr(s2); var byM=[0,0,0,0,0,0]; rows(false,false).forEach(function(d){byM[d.m]+=d.s;});
+      var seg=byM.slice(lo,hi+1), zero=q('.a20-zero').checked, ymax=Math.max.apply(null,seg)||1, ymin=zero?0:Math.min.apply(null,seg)*0.98;
+      if(ymax===ymin) ymin=0;
+      function Y(v){return 195-(v-ymin)/(ymax-ymin)*165;}
+      s2.appendChild(el('line',{x1:40,y1:195,x2:410,y2:195,stroke:'rgba(255,255,255,.2)'})); s2.appendChild(el('text',{x:2,y:198},fmt(ymin))); s2.appendChild(el('text',{x:2,y:34},fmt(ymax)));
+      var pts=seg.map(function(v,i){return [seg.length>1?50+i*350/(seg.length-1):230,Y(v)];});
+      if(pts.length>1) s2.appendChild(el('polyline',{points:pts.map(function(p){return p.join(',');}).join(' '),fill:'none',stroke:'#4FD1C5','stroke-width':3}));
+      pts.forEach(function(p,i){s2.appendChild(el('circle',{cx:p[0],cy:p[1],r:4,fill:'#4FD1C5'})); s2.appendChild(el('text',{x:p[0],y:216,'text-anchor':'middle'},OY[lo+i]));});
+      if(!zero) s2.appendChild(el('text',{x:220,y:20,'text-anchor':'middle',fill:'#FB7185'},'Diqqat: o‘q kesilgan — farqlar bo‘rttirilgan!'));
+      var s3=q('.a20-s3'); clr(s3); var byT2=sum(rows(false,true),'t',4), tt=byT2.reduce(function(x,y){return x+y;},0)||1;
+      byT2.map(function(x,i){return [x,i];}).sort(function(x,y){return y[0]-x[0];}).forEach(function(p,j){var i=p[1], wd=p[0]/tt*260, g=el('g',{'class':'bar'});
+        g.appendChild(el('text',{x:4,y:30+j*44},TOI[i])); g.appendChild(el('rect',{x:110,y:16+j*44,width:wd,height:22,rx:4,fill:fT<0||fT===i?'#4FD1C5':'rgba(79,209,197,.3)'}));
+        g.appendChild(el('text',{x:116+wd,y:31+j*44},(100*p[0]/tt).toFixed(1)+'%')); g.addEventListener('click',function(){fT=fT===i?-1:i;draw();}); s3.appendChild(g);});
+      var s4=q('.a20-s4'); clr(s4); var M=[],mm=1,RR=rows(true,true); for(var v2=0;v2<5;v2++){M.push([0,0,0,0]);} RR.forEach(function(d){M[d.v][d.t]+=d.s;}); M.forEach(function(rw){rw.forEach(function(x){mm=Math.max(mm,x);});});
+      TOI.forEach(function(t,j){s4.appendChild(el('text',{x:118+j*75,y:14,'text-anchor':'middle'},t.slice(0,10)));});
+      M.forEach(function(rw,i){ s4.appendChild(el('text',{x:4,y:42+i*32},VIL[i])); rw.forEach(function(x,j){ var on=(fV<0||fV===i)&&(fT<0||fT===j);
+        s4.appendChild(el('rect',{x:82+j*75,y:22+i*32,width:72,height:29,rx:3,fill:'rgba(245,184,61,'+(0.08+0.9*x/mm).toFixed(2)+')',stroke:on&&(fV>=0||fT>=0)?'#F4EEE2':'none'}));
+        s4.appendChild(el('text',{x:118+j*75,y:41+i*32,'text-anchor':'middle',fill:x/mm>0.55?'#14110C':'#F4EEE2'},fmt(x))); }); });
+    }
+    ['.a20-m1','.a20-m2','.a20-zero'].forEach(function(s){q(s).addEventListener('input',draw);}); q('.a20-zero').addEventListener('change',draw);
+    q('.a20-rs').addEventListener('click',function(){fV=-1;fT=-1;q('.a20-m1').value=0;q('.a20-m2').value=5;q('.a20-zero').checked=true;draw();});
+    draw();
+  })();
+  </script>
+  <div class="callout note"><span class="ct">Dizayn tafsilotlari</span><p>E’tibor bering: viloyat ustunlarini bosganingizda <b>viloyat grafigining o‘zi</b> filtrlanmaydi (faqat tanlangan ustun ajratiladi) — aks holda boshqa viloyatlar yo‘qolib, solishtirish imkoni qolmaydi. Power BI va Tableau’da ham kesishgan filtrlash aynan shunday ishlaydi. Issiqlik xaritasi esa doim to‘liq ko‘rsatiladi, tanlangan kataklar ramka bilan belgilanadi.</p></div>
+
+  <h3>Namunaviy topshiriq 2. O‘z vidjetingiz: KPI kartalari va SVG ustunli diagramma</h3>
+  <p><b>Shart:</b> HTML/CSS/JS’da ma’lumotlar massividan KPI kartalari va ustunli diagrammani <b>dinamik</b> yasang (qiymatlar qo‘lda yozilmaydi — JS hisoblaydi). Bu — har qanday BI vositasining «kapot ostidagi» ishi.</p>
+  <ol class="steps">
+    <li><div class="st-title">Ma’lumot — JS massivi</div><p>Real loyihada u API’dan (<code>fetch('/api/savdo')</code>) keladi; bu yerda massiv.</p></li>
+    <li><div class="st-title">KPI — reduce</div><p><code>data.reduce((s, d) =&gt; s + d.summa, 0)</code> — jami; o‘rtacha — jami/soni.</p></li>
+    <li><div class="st-title">SVG ustunlar</div><p>Har bir element uchun <code>rect</code>: balandlik = qiymat / maksimum × maksimal balandlik; y = pastki chiziq − balandlik.</p></li>
+  </ol>
+  <div class="w-web" data-title="Namuna 2: KPI + SVG ustunlar" data-height="330" data-rows="14">
+  <script type="text/plain" class="html">
+<div class="kpilar" id="kpi"></div>
+<svg id="grafik" width="460" height="220"></svg>
+  </script>
+  <script type="text/plain" class="css">
+body { background:#14110C; color:#F4EEE2; font-family:system-ui; }
+.kpilar { display:flex; gap:10px; margin-bottom:12px; }
+.kpi { background:#2a241a; border-radius:10px; padding:8px 14px; }
+.kpi small { color:#C8BEA8; display:block; }
+.kpi b { color:#F5B83D; font-size:22px; }
+svg text { fill:#C8BEA8; font-size:11px; }
+  </script>
+  <script type="text/plain" class="js">
+const data = [
+  {vil: "Toshkent", summa: 12900}, {vil: "Andijon", summa: 7400},
+  {vil: "Samarqand", summa: 6150}, {vil: "Farg'ona", summa: 5300}, {vil: "Buxoro", summa: 3900}
+];
+const jami = data.reduce((s, d) => s + d.summa, 0);
+const kpi = [["Tushum", jami], ["Viloyatlar", data.length], ["O'rtacha", Math.round(jami / data.length)]];
+document.getElementById("kpi").innerHTML =
+  kpi.map(([n, v]) => `<div class="kpi"><small>${n}</small><b>${v.toLocaleString("ru")}</b></div>`).join("");
+
+const svg = document.getElementById("grafik"), NS = "http://www.w3.org/2000/svg";
+const mx = Math.max(...data.map(d => d.summa));
+data.forEach((d, i) => {
+  const h = d.summa / mx * 170, x = 20 + i * 88, y = 195 - h;
+  const r = document.createElementNS(NS, "rect");
+  Object.entries({x, y, width: 60, height: h, rx: 4, fill: "#F5B83D"}).forEach(([k, v]) => r.setAttribute(k, v));
+  svg.appendChild(r);
+  const t = document.createElementNS(NS, "text");
+  t.setAttribute("x", x + 30); t.setAttribute("y", 212); t.setAttribute("text-anchor", "middle");
+  t.textContent = d.vil;
+  svg.appendChild(t);
+});
+  </script></div>
+
+  <h3>Namunaviy topshiriq 3. Data mining natijasini vizuallashtirish: chalkashlik matritsasi</h3>
+  <p><b>Shart:</b> 11-amaliy mashg‘ulotdagi kabi klassifikator (masalan, mijoz ketadimi — churn) natijalari: haqiqiy va bashorat qilingan sinflar. Matritsani hisoblab, issiqlik xaritasi ko‘rinishida chizing va asosiy metrikalarni yonida ko‘rsating.</p>
+  <div class="w-web" data-title="Namuna 3: chalkashlik matritsasi heatmap" data-height="300" data-rows="14">
+  <script type="text/plain" class="html">
+<h3 style="margin:0 0 8px">Churn modeli: chalkashlik matritsasi</h3>
+<div id="cm"></div>
+<p id="metrika"></p>
+  </script>
+  <script type="text/plain" class="css">
+body { background:#14110C; color:#F4EEE2; font-family:system-ui; }
+#cm { display:grid; grid-template-columns:110px 90px 90px; gap:4px; }
+#cm div { padding:12px 6px; text-align:center; border-radius:6px; font-weight:600; }
+.sar { color:#C8BEA8; font-size:13px; font-weight:400 !important; }
+  </script>
+  <script type="text/plain" class="js">
+const haqiqiy  = [1,0,0,1,1,0,0,0,1,0,1,0,0,1,0,0,0,1,0,0];
+const bashorat = [1,0,0,0,1,0,1,0,1,0,1,0,0,1,0,0,0,0,0,1];
+let TP=0, TN=0, FP=0, FN=0;
+haqiqiy.forEach((y, i) => {
+  const p = bashorat[i];
+  if (y && p) TP++; else if (!y && !p) TN++; else if (!y && p) FP++; else FN++;
+});
+const mx = Math.max(TP, TN, FP, FN);
+const rang = v => `rgba(245,184,61,${(0.15 + 0.85 * v / mx).toFixed(2)})`;
+const kat = (v, izoh) => `<div style="background:${rang(v)};color:${v / mx > .5 ? '#14110C' : '#F4EEE2'}">${v}<br><small>${izoh}</small></div>`;
+document.getElementById("cm").innerHTML =
+  `<div class="sar"></div><div class="sar">bashorat: qoladi</div><div class="sar">bashorat: ketadi</div>` +
+  `<div class="sar">haqiqiy: qoladi</div>` + kat(TN, "TN") + kat(FP, "FP") +
+  `<div class="sar">haqiqiy: ketadi</div>` + kat(FN, "FN") + kat(TP, "TP");
+const acc = (TP + TN) / haqiqiy.length, prec = TP / (TP + FP), rec = TP / (TP + FN);
+document.getElementById("metrika").textContent =
+  `Accuracy=${acc.toFixed(2)}  Precision=${prec.toFixed(2)}  Recall=${rec.toFixed(2)}  F1=${(2*prec*rec/(prec+rec)).toFixed(2)}`;
+  </script></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Kesilgan o‘q","task":"<p>Qiymatlar 980 va 1010. Y o‘qi 970 dan boshlansa, ikkinchi ustun birinchisidan necha baravar baland ko‘rinadi?</p>","predict":{"q":"Javob?","o":["4 baravar","1.03 baravar","2 baravar","10 baravar"],"a":0},"result":"(1010 − 970) / (980 − 970) = 40 / 10 = 4","why":"Ko‘rinadigan balandlik — qiymat minus o‘q boshi.","more":"Haqiqiy farq atigi 3,1%."},
+   {"t":"OVER () ulushi","task":"<pre class=\"code\">SELECT toifa, SUM(s) * 100.0 / SUM(SUM(s)) OVER () FROM t GROUP BY toifa;</pre><p>Natija ustunidagi barcha qiymatlar yig‘indisi?</p>","predict":{"q":"Javob?","o":["100","1","toifalar soni","jami summa"],"a":0},"result":"<code>100</code> (yaxlitlash xatosigacha)","why":"Har guruh ulushi umumiy jamiga nisbatan foiz.","more":"OVER () — guruhlashdan keyingi butun natija bo‘yicha oyna."},
+   {"t":"Doiraviy diagramma","task":"<p>Uchta segment: 34%, 33%, 33%. Doiraviy diagrammada ularni tartiblash oson bo‘ladimi?</p>","predict":{"q":"Javob?","o":["Yo‘q — burchaklar farqini ko‘z deyarli sezmaydi","Ha, juda oson","Faqat 3D da oson","Faqat legenda bilan"],"a":0},"result":"Yo‘q","why":"Inson ko‘zi uzunliklarni burchak va maydonlardan aniqroq solishtiradi.","more":"Ustun yoki shunchaki raqamlar jadvali yaxshiroq."},
+   {"t":"Precision va recall","task":"<p>Namuna 3 dagi matritsa: TP = 5, FP = 2, FN = 2, TN = 11. Recall = ?</p>","predict":{"q":"Javob?","o":["0.71","0.80","0.55","0.85"],"a":0},"result":"5 / (5 + 2) ≈ 0.71","why":"Recall — haqiqiy ketuvchilarning qanchasini topdik.","more":"Churn’da recall muhim: ketuvchini o‘tkazib yuborish qimmat."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">7 ta topshiriq: dashboard ma’lumotlari (SQL), taqsimot uchun histogramma (Python) va vidjetlar (HTML/CSS/JS). Veb topshiriqlarda <b>Tekshirish</b> tugmasi sahifangizni avtomatik sinaydi — jumladan, filtrni o‘zi tanlab, natija o‘zgarishini tekshiradi.</p>
+
+  <div class="w-sql" data-title="1. KPI qatori" data-desc="buyurtma jadvali (summa — ming so‘m). Bitta qatorda: tushum (jami summa), buyurtmalar (soni), ortacha_chek (o‘rtacha summa, 1 xona yaxlitlangan), eng_katta (maksimal summa).">
+  <script type="text/plain" class="baza">
+CREATE TABLE buyurtma(id INTEGER PRIMARY KEY, oy TEXT, viloyat TEXT, toifa TEXT, summa INTEGER);
+INSERT INTO buyurtma(oy, viloyat, toifa, summa) VALUES
+('2026-01','Toshkent','Elektronika',4200),('2026-01','Toshkent','Kiyim',900),('2026-01','Andijon','Elektronika',1800),
+('2026-01','Andijon','Uy-ro‘zg‘or',600),('2026-01','Samarqand','Kiyim',700),('2026-01','Samarqand','Elektronika',1500),
+('2026-02','Toshkent','Elektronika',3900),('2026-02','Toshkent','Uy-ro‘zg‘or',1100),('2026-02','Andijon','Kiyim',800),
+('2026-02','Andijon','Elektronika',2100),('2026-02','Samarqand','Uy-ro‘zg‘or',650),('2026-02','Samarqand','Kiyim',720),
+('2026-03','Toshkent','Kiyim',1300),('2026-03','Toshkent','Elektronika',4800),('2026-03','Andijon','Elektronika',2300),
+('2026-03','Andijon','Uy-ro‘zg‘or',700),('2026-03','Samarqand','Elektronika',1700),('2026-03','Samarqand','Kiyim',880);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT SUM(summa) AS tushum FROM buyurtma;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT SUM(summa) AS tushum, COUNT(*) AS buyurtmalar,
+       ROUND(AVG(summa), 1) AS ortacha_chek, MAX(summa) AS eng_katta
+FROM buyurtma;
+  </script></div>
+
+  <div class="w-sql" data-title="2. Viloyatlar reytingi va ulushi" data-desc="O‘sha jadval. Har viloyat uchun: viloyat, tushum, ulush (umumiy tushumdagi foiz, 1 xona). Tushum kamayishi bo‘yicha tartiblang. Maslahat: SUM(SUM(summa)) OVER ().">
+  <script type="text/plain" class="baza">
+CREATE TABLE buyurtma(id INTEGER PRIMARY KEY, oy TEXT, viloyat TEXT, toifa TEXT, summa INTEGER);
+INSERT INTO buyurtma(oy, viloyat, toifa, summa) VALUES
+('2026-01','Toshkent','Elektronika',4200),('2026-01','Toshkent','Kiyim',900),('2026-01','Andijon','Elektronika',1800),
+('2026-01','Andijon','Uy-ro‘zg‘or',600),('2026-01','Samarqand','Kiyim',700),('2026-01','Samarqand','Elektronika',1500),
+('2026-02','Toshkent','Elektronika',3900),('2026-02','Toshkent','Uy-ro‘zg‘or',1100),('2026-02','Andijon','Kiyim',800),
+('2026-02','Andijon','Elektronika',2100),('2026-02','Samarqand','Uy-ro‘zg‘or',650),('2026-02','Samarqand','Kiyim',720),
+('2026-03','Toshkent','Kiyim',1300),('2026-03','Toshkent','Elektronika',4800),('2026-03','Andijon','Elektronika',2300),
+('2026-03','Andijon','Uy-ro‘zg‘or',700),('2026-03','Samarqand','Elektronika',1700),('2026-03','Samarqand','Kiyim',880);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT viloyat, SUM(summa) AS tushum FROM buyurtma GROUP BY viloyat;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT viloyat, SUM(summa) AS tushum,
+       ROUND(SUM(summa) * 100.0 / SUM(SUM(summa)) OVER (), 1) AS ulush
+FROM buyurtma
+GROUP BY viloyat
+ORDER BY tushum DESC;
+  </script></div>
+
+  <div class="w-sql" data-title="3. Pivot: oy × toifa" data-desc="Har oy uchun bitta qator: oy, elektronika, kiyim, uy (har toifa tushumi; toifa nomi aynan «Uy-ro‘zg‘or»), jami. Oy bo‘yicha tartiblang. Shartli agregatsiya: SUM(CASE WHEN … THEN summa ELSE 0 END).">
+  <script type="text/plain" class="baza">
+CREATE TABLE buyurtma(id INTEGER PRIMARY KEY, oy TEXT, viloyat TEXT, toifa TEXT, summa INTEGER);
+INSERT INTO buyurtma(oy, viloyat, toifa, summa) VALUES
+('2026-01','Toshkent','Elektronika',4200),('2026-01','Toshkent','Kiyim',900),('2026-01','Andijon','Elektronika',1800),
+('2026-01','Andijon','Uy-ro‘zg‘or',600),('2026-01','Samarqand','Kiyim',700),('2026-01','Samarqand','Elektronika',1500),
+('2026-02','Toshkent','Elektronika',3900),('2026-02','Toshkent','Uy-ro‘zg‘or',1100),('2026-02','Andijon','Kiyim',800),
+('2026-02','Andijon','Elektronika',2100),('2026-02','Samarqand','Uy-ro‘zg‘or',650),('2026-02','Samarqand','Kiyim',720),
+('2026-03','Toshkent','Kiyim',1300),('2026-03','Toshkent','Elektronika',4800),('2026-03','Andijon','Elektronika',2300),
+('2026-03','Andijon','Uy-ro‘zg‘or',700),('2026-03','Samarqand','Elektronika',1700),('2026-03','Samarqand','Kiyim',880);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT oy, toifa, SUM(summa) FROM buyurtma GROUP BY oy, toifa;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT oy,
+       SUM(CASE WHEN toifa = 'Elektronika' THEN summa ELSE 0 END) AS elektronika,
+       SUM(CASE WHEN toifa = 'Kiyim' THEN summa ELSE 0 END) AS kiyim,
+       SUM(CASE WHEN toifa = 'Uy-ro‘zg‘or' THEN summa ELSE 0 END) AS uy,
+       SUM(summa) AS jami
+FROM buyurtma
+GROUP BY oy
+ORDER BY oy;
+  </script></div>
+
+  <div class="w-py" data-title="4. Histogramma intervallari" data-desc="1-qatorda interval kengligi w (butun), 2-qatorda qiymatlar. Eng kichik qiymat tushgan intervaldan eng kattasi tushgan intervalgacha (bo‘shlarini ham) «a-b: soni ###» ko‘rinishida chiqaring (# lar soni = soni; soni 0 bo‘lsa — faqat «a-b: 0»). Interval [a, b): a = (x // w)·w." data-stdin="100\n120 180 250 90 310 330 345 205">
+  <script type="text/plain" class="kod">
+w = int(input())
+xs = list(map(float, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in":"100\n120 180 250 90 310 330 345 205","out":"0-100: 1 #\n100-200: 2 ##\n200-300: 2 ##\n300-400: 3 ###"},{"in":"50\n10 20 30","out":"0-50: 3 ###","nom":"bitta interval"},{"in":"10\n5 27 31","out":"0-10: 1 #\n10-20: 0\n20-30: 1 #\n30-40: 1 #","nom":"bo‘sh interval"}]</script>
+  <script type="text/plain" class="yechim">
+w = int(input())
+xs = list(map(float, input().split()))
+bosh = int(min(xs) // w)
+oxir = int(max(xs) // w)
+sanoq = [0] * (oxir - bosh + 1)
+for x in xs:
+    sanoq[int(x // w) - bosh] += 1
+for i, c in enumerate(sanoq):
+    a = (bosh + i) * w
+    print(f"{a}-{a + w}: {c} {'#' * c}".rstrip())
+  </script></div>
+
+  <div class="w-web" data-title="5. KPI kartalari" data-height="190" data-rows="14" data-desc="JS’da berilgan buyurtmalar massividan #kpi ichiga 3 ta .kpi karta yasang: «Tushum» (jami summa), «Buyurtmalar» (soni), «O‘rtacha chek» (yaxlitlangan). Qiymatlar JS’da hisoblansin.">
+  <script type="text/plain" class="html">
+<div id="kpi"></div>
+  </script>
+  <script type="text/plain" class="css">
+body { background:#14110C; color:#F4EEE2; }
+#kpi { display:flex; gap:10px; }
+.kpi { background:#2a241a; border-radius:10px; padding:10px 16px; }
+.kpi b { display:block; color:#F5B83D; font-size:22px; }
+  </script>
+  <script type="text/plain" class="js">
+const buyurtmalar = [4200, 900, 1800, 600, 700, 1500, 3900, 1100, 800, 2100];
+// KPI ni hisoblang va #kpi ga 3 ta .kpi karta qo'shing
+  </script>
+  <script type="application/json" class="talablar">
+  [{"sel":"#kpi .kpi","min":3,"nom":"#kpi ichida kamida 3 ta .kpi karta"},
+   {"js":"return document.getElementById('kpi').textContent.replace(/\\s/g,'').indexOf('17600')>=0","nom":"Tushum = 17600 ko‘rsatilgan"},
+   {"js":"return /Buyurtma/i.test(document.getElementById('kpi').textContent) && /(^|\\D)10(\\D|$)/.test(document.getElementById('kpi').textContent.replace(/\\s/g,' '))","nom":"Buyurtmalar soni = 10"},
+   {"js":"var t=document.getElementById('kpi').textContent.replace(/\\s/g,''); return /(^|\\D)1760(\\D|$)/.test(t) && /O.rtacha/i.test(t)","nom":"O‘rtacha chek = 1760"}]
+  </script>
+  <script type="text/plain" class="yechim-js">
+const buyurtmalar = [4200, 900, 1800, 600, 700, 1500, 3900, 1100, 800, 2100];
+const jami = buyurtmalar.reduce((s, x) => s + x, 0);
+const kpi = [["Tushum", jami], ["Buyurtmalar", buyurtmalar.length], ["O‘rtacha chek", Math.round(jami / buyurtmalar.length)]];
+document.getElementById("kpi").innerHTML = kpi
+  .map(([nom, q]) => `<div class="kpi"><small>${nom}</small><b>${q}</b></div>`)
+  .join("");
+  </script></div>
+
+  <div class="w-web" data-title="6. Saralangan SVG ustunli diagramma" data-height="260" data-rows="16" data-desc="svg#g ga har bir viloyat uchun rect (ustun) va text (nomi) chizing. Talablar: ustunlar tushum KAMAYISHI tartibida (chapdan o‘ngga), balandlik qiymatga proporsional (Y o‘qi 0 dan, eng balandi 180 px), har ustun ostida nom.">
+  <script type="text/plain" class="html">
+<svg id="g" width="480" height="230"></svg>
+  </script>
+  <script type="text/plain" class="css">
+body { background:#14110C; }
+text { fill:#C8BEA8; font: 11px system-ui; }
+  </script>
+  <script type="text/plain" class="js">
+const data = [["Andijon", 8300], ["Buxoro", 3900], ["Toshkent", 16200], ["Samarqand", 6150], ["Farg'ona", 5300]];
+const NS = "http://www.w3.org/2000/svg";
+const svg = document.getElementById("g");
+// 1) saralang  2) maksimumni toping  3) har biriga rect va text yarating
+  </script>
+  <script type="application/json" class="talablar">
+  [{"js":"return document.querySelectorAll('#g rect').length===5","nom":"Aynan 5 ta rect"},
+   {"js":"var h=[].slice.call(document.querySelectorAll('#g rect')).sort(function(a,b){return +a.getAttribute('x')-+b.getAttribute('x');}).map(function(r){return +r.getAttribute('height');}); for(var i=1;i<h.length;i++){ if(h[i]>h[i-1]) return false; } return h.length===5","nom":"Ustunlar chapdan o‘ngga kamayish tartibida"},
+   {"js":"var h=[].slice.call(document.querySelectorAll('#g rect')).map(function(r){return +r.getAttribute('height');}); var mx=Math.max.apply(null,h), mn=Math.min.apply(null,h); return Math.abs(mx-180)<1 && Math.abs(mn/mx-3900/16200)<0.02","nom":"Balandlik proporsional, eng balandi 180 px (Y o‘qi 0 dan)"},
+   {"js":"var t=document.querySelectorAll('#g text'); var s=[].map.call(t,function(x){return x.textContent;}).join(' '); return t.length>=5 && s.indexOf('Toshkent')>=0 && s.indexOf('Buxoro')>=0","nom":"Har ustun ostida viloyat nomi"}]
+  </script>
+  <script type="text/plain" class="yechim-js">
+const data = [["Andijon", 8300], ["Buxoro", 3900], ["Toshkent", 16200], ["Samarqand", 6150], ["Farg'ona", 5300]];
+const NS = "http://www.w3.org/2000/svg";
+const svg = document.getElementById("g");
+data.sort((a, b) => b[1] - a[1]);
+const mx = data[0][1];
+data.forEach(([nom, q], i) => {
+  const h = q / mx * 180, x = 15 + i * 92;
+  const r = document.createElementNS(NS, "rect");
+  r.setAttribute("x", x); r.setAttribute("y", 200 - h);
+  r.setAttribute("width", 64); r.setAttribute("height", h); r.setAttribute("fill", "#F5B83D");
+  svg.appendChild(r);
+  const t = document.createElementNS(NS, "text");
+  t.setAttribute("x", x + 32); t.setAttribute("y", 218); t.setAttribute("text-anchor", "middle");
+  t.textContent = nom;
+  svg.appendChild(t);
+});
+  </script></div>
+
+  <div class="w-web" data-title="7. Filtrli jadval" data-height="300" data-rows="18" data-desc="select#vil (birinchi varianti «Hammasi», keyin har bir viloyat) tanlanganda table#jadval tbody da faqat shu viloyat qatorlari ko‘rinsin (DOM’da qolgan qatorlar bo‘lmasin — qayta chizing). Jadval ostida p#jami — ko‘rinayotgan qatorlar summasi.">
+  <script type="text/plain" class="html">
+<select id="vil"></select>
+<table id="jadval"><thead><tr><th>Viloyat</th><th>Toifa</th><th>Summa</th></tr></thead><tbody></tbody></table>
+<p id="jami"></p>
+  </script>
+  <script type="text/plain" class="css">
+body { background:#14110C; color:#F4EEE2; }
+table { border-collapse:collapse; margin-top:8px; }
+td, th { border:1px solid #444; padding:4px 10px; }
+#jami { color:#F5B83D; font-weight:600; }
+  </script>
+  <script type="text/plain" class="js">
+const qatorlar = [
+  ["Toshkent","Elektronika",4200], ["Toshkent","Kiyim",900], ["Andijon","Elektronika",1800],
+  ["Andijon","Uy-ro‘zg‘or",600], ["Samarqand","Kiyim",700], ["Samarqand","Elektronika",1500],
+  ["Andijon","Kiyim",800]
+];
+// select variantlarini yarating, chizish funksiyasini yozing, "change" hodisasiga bog'lang
+  </script>
+  <script type="application/json" class="talablar">
+  [{"js":"var s=document.getElementById('vil'); return s && s.options.length===4 && s.options[0].text==='Hammasi'","nom":"select#vil: «Hammasi» + 3 viloyat"},
+   {"js":"return document.querySelectorAll('#jadval tbody tr').length===7","nom":"Boshida 7 ta qator ko‘rinadi"},
+   {"js":"var s=document.getElementById('vil'); s.value='Andijon'; s.dispatchEvent(new window.Event('change')); var tr=document.querySelectorAll('#jadval tbody tr'); var ok=tr.length===3 && [].every.call(tr,function(r){return r.textContent.indexOf('Andijon')>=0;}); s.value='Hammasi'; s.dispatchEvent(new window.Event('change')); return ok","nom":"«Andijon» tanlansa — faqat 3 ta Andijon qatori"},
+   {"js":"var s=document.getElementById('vil'); s.value='Samarqand'; s.dispatchEvent(new window.Event('change')); var ok=document.getElementById('jami').textContent.replace(/\\s/g,'').indexOf('2200')>=0; s.value='Hammasi'; s.dispatchEvent(new window.Event('change')); return ok","nom":"p#jami filtrga mos summani ko‘rsatadi (Samarqand: 2200)"}]
+  </script>
+  <script type="text/plain" class="yechim-js">
+const qatorlar = [
+  ["Toshkent","Elektronika",4200], ["Toshkent","Kiyim",900], ["Andijon","Elektronika",1800],
+  ["Andijon","Uy-ro‘zg‘or",600], ["Samarqand","Kiyim",700], ["Samarqand","Elektronika",1500],
+  ["Andijon","Kiyim",800]
+];
+const sel = document.getElementById("vil");
+["Hammasi", ...new Set(qatorlar.map(q => q[0]))].forEach(v => sel.add(new Option(v, v)));
+function chiz() {
+  const f = sel.value === "Hammasi" ? qatorlar : qatorlar.filter(q => q[0] === sel.value);
+  document.querySelector("#jadval tbody").innerHTML =
+    f.map(q => `<tr><td>${q[0]}</td><td>${q[1]}</td><td>${q[2]}</td></tr>`).join("");
+  document.getElementById("jami").textContent = "Jami: " + f.reduce((s, q) => s + q[2], 0);
+}
+sel.addEventListener("change", chiz);
+chiz();
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Ustunli grafikda kesilgan Y o‘qi</td><td>kichik farq ulkan ko‘rinadi — manipulyatsiya</td><td>ustun uchun o‘q 0 dan; nozik o‘zgarish uchun chiziq yoki % o‘zgarish</td></tr>
+    <tr><td>Ko‘p bo‘lakli doiraviy / 3D diagramma</td><td>ulushlarni solishtirib bo‘lmaydi</td><td>saralangan gorizontal ustunlar</td></tr>
+    <tr><td>Birlik va davr ko‘rsatilmagan</td><td>«1 200» — so‘mmi, mingmi, million?</td><td>sarlavhada birlik va davr: «mln so‘m, 2026-yil I chorak»</td></tr>
+    <tr><td>Dashboard’da 15+ vidjet</td><td>asosiy xabar yo‘qoladi</td><td>3–5 KPI + 3–4 grafik; qolgani — drill-down sahifalarda</td></tr>
+    <tr><td>Rang tasodifiy tanlangan</td><td>rang ma’no bermaydi, rang ko‘rlar uchun o‘qilmaydi</td><td>bitta asosiy rang + ajratish rangi; qizil/yashil o‘rniga ham shakl, ham matn</td></tr>
+    <tr><td>Dashboard to‘g‘ridan-to‘g‘ri OLTP bazaga ulangan</td><td>sekin so‘rovlar, ishchi tizimga yuklama</td><td>ombor/data mart, oldindan agregatlar, kesh</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: ulushlar (%)" data-desc="Dastur «nom qiymat» juftliklari (bitta qatorda, probel bilan) bo‘yicha har bir elementning ulushini 1 xona aniqlikda, qiymat kamayishi tartibida «nom: x.x%» ko‘rinishida chiqarishi kerak. 3 ta xato bor." data-stdin="Elektronika 22300 Kiyim 5300 Uy 3050">
+  <script type="text/plain" class="kod">
+s = input().split()
+juft = [(s[i], int(s[i + 1])) for i in range(0, len(s), 2)]
+jami = max(q for _, q in juft)
+for nom, q in sorted(juft):
+    print(f"{nom}: {q / jami:.1f}%")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"Elektronika 22300 Kiyim 5300 Uy 3050","out":"Elektronika: 72.8%\nKiyim: 17.3%\nUy: 10.0%"},{"in":"A 1 B 3","out":"B: 75.0%\nA: 25.0%"},{"in":"X 5","out":"X: 100.0%"}]</script>
+  <script type="text/plain" class="yechim">
+s = input().split()
+juft = [(s[i], int(s[i + 1])) for i in range(0, len(s), 2)]
+jami = sum(q for _, q in juft)
+for nom, q in sorted(juft, key=lambda x: -x[1]):
+    print(f"{nom}: {q / jami * 100:.1f}%")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: filtrli mini-dashboard</h3>
+    <p>Bitta sahifada: <code>select#toifa</code> («Hammasi», «Elektronika», «Kiyim», «Uy-ro‘zg‘or»), KPI <code>#jami</code> (tanlangan toifa bo‘yicha umumiy tushum) va <code>svg#g</code> — viloyatlar bo‘yicha ustunli diagramma (har viloyatga bitta <code>rect</code>, rect’ning <code>data-vil</code> atributida viloyat nomi). Toifa almashtirilganda KPI va ustunlar qayta chiziladi; ustunlar balandligi tanlangan toifa ichidagi eng katta qiymatga nisbatan (maks. 180 px) <span class="xp">+80 XP</span></p>
+    <div class="w-web" data-title="Mini-dashboard" data-height="330" data-rows="20">
+    <script type="text/plain" class="html">
+<select id="toifa"></select>
+<h2 id="jami"></h2>
+<svg id="g" width="420" height="230"></svg>
+    </script>
+    <script type="text/plain" class="css">
+body { background:#14110C; color:#F4EEE2; font-family:system-ui; }
+#jami { color:#F5B83D; }
+svg text { fill:#C8BEA8; font-size:11px; }
+    </script>
+    <script type="text/plain" class="js">
+const D = [
+  ["Toshkent","Elektronika",4200],["Toshkent","Kiyim",900],["Andijon","Elektronika",1800],["Andijon","Uy-ro‘zg‘or",600],
+  ["Samarqand","Kiyim",700],["Samarqand","Elektronika",1500],["Toshkent","Elektronika",3900],["Toshkent","Uy-ro‘zg‘or",1100],
+  ["Andijon","Kiyim",800],["Andijon","Elektronika",2100],["Samarqand","Uy-ro‘zg‘or",650],["Samarqand","Kiyim",720],
+  ["Toshkent","Kiyim",1300],["Toshkent","Elektronika",4800],["Andijon","Elektronika",2300],["Andijon","Uy-ro‘zg‘or",700],
+  ["Samarqand","Elektronika",1700],["Samarqand","Kiyim",880]
+];
+const VIL = ["Toshkent", "Andijon", "Samarqand"];
+// dashboardni yozing
+    </script>
+    <script type="application/json" class="talablar">
+    [{"js":"var s=document.getElementById('toifa'); return s && s.options.length===4 && s.options[0].text==='Hammasi'","nom":"select#toifa: «Hammasi» + 3 toifa"},
+     {"js":"return document.getElementById('jami').textContent.replace(/\\s/g,'').indexOf('30650')>=0","nom":"Boshida #jami = 30650"},
+     {"js":"return document.querySelectorAll('#g rect[data-vil]').length===3","nom":"3 ta ustun (rect[data-vil])"},
+     {"js":"var s=document.getElementById('toifa'); s.value='Elektronika'; s.dispatchEvent(new window.Event('change')); var ok=document.getElementById('jami').textContent.replace(/\\s/g,'').indexOf('22300')>=0; s.value='Hammasi'; s.dispatchEvent(new window.Event('change')); return ok","nom":"«Elektronika» tanlansa #jami = 22300"},
+     {"js":"var s=document.getElementById('toifa'); s.value='Kiyim'; s.dispatchEvent(new window.Event('change')); var r=[].slice.call(document.querySelectorAll('#g rect[data-vil]')); var top=r.sort(function(a,b){return +b.getAttribute('height')-+a.getAttribute('height');})[0]; var ok=r.length===3 && top.getAttribute('data-vil')==='Samarqand' && Math.abs(+top.getAttribute('height')-180)<1; s.value='Hammasi'; s.dispatchEvent(new window.Event('change')); return ok","nom":"«Kiyim»da eng baland ustun — Samarqand (180 px)"}]
+    </script>
+    <script type="text/plain" class="yechim-js">
+const D = [
+  ["Toshkent","Elektronika",4200],["Toshkent","Kiyim",900],["Andijon","Elektronika",1800],["Andijon","Uy-ro‘zg‘or",600],
+  ["Samarqand","Kiyim",700],["Samarqand","Elektronika",1500],["Toshkent","Elektronika",3900],["Toshkent","Uy-ro‘zg‘or",1100],
+  ["Andijon","Kiyim",800],["Andijon","Elektronika",2100],["Samarqand","Uy-ro‘zg‘or",650],["Samarqand","Kiyim",720],
+  ["Toshkent","Kiyim",1300],["Toshkent","Elektronika",4800],["Andijon","Elektronika",2300],["Andijon","Uy-ro‘zg‘or",700],
+  ["Samarqand","Elektronika",1700],["Samarqand","Kiyim",880]
+];
+const VIL = ["Toshkent", "Andijon", "Samarqand"];
+const NS = "http://www.w3.org/2000/svg";
+const sel = document.getElementById("toifa"), svg = document.getElementById("g");
+["Hammasi", "Elektronika", "Kiyim", "Uy-ro‘zg‘or"].forEach(t => sel.add(new Option(t, t)));
+function chiz() {
+  const f = sel.value === "Hammasi" ? D : D.filter(d => d[1] === sel.value);
+  document.getElementById("jami").textContent = "Tushum: " + f.reduce((s, d) => s + d[2], 0);
+  const qiym = VIL.map(v => f.filter(d => d[0] === v).reduce((s, d) => s + d[2], 0));
+  const mx = Math.max(...qiym) || 1;
+  svg.innerHTML = "";
+  VIL.forEach((v, i) => {
+    const h = qiym[i] / mx * 180, x = 30 + i * 130;
+    const r = document.createElementNS(NS, "rect");
+    r.setAttribute("x", x); r.setAttribute("y", 200 - h); r.setAttribute("width", 80);
+    r.setAttribute("height", h); r.setAttribute("fill", "#F5B83D"); r.setAttribute("data-vil", v);
+    svg.appendChild(r);
+    const t = document.createElementNS(NS, "text");
+    t.setAttribute("x", x + 40); t.setAttribute("y", 218); t.setAttribute("text-anchor", "middle");
+    t.textContent = v + " — " + qiym[i];
+    svg.appendChild(t);
+  });
+}
+sel.addEventListener("change", chiz);
+chiz();
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Grafikni savol tanlaydi: taqqoslash — ustun, trend — chiziq, taqsimot — histogramma, bog‘liqlik — scatter, kesishma — heatmap.</li>
+    <li>Ustun uchun Y o‘qi 0 dan; birlik va davr — sarlavhada.</li>
+    <li>Dashboard: yuqorida 3–5 KPI, har vidjet bitta savolga javob, filtrlar hammasiga ta’sir qiladi.</li>
+    <li>SQL: KPI — agregatlar, ulush — SUM(…) OVER (), pivot — SUM(CASE …).</li>
+    <li>DM natijalari: chalkashlik matritsasi — heatmap, klasterlar — scatter, ahamiyat — saralangan ustun.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-pul:</span><b>Bank</b>Operativ dashboard: real vaqtdagi tranzaksiyalar, rad etilgan to‘lovlar ulushi va firibgarlik ogohlantirishlari.</div>
+    <div><span class="e">:ik-bino:</span><b>Davlat xizmatlari</b>my.gov.uz murojaatlari: xizmat turlari va hududlar bo‘yicha yuklama, bajarilish muddati.</div>
+    <div><span class="e">:ik-talaba:</span><b>Universitet</b>Dekanat dashboardi: guruhlar bo‘yicha o‘zlashtirish, davomat va «xavf guruhidagi» talabalar.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"12 oylik tushum dinamikasini ko‘rsatish uchun eng mos grafik?","o":["Chiziqli grafik","Doiraviy diagramma","Issiqlik xaritasi","Treemap"],"a":0,"e":"Vaqt bo‘yicha trend — chiziq."},
+   {"q":"Klassifikatorning chalkashlik matritsasini ko‘rsatish uchun?","o":["Issiqlik xaritasi","Chiziqli grafik","Histogramma","Doiraviy diagramma"],"a":0,"e":"Ikki kategoriya (haqiqiy × bashorat) kesishmasidagi sonlar — heatmap."},
+   {"q":"SQL’da guruh ulushini hisoblash uchun nima ishlatiladi?","o":["SUM(x) / SUM(SUM(x)) OVER ()","AVG(x) OVER (ORDER BY x)","COUNT(DISTINCT x)","LAG(x)"],"a":0,"e":"Guruh yig‘indisi umumiy yig‘indiga bo‘linadi."},
+   {"q":"Kesishgan filtrlash nima?","o":["Bitta vidjetda tanlov boshqa vidjetlarni filtrlaydi","Ikki jadvalni JOIN qilish","Ma’lumotni tozalash","Grafikni eksport qilish"],"a":0,"e":"Masalan, viloyat ustunini bosish KPI va boshqa grafiklarni shu viloyatga moslaydi."},
+   {"q":"Dashboard ma’lumot manbai sifatida eng to‘g‘ri tanlov?","o":["Ombor yoki data mart (oldindan agregatlar bilan)","Ishchi OLTP baza","Excel fayl e-pochtada","Foydalanuvchi brauzeri"],"a":0,"e":"Analitik yuklama operatsion tizimdan ajratiladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Data mining va Business Intelligence qanday bog‘langan?</summary><p>BI ombordagi ma’lumotni tavsiflaydi (nima bo‘ldi?), data mining yashirin qonuniyat va bashorat topadi (nega? nima bo‘ladi?). DM natijalari (segmentlar, churn ehtimoli, prognoz) BI dashboardlariga yangi o‘lchov va ko‘rsatkich sifatida qo‘shiladi.</p></details>
+    <details class="qa"><summary>Grafik turini tanlash qoidalarini ayting.</summary><p>Taqqoslash — ustun; vaqt trendi — chiziq; taqsimot — histogramma/box plot; bog‘liqlik — scatter; tarkib — to‘plangan ustun/treemap (doira faqat 2–4 qism); ikki kategoriya kesishmasi — heatmap; hudud — xarita.</p></details>
+    <details class="qa"><summary>Qanday vizualizatsiya xatolari tomoshabinni chalg‘itadi?</summary><p>Kesilgan Y o‘qi, 3D effektlar, noto‘g‘ri maydon (piktogrammalarni ikki o‘lchovda kattalashtirish), turli masshtabli ikki o‘q, birlik va davrning yo‘qligi, ma’nosiz ranglar.</p></details>
+    <details class="qa"><summary>Yaxshi dashboardning tuzilishi qanday?</summary><p>Yuqorida KPI kartalari (qiymat + o‘zgarish), so‘ng asosiy savollarga javob beruvchi 3–4 grafik, global filtrlar va kesishgan filtrlash, drill-down imkoniyati, izchil ranglar va birliklar.</p></details>
+    <details class="qa"><summary>SQL’da pivot jadval qanday yasaladi?</summary><p>Shartli agregatsiya: <code>SUM(CASE WHEN ustun = 'qiymat' THEN o‘lchov ELSE 0 END) AS yangi_ustun</code> har bir ustun uchun, qator o‘lchami bo‘yicha GROUP BY.</p></details>
+    <details class="qa"><summary>Klasterlash, klassifikatsiya va assotsiatsiya natijalarini qanday vizuallashtirasiz?</summary><p>Klasterlar — PCA/t-SNE proyeksiyasidagi scatter va segment profillari (ustunlar); klassifikatsiya — chalkashlik matritsasi heatmap, ROC egri chizig‘i, xususiyatlar ahamiyati; assotsiatsiya qoidalari — support × confidence scatter (lift — rang/o‘lcham) yoki qoidalar grafi.</p></details>
+    <details class="qa"><summary>Power BI, Tableau, Superset kabi vositalar ichida nima sodir bo‘ladi?</summary><p>Ular semantik qatlam orqali tanlangan o‘lchov va ko‘rsatkichlarni SQL so‘rovlarga (GROUP BY, filtr, oyna funksiyalari) aylantiradi, natijani keshlaydi va brauzerda SVG/Canvas grafiklar sifatida chizadi.</p></details>
+    <details class="qa"><summary>Histogramma intervallari kengligi natijaga qanday ta’sir qiladi?</summary><p>Juda keng interval — taqsimot shaklini yashiradi; juda tor — shovqinli «tarak». Sturges (k ≈ log₂n + 1) yoki Freedman–Diaconis qoidalari boshlang‘ich tanlov beradi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Data mining va Business Intelligence o‘rtasidagi bog‘liqlik. Ma’lumotlarni vizualizatsiya qilish.»</b> (5 soat).</p>
+  <p>Variantingiz bo‘yicha interaktiv dashboard yarating (HTML/CSS/JS yoki Power BI / Apache Superset): (1) ma’lumot — data mart ko‘rinishida (fakt + o‘lchovlar), agregatlar SQL’da; (2) 3–5 KPI va kamida 3 xil grafik; (3) global filtr va kesishgan filtrlash; (4) kamida bitta <b>data mining natijasi</b> vizuallashtirilgan (segmentlar, prognoz, chalkashlik matritsasi yoki assotsiatsiya qoidalari); (5) qisqa yozma qism: dashboard qaysi qarorlarni qo‘llab-quvvatlaydi va BI bilan DM bu loyihada qanday bog‘langan.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Uzum Market: viloyat, toifa va oy bo‘yicha savdo + K-means mijoz segmentlari.",
+   "Korzinka: filiallar savdosi + 14 kunlik prognoz va ishonch oralig‘i.",
+   "Payme: to‘lov turlari va soatlar bo‘yicha issiqlik xaritasi + anomal tranzaksiyalar ro‘yxati.",
+   "Universitet: guruhlar o‘zlashtirishi + qaror daraxti bilan «xavf guruhi» talabalari.",
+   "Toshkent metrosi: bekatlar yuklamasi (soat × hafta kuni heatmap) + betweenness bo‘yicha muhim bekatlar.",
+   "hh.uz: sohalar va hududlar bo‘yicha vakansiyalar + eng talab qilinadigan ko‘nikmalar (assotsiatsiya qoidalari).",
+   "Telekom operatori: abonentlar tariflari + churn modeli chalkashlik matritsasi va ROC.",
+   "Shifoxona: qabul statistikasi + kasalliklar mavsumiyligi (dekompozitsiya).",
+   "my.gov.uz: xizmatlar bo‘yicha murojaatlar + bajarilish muddatini bashorat qiluvchi regressiya natijalari.",
+   "Makro: savat tahlili — support/confidence scatter va top-10 qoida jadvali.",
+   "Avtosalon: modellar va oylar bo‘yicha sotuv + narx segmentlari (klasterlar) scatter’i.",
+   "Telegram kanallari: obunachilar dinamikasi + PageRank bo‘yicha ta’sirli kanallar."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Data mart va SQL agregatlar to‘g‘ri (KPI, ulush, pivot)</td><td>1</td></tr>
+    <tr><td>Grafik turlari savolga mos, vizual xatolarsiz (o‘q, birlik, rang)</td><td>1</td></tr>
+    <tr><td>Interaktivlik: filtr va kesishgan filtrlash ishlaydi</td><td>1</td></tr>
+    <tr><td>Data mining natijasi vizuallashtirilgan va talqin qilingan</td><td>1</td></tr>
+    <tr><td>BI va DM bog‘liqligi bo‘yicha asoslangan yozma xulosa</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Savol → grafik</b>Taqqoslash, trend, taqsimot, bog‘liqlik, tarkib — har biriga o‘z grafigi.</div>
+    <div><b>Halollik</b>Ustunlarda 0 dan boshlanadigan o‘q, birlik va davr — majburiy.</div>
+    <div><b>Dashboard</b>KPI yuqorida, 3–4 grafik, filtrlar va kesishgan filtrlash.</div>
+    <div><b>SQL tayyorlov</b>Agregatlar, OVER () bilan ulush, CASE bilan pivot — data mart ustida.</div>
+    <div><b>Vidjetlar</b>Massiv → reduce → SVG rect/text — har qanday BI grafigining asosi.</div>
+    <div><b>DM natijalari</b>Heatmap, scatter, saralangan ustunlar — model natijasini qarorga aylantiradi.</div>
+    <div><b>Keyingi qadam</b>21-amaliy mashg‘ulot: ombor + mining + dashboard — yakuniy loyiha.</div>
+  </div>
+</section>

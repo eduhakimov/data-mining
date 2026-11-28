@@ -1,0 +1,442 @@
+<!--meta
+{
+  "lead": "Oldingi darsda kub bilan «o‘ynadik». Endi muhandislik savoli: Uzum’da 10 ta o‘lchov bo‘lsa va har birida 4 ta ierarxiya darajasi bo‘lsa, kubda 5¹⁰ ≈ 9,8 million kuboid bo‘ladi. Ularning hammasini hisoblab saqlash mumkin emas. Bu darsda kub hajmini kamaytirish usullarini, <b>apex kuboid</b> va <b>BUC</b> algoritmini, <b>iceberg kub</b> va <b>kuboidlar panjarasi</b>da qaysi ko‘rinishlarni oldindan hisoblash kerakligini tanlovchi ochko‘z (greedy) algoritmni simulyatorlarda qadamma-qadam ko‘rasiz.",
+  "goals": [
+    "n o‘lchovli kubdagi kuboidlar va hujayralar sonini hisoblab, «o‘lchovlar la’nati» va siyraklik (sparsity) muammosini tushuntira olasiz",
+    "to‘liq, qisman va nol materializatsiya hamda iceberg, yopiq (closed) kub va kub qobig‘i (shell) usullarini taqqoslay olasiz",
+    "apex va bazaviy kuboidni ajratib, top-down va bottom-up hisoblash tartiblarini izohlay olasiz",
+    "BUC algoritmini qo‘lda bajarib, min_sup bo‘yicha bo‘laklarni kesish (pruning) qanday ishlashini ko‘rsata olasiz",
+    "iceberg kubni SQL’da (HAVING) va Python’da hisoblay olasiz",
+    "kuboidlar panjarasida HRU ochko‘z algoritmi bilan materializatsiya qilinadigan ko‘rinishlarni tanlay olasiz"
+  ],
+  "z": "Hammasini emas, keraklisini hisobla",
+  "pyto": "Konchilar butun tog‘ni elab chiqmaydi — oltin bor qatlamlarni qazishadi. Kub ham shunday: «kam uchraydigan» hujayralarni (masalan, 1 ta xarid bo‘lgan kombinatsiyalarni) hisoblash shart emas. Iceberg kub aynan shu g‘oya."
+}
+-->
+<div class="hook"><b class="q">Nega Excel’dagi «pivot» 100 000 qatorda qotadi, ombor esa milliardlarda ishlaydi?</b><p>Har safar dashboard’da filtr bosilganda, tizim millionlab fakt qatorini qaytadan jamlashi mumkin edi. Ammo javob soniyada keladi — chunki ko‘p so‘raladigan agregatlar <b>oldindan hisoblab qo‘yilgan</b>. Savol shundaki: qaysilarini? Hammasini hisoblasak — disk va yuklash vaqti yetmaydi, hech birini hisoblamasak — so‘rovlar sekin. Bu muvozanat — kub hisoblashning asosiy muammosi.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval atamaning ma’nosini o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Materializatsiya (materialization)","d":"Agregatni (kuboidni) oldindan hisoblab, jadval sifatida saqlash. To‘liq, qisman yoki nol bo‘lishi mumkin."},
+   {"t":"Bazaviy kuboid (base cuboid)","d":"Barcha o‘lchovlar bo‘yicha eng batafsil kuboid. Undan qolgan barcha kuboidlarni hisoblash mumkin."},
+   {"t":"Apex kuboid","d":"Panjaraning eng yuqorisi: hech qanday o‘lchov bo‘yicha guruhlanmagan, bitta hujayra — umumiy jami (all, all, …, all)."},
+   {"t":"Siyrak kub (sparse cube)","d":"Mumkin bo‘lgan hujayralarning juda kichik qismigina bo‘sh emas. Masalan, har mijoz barcha mahsulotlarni har kuni sotib olmaydi."},
+   {"t":"Iceberg kub","d":"Faqat shartni (masalan, COUNT ≥ min_sup) qanoatlantiruvchi hujayralar hisoblanadigan kub: «aysbergning suv ustidagi qismi»."},
+   {"t":"min_sup (minimal qo‘llab-quvvatlash)","d":"Iceberg shartidagi chegara: hujayradagi qatorlar soni kamida shuncha bo‘lishi kerak."},
+   {"t":"BUC (Bottom-Up Computation)","d":"Beyer va Ramakrishnan (1999) algoritmi: apex’dan boshlab o‘lchovlar bo‘yicha bo‘laklab, min_sup dan kichik bo‘laklarni kesib, iceberg kubni hisoblaydi."},
+   {"t":"Anti-monotonlik","d":"Agar hujayra shartni bajarmasa, uning har qanday batafsilroq «avlodi» ham bajarmaydi (COUNT kichrayadi). Kesishning asosi."},
+   {"t":"Kuboidlar panjarasi (lattice)","d":"Kuboidlar va «hisoblanishi mumkin» munosabati: (vaqt, hudud) dan (vaqt) ni hisoblash mumkin. Materializatsiya tanlovi shu grafda."},
+   {"t":"Yopiq hujayra (closed cell)","d":"Avlodlaridan hech biri u bilan bir xil ko‘rsatkichga ega bo‘lmagan hujayra. Yopiq kub faqat shunday hujayralarni saqlab, yo‘qotishsiz siqadi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Kub hajmini kamaytirish" data-sub="8.1-mavzu">
+  <h2>Cube hajmini kamaytirish usullari</h2>
+  <p class="lead-p">Avval muammoning o‘lchamini sezaylik. Kubning hajmi ikki tomonlama portlaydi: <b>kuboidlar soni</b> o‘lchovlar soniga eksponensial bog‘liq, har bir kuboiddagi <b>hujayralar soni</b> esa o‘lchovlar kardinalligi ko‘paytmasiga teng bo‘lishi mumkin.</p>
+
+  <div class="callout def"><span class="ct">Formulalar</span><p>Ierarxiyasiz n o‘lchovda kuboidlar soni <b>2ⁿ</b>. Ierarxiyali o‘lchovlarda: <b>T = ∏<sub>i=1..n</sub> (L<sub>i</sub> + 1)</b>. Kardinalligi c<sub>i</sub> bo‘lgan o‘lchovlar uchun barcha kuboidlardagi mumkin bo‘lgan hujayralar soni: <b>∏ (c<sub>i</sub> + 1)</b> («+1» — «*» ya’ni «all» qiymati). Bo‘sh bo‘lmagan hujayralar esa har bir kuboidda fakt qatorlari sonidan (N) oshmaydi.</p></div>
+
+  <div class="table-wrap"><div class="cap">8.1-jadval. O‘lchovlar soni oshganda kuboidlar soni (har o‘lchovda 4 daraja, L<sub>i</sub> = 4)</div>
+  <table><thead><tr><th>O‘lchovlar soni n</th><th>Ierarxiyasiz 2ⁿ</th><th>Ierarxiyali 5ⁿ</th></tr></thead><tbody>
+    <tr><td>3</td><td>8</td><td>125</td></tr>
+    <tr><td>5</td><td>32</td><td>3 125</td></tr>
+    <tr><td>8</td><td>256</td><td>390 625</td></tr>
+    <tr><td>10</td><td>1 024</td><td>9 765 625</td></tr>
+    <tr><td>15</td><td>32 768</td><td>≈ 3,05 · 10¹⁰</td></tr>
+  </tbody></table></div>
+
+  <h3>Siyraklik: nazariya va amaliyot</h3>
+  <p>Fakt jadvalida 2000 ta qator bor deylik: oy (12), viloyat (14), mahsulot (50), kanal (6). Nazariy jihatdan bazaviy kuboidda 12·14·50·6 = 50 400 hujayra bo‘lishi mumkin, lekin 2000 qator ko‘pi bilan 2000 hujayrani to‘ldiradi — 96% dan ortig‘i bo‘sh. Quyidagi kod har bir kuboid uchun nazariy va haqiqiy hujayralar sonini hamda min_sup bilan iceberg qisqarishini hisoblaydi.</p>
+  <div class="w-py" data-title="16 ta kuboid: nazariy, haqiqiy va iceberg hujayralar" data-desc="N va min_sup ni o‘zgartirib ko‘ring: N kichik bo‘lsa siyraklik qanday o‘zgaradi?">
+  <script type="text/plain" class="kod">
+import random, itertools
+random.seed(7)
+N, MIN_SUP = 2000, 5
+olchov = {"oy": 12, "viloyat": 14, "mahsulot": 50, "kanal": 6}
+nomlar = list(olchov)
+# mahsulotlar "Pareto" bo‘yicha: bir nechta mahsulot juda ko‘p sotiladi
+qatorlar = [(random.randint(1, 12), random.randint(1, 14),
+             min(50, int(random.paretovariate(1.2))), random.randint(1, 6)) for _ in range(N)]
+
+jami_naz = jami_hay = jami_ice = 0
+print(f"{'kuboid':32} {'nazariy':>8} {'haqiqiy':>8} {'iceberg':>8}")
+for k in range(len(nomlar) + 1):
+    for kom in itertools.combinations(range(len(nomlar)), k):
+        naz = 1
+        for i in kom: naz *= olchov[nomlar[i]]
+        sanoq = {}
+        for q in qatorlar:
+            kalit = tuple(q[i] for i in kom)
+            sanoq[kalit] = sanoq.get(kalit, 0) + 1
+        hay = len(sanoq)
+        ice = sum(1 for v in sanoq.values() if v >= MIN_SUP)
+        jami_naz += naz; jami_hay += hay; jami_ice += ice
+        nom = "(" + ", ".join(nomlar[i] for i in kom) + ")" if kom else "() apex"
+        print(f"{nom:32} {naz:>8} {hay:>8} {ice:>8}")
+print("-" * 60)
+print(f"{'JAMI':32} {jami_naz:>8} {jami_hay:>8} {jami_ice:>8}")
+print(f"Bo‘sh bo‘lmagan hujayralar ulushi: {jami_hay / jami_naz:.1%}")
+print(f"Iceberg (min_sup={MIN_SUP}) to‘liq kubning {jami_ice / jami_hay:.1%} qismini saqlaydi")
+  </script></div>
+
+  <h3>Kub hajmini kamaytirish strategiyalari</h3>
+  <div class="table-wrap"><div class="cap">8.2-jadval. Asosiy usullar</div>
+  <table><thead><tr><th>Usul</th><th>G‘oya</th><th>Qachon qo‘llanadi</th></tr></thead><tbody>
+    <tr><td><b>Nol materializatsiya</b></td><td>Hech narsa oldindan hisoblanmaydi, har so‘rov bazaviy ma’lumotdan</td><td>Kichik ma’lumot, juda tez ustunli ombor</td></tr>
+    <tr><td><b>To‘liq materializatsiya</b></td><td>Barcha kuboidlar hisoblanadi</td><td>O‘lchovlar kam (3–5), kardinallik past</td></tr>
+    <tr><td><b>Qisman materializatsiya</b></td><td>Faqat foydali kuboidlar tanlanadi (HRU greedy, so‘rov statistikasi bo‘yicha)</td><td>Amaliyotdagi asosiy yondashuv</td></tr>
+    <tr><td><b>Iceberg kub</b></td><td>Har kuboidda faqat COUNT ≥ min_sup hujayralar</td><td>Siyrak kub, «kam uchraydigan» kombinatsiyalar qiziq emas</td></tr>
+    <tr><td><b>Yopiq kub (closed cube)</b></td><td>Faqat yopiq hujayralar: bir xil ko‘rsatkichli avlod-hujayralar bitta bilan almashtiriladi</td><td>Yo‘qotishsiz siqish kerak bo‘lsa</td></tr>
+    <tr><td><b>Kub qobig‘i (shell) / shell fragments</b></td><td>Faqat kichik o‘lchamli (masalan, 1–3 o‘lchovli) kuboidlar; qolgani so‘rov vaqtida fragmentlardan yig‘iladi</td><td>Yuzlab o‘lchovli ma’lumot (masalan, xususiyatlar ko‘p)</td></tr>
+    <tr><td><b>Siqish va siyrak saqlash</b></td><td>Bo‘sh hujayralar saqlanmaydi: (kalit → qiymat), bo‘laklash (chunking), bitmap</td><td>MOLAP massivlarida doim</td></tr>
+    <tr><td><b>Taqribiy hisoblash</b></td><td>Namuna (sampling), «eskiz» tuzilmalar (HyperLogLog — noyob qiymatlar soni)</td><td>Aniqlik o‘rniga tezlik muhim bo‘lsa</td></tr>
+  </tbody></table></div>
+
+  <div class="callout info"><span class="ct">Yopiq hujayra misoli</span><p>Ma’lumotda faqat 2 ta qator bor: (a1, b1, c1) va (a1, b1, c2). U holda (a1, *, *), (a1, b1, *), (*, b1, *) hujayralarining hammasida COUNT = 2 — ular bir xil ma’lumotni takrorlaydi. Yopiq kub ularning o‘rniga faqat bitta yopiq hujayrani (a1, b1, *) saqlaydi va qolganlarini undan tiklaydi.</p></div>
+
+  <div class="w-trials" data-title="Bashorat qiling"><script type="application/json">
+  [{"t":"O‘lchov qo‘shildi","task":"<p>Kubda 6 ta ierarxiyasiz o‘lchov bor edi. Yana 1 ta o‘lchov qo‘shildi.</p>","predict":{"q":"Kuboidlar soni qanday o‘zgaradi?","o":["1 taga ko‘payadi","2 barobar ko‘payadi (64 → 128)","6 taga ko‘payadi","O‘zgarmaydi"],"a":1},"result":"64 → 128","why":"2ⁿ: har yangi o‘lchov har bir mavjud kuboidni ikkiga ajratadi — o‘lchov bilan va o‘lchovsiz."},
+   {"t":"Iceberg chegarasi","task":"<p>min_sup = 1 dan min_sup = 10 ga oshirildi.</p>","predict":{"q":"Apex kuboiddagi hujayra nima bo‘ladi (N = 2000)?","o":["Yo‘qoladi","Saqlanadi, chunki COUNT = 2000 ≥ 10","Ikkiga bo‘linadi","Bo‘sh bo‘ladi"],"a":1},"result":"Saqlanadi","why":"Apex — barcha qatorlar; u shartni har doim bajaradi (N ≥ min_sup bo‘lsa). Eng ko‘p kesiladigani — batafsil kuboidlar."},
+   {"t":"AVG va iceberg","task":"<p>Shart: <code>AVG(summa) ≥ 500 000</code>. Hujayra (Q1, Toshkent, *) shartni bajarmadi.</p>","predict":{"q":"Uning avlodi (Q1, Toshkent, Elektronika) ham albatta bajarmaydimi?","o":["Ha, albatta","Yo‘q, bajarishi mumkin","Faqat SUM bo‘lsa","Faqat min_sup = 1 bo‘lsa"],"a":1},"result":"Bajarishi mumkin","why":"AVG anti-monoton emas: umumiy o‘rtacha past bo‘lsa ham, ichidagi bir guruh (elektronika) o‘rtachasi yuqori bo‘lishi mumkin. Shuning uchun BUC’dagi kesish faqat anti-monoton shartlar (COUNT ≥ k, manfiy bo‘lmagan qiymatlar uchun SUM ≥ k) bilan to‘g‘ri ishlaydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Apex Cuboid va BUC" data-sub="8.2-mavzu">
+  <h2>Apex Cuboid va BUC algoritmi asoslari</h2>
+  <p class="lead-p">Panjarada ikki «qutb» bor: pastda — <b>bazaviy kuboid</b> (eng batafsil), tepada — <b>apex kuboid</b> (bitta hujayra: umumiy jami). Kubni hisoblashni qaysi qutbdan boshlash — algoritmlarning asosiy farqi.</p>
+
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Top-down (yuqoridan pastga… lekin bazaviydan)</h4><p>Bazaviy kuboiddan boshlab, undan kichikroq kuboidlar ketma-ket jamlanadi: (A,B,C) → (A,B) → (A) → (). <b>Multiway array aggregation</b> (Zhao, Deshpande, Naughton, 1997) MOLAP massivini bo‘laklarga (chunk) bo‘lib, bitta o‘tishda bir nechta kuboidni hisoblaydi. Kamchiligi: iceberg shartida kesish qila olmaydi — kichik hujayralar ham hisoblanib qo‘yiladi.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent-2)">Bottom-up (BUC)</h4><p>Apex kuboiddan boshlanadi (asl maqolada panjara apex pastda turadigan qilib chizilgani uchun usul «bottom-up» deb ataladi; bu darsning rasmlarida esa apex yuqorida), so‘ng ma’lumot birinchi o‘lchov bo‘yicha bo‘laklanadi, har bir bo‘lak rekursiv ravishda keyingi o‘lchovlar bo‘yicha bo‘linadi. Bo‘lak hajmi min_sup dan kichik bo‘lsa — u va uning barcha avlodlari <b>kesiladi</b>. Iceberg kub uchun juda samarali.</p></div>
+  </div>
+
+  <h3>BUC psevdokodi</h3>
+  <pre class="code"><span class="code-cap">BUC(input, dim) — Beyer &amp; Ramakrishnan, 1999 (soddalashtirilgan)</span><span class="tb">procedure</span> BUC(input, dim):
+    agg = Aggregate(input)                 <span class="tc"># joriy hujayra, masalan COUNT, SUM</span>
+    <span class="tb">if</span> agg.count &gt;= min_sup: write(cell, agg)
+    <span class="tb">else</span>: <span class="tb">return</span>                          <span class="tc"># anti-monotonlik: avlodlar ham o‘tmaydi</span>
+    <span class="tb">for</span> d <span class="tb">in</span> dim .. n-1:                   <span class="tc"># qolgan o‘lchovlar</span>
+        partitions = Partition(input, d)   <span class="tc"># d-o‘lchov qiymatlari bo‘yicha (saralash/hash)</span>
+        <span class="tb">for</span> p <span class="tb">in</span> partitions:
+            <span class="tb">if</span> |p| &gt;= min_sup:
+                cell[d] = p.value
+                BUC(p, d + 1)
+                cell[d] = <span class="ts">'*'</span>
+            <span class="tb">else</span>: prune(p)                 <span class="tc"># butun shox kesiladi</span></pre>
+  <p>E’tibor bering: birinchi chaqiriq <code>BUC(barcha_qatorlar, 0)</code> apex hujayrasini (*, *, *) yozadi. Keyin A o‘lchovi bo‘yicha bo‘laklar: (a1, *, *), (a2, *, *)… har biri ichida B bo‘yicha: (a1, b1, *)… Bu chuqurlik bo‘yicha (DFS) aylanish bo‘lib, xotirada faqat joriy bo‘lak turadi.</p>
+
+  <h3>Simulyator: BUC qadamma-qadam</h3>
+  <p>Ma’lumot — 8 ta xarid: Vaqt (Q1/Q2) × Hudud (Toshkent/Andijon/Samarqand) × Kategoriya (Elektronika/Kiyim). min_sup ni tanlang va «Keyingi qadam» bilan algoritmni kuzating. Yashil — chiqarilgan hujayra, qizil — kesilgan bo‘lak (u yerdan chuqurroq tushilmaydi).</p>
+  <div class="card" id="m08-buc">
+    <style>
+      #m08-buc{border:1px solid rgba(79,209,197,.4)}
+      #m08-buc .g{display:grid;grid-template-columns:260px 1fr;gap:14px}
+      @media(max-width:720px){#m08-buc .g{grid-template-columns:1fr}}
+      #m08-buc table{border-collapse:collapse;font:500 .8rem var(--f-mono);width:100%}
+      #m08-buc td,#m08-buc th{border:1px solid var(--line);padding:3px 6px}
+      #m08-buc th{color:var(--accent)}
+      #m08-buc tr.hl td{background:rgba(245,184,61,.22)}
+      #m08-buc .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+      #m08-buc .ev{font:500 .82rem var(--f-mono);max-height:300px;overflow:auto;background:#0B1020;border-radius:10px;padding:8px;color:#E5E7EB}
+      #m08-buc .ev div{padding:1px 0;white-space:pre}
+      #m08-buc .ev .o{color:#34D399}#m08-buc .ev .p{color:#FB7185}#m08-buc .ev .cur{background:rgba(245,184,61,.25)}
+      #m08-buc .st{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:.9rem}
+      #m08-buc .st b{color:var(--accent);font-family:var(--f-mono)}
+    </style>
+    <div class="ctl"><label>min_sup: <select class="m08-ms"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+      <button type="button" class="btn sm primary m08-step">Keyingi qadam ▸</button><button type="button" class="btn sm m08-all">Oxirigacha ▸▸</button><button type="button" class="btn sm m08-rst">↺ Qaytadan</button></div>
+    <div class="g">
+      <div><table><thead><tr><th>#</th><th>Vaqt</th><th>Hudud</th><th>Kategoriya</th></tr></thead><tbody class="m08-tb"></tbody></table>
+        <div class="st"><span>Chiqarilgan: <b class="m08-no">0</b></span><span>Kesilgan: <b class="m08-np">0</b></span><span>To‘liq kub: <b class="m08-nf">—</b></span></div></div>
+      <div class="ev"></div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m08-buc'); if(!w) return;
+    var R=[['Q1','Toshkent','Elektronika'],['Q1','Toshkent','Kiyim'],['Q1','Andijon','Elektronika'],['Q2','Toshkent','Elektronika'],['Q2','Andijon','Kiyim'],['Q2','Samarqand','Elektronika'],['Q1','Toshkent','Elektronika'],['Q2','Toshkent','Kiyim']];
+    var ev=[], pos=0, full=0;
+    function run(ms){
+      var out=[];
+      function rec(idx,dim,cell,depth){
+        out.push({t:'o',cell:cell.slice(),n:idx.length,d:depth,rows:idx});
+        for(var d=dim; d<3; d++){
+          var parts={}, order=[];
+          idx.forEach(function(i){ var v=R[i][d]; if(!parts[v]){parts[v]=[];order.push(v);} parts[v].push(i); });
+          order.sort();
+          order.forEach(function(v){ var p=parts[v]; var c=cell.slice(); c[d]=v;
+            if(p.length>=ms) rec(p,d+1,c,depth+1); else out.push({t:'p',cell:c,n:p.length,d:depth+1,rows:p}); });
+        }
+      }
+      rec([0,1,2,3,4,5,6,7],0,['*','*','*'],0);
+      return out;
+    }
+    function cs(c){ return '('+c.map(function(x){return x==='*'?'*':x.slice(0,4);}).join(', ')+')'; }
+    function reset(){
+      var ms=+w.querySelector('.m08-ms').value; ev=run(ms); full=run(1).filter(function(e){return e.t==='o';}).length; pos=0;
+      w.querySelector('.ev').innerHTML='<div>BUC(barcha 8 qator, dim = 0), min_sup = '+ms+'</div>';
+      w.querySelector('.m08-nf').textContent=full+' hujayra'; table([]); stats();
+    }
+    function table(hl){ var h=''; R.forEach(function(r,i){ h+='<tr'+(hl.indexOf(i)>=0?' class="hl"':'')+'><td>'+(i+1)+'</td><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>'; }); w.querySelector('.m08-tb').innerHTML=h; }
+    function stats(){ var o=0,p=0; for(var i=0;i<pos;i++){ if(ev[i].t==='o') o++; else p++; } w.querySelector('.m08-no').textContent=o; w.querySelector('.m08-np').textContent=p; }
+    function step(){
+      if(pos>=ev.length) return false;
+      var e=ev[pos], box=w.querySelector('.ev'); [].forEach.call(box.querySelectorAll('.cur'),function(x){x.classList.remove('cur');});
+      var d=document.createElement('div'); d.className=(e.t==='o'?'o':'p')+' cur';
+      d.textContent=new Array(e.d+1).join('   ')+(e.t==='o'?'✓ yozildi  ':'✗ kesildi  ')+cs(e.cell)+'  count = '+e.n+(e.t==='p'?'  < min_sup':'');
+      box.appendChild(d); box.scrollTop=1e9; table(e.rows); pos++; stats();
+      if(pos===ev.length){ var f=document.createElement('div'); f.textContent='— Tugadi: '+ev.filter(function(x){return x.t==='o';}).length+' ta iceberg hujayra (to‘liq kubda '+full+' ta).'; box.appendChild(f); }
+      return true;
+    }
+    w.querySelector('.m08-step').addEventListener('click',step);
+    w.querySelector('.m08-all').addEventListener('click',function(){ while(step()){} });
+    w.querySelector('.m08-rst').addEventListener('click',reset);
+    w.querySelector('.m08-ms').addEventListener('change',reset);
+    reset();
+  })();
+  </script>
+  <p>min_sup = 2 da (Q1, Andijon, *) kabi bo‘laklar bitta qatordan iborat — ular kesiladi va ichiga kirilmaydi. min_sup = 1 bo‘lsa, BUC to‘liq kubni hisoblaydi (kesish yo‘q). min_sup oshgan sari chiqarilgan hujayralar ham, qilinadigan ish ham keskin kamayadi.</p>
+
+  <h3>BUC Python’da</h3>
+  <div class="w-py" data-title="BUC: iceberg kub" data-desc="MIN_SUP ni 1, 2, 3 qilib natijani solishtiring. Ma’lumotga yangi qator qo‘shib ko‘ring.">
+  <script type="text/plain" class="kod">
+R = [("Q1","Toshkent","Elektronika"), ("Q1","Toshkent","Kiyim"),
+     ("Q1","Andijon","Elektronika"),  ("Q2","Toshkent","Elektronika"),
+     ("Q2","Andijon","Kiyim"),        ("Q2","Samarqand","Elektronika"),
+     ("Q1","Toshkent","Elektronika"), ("Q2","Toshkent","Kiyim")]
+MIN_SUP = 2
+n = 3
+chiqish, kesildi = [], 0
+
+def buc(qatorlar, dim, hujayra):
+    global kesildi
+    chiqish.append((tuple(hujayra), len(qatorlar)))       # joriy hujayra
+    for d in range(dim, n):
+        bolaklar = {}
+        for q in qatorlar:                                 # d-o‘lchov bo‘yicha bo‘laklash
+            bolaklar.setdefault(q[d], []).append(q)
+        for qiymat in sorted(bolaklar):
+            p = bolaklar[qiymat]
+            if len(p) >= MIN_SUP:
+                hujayra[d] = qiymat
+                buc(p, d + 1, hujayra)
+                hujayra[d] = "*"
+            else:
+                kesildi += 1                               # butun shox kesildi
+
+buc(R, 0, ["*", "*", "*"])
+for h, c in chiqish:
+    print(f"{str(h):45} count = {c}")
+print(f"\nIceberg hujayralar: {len(chiqish)}, kesilgan bo‘laklar: {kesildi}")
+  </script></div>
+
+  <div class="callout tip"><span class="ct">Amaliy maslahatlar</span><p>BUC samaradorligi o‘lchovlar tartibiga bog‘liq: <b>kardinalligi yuqori</b> (ko‘p qiymatli) o‘lchovni birinchi qo‘yish foydali — bo‘laklar tezroq kichrayib, ertaroq kesiladi. Shuningdek, bo‘laklashni saralash o‘rniga <b>counting sort</b> yoki hash bilan qilish tezlikni oshiradi. BUC’ning keyingi rivojlari: <i>Star-Cubing</i> (top-down va bottom-up g‘oyalarini birlashtiradi), <i>MM-Cubing</i>.</p></div>
+
+  <div class="w-order" data-title="BUC qadamlarini tartiblang" data-desc="Bitta rekursiv chaqiriq ichidagi amallar tartibi."><script type="application/json">
+  ["Kirish bo‘lagini agregatlash (COUNT, SUM)","Agar count ≥ min_sup bo‘lsa, joriy hujayrani yozish","Navbatdagi o‘lchov bo‘yicha ma’lumotni bo‘laklarga ajratish","Har bir bo‘lak hajmini min_sup bilan solishtirish","Yetarli bo‘lak uchun rekursiv BUC(bo‘lak, d + 1) chaqirish","Kichik bo‘laklarni kesib, keyingi qiymatga o‘tish"]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Iceberg va lattice" data-sub="8.3-mavzu">
+  <h2>Iceberg va lattice modeli</h2>
+  <p class="lead-p">Iceberg kub — «nima hisoblanadi» savoliga javob (faqat yetarlicha katta hujayralar). Lattice (panjara) modeli — «qaysi kuboidlar saqlanadi» savoliga javob. Ikkalasi birga kub hajmini boshqarishning asosiy vositasi.</p>
+
+  <h3>Iceberg kub SQL’da</h3>
+  <p>Iceberg so‘rov — bu <code>GROUP BY CUBE(…) HAVING COUNT(*) &gt;= min_sup</code>. SQLite’da CUBE bo‘lmagani uchun 3 o‘lchovli kubning 8 ta kuboidini UNION ALL bilan yig‘amiz va har biriga HAVING qo‘yamiz.</p>
+  <div class="w-sql" data-title="Iceberg kub: 8 kuboid + HAVING" data-rows="14">
+  <script type="text/plain" class="baza">
+CREATE TABLE xarid(vaqt TEXT, hudud TEXT, kategoriya TEXT, summa INTEGER);
+INSERT INTO xarid VALUES ('Q1','Toshkent','Elektronika',120),('Q1','Toshkent','Kiyim',40),('Q1','Andijon','Elektronika',80),('Q2','Toshkent','Elektronika',150),('Q2','Andijon','Kiyim',35),('Q2','Samarqand','Elektronika',90),('Q1','Toshkent','Elektronika',110),('Q2','Toshkent','Kiyim',45);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT vaqt, hudud, kategoriya, COUNT(*) AS n, SUM(summa) AS s FROM xarid GROUP BY vaqt, hudud, kategoriya HAVING COUNT(*) >= 2
+UNION ALL SELECT vaqt, hudud, '*', COUNT(*), SUM(summa) FROM xarid GROUP BY vaqt, hudud HAVING COUNT(*) >= 2
+UNION ALL SELECT vaqt, '*', kategoriya, COUNT(*), SUM(summa) FROM xarid GROUP BY vaqt, kategoriya HAVING COUNT(*) >= 2
+UNION ALL SELECT '*', hudud, kategoriya, COUNT(*), SUM(summa) FROM xarid GROUP BY hudud, kategoriya HAVING COUNT(*) >= 2
+UNION ALL SELECT vaqt, '*', '*', COUNT(*), SUM(summa) FROM xarid GROUP BY vaqt HAVING COUNT(*) >= 2
+UNION ALL SELECT '*', hudud, '*', COUNT(*), SUM(summa) FROM xarid GROUP BY hudud HAVING COUNT(*) >= 2
+UNION ALL SELECT '*', '*', kategoriya, COUNT(*), SUM(summa) FROM xarid GROUP BY kategoriya HAVING COUNT(*) >= 2
+UNION ALL SELECT '*', '*', '*', COUNT(*), SUM(summa) FROM xarid;
+-- Natijani BUC simulyatori (min_sup = 2) bilan solishtiring: hujayralar soni bir xilmi?
+  </script></div>
+
+  <div class="w-sql" data-title="Topshiriq: bitta kuboidning iceberg qismi" data-rows="6" data-desc="(hudud, kategoriya) kuboididan faqat kamida 2 ta xaridi bor hujayralarni oling. Ustunlar: hudud, kategoriya, n (soni), s (summa).">
+  <script type="text/plain" class="baza">
+CREATE TABLE xarid(vaqt TEXT, hudud TEXT, kategoriya TEXT, summa INTEGER);
+INSERT INTO xarid VALUES ('Q1','Toshkent','Elektronika',120),('Q1','Toshkent','Kiyim',40),('Q1','Andijon','Elektronika',80),('Q2','Toshkent','Elektronika',150),('Q2','Andijon','Kiyim',35),('Q2','Samarqand','Elektronika',90),('Q1','Toshkent','Elektronika',110),('Q2','Toshkent','Kiyim',45);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT hudud, kategoriya, COUNT(*) AS n, SUM(summa) AS s
+FROM xarid
+-- ...
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT hudud, kategoriya, COUNT(*) AS n, SUM(summa) AS s
+FROM xarid
+GROUP BY hudud, kategoriya
+HAVING COUNT(*) >= 2;
+  </script></div>
+
+  <h3>Lattice modeli va «qaysi kuboidni saqlash kerak?»</h3>
+  <p>Panjarada <b>u ≼ v</b> («u v dan hisoblanadi») munosabati bor: (vaqt) ni (vaqt, hudud) dan yoki (vaqt, kategoriya) dan jamlab olish mumkin. Agar kuboid saqlanmagan bo‘lsa, so‘rov <b>eng kichik saqlangan ajdodidan</b> hisoblanadi va uning narxi shu ajdodning qatorlari soniga proporsional (chiziqli xarajat modeli).</p>
+  <div class="callout def"><span class="ct">HRU ochko‘z algoritmi (Harinarayan, Rajaraman, Ullman, 1996)</span><p>Bazaviy kuboid doim saqlanadi. Har qadamda hali saqlanmagan har bir v kuboid uchun <b>foyda</b> hisoblanadi: B(v) = Σ<sub>w ≼ v</sub> max(0, C(w) − |v|), bunda C(w) — w so‘rovining joriy narxi. Eng katta foydali kuboid tanlanadi; k ta ko‘rinish tanlanguncha takrorlanadi. Mualliflar bu algoritm optimal foydaning kamida (1 − 1/e) ≈ 63% qismini kafolatlashini isbotlashgan.</p></div>
+
+  <h3>Simulyator: panjarada materializatsiya</h3>
+  <p>Kuboidlar hajmi — ming qatorda (T — vaqt, H — hudud, M — mahsulot). Kuboidni bosib uni saqlang yoki olib tashlang: pastdagi «umumiy so‘rov narxi» (8 ta so‘rovning har biri bir martadan) qanday o‘zgaradi? So‘ng «HRU greedy» tugmasi bilan algoritm tanloviga solishtiring.</p>
+  <div class="card" id="m08-lat">
+    <style>
+      #m08-lat{border:1px solid rgba(245,184,61,.4)}
+      #m08-lat svg{width:100%;height:auto;background:#0E0B07;border-radius:12px;border:1px solid var(--line)}
+      #m08-lat .nd{cursor:pointer}
+      #m08-lat .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+      #m08-lat .kp{display:flex;flex-wrap:wrap;gap:16px;font-size:.92rem}
+      #m08-lat .kp b{font-family:var(--f-mono);color:var(--accent)}
+      #m08-lat .lg{font:500 .82rem var(--f-mono);background:#0B1020;color:#E5E7EB;border-radius:10px;padding:8px;margin-top:8px;white-space:pre-wrap;min-height:40px}
+    </style>
+    <svg viewBox="0 0 620 300" role="img" aria-label="Kuboidlar panjarasi"></svg>
+    <div class="ctl"><label>k (qo‘shimcha ko‘rinishlar): <select class="m08-k"><option>1</option><option>2</option><option selected>3</option><option>4</option></select></label>
+      <button type="button" class="btn sm primary m08-hru">HRU greedy ▸</button><button type="button" class="btn sm m08-clr">↺ Faqat bazaviy</button></div>
+    <div class="kp"><span>Saqlangan qatorlar: <b class="m08-sp">—</b></span><span>Umumiy so‘rov narxi: <b class="m08-c">—</b></span><span>Faqat bazaviy bilan: <b>48 000</b></span></div>
+    <div class="lg">Kuboidni bosing yoki HRU tugmasini bosing.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m08-lat'); if(!w) return;
+    var N=[{id:'THM',s:6000,x:310,y:262},{id:'TH',s:6000,x:130,y:180},{id:'TM',s:6000,x:310,y:180},{id:'HM',s:800,x:490,y:180},{id:'T',s:100,x:130,y:98},{id:'H',s:10,x:310,y:98},{id:'M',s:200,x:490,y:98},{id:'()',s:0.001,x:310,y:28}];
+    var mat={'THM':true};
+    function anc(u,v){ if(v==='THM') return true; if(u==='()') return true; if(v==='()') return u==='()'; for(var i=0;i<u.length;i++) if(v.indexOf(u[i])<0) return false; return true; }
+    function cost(m){ var tot=0, per={}; N.forEach(function(u){ var best=Infinity; N.forEach(function(v){ if(m[v.id]&&anc(u.id,v.id)&&v.s<best) best=v.s; }); per[u.id]=best; tot+=best; }); return {tot:tot,per:per}; }
+    function f(x){ if(x>0&&x<1) return '0,001'; return Math.round(x).toLocaleString('ru-RU').replace(/ /g,' '); }
+    function draw(per){
+      var s=w.querySelector('svg'), h='';
+      N.forEach(function(u){ N.forEach(function(v){ if(u.id!==v.id&&anc(u.id,v.id)&&(u.id!=='()'&&v.id.length===u.id.length+1||(u.id==='()'&&v.id.length===1))) h+='<line x1="'+u.x+'" y1="'+u.y+'" x2="'+v.x+'" y2="'+v.y+'" stroke="#5c5444" stroke-width="1.4"/>'; }); });
+      N.forEach(function(u){ var on=!!mat[u.id];
+        h+='<g class="nd" data-id="'+u.id+'"><rect x="'+(u.x-62)+'" y="'+(u.y-20)+'" width="124" height="40" rx="10" fill="'+(on?'rgba(245,184,61,.85)':'#1D1912')+'" stroke="'+(on?'#F5B83D':'#4FD1C5')+'" stroke-width="2"/>'+
+          '<text x="'+u.x+'" y="'+(u.y-3)+'" text-anchor="middle" font-family="JetBrains Mono" font-size="13" font-weight="700" fill="'+(on?'#14110C':'#F4EEE2')+'">'+u.id+'</text>'+
+          '<text x="'+u.x+'" y="'+(u.y+13)+'" text-anchor="middle" font-family="Work Sans" font-size="10" fill="'+(on?'#14110C':'#C8BEA8')+'">|v| = '+f(u.s)+'k · narx '+f(per[u.id])+'</text></g>'; });
+      s.innerHTML=h;
+      [].forEach.call(s.querySelectorAll('.nd'),function(g){ g.addEventListener('click',function(){ var id=g.dataset.id; if(id==='THM'){ w.querySelector('.lg').textContent='Bazaviy kuboid doim saqlanadi: undan boshqa hamma narsa hisoblanadi.'; return; } mat[id]=!mat[id]; upd('Qo‘lda: '+id+(mat[id]?' saqlandi.':' olib tashlandi.')); }); });
+    }
+    function upd(msg){ var c=cost(mat), sp=0; N.forEach(function(u){ if(mat[u.id]) sp+=u.s; }); w.querySelector('.m08-sp').textContent=f(sp)+'k'; w.querySelector('.m08-c').textContent=f(c.tot); draw(c.per); if(msg) w.querySelector('.lg').textContent=msg; }
+    w.querySelector('.m08-clr').addEventListener('click',function(){ mat={'THM':true}; upd('Faqat bazaviy kuboid: har so‘rov 6 000k qatorni o‘qiydi.'); });
+    w.querySelector('.m08-hru').addEventListener('click',function(){
+      mat={'THM':true}; var k=+w.querySelector('.m08-k').value, log='';
+      for(var r=1;r<=k;r++){ var cur=cost(mat).per, best=null, bb=-1, rows=[];
+        N.forEach(function(v){ if(mat[v.id]) return; var b=0; N.forEach(function(u){ if(anc(u.id,v.id)) b+=Math.max(0,cur[u.id]-v.s); }); rows.push(v.id+'='+f(b)); if(b>bb){bb=b;best=v.id;} });
+        mat[best]=true; log+=r+'-qadam: foydalar ['+rows.join(', ')+']\n   -> tanlandi: '+best+' (foyda '+f(bb)+')\n'; }
+      upd(log+'Natija: umumiy narx '+f(cost(mat).tot)+' (48 000 o‘rniga).'); });
+    upd();
+  })();
+  </script>
+  <p>Kuzatish: 800 ming qatorli HM kuboidi birinchi tanlanadi — u 4 ta so‘rovni (HM, H, M, ()) 6 000k dan 800k ga tushiradi. 6 000k hajmli TH va TM esa hech qanday foyda bermaydi: ular bazaviy kuboid bilan bir xil katta. <b>Hajmi ajdodiga yaqin kuboidni saqlash — joyni behuda sarflash.</b></p>
+
+  <div class="w-match" data-title="Tushuncha va uning ma’nosi"><script type="application/json">
+  [["Iceberg kub","Faqat COUNT ≥ min_sup hujayralar"],["Apex kuboid","Umumiy jami: (*, *, *)"],["Bazaviy kuboid","Barcha o‘lchovlar bo‘yicha eng batafsil"],["HRU greedy","Foydasi eng katta ko‘rinishni ketma-ket tanlash"],["Yopiq kub","Bir xil ko‘rsatkichli hujayralarni bittaga siqish"],["Shell fragments","Kichik o‘lchamli kuboidlardan so‘rov vaqtida yig‘ish"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Nima uchun noto‘g‘ri</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>«Kuboidlar soni = o‘lchovlar soni × darajalar soni»</td><td>Kuboid — o‘lchovlar va darajalar kombinatsiyasi</td><td>T = ∏(L<sub>i</sub> + 1), ierarxiyasiz 2ⁿ</td></tr>
+    <tr><td>AVG yoki MEDIAN shartida BUC kesishini qo‘llash</td><td>Bu shartlar anti-monoton emas — kerakli hujayralar yo‘qoladi</td><td>Kesish uchun COUNT ≥ k (yoki manfiy bo‘lmagan SUM ≥ k); qolgan shartlarni keyin filtrlash</td></tr>
+    <tr><td>Iceberg kubdan «yo‘q hujayra = 0 savdo» deb xulosa qilish</td><td>Hujayra kichik bo‘lgani uchun hisoblanmagan bo‘lishi mumkin</td><td>Iceberg — faqat yirik hujayralar; kichiklarini bazaviy ma’lumotdan so‘rang</td></tr>
+    <tr><td>Bazaviy kuboidga yaqin hajmli kuboidlarni materializatsiya qilish</td><td>Foyda deyarli nol, joy va yuklash vaqti ketadi</td><td>Hajmi ajdodidan keskin kichik kuboidlarni tanlang (HRU)</td></tr>
+    <tr><td>Barcha kuboidlarni «har ehtimolga qarshi» hisoblash</td><td>O‘lchovlar ko‘p bo‘lsa — millionlab jadval, soatlab ETL</td><td>So‘rov statistikasi asosida qisman materializatsiya</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Kuboidlar: 2ⁿ yoki ∏(L<sub>i</sub> + 1); hujayralar ∏(c<sub>i</sub> + 1) gacha — lekin haqiqiy kub siyrak.</li>
+    <li>Kamaytirish: qisman materializatsiya, iceberg, yopiq kub, shell fragments, siyrak saqlash, taqribiy hisoblash.</li>
+    <li>Apex — (*,…,*) bitta hujayra; bazaviy — eng batafsil kuboid.</li>
+    <li>BUC: apex’dan boshlab bo‘laklash, count &lt; min_sup bo‘lsa kesish (anti-monotonlik).</li>
+    <li>Panjara + HRU greedy: foydasi eng katta ko‘rinishni k marta tanlash, kafolat ≥ 63% optimal foyda.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-savat:</span><b>Korzinka</b>«Do‘kon × mahsulot × soat» kubida ko‘p hujayra bo‘sh — iceberg faqat sezilarli sotuvlarni saqlaydi.</div>
+    <div><span class="e">:ik-karta:</span><b>Humo</b>Tranzaksiyalar kubida «bank × MCC × hudud» kuboidi tez-tez so‘raladi — uni materializatsiya qilish foydali.</div>
+    <div><span class="e">:ik-avtobus:</span><b>Metro</b>«Bekat × soat» yo‘lovchi oqimi — kichik, ko‘p ishlatiladigan kuboid; «bekat × soat × karta raqami» — ulkan va siyrak.</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"COUNT ≥ min_sup sharti anti-monoton.","a":true,"e":"Batafsilroq hujayradagi qatorlar soni ajdodidagidan oshmaydi."},
+   {"s":"BUC bazaviy kuboiddan boshlab hisoblaydi.","a":false,"e":"BUC apex’dan boshlanadi va bo‘laklash orqali batafsilroq kuboidlarga tushadi."},
+   {"s":"Multiway array aggregation iceberg shartida kesish uchun juda qulay.","a":false,"e":"U top-down usul; kichik hujayralarni ham hisoblab qo‘yadi. Iceberg uchun BUC qulayroq."},
+   {"s":"HRU algoritmida bazaviy kuboid doim materializatsiya qilingan deb olinadi.","a":true,"e":"Aks holda ba’zi so‘rovlarga umuman javob berib bo‘lmaydi."},
+   {"s":"Yopiq kub ma’lumotni yo‘qotib siqadi.","a":false,"e":"Yopiq kub yo‘qotishsiz: tushirilgan hujayralar yopiq hujayradan tiklanadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="8-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"Ierarxiyasiz 6 o‘lchovli kubda nechta kuboid bor?","o":["64","36","12","720"],"a":0,"e":"2⁶ = 64."},
+   {"q":"O‘lchovlarda mos ravishda 3, 2 va 1 daraja bor. Kuboidlar soni?","o":["4 × 3 × 2 = 24","3 × 2 × 1 = 6","2³ = 8","3 + 2 + 1 = 6"],"a":0,"e":"T = ∏(L_i + 1)."},
+   {"q":"Apex kuboid nima?","o":["Barcha o‘lchovlar «all» bo‘lgan, bitta hujayrali kuboid","Eng batafsil kuboid","Eng katta hajmli kuboid","Iceberg shartini bajarmagan kuboid"],"a":0,"e":"(*, *, …, *) — umumiy jami."},
+   {"q":"BUC qaysi xususiyat tufayli bo‘laklarni kesa oladi?","o":["COUNT ≥ min_sup shartining anti-monotonligi","SUM ning distributivligi","Ma’lumotning saralanganligi","Bazaviy kuboidning materializatsiyasi"],"a":0,"e":"Ajdod shartni bajarmasa, avlodlar ham bajarmaydi."},
+   {"q":"Iceberg kubning SQL ifodasi qanday?","o":["GROUP BY CUBE(...) HAVING COUNT(*) >= min_sup","SELECT DISTINCT ...","GROUP BY ... ORDER BY COUNT(*)","WHERE COUNT(*) >= min_sup"],"a":0,"e":"Agregatga shart — HAVING; WHERE agregatdan oldin ishlaydi."},
+   {"q":"Qaysi shart BUC’da kesish uchun xavfsiz EMAS?","o":["AVG(summa) >= 500","COUNT(*) >= 10","Manfiy bo‘lmagan summa uchun SUM(summa) >= 1000","COUNT(*) >= 2"],"a":0,"e":"AVG anti-monoton emas."},
+   {"q":"HRU algoritmida kuboid v ning foydasi qanday hisoblanadi?","o":["v dan hisoblanadigan har bir w uchun max(0, C(w) − |v|) yig‘indisi","|v| ning o‘zi","v ning ajdodlari soni","Bazaviy kuboid hajmidan |v| ni ayirish"],"a":0,"e":"Chiziqli xarajat modelida."},
+   {"q":"Nima uchun bazaviy kuboid bilan bir xil hajmdagi kuboidni saqlash foydasiz?","o":["Undan hisoblash narxi bazaviydan hisoblash bilan bir xil","U so‘rovlarga javob bera olmaydi","U siyrak emas","U apex’ga teng"],"a":0,"e":"Chiziqli modelda narx — qatorlar soni."},
+   {"q":"Yopiq hujayra deb qanday hujayraga aytiladi?","o":["Avlodlaridan hech biri u bilan bir xil ko‘rsatkichga ega bo‘lmagan hujayra","COUNT = 0 bo‘lgan hujayra","Apex hujayrasi","Materializatsiya qilinmagan hujayra"],"a":0,"e":"Yopiq kub faqat shu hujayralarni saqlaydi."},
+   {"q":"Yuzlab o‘lchovli ma’lumot uchun qaysi yondashuv mos?","o":["Kub qobig‘i / shell fragments","To‘liq materializatsiya","Faqat MOLAP massivi","Barcha kuboidlarni HRU bilan tanlash"],"a":0,"e":"Kichik o‘lchamli fragmentlar saqlanib, qolgani so‘rovda yig‘iladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Kub hajmi nima uchun «portlaydi»? Formulalarni yozing.</summary><p>Kuboidlar soni ierarxiyasiz 2ⁿ, ierarxiyali ∏(L<sub>i</sub> + 1) — o‘lchovlar soniga eksponensial. Mumkin bo‘lgan hujayralar ∏(c<sub>i</sub> + 1) — kardinalliklar ko‘paytmasi.</p></details>
+    <details class="qa"><summary>Siyrak kub nima va u saqlashga qanday ta’sir qiladi?</summary><p>Mumkin bo‘lgan hujayralarning kichik qismigina bo‘sh emas. Shuning uchun bo‘sh hujayralarni saqlamaydigan (kalit → qiymat, chunk, bitmap) tuzilmalar kerak.</p></details>
+    <details class="qa"><summary>To‘liq, qisman va nol materializatsiyani taqqoslang.</summary><p>To‘liq — eng tez so‘rov, eng katta joy va yuklash; nol — joy yo‘q, so‘rov sekin; qisman — foydali kuboidlargina saqlanib, muvozanat beradi.</p></details>
+    <details class="qa"><summary>Iceberg kub nima va uning amaliy ma’nosi qanday?</summary><p>Faqat COUNT ≥ min_sup (yoki boshqa anti-monoton shart) hujayralar hisoblanadi; kam uchraydigan, statistik ahamiyatsiz kombinatsiyalar tashlab yuboriladi.</p></details>
+    <details class="qa"><summary>Apex va bazaviy kuboidning farqi nima?</summary><p>Apex — hech qanday o‘lchov bo‘yicha guruhlanmagan bitta hujayra (umumiy jami); bazaviy — barcha o‘lchovlar bo‘yicha eng batafsil kuboid.</p></details>
+    <details class="qa"><summary>BUC algoritmining ishlash tartibini tushuntiring.</summary><p>Joriy bo‘lakni agregatlab hujayrani yozadi; qolgan har bir o‘lchov bo‘yicha bo‘laklarga ajratadi; hajmi min_sup dan katta bo‘laklar uchun rekursiv chaqiradi, kichiklarini kesadi.</p></details>
+    <details class="qa"><summary>Nima uchun BUC’da yuqori kardinalli o‘lchovni birinchi qo‘yish foydali?</summary><p>Bo‘laklar tezroq kichrayadi va min_sup dan pastga tushib, ertaroq kesiladi — ish hajmi kamayadi.</p></details>
+    <details class="qa"><summary>Top-down (multiway) va bottom-up (BUC) hisoblashning farqi?</summary><p>Top-down bazaviy kuboiddan kichiklarini bir vaqtda jamlaydi (massiv uchun samarali, lekin kesmaydi); BUC apex’dan bo‘laklash bilan boradi va iceberg shartida kesadi.</p></details>
+    <details class="qa"><summary>Kuboidlar panjarasi va HRU greedy algoritmini tushuntiring.</summary><p>Panjara — kuboidlar va «hisoblanadi» munosabati. HRU har qadamda foydasi B(v) = Σ max(0, C(w) − |v|) eng katta bo‘lgan kuboidni tanlaydi, k marta takrorlaydi; kamida 63% optimal foyda kafolatlanadi.</p></details>
+    <details class="qa"><summary>Yopiq kub va shell fragments qanday muammolarni hal qiladi?</summary><p>Yopiq kub bir xil ko‘rsatkichli hujayralarni yo‘qotishsiz siqadi; shell fragments esa o‘lchovlar juda ko‘p bo‘lganda faqat kichik kuboidlarni saqlab, qolganini so‘rov vaqtida yig‘adi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Big Data va Data mining: muammolar va imkoniyatlar. Data warehouse va cloud computing integratsiyasini amalga oshirish.»</b> (5 soat).</p>
+  <ol class="num-list">
+    <li>Variantingizdagi ma’lumot uchun o‘lchovlar, ularning ierarxiyalari va taxminiy kardinalliklarini yozing; kuboidlar va mumkin bo‘lgan hujayralar sonini hisoblang.</li>
+    <li>Python’da kamida 5 000 qatorli sun’iy ma’lumot yarating va darsdagi kod asosida har kuboid uchun haqiqiy va iceberg (min_sup = 3, 5, 10) hujayralar sonini jadvalda keltiring.</li>
+    <li>BUC algoritmini o‘lchovlarning ikki xil tartibi bilan ishga tushirib, rekursiv chaqiriqlar sonini solishtiring va xulosa yozing.</li>
+    <li>O‘z kuboidlar panjarangiz uchun HRU greedy bilan k = 3 ko‘rinishni tanlang. Bulutli omborda (BigQuery, Snowflake yoki ClickHouse Cloud) bu ko‘rinishlarni materialized view sifatida qanday yaratish va yangilash mumkinligini, Big Data sharoitidagi muammo va imkoniyatlarni 1 sahifada tushuntiring.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq: ma’lumotlar kubi"><script type="application/json">
+  ["Uzum Market: kun × sotuvchi × mahsulot × viloyat × yetkazish turi","Korzinka: soat × do‘kon × mahsulot × aksiya","Payme: kun × provayder × hudud × kanal × qurilma turi","Humo: kun × bank × MCC × hudud × karta turi","Toshkent metro: soat × bekat × liniya × to‘lov turi","hh.uz: oy × soha × shahar × tajriba × ish shakli","Universitet: semestr × fakultet × guruh × fan × baho turi","my.gov.uz: kun × xizmat × hudud × kanal × holat","Poliklinika: sana × bo‘lim × shifokor × tashxis × yosh guruhi","Mobil operator: soat × tarif × hudud × xizmat × qurilma","Makro: hafta × ombor × yetkazuvchi × kategoriya","Taksi: soat × tuman × tarif × to‘lov usuli × ob-havo"]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Kuboidlar va hujayralar soni to‘g‘ri hisoblangan</td><td>1</td></tr>
+    <tr><td>Siyraklik va iceberg tajribasi natijalari jadvalda</td><td>1</td></tr>
+    <tr><td>BUC tartib tajribasi va xulosa</td><td>1</td></tr>
+    <tr><td>HRU tanlovi to‘g‘ri, bulutli materialized view rejasi</td><td>1</td></tr>
+    <tr><td>Big Data muammo/imkoniyatlari tahlili, rasmiylashtirish</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Portlash</b>Kuboidlar 2ⁿ yoki ∏(L<sub>i</sub> + 1); hujayralar ∏(c<sub>i</sub> + 1) gacha.</div>
+    <div><b>Siyraklik</b>Haqiqiy kubda hujayralarning kichik qismi to‘la — bo‘shlarini saqlamang.</div>
+    <div><b>Materializatsiya</b>To‘liq, qisman, nol; amaliyotda — qisman.</div>
+    <div><b>Iceberg</b>COUNT ≥ min_sup; SQL’da HAVING; kam uchraydiganlarni tashlaydi.</div>
+    <div><b>Apex va bazaviy</b>Panjaraning ikki qutbi: umumiy jami va eng batafsil kuboid.</div>
+    <div><b>BUC</b>Apex’dan bo‘laklash va anti-monoton kesish; o‘lchovlar tartibi muhim.</div>
+    <div><b>Lattice + HRU</b>Foydasi eng katta ko‘rinishlarni ochko‘z tanlash, ≥ 63% kafolat.</div>
+    <div><b>Boshqa usullar</b>Yopiq kub, shell fragments, siyrak saqlash, taqribiy hisoblash.</div>
+  </div>
+</section>

@@ -1,0 +1,596 @@
+<!--meta
+{
+  "lead": "Korzinka kassalaridagi har bir chek, metro turniketidagi har bir o‘tish — bu hali vaqt qatori emas, balki tartibsiz <b>hodisalar jurnali</b>. Bugun undan toza, bo‘shliqsiz, teng qadamli vaqt qatorini yasaysiz, so‘ng uni «tishlab ko‘rasiz»: farqlar, o‘sish sur’atlari, sirpanuvchi o‘rtacha, avtokorrelyatsiya va trend + mavsumiylik + qoldiqqa klassik dekompozitsiya. Hammasini Python’da ham, ma’lumotlar omborining SQL’ida ham.",
+  "goals": [
+    "tranzaksiyalar jurnalidan kunlik, haftalik va oylik vaqt qatorini shakllantira olasiz (resampling)",
+    "bo‘sh kunlarni kalendar jadvali va LEFT JOIN yordamida to‘ldira olasiz",
+    "farq (differencing), o‘sish sur’ati (MoM, YoY) va lag xususiyatlarini Python va SQL’da hisoblay olasiz",
+    "markazlashgan sirpanuvchi o‘rtacha bilan trendni ajrata olasiz",
+    "avtokorrelyatsiya funksiyasi (ACF) yordamida mavsumiylik davrini topa olasiz",
+    "additiv klassik dekompozitsiyani noldan dasturlay olasiz",
+    "pandas’da resample, rolling, shift, pct_change bilan ishlay olasiz"
+  ],
+  "z": "Vaqt ham ustun",
+  "pyto": "Vaqt qatori bilan ishlashdan oldin uchta savolga javob bering: <b>qadam qanday</b> (kun, soat, oy)? <b>bo‘shliqlar bormi</b> (yakshanba, bayram, tizim uzilishi)? <b>agregat nima</b> (yig‘indi, o‘rtacha, oxirgi qiymat)? Shu uch javobsiz chizilgan grafik ko‘pincha yolg‘on gapiradi."
+}
+-->
+<div class="hook"><b class="q">Nega «Navro‘z haftasida savdo 40% oshdi» degan xulosa noto‘g‘ri bo‘lishi mumkin?</b><p>Chunki oldingi haftada do‘kon ikki kun ta’mirda yopiq bo‘lgan va o‘sha kunlar jadvalda umuman <b>yo‘q</b>. Bo‘sh kunlarni nol bilan to‘ldirmasangiz, haftalik o‘rtacha sun’iy ravishda yuqori chiqadi; to‘ldirsangiz — boshqa manzara. Yana bir tuzoq: savdo har yili martda o‘sadi (mavsumiylik), shuning uchun haqiqiy o‘sishni ko‘rish uchun o‘tgan yilning <b>shu haftasi</b> bilan solishtirish kerak. Vaqt qatorini to‘g‘ri shakllantirish — dinamik tahlilning yarmi.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Vaqt qatori (time series)","d":"Teng vaqt qadamlarida o‘lchangan qiymatlar ketma-ketligi: kunlik savdo, soatlik yo‘lovchilar soni, oylik inflyatsiya."},
+   {"t":"Resampling (qayta namunalash)","d":"Qadamni o‘zgartirish: cheklar → kunlik yig‘indi (downsampling, agregatsiya) yoki oylik → kunlik (upsampling, interpolyatsiya)."},
+   {"t":"Lag (kechikish)","d":"Qatorning k qadam oldingi qiymati: <code>x<sub>t−k</sub></code>. Pandas’da <code>shift(k)</code>, SQL’da <code>LAG(x, k)</code>."},
+   {"t":"Farq olish (differencing)","d":"<code>Δx<sub>t</sub> = x<sub>t</sub> − x<sub>t−1</sub></code>. Trendni olib tashlaydi; mavsumiy farq: <code>x<sub>t</sub> − x<sub>t−s</sub></code>."},
+   {"t":"Trend","d":"Qatorning uzoq muddatli yo‘nalishi (o‘sish yoki pasayish). Odatda sirpanuvchi o‘rtacha yoki regressiya bilan baholanadi."},
+   {"t":"Mavsumiylik (seasonality)","d":"Ma’lum davr bilan takrorlanadigan tebranish: hafta kunlari (7), oylar (12), sutka soatlari (24)."},
+   {"t":"Avtokorrelyatsiya (ACF)","d":"Qatorning o‘z lag’lari bilan korrelyatsiyasi <code>r<sub>k</sub></code>. Davriy cho‘qqi — mavsumiylik belgisi."},
+   {"t":"Statsionarlik","d":"O‘rtacha, dispersiya va avtokorrelyatsiya vaqt o‘tishi bilan o‘zgarmaydigan qator. ARIMA kabi modellar shuni talab qiladi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>13-ma’ruzada vaqt qatori uch komponentga ajratilishini ko‘rdik. <b>Additiv</b> modelda <code>x<sub>t</sub> = T<sub>t</sub> + S<sub>t</sub> + R<sub>t</sub></code> (mavsumiy tebranish amplitudasi doimiy), <b>multiplikativ</b> modelda <code>x<sub>t</sub> = T<sub>t</sub> · S<sub>t</sub> · R<sub>t</sub></code> (tebranish trend bilan birga o‘sadi; logarifm olinsa additivga aylanadi).</p>
+  <div class="table-wrap"><div class="cap">16.1-jadval. Dinamik tahlilning asosiy ko‘rsatkichlari</div>
+  <table><thead><tr><th>Ko‘rsatkich</th><th>Formula</th><th>Ma’nosi</th></tr></thead><tbody>
+    <tr><td>Mutlaq o‘zgarish</td><td><code>x<sub>t</sub> − x<sub>t−1</sub></code></td><td>bir qadamda qanchaga o‘zgardi</td></tr>
+    <tr><td>O‘sish sur’ati (MoM)</td><td><code>(x<sub>t</sub> − x<sub>t−1</sub>) / x<sub>t−1</sub> · 100%</code></td><td>oldingi davrga nisbatan foiz</td></tr>
+    <tr><td>Yillik o‘sish (YoY)</td><td><code>(x<sub>t</sub> − x<sub>t−12</sub>) / x<sub>t−12</sub> · 100%</code></td><td>mavsumiylik ta’sirisiz solishtirish (oylik qatorda)</td></tr>
+    <tr><td>Markazlashgan MA(k), k toq</td><td><code>(x<sub>t−h</sub> + … + x<sub>t+h</sub>) / k</code>, h = (k−1)/2</td><td>trend bahosi; k = davr bo‘lsa mavsumiylik so‘nadi</td></tr>
+    <tr><td>2×p-MA, p juft</td><td>ikki qo‘shni p-MA ning o‘rtachasi</td><td>juft davr (12, 24) uchun markazlashgan trend</td></tr>
+    <tr><td>Avtokorrelyatsiya</td><td><code>r<sub>k</sub> = Σ(x<sub>t</sub>−x̄)(x<sub>t+k</sub>−x̄) / Σ(x<sub>t</sub>−x̄)²</code></td><td>k qadam oldingi qiymat bilan bog‘liqlik</td></tr>
+  </tbody></table></div>
+  <div class="callout info"><span class="ct">Ma’lumotlar omborida</span><p>Kimball yondashuvida vaqt — eng muhim o‘lcham: har bir fakt jadvali <b>sana o‘lchamiga</b> (<code>dim_sana</code>: sana, hafta kuni, oy, chorak, yil, bayram belgisi) bog‘lanadi. Bu jadvalda <b>barcha</b> kunlar bor — savdo bo‘lmagan kunlar ham. Aynan shu xususiyat bo‘shliqlarni to‘ldirishni osonlashtiradi.</p></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Cheklar jadvalini to‘g‘ridan-to‘g‘ri chizsak, kunlik savdo vaqt qatori hosil bo‘ladi.","a":false,"e":"Cheklar teng qadamli emas — avval kun bo‘yicha agregatsiya (resampling) qilish va bo‘sh kunlarni to‘ldirish kerak."},
+   {"s":"Haftalik mavsumiylikni so‘ndirish uchun 7 kunlik markazlashgan sirpanuvchi o‘rtacha qulay.","a":true,"e":"Oyna davrga teng bo‘lsa, har bir hafta kuni oynada bir martadan qatnashadi va mavsumiy tebranish o‘rtachalanadi."},
+   {"s":"Birinchi tartibli farq olish chiziqli trendni yo‘qotadi.","a":true,"e":"x = a + bt bo‘lsa, Δx = b — doimiy son."},
+   {"s":"YoY o‘sish mavsumiy ta’sirga oylik o‘sishdan (MoM) ko‘proq sezgir.","a":false,"e":"Aksincha: YoY bir xil mavsumdagi davrlarni solishtiradi, shuning uchun mavsumiylik ta’siri kamroq."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Vaqt qatorlari" data-sub="16-amaliy">
+  <h2>Vaqt qatorlarini shakllantirish va dinamik ma’lumotlarni tahlil qilish</h2>
+  <p class="lead-p">Ish tartibi: (1) hodisalardan qator yasash va bo‘shliqlarni to‘ldirish; (2) dinamika ko‘rsatkichlari; (3) trend va mavsumiylikni ajratish; (4) ACF bilan davrni topish. Har bosqich uchun namunaviy topshiriq, so‘ng mustaqil topshiriqlar.</p>
+
+  <h3>Namunaviy topshiriq 1. Cheklardan kunlik qator: SQL va kalendar o‘lchami</h3>
+  <p><b>Shart:</b> Korzinka filialining <code>chek</code> jadvalida har bir xarid yozilgan. 1–7-mart kunlari uchun kunlik savdo qatorini tuzing; 4-mart (do‘kon yopiq bo‘lgan kun) ham natijada <b>0</b> bilan ko‘rinsin, hafta kuni nomi bilan.</p>
+  <ol class="steps">
+    <li><div class="st-title">Kalendar yasash</div><p>Rekursiv CTE (<code>WITH RECURSIVE</code>) boshlang‘ich sanadan har qadamda <code>date(kun, '+1 day')</code> qo‘shib, barcha kunlarni hosil qiladi. Omborda bu tayyor <code>dim_sana</code> jadvali.</p></li>
+    <li><div class="st-title">Agregatsiya</div><p><code>date(vaqt)</code> bo‘yicha <code>GROUP BY</code> — cheklarni kunlik yig‘indiga aylantiradi.</p></li>
+    <li><div class="st-title">LEFT JOIN + COALESCE</div><p>Kalendar chap tomonda: savdo bo‘lmagan kunlar <code>NULL</code> bo‘ladi, <code>COALESCE(…, 0)</code> uni 0 ga aylantiradi.</p></li>
+    <li><div class="st-title">Hafta kuni</div><p><code>strftime('%w', kun)</code> 0 (yakshanba) … 6 (shanba) qaytaradi — bu mavsumiylik tahlili uchun kalit.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna 1: kalendar + kunlik savdo">
+  <script type="text/plain" class="baza">
+CREATE TABLE chek(id INTEGER PRIMARY KEY, vaqt TEXT, summa INTEGER);
+INSERT INTO chek(vaqt, summa) VALUES
+('2026-03-01 10:15',85000),('2026-03-01 18:40',142000),('2026-03-02 09:05',56000),
+('2026-03-02 19:30',210000),('2026-03-02 20:10',33000),('2026-03-03 12:00',99000),
+('2026-03-05 08:45',47000),('2026-03-05 17:20',188000),('2026-03-06 13:10',120000),
+('2026-03-06 19:55',260000),('2026-03-07 11:30',305000),('2026-03-07 16:45',174000);
+CREATE TABLE hafta(raqam TEXT, nom TEXT);
+INSERT INTO hafta VALUES ('0','Yakshanba'),('1','Dushanba'),('2','Seshanba'),('3','Chorshanba'),('4','Payshanba'),('5','Juma'),('6','Shanba');
+  </script>
+  <script type="text/plain" class="kod">
+WITH RECURSIVE kalendar(kun) AS (
+    SELECT '2026-03-01'
+    UNION ALL
+    SELECT date(kun, '+1 day') FROM kalendar WHERE kun < '2026-03-07'
+),
+kunlik AS (
+    SELECT date(vaqt) AS kun, SUM(summa) AS jami, COUNT(*) AS cheklar
+    FROM chek GROUP BY date(vaqt)
+)
+SELECT k.kun, h.nom AS hafta_kuni,
+       COALESCE(d.jami, 0) AS savdo, COALESCE(d.cheklar, 0) AS cheklar
+FROM kalendar k
+LEFT JOIN kunlik d ON d.kun = k.kun
+JOIN hafta h ON h.raqam = strftime('%w', k.kun)
+ORDER BY k.kun;
+  </script></div>
+  <div class="callout warn"><span class="ct">Diqqat</span><p>Bo‘shliqni har doim ham 0 bilan to‘ldirish to‘g‘ri emas. Savdo, o‘tishlar soni kabi <b>hisoblagichlar</b> uchun 0 mantiqan to‘g‘ri. Harorat, valyuta kursi, ombor qoldig‘i kabi <b>holat</b> ko‘rsatkichlari uchun esa oldingi qiymatni cho‘zish (forward fill) yoki interpolyatsiya kerak — kurs «0 so‘m» bo‘lmaydi.</p></div>
+
+  <h3>Namunaviy topshiriq 2. Dinamika ko‘rsatkichlari: LAG, farq, MoM</h3>
+  <p><b>Shart:</b> Uzum Market’ning oylik buyurtmalar soni berilgan (2025-yil yanvar – 2026-yil mart). Har oy uchun oldingi oyga nisbatan o‘zgarish, MoM foizi va o‘tgan yilning shu oyiga nisbatan YoY foizini hisoblang.</p>
+  <div class="w-sql" data-title="Namuna 2: MoM va YoY">
+  <script type="text/plain" class="baza">
+CREATE TABLE oylik(oy TEXT PRIMARY KEY, buyurtma INTEGER);
+INSERT INTO oylik VALUES
+('2025-01',41200),('2025-02',39800),('2025-03',52300),('2025-04',47900),('2025-05',49100),
+('2025-06',46500),('2025-07',45200),('2025-08',51800),('2025-09',55400),('2025-10',58900),
+('2025-11',71300),('2025-12',83600),('2026-01',56100),('2026-02',54200),('2026-03',69800);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT oy, buyurtma,
+       buyurtma - LAG(buyurtma) OVER w AS farq,
+       ROUND(100.0 * (buyurtma - LAG(buyurtma) OVER w) / LAG(buyurtma) OVER w, 1) AS mom_foiz,
+       ROUND(100.0 * (buyurtma - LAG(buyurtma, 12) OVER w) / LAG(buyurtma, 12) OVER w, 1) AS yoy_foiz
+FROM oylik
+WINDOW w AS (ORDER BY oy)
+ORDER BY oy;
+  </script></div>
+  <p>Natijaga qarang: 2026-yil yanvarda MoM −32,9% — «falokat»mi? Yo‘q: dekabr (Yangi yil xaridlari) har yili cho‘qqi. YoY esa +36,2% — biznes aslida o‘smoqda. Mavsumiy qatorda MoM ga qarab xulosa chiqarish — klassik xato.</p>
+
+  <h3>Namunaviy topshiriq 3. pandas bilan resampling va sirpanuvchi statistika</h3>
+  <p><b>Shart:</b> metro bekatining soatlik yo‘lovchilar oqimi (sintetik, lekin real tuzilishga ega: ertalabki va kechki cho‘qqi, dam olish kunlari pastroq). Pandas yordamida kunlik yig‘indi, 7 kunlik sirpanuvchi o‘rtacha, kunlik o‘sish foizi va lag xususiyatlarini hisoblang.</p>
+  <ol class="steps">
+    <li><div class="st-title">DatetimeIndex</div><p><code>pd.date_range(start, periods, freq="h")</code> — teng qadamli vaqt indeksi. Indeks vaqt bo‘lsa, pandas «vaqtni tushunadi».</p></li>
+    <li><div class="st-title">resample</div><p><code>s.resample("D").sum()</code> — soatlikdan kunlikka. Xuddi <code>GROUP BY date(vaqt)</code>, lekin bo‘sh kunlar ham avtomatik paydo bo‘ladi.</p></li>
+    <li><div class="st-title">rolling, shift, pct_change</div><p><code>rolling(7).mean()</code> — sirpanuvchi o‘rtacha; <code>shift(7)</code> — lag; <code>pct_change()</code> — o‘sish sur’ati.</p></li>
+  </ol>
+  <div class="w-py" data-title="Namuna 3: pandas resample / rolling" data-desc="Birinchi ishga tushirishda pandas yuklanadi (10–20 soniya). freq=&quot;W&quot; bilan haftalik qatorni ham sinab ko‘ring.">
+  <script type="text/plain" class="kod">
+import warnings
+warnings.filterwarnings("ignore")      # pandas ogohlantirishlarini yashirish
+import numpy as np
+import pandas as pd
+
+rng = np.random.default_rng(16)
+vaqt = pd.date_range("2026-03-02", periods=24 * 21, freq="h")   # 3 hafta, soatlik
+soat = vaqt.hour.to_numpy()
+dam = (vaqt.dayofweek >= 5).astype(float)                        # shanba, yakshanba
+cho_qqi = 900 * np.exp(-((soat - 8) ** 2) / 3) + 700 * np.exp(-((soat - 18) ** 2) / 4)
+yolovchi = (150 + cho_qqi * (1 - 0.45 * dam) + rng.normal(0, 40, len(vaqt))).clip(0).round()
+s = pd.Series(yolovchi, index=vaqt, name="yolovchi")
+s.loc["2026-03-10 07:00":"2026-03-10 10:00"] = np.nan             # turniket uzilishi
+
+kun = s.resample("D").sum(min_count=1).to_frame()
+kun["ma7"] = kun["yolovchi"].rolling(7).mean().round(0)
+kun["lag7"] = kun["yolovchi"].shift(7)
+kun["osish_%"] = (kun["yolovchi"].pct_change() * 100).round(1)
+kun["hafta_kuni"] = kun.index.day_name().str[:3]
+print(kun.head(10).to_string())
+print("\nBo'sh soatlar soni:", int(s.isna().sum()))
+print(f"Eng gavjum soat (o'rtacha): {s.groupby(s.index.hour).mean().idxmax()}:00")
+  </script></div>
+  <div class="callout tip"><span class="ct">Kuzatish</span><p>10-mart kungi yig‘indi pastroq — 4 soatlik uzilish tufayli (NaN lar <code>sum</code> da tashlab ketiladi). Haqiqiy tahlilda bunday kunlar belgilanadi va interpolyatsiya qilinadi: <code>s.interpolate(limit=4)</code> yoki o‘tgan haftaning shu soatlari bilan to‘ldiriladi.</p></div>
+
+  <h3>Laboratoriya: dekompozitsiya konstruktori</h3>
+  <p>Quyida sintetik qator — <b>trend + mavsumiylik + shovqin</b> — yasaladi. Slayderlar bilan komponentlarni o‘zgartiring va markazlashgan sirpanuvchi o‘rtacha oynasi k ni tanlang. Konstruktor klassik additiv dekompozitsiyani bajaradi: trend bahosi (MA), mavsumiy indekslar va qoldiq, pastda esa ACF. Topshiriqlar:</p>
+  <ul>
+    <li>Davr = 7 da k ni 3, 5, 7, 9 qilib ko‘ring. Qaysi k da trend bahosi «to‘lqinsiz» bo‘ladi? Nega?</li>
+    <li>Shovqinni 0 ga tushiring: qoldiq nolga yaqinlashadimi? ACF da qaysi lag’larda cho‘qqi bor?</li>
+    <li>Trend qiyaligini oshiring: ACF qanday o‘zgaradi (sekin so‘nuvchi ACF — nostatsionarlik belgisi)?</li>
+  </ul>
+  <div class="card" id="a16-dec">
+    <style>
+      #a16-dec canvas{width:100%;height:auto;display:block;background:var(--code-bg);border-radius:12px}
+      #a16-dec .a16-ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 14px;margin:0 0 12px}
+      #a16-dec label{font-size:.82rem;color:var(--text-2);display:block}
+      #a16-dec input[type=range],#a16-dec select{width:100%;accent-color:var(--accent)}
+      #a16-dec select{background:var(--surface-2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:4px}
+      #a16-dec .a16-msg{margin-top:10px;padding:8px 12px;border-radius:10px;background:var(--surface-2);font:.85rem var(--f-mono)}
+      #a16-dec .a16-leg{display:flex;flex-wrap:wrap;gap:14px;font:.78rem var(--f-mono);color:var(--text-2);margin:8px 0}
+      #a16-dec .a16-leg i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px}
+    </style>
+    <h4 style="margin-top:0">:ik-grafik: Dekompozitsiya konstruktori: x = T + S + R</h4>
+    <div class="a16-ctl">
+      <div><label>Trend qiyaligi: <b class="a16-v1">0.8</b></label><input type="range" class="a16-sl" min="0" max="30" value="8" aria-label="Trend qiyaligi"></div>
+      <div><label>Mavsumiy amplituda: <b class="a16-v2">25</b></label><input type="range" class="a16-am" min="0" max="50" value="25" aria-label="Amplituda"></div>
+      <div><label>Shovqin σ: <b class="a16-v3">6</b></label><input type="range" class="a16-no" min="0" max="25" value="6" aria-label="Shovqin"></div>
+      <div><label>MA oynasi k: <b class="a16-v4">7</b></label><input type="range" class="a16-k" min="3" max="25" step="2" value="7" aria-label="MA oynasi"></div>
+      <div><label>Mavsum davri</label><select class="a16-p" aria-label="Davr"><option value="7">7 (hafta kunlari)</option><option value="5">5 (ish kunlari)</option><option value="12">12 (oylar)</option></select></div>
+      <div><label>&nbsp;</label><button class="btn sm a16-new" type="button">↺ Yangi shovqin</button></div>
+    </div>
+    <div class="a16-leg"><span><i style="background:#4FD1C5"></i>qator x</span><span><i style="background:#F5B83D"></i>trend bahosi (MA)</span><span><i style="background:#C8BEA8"></i>haqiqiy trend</span><span><i style="background:#A78BFA"></i>mavsumiy S</span><span><i style="background:#FB7185"></i>qoldiq R</span></div>
+    <canvas class="a16-c1" width="900" height="430" aria-label="Dekompozitsiya grafigi"></canvas>
+    <canvas class="a16-c2" width="900" height="150" aria-label="ACF grafigi" style="margin-top:10px"></canvas>
+    <div class="a16-msg"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a16-dec'); if(!w) return;
+    var c1=w.querySelector('.a16-c1'), c2=w.querySelector('.a16-c2'), g1=c1.getContext('2d'), g2=c2.getContext('2d');
+    var N=84, Z=[];
+    function q(s){return w.querySelector(s);}
+    function gauss(){var u=1-Math.random(),v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+    function newZ(){Z=[];for(var i=0;i<N;i++) Z.push(gauss());}
+    function par(){return {sl:+q('.a16-sl').value/10, am:+q('.a16-am').value, no:+q('.a16-no').value, k:+q('.a16-k').value, p:+q('.a16-p').value};}
+    function calc(P){
+      var x=[],tr=[],i,j;
+      for(i=0;i<N;i++){ tr.push(100+P.sl*i); x.push(tr[i]+P.am*Math.sin(2*Math.PI*i/P.p)+P.no*Z[i]); }
+      var h=(P.k-1)/2, T=[];
+      for(i=0;i<N;i++){ if(i-h<0||i+h>=N){T.push(null);continue;} var s=0; for(j=i-h;j<=i+h;j++) s+=x[j]; T.push(s/P.k); }
+      var sum=[],cnt=[]; for(i=0;i<P.p;i++){sum.push(0);cnt.push(0);}
+      for(i=0;i<N;i++) if(T[i]!==null){sum[i%P.p]+=x[i]-T[i];cnt[i%P.p]++;}
+      var S=[],m=0; for(i=0;i<P.p;i++){S.push(cnt[i]?sum[i]/cnt[i]:0); m+=S[i];} m/=P.p; for(i=0;i<P.p;i++) S[i]-=m;
+      var R=[]; for(i=0;i<N;i++) R.push(T[i]===null?null:x[i]-T[i]-S[i%P.p]);
+      var xm=0; for(i=0;i<N;i++) xm+=x[i]; xm/=N; var den=0; for(i=0;i<N;i++) den+=(x[i]-xm)*(x[i]-xm);
+      var A=[]; for(var k=1;k<=30;k++){var nu=0; for(i=0;i<N-k;i++) nu+=(x[i]-xm)*(x[i+k]-xm); A.push(den?nu/den:0);}
+      return {x:x,tr:tr,T:T,S:S,R:R,A:A};
+    }
+    function line(g,arr,X,Y,color,wd,dash){g.beginPath();var st=true;g.strokeStyle=color;g.lineWidth=wd||1.5;g.setLineDash(dash||[]);
+      for(var i=0;i<arr.length;i++){if(arr[i]===null) {st=true;continue;} if(st){g.moveTo(X(i),Y(arr[i]));st=false;} else g.lineTo(X(i),Y(arr[i]));} g.stroke(); g.setLineDash([]);}
+    function panel(g,top,h,lo,hi,title){
+      var L=46,Rr=c1.width-10; g.strokeStyle='rgba(255,255,255,.1)'; g.strokeRect(L,top,Rr-L,h);
+      g.fillStyle='#8C836F'; g.font='11px JetBrains Mono, monospace'; g.fillText(title,L+6,top+13);
+      g.fillText(Math.round(hi),4,top+10); g.fillText(Math.round(lo),4,top+h);
+      return {X:function(i){return L+i*(Rr-L)/(N-1);},Y:function(v){return top+h-(v-lo)/(hi-lo||1)*h;}};
+    }
+    function rng(a){var lo=1e9,hi=-1e9;a.forEach(function(v){if(v!==null){lo=Math.min(lo,v);hi=Math.max(hi,v);}}); if(hi-lo<1){hi+=1;lo-=1;} return [lo,hi];}
+    function draw(){
+      var P=par(); q('.a16-v1').textContent=P.sl.toFixed(1); q('.a16-v2').textContent=P.am; q('.a16-v3').textContent=P.no; q('.a16-v4').textContent=P.k;
+      var r=calc(P); g1.clearRect(0,0,c1.width,c1.height);
+      var a=rng(r.x.concat(r.tr)), p1=panel(g1,6,150,a[0],a[1],'qator va trend');
+      line(g1,r.x,p1.X,p1.Y,'#4FD1C5',1.5); line(g1,r.tr,p1.X,p1.Y,'#C8BEA8',1,[5,4]); line(g1,r.T,p1.X,p1.Y,'#F5B83D',2.5);
+      var Sf=[]; for(var i=0;i<N;i++) Sf.push(r.S[i%P.p]); var b=rng(Sf.concat([-P.am-1,P.am+1])), p2=panel(g1,166,120,b[0],b[1],'mavsumiy komponent S (davr '+P.p+')');
+      line(g1,Sf,p2.X,p2.Y,'#A78BFA',2);
+      var rr=rng(r.R.concat([-5,5])), m=Math.max(Math.abs(rr[0]),Math.abs(rr[1])), p3=panel(g1,296,128,-m,m,'qoldiq R = x − T − S');
+      g1.fillStyle='#FB7185'; for(i=0;i<N;i++) if(r.R[i]!==null){var y0=p3.Y(0),y1=p3.Y(r.R[i]); g1.fillRect(p3.X(i)-2,Math.min(y0,y1),4,Math.abs(y1-y0)||1);}
+      g2.clearRect(0,0,c2.width,c2.height); var L=46,Wd=c2.width-10,H=c2.height,mid=H/2;
+      g2.strokeStyle='rgba(255,255,255,.15)'; g2.beginPath(); g2.moveTo(L,mid); g2.lineTo(Wd,mid); g2.stroke();
+      var ci=1.96/Math.sqrt(N); g2.setLineDash([4,4]); g2.strokeStyle='rgba(79,209,197,.5)'; [ci,-ci].forEach(function(c){g2.beginPath(); g2.moveTo(L,mid-c*(H/2-14)); g2.lineTo(Wd,mid-c*(H/2-14)); g2.stroke();}); g2.setLineDash([]);
+      g2.fillStyle='#8C836F'; g2.font='11px JetBrains Mono, monospace'; g2.fillText('ACF r_k, k = 1..30',L+6,12); g2.fillText('+1',8,18); g2.fillText('−1',8,H-4);
+      var bw=(Wd-L)/30, best=0;
+      for(var k=0;k<30;k++){ var v=r.A[k]; if(v>r.A[best]) best=k; g2.fillStyle=(k+1)%P.p===0?'#F5B83D':'#4FD1C5'; var y=mid-v*(H/2-14); g2.fillRect(L+k*bw+bw*.2,Math.min(mid,y),bw*.6,Math.abs(y-mid)||1); if((k+1)%5===0){g2.fillStyle='#8C836F'; g2.fillText(k+1,L+k*bw+bw*.15,H-4);} }
+      var sd=0,cn=0; r.R.forEach(function(v){if(v!==null){sd+=v*v;cn++;}}); sd=Math.sqrt(sd/cn);
+      var msg='Qoldiq σ = '+sd.toFixed(2)+' (haqiqiy shovqin σ = '+P.no+').  ACF eng katta: lag '+(best+1)+' (r = '+r.A[best].toFixed(2)+').';
+      if(P.k===P.p) msg+='  k = davr: trend bahosida mavsumiy to‘lqin to‘liq so‘ndi.';
+      else if(P.am>0 && P.p%2===0) msg+='  Juft davr uchun toq k bilan to‘liq so‘ndirib bo‘lmaydi — 2×'+P.p+'-MA kerak.';
+      else if(P.am>0) msg+='  k ≠ davr: trend bahosida mavsumiy to‘lqin qoldi va S noto‘g‘ri baholanadi.';
+      q('.a16-msg').textContent=msg;
+    }
+    w.querySelectorAll('input,select').forEach(function(e){e.addEventListener('input',draw);});
+    q('.a16-new').addEventListener('click',function(){newZ();draw();});
+    newZ(); draw();
+  })();
+  </script>
+
+  <h3>Namunaviy topshiriq 4. Avtokorrelyatsiya bilan davrni topish (numpy)</h3>
+  <p><b>Shart:</b> Click orqali kommunal to‘lovlar soni 8 hafta davomida kunlik kuzatilgan. Mavsumiylik davri qancha? ACF ni numpy’da hisoblab, eng katta cho‘qqi lag’ini toping.</p>
+  <div class="w-py" data-title="Namuna 4: ACF numpy’da" data-desc="Haftalik naqshni o‘zgartirib (masalan, 4-element 300 bo‘lsin) natijani kuzating.">
+  <script type="text/plain" class="kod">
+import numpy as np
+
+hafta = np.array([180, 210, 205, 200, 190, 120, 95])     # Du..Ya: ish kunlari yuqori
+rng = np.random.default_rng(1)
+x = np.tile(hafta, 8) + np.arange(56) * 0.8 + rng.normal(0, 8, 56)
+
+def acf(x, K):
+    d = x - x.mean()
+    den = (d ** 2).sum()
+    return np.array([(d[:-k] * d[k:]).sum() / den for k in range(1, K + 1)])
+
+r = acf(x, 21)
+for k, v in enumerate(r, 1):
+    print(f"lag {k:2d}: {v:+.3f} " + "#" * int(max(v, 0) * 40))
+print("Eng kuchli lag:", int(np.argmax(r)) + 1)
+  </script></div>
+  <p>Cho‘qqilar 7, 14, 21-lag’larda — haftalik mavsumiylik. Lag 1 da ham r katta: qo‘shni kunlar o‘xshash (inersiya). Statistik ahamiyatlilik chegarasi taxminan <code>±1.96/√n</code> ≈ ±0,26 (n = 56).</p>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"LEFT JOIN va COUNT","task":"<p>Kalendar (7 kun) LEFT JOIN kunlik savdo; bir kunda savdo yo‘q. <code>COUNT(d.jami)</code> nechaga teng?</p>","predict":{"q":"Javob?","o":["6","7","0","xato"],"a":0},"result":"<code>6</code>","why":"COUNT(ustun) NULL larni sanamaydi; COUNT(*) esa 7 beradi.","more":"Bo‘sh kunlar sonini topish: <code>SUM(d.jami IS NULL)</code>."},
+   {"t":"Markazlashgan MA chekkalari","task":"<p>20 ta qiymatli qatorga k = 7 markazlashgan MA qo‘llandi. Nechta qiymat aniqlanmagan (NaN) bo‘ladi?</p>","predict":{"q":"Javob?","o":["6","7","3","0"],"a":0},"result":"<code>6</code> (boshida 3 ta, oxirida 3 ta)","why":"h = (7 − 1)/2 = 3 — har ikki chetda 3 tadan qiymatga to‘liq oyna yetmaydi.","more":"Pandas: <code>s.rolling(7, center=True).mean()</code>."},
+   {"t":"pct_change va nol","task":"<p><code>pd.Series([0, 5, 10]).pct_change()</code> ning ikkinchi qiymati nima?</p>","predict":{"q":"Javob?","o":["inf","5.0","NaN","xato"],"a":0},"result":"<code>inf</code>","why":"(5 − 0)/0 — nolga bo‘lish; pandas xato bermaydi, inf qaytaradi.","more":"Bazasi nol bo‘lishi mumkin bo‘lgan ko‘rsatkichlarda foiz o‘rniga mutlaq farqni ko‘rsating."},
+   {"t":"ACF va trend","task":"<p>Kuchli chiziqli o‘suvchi trendli, mavsumiyligi yo‘q qatorning ACF i qanday ko‘rinadi?</p>","predict":{"q":"Javob?","o":["Musbat va juda sekin kamayadi","Faqat lag 1 da cho‘qqi","Hamma lag’da nolga yaqin","Davriy cho‘qqilar"],"a":0},"result":"Sekin so‘nuvchi musbat ACF","why":"Trend tufayli uzoq lag’dagi qiymatlar ham o‘rtachaning bir tomonida — korrelyatsiya yuqori.","more":"Bu nostatsionarlik belgisi; farq olingandan keyin ACF tez so‘nadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq: 5 tasi Python’da (sof Python — kutubxonasiz, algoritmni o‘zingiz yozasiz), 3 tasi omborning SQL’ida. <code>input()</code> taklif matnisiz.</p>
+
+  <div class="w-py" data-title="1. Hodisalardan kunlik qator (bo‘shliqlarni to‘ldirish)" data-desc="1-qatorda yozuvlar soni n, keyin n qatorda «YYYY-MM-DD summa» (tartibsiz, bir kunda bir nechta bo‘lishi mumkin). Eng kichik sanadan eng kattasigacha HAR BIR kun uchun «sana jami» chiqaring; savdo bo‘lmagan kun — 0. datetime.date va timedelta dan foydalaning." data-stdin="5\n2026-03-01 120\n2026-03-03 80\n2026-03-01 30\n2026-03-04 50\n2026-03-03 20">
+  <script type="text/plain" class="kod">
+from datetime import date, timedelta
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"5\n2026-03-01 120\n2026-03-03 80\n2026-03-01 30\n2026-03-04 50\n2026-03-03 20","out":"2026-03-01 150\n2026-03-02 0\n2026-03-03 100\n2026-03-04 50","nom":"misol"},{"in":"2\n2026-02-27 10\n2026-03-02 5","out":"2026-02-27 10\n2026-02-28 0\n2026-03-01 0\n2026-03-02 5","nom":"oy chegarasi (fevral)"},{"in":"1\n2026-01-01 7","out":"2026-01-01 7","nom":"bitta kun"}]</script>
+  <script type="text/plain" class="yechim">
+from datetime import date, timedelta
+n = int(input())
+jami = {}
+for _ in range(n):
+    kun, summa = input().split()
+    d = date.fromisoformat(kun)
+    jami[d] = jami.get(d, 0) + int(summa)
+d, oxir = min(jami), max(jami)
+while d <= oxir:
+    print(d.isoformat(), jami.get(d, 0))
+    d += timedelta(days=1)
+  </script></div>
+
+  <div class="w-py" data-title="2. Mutlaq o‘zgarish va o‘sish sur’ati" data-desc="Bitta qatorda qiymatlar (barchasi musbat). 1-qatorga «Farq: …» (har bir farq :g formatida), 2-qatorga «O‘sish %: …» (1 xona aniqlikda) chiqaring." data-stdin="100 120 90 90 135">
+  <script type="text/plain" class="kod">
+xs = list(map(float, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in":"100 120 90 90 135","out":"Farq: 20 -30 0 45\nO‘sish %: 20.0 -25.0 0.0 50.0"},{"in":"50 55","out":"Farq: 5\nO‘sish %: 10.0"},{"in":"8 6 3","out":"Farq: -2 -3\nO‘sish %: -25.0 -50.0","nom":"pasayish"}]</script>
+  <script type="text/plain" class="yechim">
+xs = list(map(float, input().split()))
+farq = [b - a for a, b in zip(xs, xs[1:])]
+osish = [(b - a) / a * 100 for a, b in zip(xs, xs[1:])]
+print("Farq:", " ".join(f"{v:g}" for v in farq))
+print("O‘sish %:", " ".join(f"{v:.1f}" for v in osish))
+  </script></div>
+
+  <div class="w-py" data-title="3. Markazlashgan sirpanuvchi o‘rtacha (trend)" data-desc="1-qatorda toq oyna k, 2-qatorda qiymatlar. Har bir pozitsiya uchun markazlashgan MA(k) ni 1 xona aniqlikda chiqaring; to‘liq oyna sig‘magan chekka pozitsiyalarda «-». Natija bitta qatorda, probel bilan." data-stdin="3\n10 20 30 20 10">
+  <script type="text/plain" class="kod">
+k = int(input())
+xs = list(map(float, input().split()))
+h = k // 2
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\n10 20 30 20 10","out":"- 20.0 23.3 20.0 -"},{"in":"5\n1 2 3 4 5 6 7","out":"- - 3.0 4.0 5.0 - -"},{"in":"7\n1 2 3","out":"- - -","nom":"oyna qatordan uzun"}]</script>
+  <script type="text/plain" class="yechim">
+k = int(input())
+xs = list(map(float, input().split()))
+h = k // 2
+natija = []
+for i in range(len(xs)):
+    if i - h < 0 or i + h >= len(xs):
+        natija.append("-")
+    else:
+        natija.append(f"{sum(xs[i-h:i+h+1]) / k:.1f}")
+print(" ".join(natija))
+  </script></div>
+
+  <div class="w-py" data-title="4. Mavsumiy profil (oddiy usul)" data-desc="1-qatorda davr p, 2-qatorda qiymatlar (uzunligi p ga karrali). Har bir faza i (1..p) uchun shu fazadagi qiymatlar o‘rtachasidan umumiy o‘rtachani ayiring va «i: +x.xx» ko‘rinishida (ishora bilan, 2 xona) chiqaring." data-stdin="4\n10 20 30 40 12 22 32 42">
+  <script type="text/plain" class="kod">
+p = int(input())
+xs = list(map(float, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in":"4\n10 20 30 40 12 22 32 42","out":"1: -15.00\n2: -5.00\n3: +5.00\n4: +15.00"},{"in":"3\n5 5 5 5 5 5","out":"1: +0.00\n2: +0.00\n3: +0.00","nom":"mavsumiylik yo‘q"},{"in":"2\n1 9 3 11","out":"1: -4.00\n2: +4.00","nom":"p = 2"}]</script>
+  <script type="text/plain" class="yechim">
+p = int(input())
+xs = list(map(float, input().split()))
+m = sum(xs) / len(xs)
+for i in range(p):
+    qism = xs[i::p]
+    print(f"{i+1}: {sum(qism)/len(qism) - m:+.2f}")
+  </script></div>
+
+  <div class="w-py" data-title="5. Avtokorrelyatsiya va davrni topish" data-desc="1-qatorda maksimal lag K, 2-qatorda qiymatlar. r₁ … r_K ni formulaga ko‘ra (maxraj — umumiy Σ(x−x̄)²) 3 xona aniqlikda bitta qatorda chiqaring, 2-qatorda «Eng kuchli lag: k» (r eng katta bo‘lgan lag)." data-stdin="4\n1 5 1 5 1 5 1 5">
+  <script type="text/plain" class="kod">
+K = int(input())
+xs = list(map(float, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in":"4\n1 5 1 5 1 5 1 5","out":"-0.875 0.750 -0.625 0.500\nEng kuchli lag: 2","nom":"davr 2"},{"in":"8\n10 12 14 30 11 13 15 31 12 14 16 32 13 15 17 33","out":"-0.186 -0.260 -0.285 0.740 -0.140 -0.207 -0.237 0.484\nEng kuchli lag: 4","nom":"davr 4"},{"in":"3\n3 1 4 1 5 9 2 6","out":"-0.175 0.044 0.146\nEng kuchli lag: 3","nom":"tasodifiy"}]</script>
+  <script type="text/plain" class="yechim">
+K = int(input())
+xs = list(map(float, input().split()))
+n = len(xs)
+m = sum(xs) / n
+maxraj = sum((x - m) ** 2 for x in xs)
+r = []
+for k in range(1, K + 1):
+    sur = sum((xs[t] - m) * (xs[t + k] - m) for t in range(n - k))
+    r.append(sur / maxraj)
+print(" ".join(f"{v:.3f}" for v in r))
+eng = max(range(1, K + 1), key=lambda k: r[k - 1])
+print("Eng kuchli lag:", eng)
+  </script></div>
+
+  <div class="w-sql" data-title="6. Kunlik dinamika: LAG va 3 kunlik o‘rtacha" data-desc="savdo jadvalidan har bir kun (faqat savdo bo‘lgan kunlar) uchun: kun, jami (kunlik yig‘indi), farq (oldingi savdo kunidan farq), ort3 (joriy va oldingi 2 savdo kuni yig‘indilarining o‘rtachasi, 1 xona yaxlitlangan). Kun bo‘yicha tartiblang.">
+  <script type="text/plain" class="baza">
+CREATE TABLE savdo(id INTEGER PRIMARY KEY, kun TEXT, filial TEXT, summa INTEGER);
+INSERT INTO savdo(kun, filial, summa) VALUES
+('2026-03-01','Chilonzor',120),('2026-03-01','Yunusobod',80),('2026-03-02','Chilonzor',150),
+('2026-03-03','Chilonzor',90),('2026-03-03','Yunusobod',60),('2026-03-05','Yunusobod',200),
+('2026-03-06','Chilonzor',110),('2026-03-06','Chilonzor',40);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT kun, SUM(summa) AS jami
+FROM savdo GROUP BY kun;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT kun, SUM(summa) AS jami,
+       SUM(summa) - LAG(SUM(summa)) OVER (ORDER BY kun) AS farq,
+       ROUND(AVG(SUM(summa)) OVER (ORDER BY kun ROWS BETWEEN 2 PRECEDING AND CURRENT ROW), 1) AS ort3
+FROM savdo
+GROUP BY kun
+ORDER BY kun;
+  </script></div>
+
+  <div class="w-sql" data-title="7. Bo‘shliqsiz qator: rekursiv kalendar" data-desc="O‘sha savdo jadvali. Eng kichik va eng katta sana orasidagi HAR BIR kun uchun kun va jami (savdo bo‘lmasa 0) chiqaring. Rekursiv CTE + LEFT JOIN + COALESCE. Kun bo‘yicha tartiblang.">
+  <script type="text/plain" class="baza">
+CREATE TABLE savdo(id INTEGER PRIMARY KEY, kun TEXT, filial TEXT, summa INTEGER);
+INSERT INTO savdo(kun, filial, summa) VALUES
+('2026-03-01','Chilonzor',120),('2026-03-01','Yunusobod',80),('2026-03-02','Chilonzor',150),
+('2026-03-03','Chilonzor',90),('2026-03-03','Yunusobod',60),('2026-03-05','Yunusobod',200),
+('2026-03-06','Chilonzor',110),('2026-03-06','Chilonzor',40);
+  </script>
+  <script type="text/plain" class="kod">
+WITH RECURSIVE kalendar(kun) AS (
+    SELECT MIN(kun) FROM savdo
+    UNION ALL
+    SELECT date(kun, '+1 day') FROM kalendar
+    WHERE kun < (SELECT MAX(kun) FROM savdo)
+)
+SELECT kun FROM kalendar;
+  </script>
+  <script type="text/plain" class="yechim">
+WITH RECURSIVE kalendar(kun) AS (
+    SELECT MIN(kun) FROM savdo
+    UNION ALL
+    SELECT date(kun, '+1 day') FROM kalendar
+    WHERE kun < (SELECT MAX(kun) FROM savdo)
+)
+SELECT k.kun, COALESCE(SUM(s.summa), 0) AS jami
+FROM kalendar k
+LEFT JOIN savdo s ON s.kun = k.kun
+GROUP BY k.kun
+ORDER BY k.kun;
+  </script></div>
+
+  <div class="w-sql" data-title="8. Hafta kunlari profili (metro)" data-desc="yolovchi jadvalida bekatning kunlik yo‘lovchilar soni. Hafta kuni raqami (strftime('%w', kun): 0 — yakshanba) bo‘yicha o‘rtacha yo‘lovchilar sonini butun songa yaxlitlab chiqaring. Ustunlar: hk, ortacha. hk bo‘yicha tartiblang.">
+  <script type="text/plain" class="baza">
+CREATE TABLE yolovchi(kun TEXT PRIMARY KEY, soni INTEGER);
+INSERT INTO yolovchi VALUES
+('2026-03-02',41200),('2026-03-03',40800),('2026-03-04',42100),('2026-03-05',41700),('2026-03-06',43900),('2026-03-07',28300),('2026-03-08',21900),
+('2026-03-09',40900),('2026-03-10',41500),('2026-03-11',42600),('2026-03-12',41100),('2026-03-13',44500),('2026-03-14',29100),('2026-03-15',22700);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT kun, strftime('%w', kun) AS hk, soni FROM yolovchi;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT strftime('%w', kun) AS hk, ROUND(AVG(soni)) AS ortacha
+FROM yolovchi
+GROUP BY hk
+ORDER BY hk;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Bo‘sh kunlarni tashlab ketish</td><td>LAG «kecha» o‘rniga «oxirgi savdo kuni»ni beradi; o‘rtachalar buziladi</td><td>kalendar (dim_sana) + LEFT JOIN</td></tr>
+    <tr><td>Holat ko‘rsatkichini 0 bilan to‘ldirish</td><td>kurs, harorat, qoldiq «0» bo‘lib qoladi</td><td>forward fill yoki interpolyatsiya</td></tr>
+    <tr><td>Sanani matn sifatida noto‘g‘ri formatda saqlash (03.12.2026)</td><td>saralash va <code>date()</code> funksiyalari ishlamaydi</td><td>ISO 8601: YYYY-MM-DD</td></tr>
+    <tr><td>Mavsumiy qatorda MoM bo‘yicha xulosa</td><td>dekabr → yanvar «qulash»</td><td>YoY yoki mavsumiy tuzatilgan qator</td></tr>
+    <tr><td>Markazlashmagan MA ni trend deb chizish</td><td>trend k/2 qadamga kechikib ko‘rinadi</td><td><code>center=True</code> yoki indeksni siljitish</td></tr>
+    <tr><td>Vaqt zonasi aralashuvi (UTC va Toshkent, UTC+5)</td><td>kun chegarasi 5 soatga suriladi, kunlik yig‘indilar noto‘g‘ri</td><td>barcha vaqtni bitta zonaga keltirish</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: MoM o‘sish" data-desc="Dastur oylik qiymatlar bo‘yicha har oyning oldingisiga nisbatan o‘sish foizini (1 xona) chiqarishi kerak. 3 ta xato bor." data-stdin="200 250 225">
+  <script type="text/plain" class="kod">
+xs = list(map(int, input().split()))
+natija = []
+for i in range(len(xs)):
+    o = (xs[i] - xs[i-1]) / xs[i] * 100
+    natija.append(f"{o:.1f}")
+print(" ".join(natija)
+  </script>
+  <script type="application/json" class="testlar">[{"in":"200 250 225","out":"25.0 -10.0"},{"in":"10 20","out":"100.0"},{"in":"80 60 90 45","out":"-25.0 50.0 -50.0"}]</script>
+  <script type="text/plain" class="yechim">
+xs = list(map(int, input().split()))
+natija = []
+for i in range(1, len(xs)):
+    o = (xs[i] - xs[i-1]) / xs[i-1] * 100
+    natija.append(f"{o:.1f}")
+print(" ".join(natija))
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: klassik additiv dekompozitsiya noldan</h3>
+    <p>1-qatorda davr p (toq yoki juft), 2-qatorda qiymatlar. Quyidagilarni bajaring <span class="xp">+60 XP</span></p>
+    <ol>
+      <li><b>Trend</b> T<sub>t</sub>: p toq bo‘lsa — markazlashgan MA(p); p juft bo‘lsa — 2×p-MA: <code>(mean(x[t−h : t+h]) + mean(x[t−h+1 : t+h+1])) / 2</code>, h = p//2. To‘liq oyna sig‘magan t larda T aniqlanmaydi.</li>
+      <li><b>Mavsumiy indeks</b>: har bir faza i = t mod p uchun (x<sub>t</sub> − T<sub>t</sub>) ning o‘rtachasi; so‘ng indekslar o‘rtachasini ayirib, yig‘indini 0 ga keltiring.</li>
+      <li><b>Qoldiq</b>: R<sub>t</sub> = x<sub>t</sub> − T<sub>t</sub> − S<sub>t mod p</sub> (T aniqlangan t lar uchun); uning standart chetlanishi (populyatsion).</li>
+    </ol>
+    <p>Chiqish: <code>Mavsumiy indekslar: …</code> (2 xona, probel bilan), <code>Eng yuqori davr: i</code> (1 dan boshlab), <code>Qoldiq std: x.xx</code>.</p>
+    <div class="w-py" data-title="Dekompozitsiya" data-stdin="4\n10 20 30 40 12 22 32 42 14 24 34 44" data-rows="18">
+    <script type="text/plain" class="kod">
+p = int(input())
+xs = list(map(float, input().split()))
+n = len(xs)
+h = p // 2
+T = [None] * n
+# 1) trend, 2) mavsumiy indekslar, 3) qoldiq
+    </script>
+    <script type="application/json" class="testlar">[{"in":"4\n10 20 30 40 12 22 32 42 14 24 34 44","out":"Mavsumiy indekslar: -14.25 -4.75 4.75 14.25\nEng yuqori davr: 4\nQoldiq std: 0.00","nom":"juft davr, ideal qator"},{"in":"3\n5 9 1 6 10 2 7 11 3","out":"Mavsumiy indekslar: 0.33 4.00 -4.33\nEng yuqori davr: 2\nQoldiq std: 0.00","nom":"toq davr"},{"in":"7\n120 125 130 128 150 210 190 122 127 133 129 155 215 195 125 128 135 131 158 220 199","out":"Mavsumiy indekslar: -29.53 -26.10 -20.31 -24.05 0.26 60.04 39.69\nEng yuqori davr: 6\nQoldiq std: 0.90","nom":"Korzinka: haftalik savdo"}]</script>
+    <script type="text/plain" class="yechim">
+p = int(input())
+xs = list(map(float, input().split()))
+n = len(xs)
+h = p // 2
+T = [None] * n
+for t in range(h, n - h):
+    if p % 2 == 1:
+        T[t] = sum(xs[t - h:t + h + 1]) / p
+    else:
+        a = sum(xs[t - h:t + h]) / p
+        b = sum(xs[t - h + 1:t + h + 1]) / p
+        T[t] = (a + b) / 2
+yig = [[] for _ in range(p)]
+for t in range(n):
+    if T[t] is not None:
+        yig[t % p].append(xs[t] - T[t])
+s = [sum(g) / len(g) for g in yig]
+o = sum(s) / p
+s = [v - o for v in s]
+print("Mavsumiy indekslar:", " ".join(f"{v:.2f}" for v in s))
+print("Eng yuqori davr:", s.index(max(s)) + 1)
+qoldiq = [xs[t] - T[t] - s[t % p] for t in range(n) if T[t] is not None]
+mq = sum(qoldiq) / len(qoldiq)
+print(f"Qoldiq std: {(sum((r - mq) ** 2 for r in qoldiq) / len(qoldiq)) ** 0.5:.2f}")
+    </script></div>
+    <p class="muted" style="margin-bottom:0">Tekshirish uchun: statsmodels’dagi <code>seasonal_decompose(x, model="additive", period=p)</code> aynan shu klassik usulni bajaradi — kompyuteringizda natijalarni solishtirib ko‘ring.</p>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Hodisalar → agregatsiya (resample) → kalendar bilan bo‘shliqlarni to‘ldirish → vaqt qatori.</li>
+    <li>Hisoblagich bo‘shlig‘i — 0; holat bo‘shlig‘i — forward fill yoki interpolyatsiya.</li>
+    <li>LAG / shift — lag; farq — trendni yo‘qotadi; YoY — mavsumiylikni chetlab o‘tadi.</li>
+    <li>Trend — markazlashgan MA(p), juft p uchun 2×p-MA; S — fazalar bo‘yicha o‘rtacha, yig‘indisi 0.</li>
+    <li>ACF cho‘qqilari davrni ko‘rsatadi; sekin so‘nuvchi ACF — trend (nostatsionarlik).</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-savat:</span><b>Korzinka</b>Hafta kunlari va bayramlar profili — kassirlar jadvali va mahsulot buyurtmasi uchun asos.</div>
+    <div><span class="e">:ik-avtobus:</span><b>Toshkent metrosi</b>Soatlik qatordagi ertalabki va kechki cho‘qqilar — poyezdlar intervalini belgilaydi.</div>
+    <div><span class="e">:ik-pul:</span><b>Markaziy bank</b>Inflyatsiya va kurs statistikasi doim mavsumiy tuzatilgan holda tahlil qilinadi.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Oylik qatorda yillik mavsumiylikni so‘ndiradigan trend bahosi qaysi?","o":["2×12-MA","MA(3)","MA(7)","MA(11)"],"a":0,"e":"Davr 12 (juft) — markazlashgan 2×12-MA."},
+   {"q":"Savdo bo‘lmagan kunlarni ham qatorga kiritish uchun SQL’da nima kerak?","o":["Kalendar jadvali + LEFT JOIN + COALESCE","INNER JOIN","DISTINCT","HAVING"],"a":0,"e":"Kalendar chap tomonda bo‘lsa, bo‘sh kunlar ham qoladi."},
+   {"q":"Qator: 100, 110, 121. Ikkinchi o‘sish sur’ati?","o":["10%","11%","21%","9,1%"],"a":0,"e":"(121 − 110)/110 = 0,10."},
+   {"q":"ACF 12, 24, 36-lag’larda cho‘qqi berdi. Bu nimani bildiradi?","o":["Davri 12 bo‘lgan mavsumiylikni","Trend yo‘qligini","Qator tasodifiy ekanini","Ma’lumot yetarli emasligini"],"a":0,"e":"Davriy cho‘qqilar — mavsumiylik belgisi."},
+   {"q":"Multiplikativ modelni additivga aylantirishning oddiy usuli?","o":["Logarifm olish","Farq olish","Kvadratga ko‘tarish","Normallashtirish"],"a":0,"e":"log(T·S·R) = log T + log S + log R."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Hodisalar jurnalidan vaqt qatori qanday shakllantiriladi?</summary><p>Vaqt qadami tanlanadi (kun, soat), hodisalar shu qadam bo‘yicha agregatlanadi (SUM, COUNT, AVG), kalendar bilan bo‘sh qadamlar qo‘shiladi va mos usulda to‘ldiriladi, vaqt zonasi va format birxillashtiriladi.</p></details>
+    <details class="qa"><summary>Downsampling va upsampling farqi nimada?</summary><p>Downsampling — qadamni yiriklashtirish (soatlik → kunlik), agregatsiya kerak. Upsampling — qadamni maydalash (oylik → kunlik), yangi nuqtalar interpolyatsiya yoki forward fill bilan to‘ldiriladi.</p></details>
+    <details class="qa"><summary>Ma’lumotlar omborida sana o‘lchami (dim_sana) nima uchun kerak?</summary><p>Barcha kunlarni (savdosizlarini ham) va ularning atributlarini (hafta kuni, oy, chorak, bayram) saqlaydi; vaqt bo‘yicha guruhlash, bo‘shliqlarni to‘ldirish va mavsumiy tahlilni osonlashtiradi.</p></details>
+    <details class="qa"><summary>MoM va YoY ko‘rsatkichlari qachon ishlatiladi?</summary><p>MoM — qisqa muddatli dinamika uchun, lekin mavsumiylikka sezgir. YoY — bir xil mavsumdagi davrlarni solishtiradi, shuning uchun mavsumiy qatorlarda haqiqiy o‘sishni ko‘rsatadi.</p></details>
+    <details class="qa"><summary>Markazlashgan sirpanuvchi o‘rtacha oynasi nega davrga teng olinadi?</summary><p>Shunda har bir faza oynada teng qatnashadi va mavsumiy tebranish o‘rtachalanib, yo‘qoladi — faqat trend qoladi. Juft davr uchun 2×p-MA ishlatiladi.</p></details>
+    <details class="qa"><summary>Klassik additiv dekompozitsiya qadamlarini ayting.</summary><p>1) T — markazlashgan MA; 2) x − T; 3) har faza bo‘yicha o‘rtacha — S, yig‘indisi 0 ga keltiriladi; 4) R = x − T − S.</p></details>
+    <details class="qa"><summary>Avtokorrelyatsiya funksiyasi qanday hisoblanadi va nimani ko‘rsatadi?</summary><p><code>r<sub>k</sub> = Σ(x<sub>t</sub>−x̄)(x<sub>t+k</sub>−x̄)/Σ(x<sub>t</sub>−x̄)²</code>. Davriy cho‘qqilar — mavsumiylik, sekin so‘nish — trend, hamma lag’da ±1.96/√n ichida — oq shovqin.</p></details>
+    <details class="qa"><summary>Statsionarlik nima va uni qanday ta’minlash mumkin?</summary><p>O‘rtacha, dispersiya va avtokorrelyatsiyaning vaqtga bog‘liq emasligi. Farq olish (oddiy va mavsumiy), logarifm, trendni ayirish orqali yaqinlashtiriladi.</p></details>
+    <details class="qa"><summary>pandas’dagi resample, rolling, shift va pct_change nima qiladi?</summary><p>resample — qadamni o‘zgartirib agregatlaydi; rolling — sirpanuvchi oyna statistikasi; shift — lag; pct_change — oldingi qiymatga nisbatan nisbiy o‘zgarish.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Data warehousingda vaqt omilining ahamiyati. Data mining tushunchasi va asosiy maqsadlarini tahlil qilish.»</b> (5 soat).</p>
+  <p>Variantingiz bo‘yicha: (1) <code>dim_sana</code> jadvalini (kamida 1 yil, hafta kuni, oy, chorak, bayram belgisi) rekursiv CTE bilan yarating; (2) fakt jadvalidan vaqt qatorini shakllantiring va bo‘shliqlarni to‘g‘ri usulda to‘ldiring; (3) MoM, YoY, sirpanuvchi o‘rtacha va ACF ni hisoblang; (4) klassik dekompozitsiya bajaring; (5) omborda vaqt omili (tarixiylik, o‘zgarmaslik, vaqt kesimlari) nima uchun muhimligini va bu tahlil data mining’ning qaysi maqsadiga (tavsiflash, bashorat) xizmat qilishini yozma asoslang.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Korzinka filiali: 6 oylik kunlik savdo (sintetik), haftalik profil va dekompozitsiya (p = 7).",
+   "Toshkent metrosi: bitta bekatning 4 haftalik soatlik oqimi; sutkalik (p = 24) va haftalik profil.",
+   "Uzum Market: 3 yillik oylik buyurtmalar; YoY, 2×12-MA trend va Yangi yil cho‘qqisi tahlili.",
+   "Payme: kommunal to‘lovlar soni (kunlik), oy boshi va oxiri effekti, ACF tahlili.",
+   "Makro supermarketi: non va sut mahsulotlari kunlik sotuvi; ikki qatorni taqqoslash va hafta kunlari indeksi.",
+   "Elektr energiyasi iste’moli (soatlik): yoz va qish profillari, multiplikativ dekompozitsiya (log orqali).",
+   "hh.uz: haftalik yangi vakansiyalar soni (2 yil); mavsumiylik (yanvar, sentabr) va trend.",
+   "my.gov.uz: kunlik arizalar soni; bayram kunlari bo‘shliqlari va ularni to‘ldirish strategiyasi.",
+   "Universitet: talabalarning LMS’ga kunlik kirishlari; semestr, sessiya va ta’til davrlari tahlili.",
+   "Aviakassa: oylik yo‘lovchilar soni (Toshkent – Istanbul), mavsumiylik va YoY.",
+   "Kafe: 30 minutlik buyurtmalar soni; tushlik va kechki cho‘qqilar, resample 30min → 1h → kun.",
+   "Ob-havo: Andijonning kunlik harorati (2 yil), holat ko‘rsatkichi sifatida bo‘shliqlarni interpolyatsiya qilish va yillik mavsumiylik."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>dim_sana va vaqt qatori to‘g‘ri shakllantirilgan, bo‘shliqlar asosli to‘ldirilgan</td><td>2</td></tr>
+    <tr><td>Dinamika ko‘rsatkichlari (MoM, YoY, MA, ACF) to‘g‘ri hisoblangan va talqin qilingan</td><td>1</td></tr>
+    <tr><td>Dekompozitsiya bajarilgan, komponentlar grafikda ko‘rsatilgan</td><td>1</td></tr>
+    <tr><td>Omborda vaqt omili va data mining maqsadlari bo‘yicha asoslangan xulosa</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Qator yasash</b>Hodisalar → qadam tanlash → agregatsiya → kalendar bilan to‘ldirish.</div>
+    <div><b>To‘ldirish</b>Hisoblagich — 0, holat — forward fill yoki interpolyatsiya.</div>
+    <div><b>Dinamika</b>Farq, MoM, YoY; mavsumiy qatorda YoY ishonchliroq.</div>
+    <div><b>Trend</b>Markazlashgan MA(p) yoki 2×p-MA; chekkalarda qiymat yo‘q.</div>
+    <div><b>Mavsumiylik</b>Fazalar bo‘yicha o‘rtacha, yig‘indisi nolga keltirilgan indekslar.</div>
+    <div><b>ACF</b>Davriy cho‘qqilar — davr; sekin so‘nish — trend; ±1.96/√n — shovqin chegarasi.</div>
+    <div><b>SQL va pandas</b>LAG, OVER (ROWS …), rekursiv kalendar — omborda; resample, rolling, shift — Python’da.</div>
+    <div><b>Keyingi qadam</b>Tayyor, toza qator — 17-amaliy mashg‘ulotdagi prognozlash modellari uchun xom ashyo.</div>
+  </div>
+</section>

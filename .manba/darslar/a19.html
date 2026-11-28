@@ -1,0 +1,624 @@
+<!--meta
+{
+  "lead": "Instagram’da kim kimga obuna, Telegram guruhida kim kimga javob yozadi, kim kimning postini ulashadi — bularning barchasi foydalanuvchilar o‘rtasidagi <b>bog‘lanishlar</b>. Bugun ijtimoiy tarmoq ma’lumotlarini tahlil qilasiz: yo‘nalgan obuna grafi, o‘zaro obunalar, PageRank bilan ta’sirchanlik, umumiy do‘stlar, Jaccard va Adamic–Adar bilan «do‘st tavsiyasi», jamoalarni (community) aniqlash va axborot tarqalishini modellashtirish.",
+  "goals": [
+    "obuna grafida kiruvchi/chiquvchi daraja va o‘zaro obuna (reciprocity) ulushini hisoblay olasiz",
+    "PageRank algoritmini daraja (power iteration) usulida noldan yoza olasiz",
+    "umumiy qo‘shnilar, Jaccard va Adamic–Adar ko‘rsatkichlari bilan bog‘lanishni bashorat qila olasiz (link prediction)",
+    "label propagation usulida jamoalarni aniqlay olasiz",
+    "SQL’da o‘zaro obunalar, «do‘stning do‘sti» tavsiyalari va engagement rate ni hisoblay olasiz",
+    "Independent Cascade modeli bilan axborot tarqalishini simulyatsiya qilib, ta’sir strategiyalarini solishtira olasiz"
+  ],
+  "z": "Kim kimga ta’sir qiladi",
+  "pyto": "Ijtimoiy tarmoq tahlilida obunachilar soni — eng aldamchi ko‘rsatkich. Muhimi: <b>sizni kim kuzatadi</b> (PageRank), <b>obunachilaringiz bir-biri bilan qanchalik bog‘langan</b> (klaster) va <b>sizning auditoriyangiz boshqalarnikidan qanchalik farq qiladi</b> (qamrov)."
+}
+-->
+<div class="hook"><b class="q">Nega 10 ming obunachili blogerning reklamasi 500 ming obunachili blogernikidan yaxshiroq ishlashi mumkin?</b><p>Chunki «obunachi» va «ta’sir» — har xil narsa. Katta akkauntning auditoriyasi ko‘pincha passiv yoki boshqa blogerlarnikiga to‘liq ustma-ust tushadi; kichik, lekin jipslashgan jamoada esa har bir post ulashiladi va muhokama qilinadi. Ijtimoiy tarmoq tahlili (Social Network Analysis, SNA) bunday savollarga raqamlar bilan javob beradi: kim haqiqiy «ta’sir markazi», qaysi foydalanuvchilar bir jamoa, kimga kimni do‘st sifatida tavsiya qilish kerak, xabar tarmoq bo‘ylab qanchalik uzoqqa tarqaladi.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Obuna grafi (yo‘nalgan)","d":"Qirra u → v: «u foydalanuvchi v ga obuna». Instagram, Telegram kanallari, X (Twitter). Do‘stlik (Facebook, LinkedIn) esa yo‘nalmagan."},
+   {"t":"O‘zaro obuna (reciprocity)","d":"Teskari qirrasi ham mavjud bo‘lgan qirralar ulushi. Yuqori qiymat — tanishlar tarmog‘i, past — «yulduz va muxlislar» tarmog‘i."},
+   {"t":"PageRank","d":"Tugun muhimligi unga ishora qiluvchi muhim tugunlar orqali aniqlanadi: <code>PR(v) = (1−d)/n + d·Σ PR(u)/out(u)</code>, d ≈ 0.85. Google qidiruvining dastlabki asosi."},
+   {"t":"Link prediction","d":"Hozir yo‘q, lekin kelajakda paydo bo‘lishi ehtimolli bog‘lanishni bashorat qilish: «Siz bilishingiz mumkin bo‘lgan odamlar»."},
+   {"t":"Jaccard o‘xshashligi","d":"<code>|N(x) ∩ N(y)| / |N(x) ∪ N(y)|</code> — ikki foydalanuvchi do‘stlar to‘plamlarining o‘xshashligi, 0 dan 1 gacha."},
+   {"t":"Adamic–Adar","d":"<code>Σ<sub>z ∈ N(x)∩N(y)</sub> 1/log|N(z)|</code> — kam do‘stli umumiy tanishga katta vazn: mashhur akkauntni umumiy kuzatish kam ma’no beradi."},
+   {"t":"Jamoa (community)","d":"Ichki bog‘lanishlari zich, tashqi bog‘lanishlari siyrak tugunlar guruhi. Aniqlash usullari: label propagation, Louvain (modularlik), Girvan–Newman."},
+   {"t":"Independent Cascade","d":"Tarqalish modeli: yangi «faollashgan» foydalanuvchi har bir qo‘shnisini bir marta p ehtimol bilan faollashtirishga urinadi. Virusli marketing tahlilida qo‘llanadi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>18-amaliy mashg‘ulotda graflarning umumiy tahlil usullarini (daraja, yo‘llar, betweenness, klaster koeffitsienti) o‘rgandik. Ijtimoiy tarmoqlarning o‘ziga xos xususiyatlari bor:</p>
+  <div class="table-wrap"><div class="cap">19.1-jadval. Ijtimoiy tarmoqlarning tipik xossalari</div>
+  <table><thead><tr><th>Xossa</th><th>Ma’nosi</th><th>Tahlildagi oqibati</th></tr></thead><tbody>
+    <tr><td>Kichik dunyo (small world)</td><td>istalgan ikki foydalanuvchi orasida o‘rtacha bir necha qadam</td><td>axborot juda tez tarqaladi</td></tr>
+    <tr><td>Og‘ir dumli daraja taqsimoti</td><td>ko‘pchilikda oz aloqa, ozchilikda juda ko‘p (hub’lar)</td><td>o‘rtacha daraja aldamchi; mediana va kvantillar kerak</td></tr>
+    <tr><td>Yuqori klasterlanish</td><td>do‘stlarimning do‘stlari ko‘pincha mening ham do‘stlarim</td><td>umumiy do‘stlar — kuchli tavsiya signali</td></tr>
+    <tr><td>Gomofiliya</td><td>o‘xshash odamlar bog‘lanadi (yosh, shahar, qiziqish)</td><td>jamoalar ko‘pincha ijtimoiy guruhlarga mos keladi</td></tr>
+    <tr><td>Jamoaviy tuzilma</td><td>zich guruhlar va ular orasidagi kam «ko‘prik»</td><td>ko‘priklar orqali axborot guruhdan guruhga o‘tadi</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">Axloq va qonun</span><p>Ijtimoiy tarmoq ma’lumotlari — shaxsga doir ma’lumotlar. O‘quv va tadqiqot ishlarida sintetik yoki anonimlashtirilgan ma’lumot ishlating, platformalarning foydalanish shartlarini buzib ma’lumot yig‘mang (scraping cheklovlari) va O‘zbekistonning «Shaxsga doir ma’lumotlar to‘g‘risida»gi qonuni talablariga rioya qiling. Ushbu darsdagi barcha ismlar va bog‘lanishlar to‘qima.</p></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Obunachilar soni eng ko‘p bo‘lgan foydalanuvchining PageRank’i ham har doim eng yuqori.","a":false,"e":"PageRank obunachilar sifatiga ham bog‘liq: muhim foydalanuvchilarning bir nechta obunasi ko‘plab passiv akkauntlarnikidan ko‘ra ko‘proq PageRank berishi mumkin."},
+   {"s":"Jaccard o‘xshashligi 1 bo‘lsa, ikki foydalanuvchining do‘stlar ro‘yxati bir xil.","a":true,"e":"Kesishma birlashmaga teng — to‘plamlar teng."},
+   {"s":"Adamic–Adar umumiy do‘st juda mashhur bo‘lsa, unga kattaroq vazn beradi.","a":false,"e":"Aksincha: vazn 1/log(daraja) — mashhur umumiy tanish kam ma’lumot beradi."},
+   {"s":"Instagram obunalari yo‘nalgan graf bilan modellashtiriladi.","a":true,"e":"A B ga obuna bo‘lishi B ning A ga obuna ekanini anglatmaydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ijtimoiy tarmoq tahlili" data-sub="19-amaliy">
+  <h2>Ijtimoiy tarmoqlar ma’lumotlarini tahlil qilish va foydalanuvchilar o‘rtasidagi bog‘lanishlarni aniqlash</h2>
+  <p class="lead-p">Ish tartibi: (1) ombordagi obuna jadvalidan asosiy SQL ko‘rsatkichlar; (2) PageRank bilan ta’sirchanlik; (3) bog‘lanishlarni bashorat qilish va do‘st tavsiyasi; (4) jamoalar va axborot tarqalishi.</p>
+
+  <h3>Namunaviy topshiriq 1. SQL: o‘zaro obunalar, reciprocity va engagement</h3>
+  <p><b>Shart:</b> universitet talabalar ittifoqining Instagram sahifasi atrofidagi kichik tarmoq. <code>obuna(kim, kimga)</code> va <code>post(muallif, layk, izoh)</code> jadvallari bor. Har bir foydalanuvchining obunachilari, obunalari, o‘zaro obunalari sonini va o‘rtacha engagement rate (ER) ni hisoblang.</p>
+  <ol class="steps">
+    <li><div class="st-title">O‘zaro obuna — self-JOIN</div><p><code>obuna a JOIN obuna b ON a.kim = b.kimga AND a.kimga = b.kim</code> — teskari qirrasi bor juftliklar.</p></li>
+    <li><div class="st-title">Kiruvchi va chiquvchi daraja</div><p>Obunachilar — <code>kimga</code> bo‘yicha, obunalar — <code>kim</code> bo‘yicha guruhlash; korrelyatsiyalangan qism-so‘rovlar bilan bitta jadvalga yig‘amiz.</p></li>
+    <li><div class="st-title">Engagement rate</div><p><code>ER = (layk + izoh) / obunachilar · 100%</code> — post bo‘yicha o‘rtacha. Obunachisi kam, lekin ER yuqori akkaunt — «jonli» auditoriya belgisi.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna 1: obuna grafi SQL’da">
+  <script type="text/plain" class="baza">
+CREATE TABLE obuna(kim TEXT, kimga TEXT);
+INSERT INTO obuna VALUES
+('aziz','talaba_ittifoqi'),('malika','talaba_ittifoqi'),('bek','talaba_ittifoqi'),('dilnoza','talaba_ittifoqi'),
+('sardor','talaba_ittifoqi'),('zarina','talaba_ittifoqi'),('olim','talaba_ittifoqi'),('nodira','talaba_ittifoqi'),
+('talaba_ittifoqi','aziz'),('aziz','malika'),('malika','aziz'),('bek','aziz'),('aziz','bek'),
+('dilnoza','malika'),('malika','dilnoza'),('sardor','zarina'),('zarina','sardor'),('olim','sardor'),
+('nodira','zarina'),('zarina','nodira'),('bek','dilnoza');
+CREATE TABLE post(id INTEGER PRIMARY KEY, muallif TEXT, layk INTEGER, izoh INTEGER);
+INSERT INTO post(muallif, layk, izoh) VALUES
+('talaba_ittifoqi',5,1),('talaba_ittifoqi',3,0),('aziz',3,2),('aziz',4,1),('malika',2,1),('sardor',2,2),('zarina',3,1),('zarina',2,2);
+  </script>
+  <script type="text/plain" class="kod">
+WITH u AS (SELECT kim AS nom FROM obuna UNION SELECT kimga FROM obuna)
+SELECT u.nom,
+       (SELECT COUNT(*) FROM obuna o WHERE o.kimga = u.nom) AS obunachi,
+       (SELECT COUNT(*) FROM obuna o WHERE o.kim = u.nom) AS obuna,
+       (SELECT COUNT(*) FROM obuna a JOIN obuna b ON a.kim = b.kimga AND a.kimga = b.kim
+         WHERE a.kim = u.nom) AS ozaro,
+       (SELECT ROUND(AVG(p.layk + p.izoh) * 100.0 /
+               (SELECT COUNT(*) FROM obuna o WHERE o.kimga = u.nom), 1)
+          FROM post p WHERE p.muallif = u.nom) AS er_foiz
+FROM u
+ORDER BY obunachi DESC, u.nom;
+  </script></div>
+  <p>Natijaga qarang: kichik akkauntlarda ER hatto 100% dan oshib ketdi (3 obunachili sahifa postiga 5 ta reaksiya). Bu raqamni kontekstisiz talqin qilmang: auditoriya juda kichik bo‘lsa, bitta do‘stning layki ham foizni keskin o‘zgartiradi. Haqiqiy tahlilda ER obunachilar soni bo‘yicha guruhlab solishtiriladi.</p>
+
+  <h3>Namunaviy topshiriq 2. PageRank: kim haqiqatan ta’sirli?</h3>
+  <p><b>Shart:</b> Telegram kanallari bir-birining postlarini ulashadi (repost). Qirra u → v: «u kanali v ning postini ulashgan» (ya’ni v ni tavsiya qilgan). PageRank ni daraja usulida hisoblang va kiruvchi daraja bilan solishtiring.</p>
+  <ol class="steps">
+    <li><div class="st-title">Boshlang‘ich</div><p>Har bir tugunga <code>1/n</code>.</p></li>
+    <li><div class="st-title">Iteratsiya</div><p>Har tugun o‘z PageRank’ining d qismini chiquvchi qirralari bo‘ylab teng bo‘ladi; qolgan <code>(1−d)/n</code> — «tasodifiy sakrash». Chiquvchi qirrasi yo‘q («osilgan») tugunlar massasi hammaga teng tarqatiladi.</p></li>
+    <li><div class="st-title">Yaqinlashish</div><p>O‘zgarish yig‘indisi juda kichik (masalan, 10⁻⁹) bo‘lguncha takrorlanadi; odatda bir necha o‘n iteratsiya yetadi.</p></li>
+  </ol>
+  <div class="w-py" data-title="Namuna 2: PageRank (numpy)" data-desc="d ni 0.5 va 0.99 ga o‘zgartiring: reyting qanday o‘zgaradi?">
+  <script type="text/plain" class="kod">
+import numpy as np
+
+kanallar = ["kun_uz", "daryo", "it_park", "uzum_news", "andijon_24", "talaba_hayoti", "kod_blog"]
+repost = [("andijon_24", "kun_uz"), ("talaba_hayoti", "kun_uz"), ("daryo", "kun_uz"),
+          ("kun_uz", "daryo"), ("kod_blog", "it_park"), ("talaba_hayoti", "it_park"),
+          ("it_park", "kun_uz"), ("uzum_news", "daryo"), ("andijon_24", "talaba_hayoti"),
+          ("kod_blog", "talaba_hayoti"), ("talaba_hayoti", "kod_blog")]
+n = len(kanallar)
+idx = {k: i for i, k in enumerate(kanallar)}
+M = np.zeros((n, n))
+for u, v in repost:
+    M[idx[v], idx[u]] = 1
+chiq = M.sum(axis=0)
+osilgan = chiq == 0
+M[:, ~osilgan] /= chiq[~osilgan]                   # ustunlar bo'yicha normallash
+
+d = 0.85
+pr = np.full(n, 1 / n)
+for it in range(1, 200):
+    yangi = (1 - d) / n + d * (M @ pr + pr[osilgan].sum() / n)
+    if np.abs(yangi - pr).sum() < 1e-9:
+        break
+    pr = yangi
+print("Iteratsiyalar:", it)
+kir = M.astype(bool).sum(axis=1)
+for i in np.argsort(-pr):
+    print(f"{kanallar[i]:14s} PR={pr[i]:.3f}  kiruvchi={kir[i]}")
+  </script></div>
+  <div class="callout tip"><span class="ct">Kuzatish</span><p><code>daryo</code> faqat ikkita kanaldan repost olgan, lekin ulardan biri — tarmoqdagi eng nufuzli <code>kun_uz</code> (u faqat bitta kanalni ulashgani uchun butun «ovozini» shunga beradi). Natijada <code>daryo</code> (2 ta kiruvchi qirra) xuddi shuncha kiruvchi qirrali <code>it_park</code> va <code>talaba_hayoti</code>dan ham yuqori. PageRank aynan shunday ishlaydi: «kimdan» olganingiz «qanchasini» olganingizdan muhimroq bo‘lishi mumkin.</p></div>
+
+  <h3>Laboratoriya: axborot tarqalishi simulyatori</h3>
+  <p>Uch jamoali sintetik tarmoq: <b>IT-kurs</b>, <b>talabalar</b> va <b>futbol muxlislari</b> guruhlari (har birida 8 kishi), ular orasida bir nechta «ko‘prik» aloqa. Siz reklama uchun bir nechta «urug‘» (seed) foydalanuvchini tanlaysiz; xabar Independent Cascade modeli bo‘yicha tarqaladi — har bir yangi faollashgan foydalanuvchi har bir qo‘shnisini bir marta <b>p</b> ehtimol bilan «yuqtiradi».</p>
+  <ul>
+    <li>Tugunlarni bosib 1–3 ta urug‘ tanlang va «Tarqatish» ni bosing. Natija tasodifiy — «Monte-Karlo» 300 marta takrorlab, o‘rtacha qamrovni beradi.</li>
+    <li>«Strategiyalarni solishtirish»: eng yuqori darajali k ta tugun, tasodifiy k ta va har jamoadan bittadan — qaysi biri yaxshiroq?</li>
+  </ul>
+  <div class="card" id="a19-ic">
+    <style>
+      #a19-ic svg{width:100%;height:auto;background:var(--code-bg);border-radius:12px;display:block}
+      #a19-ic svg circle{cursor:pointer}
+      #a19-ic svg text{font:9px 'JetBrains Mono',monospace;fill:#C8BEA8;pointer-events:none}
+      #a19-ic .a19-ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:10px}
+      #a19-ic label{font-size:.82rem;color:var(--text-2);display:block}
+      #a19-ic input[type=range]{width:100%;accent-color:var(--accent)}
+      #a19-ic .row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+      #a19-ic .a19-out{padding:8px 12px;border-radius:10px;background:var(--surface-2);font:.84rem/1.55 var(--f-mono);white-space:pre-wrap}
+      #a19-ic .a19-leg{display:flex;flex-wrap:wrap;gap:14px;font:.78rem var(--f-mono);color:var(--text-2);margin-bottom:8px}
+      #a19-ic .a19-leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
+    </style>
+    <h4 style="margin-top:0">:ik-odamlar: Independent Cascade: xabar qanchalik uzoqqa yetadi?</h4>
+    <div class="a19-ctl">
+      <div><label>Yuqtirish ehtimoli p = <b class="a19-pv">0.25</b></label><input type="range" class="a19-p" min="2" max="50" value="25" aria-label="ehtimol"></div>
+      <div><label>Urug‘lar soni (strategiyalar uchun) k = <b class="a19-kv">3</b></label><input type="range" class="a19-k" min="1" max="4" value="3" aria-label="k"></div>
+    </div>
+    <div class="a19-leg"><span><i style="background:#60A5FA"></i>IT-kurs</span><span><i style="background:#34D399"></i>Talabalar</span><span><i style="background:#A78BFA"></i>Futbol muxlislari</span><span><i style="background:#F5B83D"></i>faollashgan</span><span><i style="background:#FB7185"></i>urug‘</span></div>
+    <svg viewBox="0 0 700 400" aria-label="Ijtimoiy tarmoq"></svg>
+    <div class="row"><button class="btn sm primary a19-run" type="button">▶ Tarqatish</button><button class="btn sm a19-mc" type="button">Monte-Karlo (300)</button><button class="btn sm a19-cmp" type="button">Strategiyalarni solishtirish</button><button class="btn sm a19-clr" type="button">↺ Tozalash</button></div>
+    <div class="a19-out">Urug‘ foydalanuvchilarni tanlang (tugunni bosing).</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a19-ic'); if(!w) return;
+    var NS='http://www.w3.org/2000/svg', svg=w.querySelector('svg');
+    function q(s){return w.querySelector(s);}
+    var seed=19; function r(){seed=(seed*16807)%2147483647;return seed/2147483647;}
+    var G=[{c:'#60A5FA',x:150,y:120,n:['Aziz','Bobur','Jasur','Kamola','Laylo','Otabek','Sherzod','Umid']},
+           {c:'#34D399',x:540,y:120,n:['Dilnoza','Eldor','Feruza','Gulnora','Hasan','Iroda','Madina','Nodir']},
+           {c:'#A78BFA',x:350,y:315,n:['Rustam','Sardor','Temur','Ulug‘bek','Vali','Xurshid','Yusuf','Zafar']}];
+    var N=[],E=[],A=[],i,j;
+    G.forEach(function(g,gi){ g.n.forEach(function(nm,k){ var ang=2*Math.PI*k/8+gi; N.push({n:nm,g:gi,x:g.x+Math.cos(ang)*(80+r()*25),y:g.y+Math.sin(ang)*(62+r()*20)}); }); });
+    for(i=0;i<N.length;i++) A.push([]);
+    function add(a,b){ if(a===b||A[a].indexOf(b)>=0) return; A[a].push(b); A[b].push(a); E.push([a,b]); }
+    for(i=0;i<N.length;i++) for(j=i+1;j<N.length;j++) if(N[i].g===N[j].g && r()<0.42) add(i,j);
+    [[0,8],[5,9],[3,16],[12,20],[14,18],[1,8]].forEach(function(p){add(p[0],p[1]);});
+    for(i=0;i<N.length;i++) if(!A[i].length) add(i,(i+1)%8+8*N[i].g);
+    var seeds=[], act={}, busy=false;
+    function el(t,a){var e=document.createElementNS(NS,t);for(var k in a) e.setAttribute(k,a[k]);return e;}
+    function draw(){
+      while(svg.firstChild) svg.removeChild(svg.firstChild);
+      E.forEach(function(e){var a=N[e[0]],b=N[e[1]],on=act[e[0]]&&act[e[1]],br=a.g!==b.g; svg.appendChild(el('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:on?'#F5B83D':(br?'#C8BEA8':'rgba(200,190,168,.35)'),'stroke-width':on?2.2:(br?1.6:1),'stroke-dasharray':br?'4 3':''}));});
+      N.forEach(function(nd,i){
+        var s=seeds.indexOf(i)>=0, c=el('circle',{cx:nd.x,cy:nd.y,r:6+A[i].length*1.1,fill:s?'#FB7185':(act[i]?'#F5B83D':G[nd.g].c),stroke:'#14110C','stroke-width':1.5});
+        c.addEventListener('click',function(){ if(busy) return; var k=seeds.indexOf(i); if(k>=0) seeds.splice(k,1); else if(seeds.length<3) seeds.push(i); act={}; out(seeds.length?'Urug‘lar: '+seeds.map(function(x){return N[x].n;}).join(', '):'Urug‘ foydalanuvchilarni tanlang.'); draw(); });
+        var t=el('title',{}); t.textContent=nd.n+' — daraja '+A[i].length; c.appendChild(t); svg.appendChild(c);
+        var tx=el('text',{x:nd.x+9,y:nd.y-8}); tx.textContent=nd.n; svg.appendChild(tx);
+      });
+    }
+    function out(s){q('.a19-out').textContent=s;}
+    function P(){return +q('.a19-p').value/100;}
+    function cascade(sd,p,trace){
+      var on={},fr=sd.slice(),steps=[]; sd.forEach(function(s){on[s]=1;}); steps.push(sd.slice());
+      while(fr.length){ var nx=[]; fr.forEach(function(v){ A[v].forEach(function(u){ if(!on[u] && Math.random()<p){on[u]=1;nx.push(u);} }); }); if(nx.length) steps.push(nx); fr=nx; }
+      return trace?steps:Object.keys(on).length;
+    }
+    function mc(sd,p,R){var s=0;for(var k=0;k<R;k++) s+=cascade(sd,p,false); return s/R;}
+    q('.a19-run').addEventListener('click',function(){
+      if(!seeds.length){out('Avval kamida bitta urug‘ tanlang.');return;} if(busy) return; busy=true;
+      var st=cascade(seeds,P(),true), k=0; act={};
+      (function nxt(){ st[k].forEach(function(v){act[v]=1;}); draw(); var c=Object.keys(act).length;
+        out('Qadam '+k+': +'+st[k].length+' kishi, jami faol '+c+' / '+N.length);
+        k++; if(k<st.length) setTimeout(nxt,550); else {busy=false; out('Tarqalish tugadi: '+c+' / '+N.length+' kishi ('+(k-1)+' qadam). Natija tasodifiy — Monte-Karlo bilan o‘rtachasini ko‘ring.');} })();
+    });
+    q('.a19-mc').addEventListener('click',function(){ if(!seeds.length){out('Avval urug‘ tanlang.');return;} var m=mc(seeds,P(),300); out('300 ta simulyatsiya: o‘rtacha qamrov '+m.toFixed(1)+' / '+N.length+' kishi ('+(100*m/N.length).toFixed(0)+'%).'); });
+    q('.a19-cmp').addEventListener('click',function(){
+      var k=+q('.a19-k').value,p=P(),ord=N.map(function(_,i){return i;}).sort(function(a,b){return A[b].length-A[a].length||a-b;});
+      var top=ord.slice(0,k), per=[]; for(var g=0;g<3&&per.length<k;g++){ for(var t=0;t<ord.length;t++) if(N[ord[t]].g===g){per.push(ord[t]);break;} }
+      for(t=0;per.length<k&&t<ord.length;t++) if(per.indexOf(ord[t])<0) per.push(ord[t]);
+      var rs=0; for(var z=0;z<300;z++){ var pool=N.map(function(_,i){return i;}), sd=[]; for(var y=0;y<k;y++) sd.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]); rs+=cascade(sd,p,false); }
+      function nm(a){return a.map(function(x){return N[x].n;}).join(', ');}
+      var vt=mc(top,p,500), vp=mc(per,p,500), d=vp-vt;
+      out('k = '+k+', p = '+p.toFixed(2)+' (Monte-Karlo)\n'+
+        'Eng yuqori daraja   ['+nm(top)+']: '+vt.toFixed(1)+'\n'+
+        'Har jamoadan bittadan ['+nm(per)+']: '+vp.toFixed(1)+'\n'+
+        'Tasodifiy k ta: '+(rs/300).toFixed(1)+'\n'+
+        (Math.abs(d)<0.4?'Xulosa: bu sozlamada farq kichik (tasodifiy tebranish chegarasida). p va k ni oshirib qayta solishtiring.':
+         d>0?'Xulosa: jamoalarga taqsimlangan urug‘lar '+d.toFixed(1)+' kishiga ko‘p qamradi — bitta jamoadagi «yulduzlar» auditoriyasi ustma-ust tushadi.':
+         'Xulosa: bu sozlamada eng yuqori darajali tugunlar yutdi ('+(-d).toFixed(1)+' kishiga). Odatda p kattaroq bo‘lganda jamoalarga taqsimlash ustunlik qiladi.'));
+    });
+    q('.a19-p').addEventListener('input',function(){q('.a19-pv').textContent=P().toFixed(2);});
+    q('.a19-k').addEventListener('input',function(){q('.a19-kv').textContent=this.value;});
+    q('.a19-clr').addEventListener('click',function(){ if(busy) return; seeds=[];act={};out('Urug‘ foydalanuvchilarni tanlang (tugunni bosing).');draw();});
+    draw();
+  })();
+  </script>
+  <div class="callout info"><span class="ct">Bilasizmi?</span><p>Ta’sirni maksimallashtirish (influence maximization) masalasi — k ta urug‘ni shunday tanlashki, kutilgan qamrov eng katta bo‘lsin. Kempe, Kleinberg va Tardos (2003) bu masala NP-qiyin ekanini, lekin <b>ochko‘z (greedy) algoritm</b> optimal qiymatning kamida (1 − 1/e) ≈ 63% qismini kafolatlashini ko‘rsatgan. Bugungi Boss level’da shu g‘oyaning soddalashtirilgan varianti bor.</p></div>
+
+  <h3>Namunaviy topshiriq 3. Bog‘lanishni bashorat qilish: Jaccard va Adamic–Adar</h3>
+  <p><b>Shart:</b> guruhdoshlar do‘stlik grafida Aziz uchun hali do‘sti bo‘lmagan har bir talabaga uchta ko‘rsatkichni hisoblang va tavsiyalar ro‘yxatini tuzing.</p>
+  <div class="w-py" data-title="Namuna 3: link prediction" data-trace data-desc="Sof Python — qadamma-qadam rejimda to‘plamlar amallarini kuzating.">
+  <script type="text/plain" class="kod">
+import math
+dostlik = [("Aziz","Malika"), ("Aziz","Bek"), ("Malika","Dilnoza"), ("Bek","Dilnoza"),
+           ("Bek","Sardor"), ("Malika","Zarina"), ("Sardor","Zarina"), ("Dilnoza","Zarina")]
+N = {}
+for a, b in dostlik:
+    N.setdefault(a, set()).add(b)
+    N.setdefault(b, set()).add(a)
+
+u = "Aziz"
+for v in sorted(N):
+    if v == u or v in N[u]:
+        continue
+    umumiy = N[u] & N[v]
+    jac = len(umumiy) / len(N[u] | N[v])
+    aa = sum(1 / math.log(len(N[z])) for z in umumiy)
+    print(f"{v:8s} umumiy={len(umumiy)}  Jaccard={jac:.2f}  Adamic-Adar={aa:.2f}")
+  </script></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Reciprocity","task":"<p>Obuna grafida 10 ta qirra bor, ulardan 3 juftlik o‘zaro (ya’ni 6 qirraning teskarisi mavjud). Reciprocity = ?</p>","predict":{"q":"Javob?","o":["0.6","0.3","0.5","1.0"],"a":0},"result":"<code>6 / 10 = 0.6</code>","why":"Teskarisi mavjud qirralar soni (6) umumiy qirralar soniga bo‘linadi.","more":"Ba’zi manbalar juftliklar asosida (3/7) ham hisoblaydi — ta’rifni doim aniq yozing."},
+   {"t":"PageRank yig‘indisi","task":"<p>To‘g‘ri hisoblangan PageRank vektori elementlari yig‘indisi nechaga teng?</p>","predict":{"q":"Javob?","o":["1","n","0","d"],"a":0},"result":"<code>1</code>","why":"PageRank — tasodifiy sayohatchining statsionar ehtimollik taqsimoti.","more":"Osilgan tugunlar massasi qayta taqsimlanmasa, yig‘indi 1 dan kichrayib boradi — keng tarqalgan xato."},
+   {"t":"Jaccard","task":"<p>N(x) = {a, b, c}, N(y) = {b, c, d, e}. Jaccard = ?</p>","predict":{"q":"Javob?","o":["0.4","0.5","0.667","0.2"],"a":0},"result":"<code>2 / 5 = 0.4</code>","why":"Kesishma {b, c} — 2 ta, birlashma {a, b, c, d, e} — 5 ta.","more":"Umumiy do‘stlar soni esa 2 — u to‘plamlar hajmini hisobga olmaydi."},
+   {"t":"IC modeli va p","task":"<p>p = 0 bo‘lsa, Independent Cascade’da 2 ta urug‘ bilan qamrov qancha?</p>","predict":{"q":"Javob?","o":["2","0","butun tarmoq","1"],"a":0},"result":"<code>2</code> — faqat urug‘larning o‘zi","why":"Hech bir urinish muvaffaqiyatli bo‘lmaydi.","more":"p = 1 da esa urug‘lar komponentlaridagi barcha tugunlar faollashadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq: 5 tasi Python’da (sof Python, lug‘at va to‘plamlar bilan), 3 tasi SQL’da. Qirralar formati: 1-qatorda m, keyin m qatorda <code>a b</code>.</p>
+
+  <div class="w-py" data-title="1. Kiruvchi/chiquvchi daraja va reciprocity" data-desc="Yo‘nalgan obuna qirralari «kim kimga» (takror va o‘ziga obuna hisobga olinmaydi). Har foydalanuvchi uchun alifbo tartibida «nom: kir=X chiq=Y», oxirida «O‘zaro obuna ulushi: 0.00» (teskarisi mavjud qirralar / barcha qirralar)." data-stdin="5\naziz malika\nmalika aziz\naziz bek\nbek dilnoza\ndilnoza bek">
+  <script type="text/plain" class="kod">
+m = int(input())
+qirralar = set()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"5\naziz malika\nmalika aziz\naziz bek\nbek dilnoza\ndilnoza bek","out":"aziz: kir=1 chiq=2\nbek: kir=2 chiq=1\ndilnoza: kir=1 chiq=1\nmalika: kir=1 chiq=1\nO‘zaro obuna ulushi: 0.80"},{"in":"2\na b\nb c","out":"a: kir=0 chiq=1\nb: kir=1 chiq=1\nc: kir=1 chiq=0\nO‘zaro obuna ulushi: 0.00","nom":"o‘zaro yo‘q"},{"in":"3\nx y\ny x\nx y","out":"x: kir=1 chiq=1\ny: kir=1 chiq=1\nO‘zaro obuna ulushi: 1.00","nom":"takroriy qirra"}]</script>
+  <script type="text/plain" class="yechim">
+m = int(input())
+qirralar = set()
+for _ in range(m):
+    a, b = input().split()
+    if a != b:
+        qirralar.add((a, b))
+tugunlar = sorted({x for e in qirralar for x in e})
+for v in tugunlar:
+    chiq = sum(1 for a, b in qirralar if a == v)
+    kir = sum(1 for a, b in qirralar if b == v)
+    print(f"{v}: kir={kir} chiq={chiq}")
+ozaro = sum(1 for a, b in qirralar if (b, a) in qirralar)
+print(f"O‘zaro obuna ulushi: {ozaro / len(qirralar):.2f}")
+  </script></div>
+
+  <div class="w-py" data-title="2. PageRank (sof Python)" data-desc="Yo‘nalgan qirralar «u v» (u → v). d = 0.85, boshlang‘ich 1/n, 100 iteratsiya. Osilgan (chiquvchi qirrasiz) tugunlar massasini barcha tugunlarga teng taqsimlang. Natijani PR kamayishi (teng bo‘lsa nom) bo‘yicha «nom: 0.000» ko‘rinishida chiqaring. Maslahat: saralashda round(pr, 9) dan foydalaning." data-stdin="4\nA B\nB C\nC A\nD C">
+  <script type="text/plain" class="kod">
+m = int(input())
+chiq = {}
+for _ in range(m):
+    a, b = input().split()
+    chiq.setdefault(a, set()).add(b)
+    chiq.setdefault(b, set())
+V = sorted(chiq)
+n = len(V)
+d = 0.85
+  </script>
+  <script type="application/json" class="testlar">[{"in":"4\nA B\nB C\nC A\nD C","out":"C: 0.333\nA: 0.320\nB: 0.310\nD: 0.038","nom":"sikl + kiruvchi"},{"in":"3\nA B\nC B\nD B","out":"B: 0.542\nA: 0.153\nC: 0.153\nD: 0.153","nom":"osilgan tugun"},{"in":"4\nA B\nB A\nC A\nC B","out":"A: 0.475\nB: 0.475\nC: 0.050","nom":"teng qiymatlar"}]</script>
+  <script type="text/plain" class="yechim">
+m = int(input())
+chiq = {}
+for _ in range(m):
+    a, b = input().split()
+    chiq.setdefault(a, set()).add(b)
+    chiq.setdefault(b, set())
+V = sorted(chiq)
+n = len(V)
+d = 0.85
+pr = {v: 1 / n for v in V}
+for _ in range(100):
+    yangi = {v: (1 - d) / n for v in V}
+    osilgan = sum(pr[v] for v in V if not chiq[v])
+    for v in V:
+        if chiq[v]:
+            ulush = d * pr[v] / len(chiq[v])
+            for u in sorted(chiq[v]):
+                yangi[u] += ulush
+    for v in V:
+        yangi[v] += d * osilgan / n
+    pr = yangi
+for v in sorted(V, key=lambda v: (-round(pr[v], 9), v)):
+    print(f"{v}: {pr[v]:.3f}")
+  </script></div>
+
+  <div class="w-py" data-title="3. «Siz bilishingiz mumkin»: umumiy do‘stlar" data-desc="Yo‘nalmagan do‘stlik qirralari, oxirgi qatorda foydalanuvchi u. u ning do‘sti bo‘lmagan (va u ning o‘zi emas) har bir nomzod uchun umumiy do‘stlar sonini toping; eng ko‘p umumiy do‘stli 3 tagacha nomzodni «nom: k» ko‘rinishida chiqaring (son kamayishi, teng bo‘lsa nom). Nomzod bo‘lmasa — «Tavsiya yo‘q»." data-stdin="7\naziz malika\naziz bek\nmalika dilnoza\nbek dilnoza\nbek sardor\nmalika zarina\nsardor zarina\naziz">
+  <script type="text/plain" class="kod">
+m = int(input())
+dost = {}
+  </script>
+  <script type="application/json" class="testlar">[{"in":"7\naziz malika\naziz bek\nmalika dilnoza\nbek dilnoza\nbek sardor\nmalika zarina\nsardor zarina\naziz","out":"dilnoza: 2\nsardor: 1\nzarina: 1"},{"in":"2\na b\nb c\nc","out":"a: 1"},{"in":"3\na b\nb c\na c\na","out":"Tavsiya yo‘q","nom":"hamma allaqachon do‘st"}]</script>
+  <script type="text/plain" class="yechim">
+m = int(input())
+dost = {}
+for _ in range(m):
+    a, b = input().split()
+    dost.setdefault(a, set()).add(b)
+    dost.setdefault(b, set()).add(a)
+u = input().strip()
+nomzod = {}
+for f in dost.get(u, set()):
+    for ff in dost[f]:
+        if ff != u and ff not in dost[u]:
+            nomzod[ff] = nomzod.get(ff, 0) + 1
+if not nomzod:
+    print("Tavsiya yo‘q")
+for v in sorted(nomzod, key=lambda v: (-nomzod[v], v))[:3]:
+    print(f"{v}: {nomzod[v]}")
+  </script></div>
+
+  <div class="w-py" data-title="4. Jaccard va Adamic–Adar" data-desc="Yo‘nalmagan do‘stlik qirralari, oxirgi qatorda ikki foydalanuvchi x y. Chiqish: «Umumiy: …» (alifbo tartibida, bo‘lmasa «-»), «Jaccard: 0.000», «Adamic-Adar: 0.000» (natural logarifm, math.log)." data-stdin="6\naziz bek\naziz malika\nzarina bek\nzarina malika\nzarina sardor\nmalika sardor\naziz zarina">
+  <script type="text/plain" class="kod">
+import math
+m = int(input())
+dost = {}
+  </script>
+  <script type="application/json" class="testlar">[{"in":"6\naziz bek\naziz malika\nzarina bek\nzarina malika\nzarina sardor\nmalika sardor\naziz zarina","out":"Umumiy: bek malika\nJaccard: 0.667\nAdamic-Adar: 2.353"},{"in":"2\na b\nc d\na c","out":"Umumiy: -\nJaccard: 0.000\nAdamic-Adar: 0.000","nom":"umumiy do‘st yo‘q"},{"in":"4\na x\nb x\nx y\nx z\na b","out":"Umumiy: x\nJaccard: 1.000\nAdamic-Adar: 0.721","nom":"mashhur umumiy do‘st"}]</script>
+  <script type="text/plain" class="yechim">
+import math
+m = int(input())
+dost = {}
+for _ in range(m):
+    a, b = input().split()
+    dost.setdefault(a, set()).add(b)
+    dost.setdefault(b, set()).add(a)
+x, y = input().split()
+A, B = dost.get(x, set()), dost.get(y, set())
+umumiy = A & B
+jac = len(umumiy) / len(A | B) if A | B else 0.0
+aa = sum(1 / math.log(len(dost[z])) for z in umumiy)
+print("Umumiy:", " ".join(sorted(umumiy)) if umumiy else "-")
+print(f"Jaccard: {jac:.3f}")
+print(f"Adamic-Adar: {aa:.3f}")
+  </script></div>
+
+  <div class="w-py" data-title="5. Jamoalar: label propagation" data-desc="Yo‘nalmagan qirralar. Boshida har tugun belgisi — o‘z nomi. Tugunlarni alifbo tartibida aylanib, har birini qo‘shnilari orasida eng ko‘p uchraydigan belgiga o‘tkazing; bir nechta teng bo‘lsa — joriy belgisi ular orasida bo‘lsa saqlansin, aks holda alifbo bo‘yicha eng kichigi. O‘zgarish bo‘lmaguncha takrorlang. «Jamoalar soni: k», so‘ng har jamoa a’zolari (alifbo tartibida, jamoalar belgisi tartibida)." data-stdin="11\naziz bek\naziz malika\nbek malika\naziz dilnoza\nsardor zarina\nsardor olim\nzarina olim\nolim nodira\ndilnoza malika\nnodira zarina\ndilnoza sardor">
+  <script type="text/plain" class="kod">
+m = int(input())
+g = {}
+  </script>
+  <script type="application/json" class="testlar">[{"in":"11\naziz bek\naziz malika\nbek malika\naziz dilnoza\nsardor zarina\nsardor olim\nzarina olim\nolim nodira\ndilnoza malika\nnodira zarina\ndilnoza sardor","out":"Jamoalar soni: 2\naziz bek dilnoza malika\nnodira olim sardor zarina","nom":"ikki guruh va ko‘prik"},{"in":"3\nx y\ny z\nz x","out":"Jamoalar soni: 1\nx y z","nom":"uchburchak"},{"in":"8\na1 a2\na2 a3\na1 a3\na3 a4\nb1 b2\nb2 b3\nb1 b3\nb3 b4","out":"Jamoalar soni: 2\na1 a2 a3 a4\nb1 b2 b3 b4","nom":"ikki komponent"}]</script>
+  <script type="text/plain" class="yechim">
+m = int(input())
+g = {}
+for _ in range(m):
+    a, b = input().split()
+    g.setdefault(a, set()).add(b)
+    g.setdefault(b, set()).add(a)
+V = sorted(g)
+belgi = {v: v for v in V}
+for qadam in range(100):
+    ozgardi = False
+    for v in V:
+        sanoq = {}
+        for u in g[v]:
+            sanoq[belgi[u]] = sanoq.get(belgi[u], 0) + 1
+        eng = max(sanoq.values())
+        eng_l = [l for l in sanoq if sanoq[l] == eng]
+        yangi = belgi[v] if belgi[v] in eng_l else min(eng_l)
+        if yangi != belgi[v]:
+            belgi[v] = yangi
+            ozgardi = True
+    if not ozgardi:
+        break
+jamoalar = {}
+for v in V:
+    jamoalar.setdefault(belgi[v], []).append(v)
+print("Jamoalar soni:", len(jamoalar))
+for l in sorted(jamoalar):
+    print(" ".join(jamoalar[l]))
+  </script></div>
+
+  <div class="w-sql" data-title="6. SQL: o‘zaro obunalar" data-desc="obuna(kim, kimga) jadvalidan bir-biriga o‘zaro obuna bo‘lgan barcha juftliklarni bir martadan chiqaring (u1 &lt; u2 alifbo bo‘yicha). Ustunlar: u1, u2; tartib: u1, u2.">
+  <script type="text/plain" class="baza">
+CREATE TABLE obuna(kim TEXT, kimga TEXT);
+INSERT INTO obuna VALUES ('aziz','malika'),('malika','aziz'),('aziz','bek'),('bek','dilnoza'),('dilnoza','bek'),
+('sardor','aziz'),('aziz','sardor'),('zarina','malika'),('malika','zarina'),('bek','aziz');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT a.kim, a.kimga, b.kim AS teskari
+FROM obuna a LEFT JOIN obuna b ON a.kim = b.kimga AND a.kimga = b.kim;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT a.kim AS u1, a.kimga AS u2
+FROM obuna a
+JOIN obuna b ON a.kim = b.kimga AND a.kimga = b.kim
+WHERE a.kim < a.kimga
+ORDER BY u1, u2;
+  </script></div>
+
+  <div class="w-sql" data-title="7. SQL: «do‘stning do‘sti» tavsiyasi" data-desc="dost(a, b) — yo‘nalmagan do‘stlik. aziz uchun: hali do‘sti bo‘lmagan, o‘zi emas, lekin do‘stlarining do‘sti bo‘lgan foydalanuvchilar va umumiy do‘stlar soni. Ustunlar: tavsiya, umumiy; tartib: umumiy kamayishi, so‘ng tavsiya.">
+  <script type="text/plain" class="baza">
+CREATE TABLE dost(a TEXT, b TEXT);
+INSERT INTO dost VALUES ('aziz','malika'),('aziz','bek'),('malika','dilnoza'),('bek','dilnoza'),
+('bek','sardor'),('malika','zarina'),('sardor','zarina'),('aziz','olim');
+  </script>
+  <script type="text/plain" class="kod">
+WITH d AS (SELECT a AS u, b AS v FROM dost UNION ALL SELECT b, a FROM dost)
+SELECT * FROM d WHERE u = 'aziz';
+  </script>
+  <script type="text/plain" class="yechim">
+WITH d AS (SELECT a AS u, b AS v FROM dost UNION ALL SELECT b, a FROM dost)
+SELECT d2.v AS tavsiya, COUNT(*) AS umumiy
+FROM d d1
+JOIN d d2 ON d2.u = d1.v
+WHERE d1.u = 'aziz' AND d2.v <> 'aziz'
+  AND d2.v NOT IN (SELECT v FROM d WHERE u = 'aziz')
+GROUP BY d2.v
+ORDER BY umumiy DESC, tavsiya;
+  </script></div>
+
+  <div class="w-sql" data-title="8. SQL: blogerlar engagement rate reytingi" data-desc="profil(nom, obunachi) va post(muallif, layk, izoh). Har bir bloger uchun postlar soni va o‘rtacha ER = AVG(layk + izoh) · 100 / obunachi (2 xona yaxlitlangan). Ustunlar: nom, postlar, er; tartib: er kamayishi.">
+  <script type="text/plain" class="baza">
+CREATE TABLE profil(nom TEXT PRIMARY KEY, obunachi INTEGER);
+INSERT INTO profil VALUES ('andijon_food',12000),('it_blog_uz',8500),('megastar',500000),('sport_andijon',30000);
+CREATE TABLE post(id INTEGER PRIMARY KEY, muallif TEXT, layk INTEGER, izoh INTEGER);
+INSERT INTO post(muallif, layk, izoh) VALUES
+('andijon_food',900,60),('andijon_food',1100,85),('andijon_food',750,40),
+('it_blog_uz',820,140),('it_blog_uz',640,95),
+('megastar',9800,300),('megastar',12500,410),('megastar',8700,220),
+('sport_andijon',1500,90),('sport_andijon',1350,70);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT muallif, COUNT(*) AS postlar, AVG(layk + izoh) AS ortacha_reaksiya
+FROM post GROUP BY muallif;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT p.muallif AS nom, COUNT(*) AS postlar,
+       ROUND(AVG(p.layk + p.izoh) * 100.0 / pr.obunachi, 2) AS er
+FROM post p
+JOIN profil pr ON pr.nom = p.muallif
+GROUP BY p.muallif
+ORDER BY er DESC;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Obuna grafini yo‘nalmagan deb modellashtirish</td><td>«muxlis» va «yulduz» farqi yo‘qoladi, PageRank ma’nosiz</td><td>yo‘nalgan graf: kir/chiq alohida</td></tr>
+    <tr><td>PageRank’da osilgan tugunlarni e’tiborsiz qoldirish</td><td>yig‘indi 1 dan kamayadi, reyting buziladi</td><td>osilgan massani hammaga teng tarqatish</td></tr>
+    <tr><td>Faqat obunachilar soniga qarab ta’sirni baholash</td><td>bot va passiv auditoriya hisobga kirmaydi</td><td>ER, PageRank, auditoriya kesishmasi</td></tr>
+    <tr><td>Tavsiyada mavjud do‘stlarni chiqarib tashlamaslik</td><td>«allaqachon do‘st» tavsiya qilinadi</td><td><code>NOT IN</code> / <code>not in dost[u]</code></td></tr>
+    <tr><td>Tasodifiy simulyatsiyani bir marta ishga tushirib xulosa</td><td>tasodifiy tebranish xulosa sifatida qabul qilinadi</td><td>Monte-Karlo: yuzlab takror va o‘rtacha</td></tr>
+    <tr><td>Haqiqiy foydalanuvchi ma’lumotlarini ruxsatsiz yig‘ish</td><td>qonun va platforma qoidalari buziladi</td><td>rasmiy API, rozilik, anonimlashtirish, sintetik ma’lumot</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: Jaccard o‘xshashligi" data-desc="Dastur ikki foydalanuvchining qiziqishlar ro‘yxati (har biri bitta qatorda, probel bilan; takrorlanishi mumkin) bo‘yicha Jaccard o‘xshashligini 2 xona aniqlikda chiqarishi kerak; ikkalasi bo‘sh bo‘lsa 0.00. 3 ta xato bor." data-stdin="futbol kino it futbol\nit kitob kino">
+  <script type="text/plain" class="kod">
+a = input().split()
+b = input().split()
+kesishma = [x for x in a if x in b]
+birlashma = a + b
+print(f"{len(kesishma) / len(birlashma):.2f}")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"futbol kino it futbol\nit kitob kino","out":"0.50"},{"in":"a b\na b","out":"1.00"},{"in":"x\ny","out":"0.00"}]</script>
+  <script type="text/plain" class="yechim">
+a = set(input().split())
+b = set(input().split())
+kesishma = a & b
+birlashma = a | b
+print(f"{len(kesishma) / len(birlashma):.2f}" if birlashma else "0.00")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: reklama uchun blogerlarni ochko‘z tanlash (maksimal qamrov)</h3>
+    <p>Uzum Market yangi mahsulot reklamasi uchun k ta bloger tanlamoqchi. Har blogerning auditoriyasi — unga obuna foydalanuvchilar. Maqsad — <b>takrorlanmaydigan</b> qamrovni maksimallashtirish. Ochko‘z algoritm: har qadamda qamrovga eng ko‘p <b>yangi</b> foydalanuvchi qo‘shadigan blogerni tanlang (teng bo‘lsa — nomi alifbo bo‘yicha birinchisi); qo‘shimcha foyda 0 bo‘lsa — to‘xtang <span class="xp">+70 XP</span></p>
+    <p>Kirish: 1-qatorda k, 2-qatorda yozuvlar soni m, keyin m qatorda <code>obunachi bloger</code>. Chiqish: har tanlangan bloger uchun <code>i. nom: +yangi</code>, oxirida <code>Jami qamrov: N</code>.</p>
+    <div class="w-py" data-title="Ochko‘z qamrov" data-stdin="2\n9\nu1 B1\nu2 B1\nu3 B1\nu4 B1\nu1 B2\nu2 B2\nu3 B2\nu5 B3\nu6 B3" data-rows="16">
+    <script type="text/plain" class="kod">
+k = int(input())
+m = int(input())
+auditoriya = {}
+for _ in range(m):
+    obunachi, bloger = input().split()
+    auditoriya.setdefault(bloger, set()).add(obunachi)
+qamrov = set()
+tanlangan = []
+    </script>
+    <script type="application/json" class="testlar">[{"in":"2\n9\nu1 B1\nu2 B1\nu3 B1\nu4 B1\nu1 B2\nu2 B2\nu3 B2\nu5 B3\nu6 B3","out":"1. B1: +4\n2. B3: +2\nJami qamrov: 6","nom":"B2 auditoriyasi B1 bilan ustma-ust"},{"in":"3\n4\nu1 X\nu2 X\nu1 Y\nu2 Y","out":"1. X: +2\nJami qamrov: 2","nom":"foyda 0 — to‘xtash"},{"in":"2\n6\nu1 A\nu2 A\nu3 B\nu4 B\nu5 C\nu1 C","out":"1. A: +2\n2. B: +2\nJami qamrov: 4","nom":"teng foyda — alifbo"}]</script>
+    <script type="text/plain" class="yechim">
+k = int(input())
+m = int(input())
+auditoriya = {}
+for _ in range(m):
+    obunachi, bloger = input().split()
+    auditoriya.setdefault(bloger, set()).add(obunachi)
+qamrov = set()
+tanlangan = []
+for _ in range(k):
+    eng, foyda = None, 0
+    for b in sorted(auditoriya):
+        if b in tanlangan:
+            continue
+        f = len(auditoriya[b] - qamrov)
+        if f > foyda:
+            eng, foyda = b, f
+    if eng is None:
+        break
+    tanlangan.append(eng)
+    qamrov |= auditoriya[eng]
+    print(f"{len(tanlangan)}. {eng}: +{foyda}")
+print("Jami qamrov:", len(qamrov))
+    </script></div>
+    <p class="muted" style="margin-bottom:0">Bu — maksimal qamrov (maximum coverage) masalasi; ochko‘z algoritm optimalning kamida (1 − 1/e) qismini kafolatlaydi. Real influencer-marketingda auditoriyalar kesishmasi obunachilar ro‘yxatlarini emas, anonimlashtirilgan statistikani solishtirish orqali baholanadi.</p>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Obuna — yo‘nalgan graf: kiruvchi (obunachilar), chiquvchi (obunalar), reciprocity.</li>
+    <li>PageRank: (1−d)/n + d·Σ PR(u)/out(u); osilgan tugunlar massasi qayta taqsimlanadi; yig‘indi 1.</li>
+    <li>Link prediction: umumiy do‘stlar, Jaccard (to‘plamlar nisbati), Adamic–Adar (1/log daraja).</li>
+    <li>Jamoalar: label propagation, Louvain; ko‘priklar — jamoalararo axborot yo‘li.</li>
+    <li>Tarqalish: Independent Cascade + Monte-Karlo; urug‘larni turli jamoalarga taqsimlash.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-chat:</span><b>Telegram kanallari</b>Repostlar grafida PageRank — qaysi kanal yangilikni birinchi bo‘lib tarqatishini ko‘rsatadi.</div>
+    <div><span class="e">:ik-savat:</span><b>Uzum Market</b>Bloger tanlashda obunachilar soni emas, ER va auditoriyalar kesishmasi hal qiladi.</div>
+    <div><span class="e">:ik-odamlar:</span><b>hh.uz / LinkedIn</b>«Siz bilishingiz mumkin» va «o‘xshash nomzodlar» — umumiy aloqalar va Jaccard o‘xshashligi.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"PageRank’dagi d (damping) koeffitsienti nimani modellashtiradi?","o":["Havola bo‘yicha davom etish ehtimolini (1 − d — tasodifiy sakrash)","Qirralar sonini","Tugunlar sonini","Iteratsiyalar sonini"],"a":0,"e":"Tasodifiy sayohatchi d ehtimol bilan havola bo‘yicha yuradi, 1 − d bilan istalgan tugunga sakraydi."},
+   {"q":"N(x) = {a, b}, N(y) = {a, b, c, d}. Jaccard?","o":["0.5","0.25","0.75","1"],"a":0,"e":"2 / 4 = 0.5."},
+   {"q":"Umumiy do‘st z ning darajasi 2. Uning Adamic–Adar hissasi?","o":["1/ln 2 ≈ 1.44","2","0.5","ln 2"],"a":0,"e":"1/log|N(z)| = 1/ln 2."},
+   {"q":"Influencer marketingda ikkita blogerning auditoriyasi 90% kesishsa, ikkalasini tanlash...","o":["Qamrovni deyarli oshirmaydi","Qamrovni ikki baravar oshiradi","ER ni oshiradi","PageRank’ni kamaytiradi"],"a":0,"e":"Takrorlanmaydigan qamrov muhim — ochko‘z algoritm aynan shuni hisobga oladi."},
+   {"q":"Independent Cascade natijasini baholashning to‘g‘ri usuli?","o":["Ko‘p marta simulyatsiya qilib o‘rtachasini olish","Bir marta ishga tushirish","Faqat p = 1 bilan sinash","Faqat urug‘lar darajasini sanash"],"a":0,"e":"Model tasodifiy — Monte-Karlo bilan kutilgan qamrov baholanadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Obuna va do‘stlik tarmoqlarini modellashtirishning farqi nimada?</summary><p>Obuna — yo‘nalgan graf (A → B teskari munosabatni anglatmaydi), kiruvchi va chiquvchi darajalar alohida. Do‘stlik — o‘zaro, yo‘nalmagan graf.</p></details>
+    <details class="qa"><summary>Reciprocity qanday hisoblanadi va nimani ko‘rsatadi?</summary><p>Teskari qirrasi mavjud qirralar ulushi. Yuqori — tanishlar/hamkasblar tarmog‘i, past — mashhur akkauntlar va ularning muxlislari tarmog‘i.</p></details>
+    <details class="qa"><summary>PageRank formulasini yozing va osilgan tugun muammosini tushuntiring.</summary><p><code>PR(v) = (1−d)/n + d·Σ<sub>u→v</sub> PR(u)/out(u)</code>. Chiquvchi qirrasiz tugun o‘z PageRank’ini hech kimga bermaydi; massa yo‘qolmasligi uchun u barcha tugunlarga teng taqsimlanadi.</p></details>
+    <details class="qa"><summary>Link prediction uchun qanday ko‘rsatkichlar ishlatiladi?</summary><p>Umumiy qo‘shnilar soni, Jaccard koeffitsienti, Adamic–Adar indeksi, preferential attachment (darajalar ko‘paytmasi); murakkabroq — graf embeddinglari va graf neyron tarmoqlari.</p></details>
+    <details class="qa"><summary>Adamic–Adar nima uchun umumiy do‘stlar sonidan ko‘ra aniqroq bo‘lishi mumkin?</summary><p>U kam aloqali umumiy tanishlarga katta vazn beradi: ikki kishining umumiy yaqin do‘sti borligi, ikkalasining bir mashhur akkauntni kuzatishidan ko‘ra kuchliroq signal.</p></details>
+    <details class="qa"><summary>Label propagation algoritmi qanday ishlaydi? Uning kamchiliklari?</summary><p>Har tugun qo‘shnilari orasida eng ko‘p uchraydigan belgini oladi, barqarorlashguncha takrorlanadi. Tez, lekin natija aylanish tartibi va teng holatlarni hal qilish qoidasiga bog‘liq; ba’zan butun tarmoq bitta jamoaga «oqib» ketadi.</p></details>
+    <details class="qa"><summary>Independent Cascade modeli va ta’sirni maksimallashtirish masalasi nima?</summary><p>Faollashgan tugun har qo‘shnisini bir marta p ehtimol bilan faollashtiradi. Masala — kutilgan qamrovni maksimallashtiruvchi k ta urug‘ni tanlash; NP-qiyin, ochko‘z algoritm (1 − 1/e) kafolat beradi.</p></details>
+    <details class="qa"><summary>Ijtimoiy tarmoq ma’lumotlari bilan ishlashda qanday axloqiy va huquqiy talablar bor?</summary><p>Shaxsga doir ma’lumotlarni faqat qonuniy asosda va rozilik bilan qayta ishlash, anonimlashtirish va psevdonimlash, minimal zarur ma’lumot, platforma API qoidalariga rioya, natijalarni guruhlangan ko‘rinishda e’lon qilish.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Data miningda text mining usullari. Web mining: veb ma’lumotlarni izlash va tahlil qilish.»</b> (5 soat).</p>
+  <p>Ijtimoiy tarmoq ma’lumotlari — bu <b>graf + matn</b>. Variantingiz bo‘yicha: (1) bog‘lanishlar grafini quring va PageRank, jamoalar, tavsiyalarni hisoblang (web structure mining); (2) postlar/izohlar matnlarida text mining bajaring — tokenizatsiya, to‘xtatuvchi so‘zlarni olib tashlash, so‘z chastotalari va TF-IDF bo‘yicha har jamoaning kalit so‘zlari (web content mining); (3) foydalanish loglari bo‘lsa — eng ko‘p ko‘rilgan sahifa/post yo‘llari (web usage mining). Ma’lumot sintetik yoki ochiq va anonimlashtirilgan bo‘lsin.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Telegram: 15 ta o‘zbek tilidagi kanal o‘rtasidagi repost grafi + har kanal postlarining TF-IDF kalit so‘zlari.",
+   "Instagram (sintetik): 40 foydalanuvchili obuna grafi, reciprocity, PageRank va bio matnlaridan qiziqishlar klasteri.",
+   "Universitet forumi: savol-javob grafi (kim kimga javob bergan) va mavzular bo‘yicha so‘z chastotalari.",
+   "Uzum Market sharhlari: mahsulot–xaridor ikki bo‘lakli grafi va sharhlardagi ijobiy/salbiy so‘zlar lug‘ati.",
+   "Wikipedia (o‘zbekcha): 30 ta maqola havolalar grafi, PageRank va maqola matnlaridan kalit so‘zlar.",
+   "hh.uz vakansiyalari (ochiq e’lonlar): ko‘nikmalar grafi, jamoalar va vakansiya matnlarida TF-IDF.",
+   "Yangiliklar saytlari: saytlararo havolalar grafi va sarlavhalardagi eng ko‘p uchraydigan bigrammalar.",
+   "Telegram guruh chati (o‘zingizniki, anonimlashtirilgan): kim kimga javob yozgan grafi, faollik va mavzular.",
+   "YouTube izohlari (ochiq API, anonim): izohlovchilar va kanallar grafi, izohlar tonalligi bo‘yicha oddiy lug‘at tahlili.",
+   "Ilmiy maqolalar: hammualliflik va iqtiboslar grafi, annotatsiyalardan kalit so‘zlar.",
+   "Onlayn kurs platformasi: talaba–kurs grafi, «o‘xshash talabalar» (Jaccard) va kurs tavsiflaridagi TF-IDF.",
+   "Veb-sayt loglari (sintetik): sahifalar o‘tish grafi, eng ko‘p uchraydigan navigatsiya yo‘llari va sahifa matnlari tahlili."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Graf to‘g‘ri tuzilgan; PageRank, jamoalar va tavsiyalar hisoblangan</td><td>2</td></tr>
+    <tr><td>Text mining qismi: tozalash, chastota, TF-IDF va talqin</td><td>1</td></tr>
+    <tr><td>Web mining turlari (structure, content, usage) aniq ajratilgan</td><td>1</td></tr>
+    <tr><td>Maxfiylik choralari va xulosa</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Yo‘nalganlik</b>Obuna — yo‘nalgan, do‘stlik — yo‘nalmagan; kir/chiq va reciprocity.</div>
+    <div><b>PageRank</b>Ta’sir — kim sizga ishora qilishiga bog‘liq; osilgan tugunlarni unutmang.</div>
+    <div><b>Tavsiya</b>Umumiy do‘stlar, Jaccard, Adamic–Adar — bog‘lanishni bashorat qilish asoslari.</div>
+    <div><b>Jamoalar</b>Label propagation tez, lekin tartibga sezgir; ko‘priklar — jamoalararo yo‘llar.</div>
+    <div><b>Tarqalish</b>Independent Cascade + Monte-Karlo; urug‘larni jamoalarga taqsimlash samaraliroq.</div>
+    <div><b>Qamrov</b>Ochko‘z tanlov takrorlanmaydigan auditoriyani maksimallashtiradi.</div>
+    <div><b>Axloq</b>Ijtimoiy ma’lumot — shaxsga doir; anonimlashtirish va qonunga rioya majburiy.</div>
+  </div>
+</section>

@@ -1,0 +1,712 @@
+<!--meta
+{
+  "lead": "Payme yoki Click orqali har soniyada yuzlab to‘lov o‘tadi. Firibgar tranzaksiyani ertaga ertalabki hisobotda emas, <b>100 millisekund ichida</b> to‘xtatish kerak. Bunday ma’lumot omborga «yuklab, keyin tahlil qilinadigan» jadval emas — u to‘xtovsiz oqadigan daryo. Bu darsda oqimli ma’lumotlarni bir o‘tishda, cheklangan xotirada tahlil qilish usullarini (oynalar, reservoir sampling, Count-Min sketch), intellektual tahlil loyihasini boshqaruvchi CRISP-DM va KDD jarayonlarini hamda ishlab turgan modelni real vaqtda kuzatish va avtomatik yangilash (drift aniqlash, PSI, Page–Hinkley, onlayn o‘qitish) texnikasini o‘rganasiz.",
+  "goals": [
+    "oqimli (stream) va paketli (batch) ishlov berishni farqlab, oqim modelining cheklovlarini (bir o‘tish, cheklangan xotira, taqribiy javob) tushuntira olasiz",
+    "tumbling, sliding va session oynalarini qo‘llab, oyna statistikasini SQL va Python’da hisoblay olasiz",
+    "reservoir sampling, Count-Min sketch va EWMA algoritmlarini yozib, ularning aniqlik–xotira murosasini baholay olasiz",
+    "KDD va CRISP-DM bosqichlarini, har bosqich natijalarini va ular orasidagi farqni amaliy loyiha misolida tushuntira olasiz",
+    "data drift va concept drift turlarini farqlab, PSI va Page–Hinkley bilan drift aniqlay olasiz",
+    "modelni yangilash strategiyalarini (davriy, triggerli, onlayn, champion–challenger) tanlab asoslay olasiz"
+  ],
+  "z": "Daryodan oltin yuvish",
+  "pyto": "Oqim — bu shaxtadan to‘xtovsiz chiqayotgan konveyer lentasi: har bir toshni bir marta ko‘rasiz, orqaga qaytara olmaysiz. Shuning uchun bu darsdagi barcha algoritmlarning bitta oltin qoidasi bor — <b>bir marta qara, ozgina esla, darhol qaror qil</b>."
+}
+-->
+<div class="hook"><b class="q">Butun tarixni saqlamasdan qanday qilib «g‘alati» to‘lovni sezish mumkin?</b><p>Toshkent metrosining turniketlari har daqiqada minglab kirishni qayd etadi, Humo protsessing markazi esa sutkasiga millionlab tranzaksiyani. Agar har bir yangi yozuvni ko‘rganda butun tarixni qayta o‘qisak, tizim bir soatda «bo‘g‘ilib» qoladi. Yechim — <b>oqim tahlili</b>: kelgan har bir yozuvni bir marta ko‘rib, xotirada faqat kichik «xulosa» saqlash. Bugun shu xulosalarni qanday qurishni, butun tahlil loyihasini qanday tashkil qilishni va modelni ishlab turgan paytda qanday «sog‘lom» saqlashni o‘rganamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval atamaning ma’nosini o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Ma’lumotlar oqimi (data stream)","d":"Vaqt bo‘yicha tartiblangan, cheksiz va yuqori tezlikda keladigan yozuvlar ketma-ketligi. Har bir yozuv odatda bir marta ko‘riladi."},
+   {"t":"Oyna (window)","d":"Cheksiz oqimdan hisob uchun ajratilgan chekli bo‘lak: ketma-ket (tumbling), sirpanuvchi (sliding), sessiya (session) oynalari."},
+   {"t":"Reservoir sampling","d":"Uzunligi oldindan noma’lum oqimdan k ta elementli bir tekis tasodifiy tanlanmani O(k) xotirada saqlash algoritmi."},
+   {"t":"Count-Min sketch","d":"d×w hisoblagichlar jadvali va d ta xesh-funksiya yordamida elementlar chastotasini taxminiy (faqat yuqoridan xato bilan) baholovchi tuzilma."},
+   {"t":"EWMA","d":"Eksponensial tortilgan sirpanuvchi o‘rtacha: <code>S<sub>t</sub> = α·x<sub>t</sub> + (1 − α)·S<sub>t−1</sub></code>. Xotirada faqat bitta son saqlanadi."},
+   {"t":"KDD","d":"Knowledge Discovery in Databases — ma’lumotlardan bilim olish jarayoni: tanlash → tozalash → transformatsiya → data mining → talqin va baholash."},
+   {"t":"CRISP-DM","d":"Cross-Industry Standard Process for Data Mining: biznesni tushunish, ma’lumotni tushunish, tayyorlash, modellash, baholash, joriy etishdan iborat takroriy sikl."},
+   {"t":"Data drift","d":"Kirish belgilari taqsimoti P(X) ning vaqt o‘tishi bilan o‘zgarishi: masalan, bayram oldidan o‘rtacha chek summasi oshishi."},
+   {"t":"Concept drift","d":"Belgilar va javob orasidagi bog‘liqlik P(y | X) ning o‘zgarishi: firibgarlar yangi usulga o‘tdi — eski qoidalar endi ishlamaydi."},
+   {"t":"PSI","d":"Population Stability Index: <code>Σ (a<sub>i</sub> − e<sub>i</sub>)·ln(a<sub>i</sub>/e<sub>i</sub>)</code>. 0.1 dan kichik — barqaror, 0.25 dan katta — kuchli siljish."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Oqimli ma’lumotlar" data-sub="12.1-mavzu">
+  <h2>Data Stream tahlili va oqimli ma’lumotlar</h2>
+  <p class="lead-p">3-ma’ruzada ma’lumot yig‘ishning real vaqtli va batch rejimlarini ko‘rdik. Endi savol boshqacha: ma’lumot to‘xtovsiz kelayotgan bo‘lsa, undan <b>shu zahoti</b> bilim qanday olinadi?</p>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Ma’lumotlar oqimi</strong> — <code>x<sub>1</sub>, x<sub>2</sub>, x<sub>3</sub>, …</code> ko‘rinishidagi, vaqt bo‘yicha tartiblangan, potensial cheksiz ketma-ketlik. <strong>Oqim algoritmi</strong> har bir elementni bir marta (yoki juda oz marta) ko‘radi, xotirasi oqim uzunligi <code>n</code> ga nisbatan juda kichik (odatda <code>O(log n)</code> yoki <code>O(k)</code>) va har bir element uchun ishlov berish vaqti kichik va chegaralangan bo‘ladi. Bu cheklovlar evaziga javob ko‘pincha <b>taqribiy</b> bo‘ladi, lekin xatosi matematik kafolatlangan.</p></div>
+
+  <div class="table-wrap"><div class="cap">12.1-jadval. Paketli va oqimli ishlov berish</div>
+  <table><thead><tr><th>Mezon</th><th>Paketli (batch)</th><th>Oqimli (stream)</th></tr></thead><tbody>
+    <tr><td>Ma’lumot</td><td>chekli, to‘liq saqlangan jadval</td><td>cheksiz, kelib turgan yozuvlar</td></tr>
+    <tr><td>O‘tishlar soni</td><td>istalgancha (qayta o‘qish mumkin)</td><td>bitta (orqaga qaytib bo‘lmaydi)</td></tr>
+    <tr><td>Kechikish</td><td>daqiqalar – soatlar (tungi ETL)</td><td>millisekundlar – soniyalar</td></tr>
+    <tr><td>Javob</td><td>aniq</td><td>ko‘pincha taqribiy, xato chegarasi bilan</td></tr>
+    <tr><td>Taqsimot</td><td>statik deb faraz qilinadi</td><td>vaqt o‘tishi bilan o‘zgaradi (drift)</td></tr>
+    <tr><td>Vositalar</td><td>SQL ombor, Spark batch, Hadoop MapReduce</td><td>Apache Kafka, Flink, Spark Structured Streaming, Kafka Streams</td></tr>
+    <tr><td>O‘zbekistondan misol</td><td>bank tungi hisoboti, oylik soliq deklaratsiyasi tahlili</td><td>Payme firibgarlik filtri, metro turniketlari yuklamasi, Uzum «hozir ko‘rilmoqda» bloki</td></tr>
+  </tbody></table></div>
+
+  <h3>Oynalar: cheksizlikdan chekli bo‘lak kesish</h3>
+  <p>«O‘rtacha chek summasi qancha?» degan savol cheksiz oqim uchun ma’nosiz — «oxirgi 5 daqiqadagi» yoki «oxirgi 100 ta tranzaksiyadagi» o‘rtacha esa aniq savol. Bu chekli bo‘lak <b>oyna</b> deyiladi.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 640 230" role="img" aria-label="Oyna turlari">
+      <g font-family="JetBrains Mono, monospace" font-size="12">
+        <line x1="110" y1="45" x2="625" y2="45" stroke="#8C836F"/><line x1="110" y1="115" x2="625" y2="115" stroke="#8C836F"/><line x1="110" y1="190" x2="625" y2="190" stroke="#8C836F"/>
+        <g fill="#F4EEE2"><text x="8" y="49">Tumbling</text><text x="8" y="119">Sliding</text><text x="8" y="194">Session</text></g>
+        <g fill="#F5B83D"><circle cx="130" cy="45" r="4"/><circle cx="160" cy="45" r="4"/><circle cx="215" cy="45" r="4"/><circle cx="270" cy="45" r="4"/><circle cx="300" cy="45" r="4"/><circle cx="380" cy="45" r="4"/><circle cx="430" cy="45" r="4"/><circle cx="470" cy="45" r="4"/><circle cx="540" cy="45" r="4"/><circle cx="600" cy="45" r="4"/></g>
+        <g fill="none" stroke="#4FD1C5" stroke-width="2"><rect x="118" y="30" width="125" height="30" rx="6"/><rect x="248" y="30" width="125" height="30" rx="6"/><rect x="378" y="30" width="125" height="30" rx="6"/><rect x="508" y="30" width="115" height="30" rx="6"/></g>
+        <g fill="#F5B83D"><circle cx="130" cy="115" r="4"/><circle cx="160" cy="115" r="4"/><circle cx="215" cy="115" r="4"/><circle cx="270" cy="115" r="4"/><circle cx="300" cy="115" r="4"/><circle cx="380" cy="115" r="4"/><circle cx="430" cy="115" r="4"/><circle cx="470" cy="115" r="4"/><circle cx="540" cy="115" r="4"/><circle cx="600" cy="115" r="4"/></g>
+        <g fill="none" stroke-width="2"><rect x="118" y="95" width="200" height="40" rx="6" stroke="#4FD1C5"/><rect x="198" y="99" width="200" height="32" rx="6" stroke="#60A5FA"/><rect x="278" y="103" width="200" height="24" rx="6" stroke="#C084FC"/></g>
+        <g fill="#F5B83D"><circle cx="130" cy="190" r="4"/><circle cx="150" cy="190" r="4"/><circle cx="175" cy="190" r="4"/><circle cx="330" cy="190" r="4"/><circle cx="350" cy="190" r="4"/><circle cx="365" cy="190" r="4"/><circle cx="390" cy="190" r="4"/><circle cx="560" cy="190" r="4"/><circle cx="580" cy="190" r="4"/></g>
+        <g fill="none" stroke="#4FD1C5" stroke-width="2"><rect x="118" y="175" width="70" height="30" rx="6"/><rect x="318" y="175" width="85" height="30" rx="6"/><rect x="548" y="175" width="45" height="30" rx="6"/></g>
+        <text x="200" y="222" fill="#C8BEA8">← faollik yo‘q (gap) → sessiya yopiladi</text>
+        <text x="380" y="85" fill="#C8BEA8">oynalar ustma-ust tushadi</text>
+      </g>
+    </svg>
+    <figcaption><b>12.1-rasm.</b> Ketma-ket (tumbling) oynalar kesishmaydi; sirpanuvchi (sliding) oynalar qadam bilan siljiydi va ustma-ust tushadi; sessiya oynasi faollik tanaffusi bilan yopiladi.</figcaption>
+  </figure>
+  <div class="table-wrap"><div class="cap">12.2-jadval. Oyna turlari</div>
+  <table><thead><tr><th>Oyna</th><th>Ta’rifi</th><th>Qachon ishlatiladi</th></tr></thead><tbody>
+    <tr><td>Ketma-ket (tumbling)</td><td>uzunligi L, kesishmaydigan bo‘laklar: [0, L), [L, 2L), …</td><td>«har 5 daqiqadagi tranzaksiyalar soni» — dashboard va hisobotlar</td></tr>
+    <tr><td>Sirpanuvchi (sliding / hopping)</td><td>uzunligi L, qadami s &lt; L; har s da yangilanadi</td><td>«oxirgi 10 daqiqadagi o‘rtacha, har daqiqada yangilanadi» — monitoring</td></tr>
+    <tr><td>Hisob oynasi (count-based)</td><td>oxirgi N ta element</td><td>«kartadagi oxirgi 20 ta to‘lov» — firibgarlik belgilari</td></tr>
+    <tr><td>Sessiya (session)</td><td>faollik tanaffusi g dan oshsa yopiladi</td><td>Uzum’da foydalanuvchi sessiyasi, savat tashlab ketish tahlili</td></tr>
+    <tr><td>Landmark</td><td>belgilangan nuqtadan (masalan, kun boshidan) hozirgacha</td><td>«bugungi jami savdo»</td></tr>
+  </tbody></table></div>
+  <div class="callout note"><span class="ct">Hodisa vaqti va ishlov vaqti</span><p>To‘lov 10:00:01 da amalga oshgan (<b>event time</b>), lekin mobil tarmoq sababli serverga 10:00:07 da yetgan (<b>processing time</b>). To‘g‘ri tahlil hodisa vaqti bo‘yicha qilinadi; kech kelgan yozuvlarni kutish chegarasi <b>watermark</b> deyiladi (Apache Flink, Beam modeli). Watermark’dan keyin kelgan yozuv yo kechikkan deb alohida qayta ishlanadi, yo tashlab yuboriladi.</p></div>
+
+  <h3>Simulyator: to‘lovlar oqimi monitori</h3>
+  <p>Quyida Click/Payme’ga o‘xshash to‘lovlar oqimi (ming so‘m). Oyna statistikasi har yangi to‘lovni <b>oldingi oyna</b> bilan solishtiradi: agar <code>|x − μ| / σ</code> chegaradan katta bo‘lsa — anomaliya (qizil). «Firibgarlik hujumi» bir necha katta to‘lov yuboradi, «Konsept drifti» esa o‘rtacha chekni doimiy oshiradi (bayram mavsumi). Oyna turi, uzunligi va EWMA koeffitsienti α ni o‘zgartirib, monitor qanchalik tez «moslashishini» kuzating.</p>
+  <div class="card" id="m12-oqim">
+    <style>
+      #m12-oqim .m12-h{margin:0 0 10px;font-family:var(--f-display);font-size:1.15rem;color:var(--accent)}
+      #m12-oqim .m12-ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:10px;font-size:.92rem}
+      #m12-oqim select{background:var(--surface-2);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:4px 6px;font:inherit}
+      #m12-oqim input[type=range]{accent-color:var(--accent);vertical-align:middle;width:110px}
+      #m12-oqim canvas{width:100%;max-width:680px;height:auto;display:block;border-radius:12px;border:1px solid var(--line-2);background:#0E0B07}
+      #m12-oqim .m12-hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+      #m12-oqim .m12-hud div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font:600 .8rem var(--f-mono);color:var(--text-2)}
+      #m12-oqim .m12-hud b{display:block;font-size:1.05rem;color:var(--accent)}
+      #m12-oqim .m12-log{font:.82rem/1.5 var(--f-mono);padding:8px 12px;border-left:3px solid var(--accent-2);background:var(--surface);height:92px;overflow:auto;white-space:pre-wrap;border-radius:0 8px 8px 0}
+    </style>
+    <p class="m12-h">:ik-tarmoq: Oqim monitori — «konveyer lentasi»</p>
+    <div class="m12-ctl">
+      <label>Oyna: <select class="m12-tur"><option value="sl">sirpanuvchi (oxirgi N ta)</option><option value="tu">ketma-ket (tumbling)</option></select></label>
+      <label>N = <b class="m12-nv">20</b> <input type="range" class="m12-n" min="5" max="40" value="20"></label>
+      <label>z-chegara = <b class="m12-zv">3.0</b> <input type="range" class="m12-z" min="2" max="4.5" step="0.1" value="3"></label>
+      <label>EWMA α = <b class="m12-av">0.10</b> <input type="range" class="m12-a" min="0.02" max="0.5" step="0.01" value="0.1"></label>
+    </div>
+    <canvas width="680" height="270"></canvas>
+    <div class="row" style="margin-top:10px">
+      <button class="btn sm primary" type="button" data-a="play">Boshlash</button>
+      <button class="btn sm" type="button" data-a="step">+1 to‘lov</button>
+      <button class="btn sm" type="button" data-a="fraud">Firibgarlik hujumi</button>
+      <button class="btn sm" type="button" data-a="drift">Konsept drifti: yoq</button>
+      <button class="btn sm" type="button" data-a="reset">Qaytadan</button>
+    </div>
+    <div class="m12-hud">
+      <div>Kelgan to‘lovlar<b class="m12-cnt">0</b></div>
+      <div>Oyna o‘rtachasi μ<b class="m12-mu">—</b></div>
+      <div>Oyna σ<b class="m12-sd">—</b></div>
+      <div>EWMA<b class="m12-ew">—</b></div>
+      <div>Anomaliyalar<b class="m12-an">0</b></div>
+      <div>Xotira (son)<b class="m12-mem">—</b></div>
+    </div>
+    <div class="m12-log"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m12-oqim'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var cv=q('canvas'),cx=cv.getContext('2d'),W=680,H=270;
+    var X=[],FL=[],EW=[],ew=null,cnt=0,an=0,timer=null,attack=0,drift=false,seed=17,R,lastSlow=0;
+    function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;var t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+    function g(){var u=1-R(),v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+    function N(){return +q('.m12-n').value;} function Z(){return +q('.m12-z').value;} function A(){return +q('.m12-a').value;}
+    function log(t){var l=q('.m12-log');l.textContent=t+'\n'+l.textContent;}
+    function stats(){
+      var n=N(),arr;
+      if(q('.m12-tur').value==='sl'){arr=X.slice(Math.max(0,X.length-n));}
+      else{var full=Math.floor(X.length/n);if(full<1)arr=X.slice();else arr=X.slice((full-1)*n,full*n);}
+      if(arr.length<3)return null;var m=arr.reduce(function(a,b){return a+b;},0)/arr.length,v=0;arr.forEach(function(x){v+=(x-m)*(x-m);});return {m:m,s:Math.sqrt(v/(arr.length-1))||1,len:arr.length};
+    }
+    function tick(){
+      var base=drift?210:120,x;
+      if(attack>0){x=900+R()*700;attack--;}else{x=Math.max(5,base+g()*(drift?55:35));}
+      var st=stats(),flag=false;
+      if(st){var z=Math.abs(x-st.m)/st.s;if(z>Z()){flag=true;an++;log('['+(cnt+1)+'] '+x.toFixed(0)+' ming so‘m: z = '+z.toFixed(1)+' > '+Z().toFixed(1)+' → ANOMALIYA (tekshiruvga yuborildi)');}}
+      X.push(x);FL.push(flag);ew=ew===null?x:A()*x+(1-A())*ew;EW.push(ew);cnt++;
+      if(X.length>400){X.shift();FL.shift();EW.shift();}
+      draw();
+    }
+    function draw(){
+      cx.fillStyle='#0E0B07';cx.fillRect(0,0,W,H);
+      var show=60,st=X.length-show<0?0:X.length-show,vis=X.slice(st),n=N(),bw=(W-60)/show,mx=400;
+      vis.forEach(function(v){if(v>mx)mx=Math.min(1700,v);});
+      function y(v){return H-24-Math.min(v,mx)/mx*(H-44);}
+      cx.strokeStyle='rgba(255,255,255,.08)';cx.fillStyle='#8C836F';cx.font='11px JetBrains Mono, monospace';
+      for(var gv=0;gv<=mx;gv+=mx>800?400:100){cx.beginPath();cx.moveTo(44,y(gv));cx.lineTo(W-8,y(gv));cx.stroke();cx.fillText(gv,4,y(gv)+4);}
+      if(q('.m12-tur').value==='sl'){var a0=Math.max(0,vis.length-n);cx.fillStyle='rgba(79,209,197,.12)';cx.fillRect(48+a0*bw,14,(vis.length-a0)*bw,H-38);}
+      else{for(var i=0;i<vis.length;i++){var gi=st+i;if(Math.floor(gi/n)%2===0){cx.fillStyle='rgba(79,209,197,.07)';cx.fillRect(48+i*bw,14,bw,H-38);}}}
+      vis.forEach(function(v,i){var f=FL[st+i];cx.fillStyle=f?'#FB7185':'#F5B83D';cx.fillRect(48+i*bw+1,y(v),Math.max(1,bw-2),H-24-y(v));});
+      var s=stats();
+      if(s){cx.fillStyle='rgba(96,165,250,.12)';var top=y(s.m+Z()*s.s),bot=y(Math.max(0,s.m-Z()*s.s));cx.fillRect(48,top,W-56,bot-top);
+        cx.strokeStyle='#60A5FA';cx.setLineDash([5,4]);cx.beginPath();cx.moveTo(48,y(s.m));cx.lineTo(W-8,y(s.m));cx.stroke();cx.setLineDash([]);}
+      cx.strokeStyle='#F4EEE2';cx.lineWidth=1.8;cx.beginPath();EW.slice(st).forEach(function(v,i){var xx=48+i*bw+bw/2;if(i)cx.lineTo(xx,y(v));else cx.moveTo(xx,y(v));});cx.stroke();cx.lineWidth=1;
+      cx.fillStyle='#C8BEA8';cx.fillText('to‘lov summasi (ming so‘m) · ko‘k zona: μ ± zσ · oq chiziq: EWMA',50,12);
+      q('.m12-cnt').textContent=cnt;q('.m12-an').textContent=an;
+      q('.m12-mu').textContent=s?s.m.toFixed(1):'—';q('.m12-sd').textContent=s?s.s.toFixed(1):'—';q('.m12-ew').textContent=ew===null?'—':ew.toFixed(1);
+      q('.m12-mem').textContent=n+' (oyna) / 1 (EWMA) / '+cnt+' (hammasi)';
+    }
+    function reset(){if(timer){clearInterval(timer);timer=null;q('[data-a=play]').textContent='Boshlash';}R=rng(seed++);X=[];FL=[];EW=[];ew=null;cnt=0;an=0;attack=0;drift=false;q('[data-a=drift]').textContent='Konsept drifti: yoq';q('.m12-log').textContent='';
+      for(var i=0;i<30;i++)tick();an=0;FL=FL.map(function(){return false;});q('.m12-log').textContent='';log('Oqim boshlandi: 30 ta odatiy to‘lov (o‘rtacha ≈ 120 ming so‘m). «Boshlash» ni bosing.');draw();}
+    w.addEventListener('click',function(e){var a=e.target.getAttribute&&e.target.getAttribute('data-a');if(!a)return;
+      if(a==='play'){if(timer){clearInterval(timer);timer=null;e.target.textContent='Davom etish';}else{timer=setInterval(tick,330);e.target.textContent='Pauza';}}
+      else if(a==='step')tick();
+      else if(a==='fraud'){attack=4;log('>>> Firibgarlik hujumi: keyingi 4 ta to‘lov 0.9–1.6 mln so‘m.');}
+      else if(a==='drift'){drift=!drift;e.target.textContent='Konsept drifti: '+(drift?'o‘chir':'yoq');log(drift?'>>> DRIFT: bayram mavsumi — o‘rtacha chek 120 → 210 ming so‘m. Avvaliga ko‘p «soxta» anomaliya chiqadi, oyna yangilangach monitor moslashadi.':'>>> Drift o‘chirildi: taqsimot asl holiga qaytdi.');}
+      else if(a==='reset')reset();
+    });
+    ['.m12-n','.m12-z','.m12-a'].forEach(function(s){q(s).addEventListener('input',function(){q('.m12-nv').textContent=N();q('.m12-zv').textContent=Z().toFixed(1);q('.m12-av').textContent=A().toFixed(2);draw();});});
+    q('.m12-tur').addEventListener('change',draw);
+    reset();
+  })();
+  </script>
+  <p>Kuzatganingizdek, <b>kichik oyna</b> driftga tez moslashadi, lekin shovqinga sezgir; <b>katta oyna</b> barqaror, lekin yangi rejimni kech «tan oladi». Bu — oqim tahlilining markaziy murosasi: <i>barqarorlik va moslashuvchanlik</i> (stability–plasticity dilemma).</p>
+
+  <h3>Oqim algoritmlari: kichik xotirada katta javob</h3>
+  <div class="table-wrap"><div class="cap">12.3-jadval. Asosiy oqim algoritmlari va xulosa tuzilmalari</div>
+  <table><thead><tr><th>Masala</th><th>Algoritm</th><th>Xotira</th><th>Kafolat / g‘oya</th></tr></thead><tbody>
+    <tr><td>O‘rtacha va dispersiya</td><td>Welford (onlayn)</td><td>O(1)</td><td>aniq; <code>μ<sub>n</sub> = μ<sub>n−1</sub> + (x − μ<sub>n−1</sub>)/n</code>, sonli barqaror</td></tr>
+    <tr><td>Silliqlangan daraja</td><td>EWMA</td><td>O(1)</td><td>eski qiymatlar ta’siri <code>(1 − α)<sup>t</sup></code> tezlikda so‘nadi</td></tr>
+    <tr><td>Bir tekis tanlanma</td><td>Reservoir sampling (Vitter, 1985)</td><td>O(k)</td><td>har bir element tanlanmaga <code>k/n</code> ehtimol bilan tushadi</td></tr>
+    <tr><td>Chastotani baholash</td><td>Count-Min sketch (Cormode, Muthukrishnan, 2005)</td><td>O(w·d)</td><td>baho ≥ haqiqiy; <code>1 − e<sup>−d</sup></code> ehtimol bilan xato ≤ <code>(e/w)·N</code></td></tr>
+    <tr><td>Eng ko‘p uchraydiganlar (heavy hitters)</td><td>Misra–Gries, Space-Saving</td><td>O(k)</td><td>N/k dan ko‘p uchragan har bir element albatta qoladi</td></tr>
+    <tr><td>A’zolikni tekshirish</td><td>Bloom filtri (1970)</td><td>m bit</td><td>«yo‘q» javobi aniq; «bor» xato ehtimoli ≈ <code>(1 − e<sup>−kn/m</sup>)<sup>k</sup></code></td></tr>
+    <tr><td>Noyob elementlar soni</td><td>HyperLogLog (Flajolet va boshq., 2007)</td><td>bir necha KB</td><td>milliardlab noyob qiymatni ~2% xato bilan sanaydi (Redis, BigQuery’da bor)</td></tr>
+  </tbody></table></div>
+
+  <p><b>Reservoir sampling</b> (R algoritmi): birinchi k ta elementni rezervuarga olamiz; i-chi element (i &gt; k) kelganda <code>j ∈ [1, i]</code> tasodifiy son tanlanadi va <code>j ≤ k</code> bo‘lsa, rezervuardagi j-o‘ringa yoziladi. Induksiya bilan isbotlanadi: oqim istalgan joyda to‘xtasa ham, ko‘rilgan har bir element rezervuarda <code>k/i</code> ehtimol bilan turadi. Quyida 1–20 sonli oqimdan k = 5 ta element 5000 marta tanlanadi — har son taxminan 1250 marta tushishi kerak.</p>
+  <div class="w-py" data-tez data-title="Reservoir sampling: bir tekislikni tekshirish" data-desc="k ni 10 ga o‘zgartiring: har son necha marta tushishi kerak?">
+  <script type="text/plain" class="kod">
+import random
+
+def reservoir(oqim, k, rng):
+    R = []
+    for i, x in enumerate(oqim, 1):
+        if i <= k:
+            R.append(x)
+        else:
+            j = rng.randint(1, i)        # 1..i oralig‘ida tasodifiy
+            if j <= k:
+                R[j - 1] = x             # k/i ehtimol bilan almashtiramiz
+    return R
+
+rng = random.Random(42)
+k, sinov = 5, 5000
+son = [0] * 21
+for _ in range(sinov):
+    for x in reservoir(range(1, 21), k, rng):
+        son[x] += 1
+kutilgan = sinov * k / 20
+print("Kutilgan har biri uchun:", kutilgan)
+for x in range(1, 21):
+    print(f"{x:2d} {son[x]:5d} " + "#" * (son[x] // 50))
+  </script></div>
+
+  <p><b>Count-Min sketch</b> — d qatorli, w ustunli hisoblagichlar jadvali va d ta mustaqil xesh-funksiya. Element kelganda har qatorning <code>h<sub>i</sub>(x)</code> katagi 1 ga oshiriladi; chastota so‘ralganda d ta katakning <b>minimumi</b> olinadi (to‘qnashuvlar faqat oshiradi, shuning uchun minimum eng yaxshi baho). Quyida Click to‘lovlari oqimidan do‘konlar chastotasi 1024 ta hisoblagich bilan baholanadi — holbuki noyob do‘konlar 2000 dan ortiq.</p>
+  <div class="w-py" data-tez data-title="Count-Min sketch: do‘konlar chastotasi" data-desc="w ni 64 ga tushiring va xato qanday oshishini kuzating. Nega xato hech qachon manfiy emas?">
+  <script type="text/plain" class="kod">
+import random
+P = 2_147_483_647                      # 2^31 - 1 (tub son)
+
+def kalit_son(s):                      # satr -> son (deterministik xesh)
+    x = 0
+    for ch in s:
+        x = (x * 131 + ord(ch)) % P
+    return x
+
+class CountMin:
+    def __init__(self, w, d, seed=1):
+        r = random.Random(seed)
+        self.w, self.d = w, d
+        self.T = [[0] * w for _ in range(d)]
+        self.ab = [(r.randrange(1, P), r.randrange(0, P)) for _ in range(d)]
+    def _h(self, x, i):                # universal xesh: ((a*x + b) mod P) mod w
+        a, b = self.ab[i]
+        return ((a * x + b) % P) % self.w
+    def add(self, s, c=1):
+        x = kalit_son(s)
+        for i in range(self.d):
+            self.T[i][self._h(x, i)] += c
+    def query(self, s):
+        x = kalit_son(s)
+        return min(self.T[i][self._h(x, i)] for i in range(self.d))
+
+dokonlar = ["Korzinka", "Makro", "Uzum", "Evos", "Havas", "Yandex Go", "Beeline",
+            "Ucell", "Hududgaz", "Texnomart", "Artel", "Mediapark"] + [f"dokon_{i}" for i in range(3000)]
+vazn = [1 / (i + 1) for i in range(len(dokonlar))]     # Zipf qonuni: bir nechtasi juda mashhur
+rng = random.Random(7)
+oqim = rng.choices(dokonlar, weights=vazn, k=20000)
+
+cm = CountMin(w=256, d=4)
+haqiqiy = {}
+for s in oqim:
+    cm.add(s)
+    haqiqiy[s] = haqiqiy.get(s, 0) + 1   # taqqoslash uchun (oqimda buni qila olmaymiz!)
+
+print("Do‘kon          haqiqiy  CM-baho  xato")
+for s in dokonlar[:8] + ["dokon_150"]:
+    h, b = haqiqiy.get(s, 0), cm.query(s)
+    print(f"{s:14s} {h:8d} {b:8d} {b - h:5d}")
+print("Noyob kalitlar:", len(haqiqiy), " | sketch:", cm.w * cm.d, "hisoblagich")
+  </script></div>
+
+  <h3>SQL’da oynalar: oyna funksiyalari</h3>
+  <p>Ma’lumotlar omboridagi tarixiy oqimlar ustida oyna hisoblari <b>oyna funksiyalari</b> (window functions) bilan yoziladi. Sirpanuvchi oyna — <code>ROWS BETWEEN … PRECEDING AND CURRENT ROW</code>, ketma-ket oyna esa vaqtni bo‘lakka yaxlitlab <code>GROUP BY</code> qilish. Pastdagi boshlang‘ich so‘rov Chorsu bekati turniketlari uchun 5 daqiqalik sirpanuvchi o‘rtachani hisoblaydi — ishga tushiring.</p>
+  <div class="w-sql" data-title="Metro turniketlari: ketma-ket 5 daqiqalik oynalar" data-desc="Topshiriq: turniket jadvalidan 5 daqiqalik KETMA-KET (tumbling) oynalar bo‘yicha jami kirishlarni hisoblang. Ustunlar: oyna_boshi (masalan 07:05) va jami; oyna_boshi bo‘yicha tartiblang. Maslahat: daqiqani 5 ga butun bo‘lib, yana 5 ga ko‘paytiring.">
+  <script type="text/plain" class="baza">
+CREATE TABLE turniket(vaqt TEXT, bekat TEXT, kirish INTEGER);
+INSERT INTO turniket VALUES
+('07:00','Chorsu',112),('07:01','Chorsu',118),('07:02','Chorsu',125),('07:03','Chorsu',131),('07:04','Chorsu',140),
+('07:05','Chorsu',152),('07:06','Chorsu',149),('07:07','Chorsu',163),('07:08','Chorsu',171),('07:09','Chorsu',168),
+('07:10','Chorsu',182),('07:11','Chorsu',190),('07:12','Chorsu',420),('07:13','Chorsu',196),('07:14','Chorsu',201);
+  </script>
+  <script type="text/plain" class="kod">
+-- Namuna: sirpanuvchi oyna (joriy + oldingi 4 daqiqa) va keskin sakrash belgisi
+SELECT vaqt, kirish,
+       ROUND(AVG(kirish) OVER (ORDER BY vaqt ROWS BETWEEN 4 PRECEDING AND CURRENT ROW), 1) AS ort_5daq,
+       kirish - LAG(kirish) OVER (ORDER BY vaqt) AS ozgarish,
+       CASE WHEN kirish > 1.5 * AVG(kirish) OVER (ORDER BY vaqt ROWS BETWEEN 5 PRECEDING AND 1 PRECEDING)
+            THEN 'SAKRASH' ELSE '' END AS belgi
+FROM turniket
+ORDER BY vaqt;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT printf('07:%02d', (CAST(substr(vaqt, 4, 2) AS INTEGER) / 5) * 5) AS oyna_boshi,
+       SUM(kirish) AS jami
+FROM turniket
+GROUP BY oyna_boshi
+ORDER BY oyna_boshi;
+  </script></div>
+
+  <h3>Oqimli tizimlar arxitekturasi</h3>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Lambda arxitekturasi</h4><p style="margin:0">Ikki parallel yo‘l: <b>batch qatlam</b> (butun tarix bo‘yicha aniq, lekin kech hisob) va <b>tezkor qatlam</b> (speed layer — so‘nggi ma’lumot bo‘yicha tez, taqribiy hisob); <b>xizmat qatlami</b> ikkalasini birlashtiradi. Kamchiligi — bitta mantiq ikki marta yoziladi va qo‘llab-quvvatlanadi.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent-2)">Kappa arxitekturasi</h4><p style="margin:0">Faqat oqim yo‘li: barcha ma’lumot o‘zgarmas jurnal (log, masalan Kafka topic) sifatida saqlanadi; qayta hisob kerak bo‘lsa, jurnal boshidan qayta «o‘ynatiladi». Bitta kod bazasi — soddaroq qo‘llab-quvvatlash.</p></div>
+  </div>
+  <div class="table-wrap"><div class="cap">12.4-jadval. Oqimli ishlov berish vositalari</div>
+  <table><thead><tr><th>Vosita</th><th>Vazifasi</th><th>Xususiyati</th></tr></thead><tbody>
+    <tr><td>Apache Kafka</td><td>taqsimlangan xabarlar jurnali (topic, partition, offset)</td><td>yuqori o‘tkazuvchanlik, yozuvlarni saqlab, qayta o‘qish imkoni</td></tr>
+    <tr><td>Apache Flink</td><td>holatli (stateful) oqim hisoblari</td><td>hodisa vaqti, watermark, «exactly-once» kafolati, juda past kechikish</td></tr>
+    <tr><td>Spark Structured Streaming</td><td>oqimni mikro-paketlar yoki uzluksiz rejimda qayta ishlash</td><td>batch va stream uchun bitta DataFrame API</td></tr>
+    <tr><td>Kafka Streams / ksqlDB</td><td>Kafka ichida oqimni SQL yoki kutubxona bilan qayta ishlash</td><td>alohida klaster shart emas</td></tr>
+    <tr><td>ClickHouse, Apache Druid</td><td>real vaqtli analitik omborlar</td><td>oqimdan kelgan ma’lumot ustida soniyalarda OLAP so‘rovlar</td></tr>
+  </tbody></table></div>
+
+  <div class="w-tf" data-title="Tez tekshiruv: 12.1-mavzu"><script type="application/json">
+  [{"s":"Oqim algoritmi kerak bo‘lsa, oqim boshiga qaytib ma’lumotni qayta o‘qiy oladi.","a":false,"e":"Klassik oqim modelida har bir element bir marta ko‘riladi — orqaga qaytish yo‘q."},
+   {"s":"Count-Min sketch chastotani hech qachon haqiqiy qiymatdan kichik baholamaydi.","a":true,"e":"To‘qnashuvlar faqat hisoblagichlarni oshiradi; minimum ham haqiqiy qiymatdan kichik bo‘lolmaydi."},
+   {"s":"Ketma-ket (tumbling) oynalar bir-biri bilan kesishadi.","a":false,"e":"Kesishadigan — sirpanuvchi oynalar. Tumbling oynalar vaqtni kesishmaydigan bo‘laklarga bo‘ladi."},
+   {"s":"EWMA uchun xotirada faqat oldingi silliqlangan qiymat saqlanadi.","a":true,"e":"S<sub>t</sub> = αx<sub>t</sub> + (1 − α)S<sub>t−1</sub> — bitta son yetarli."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="CRISP-DM va KDD" data-sub="12.2-mavzu">
+  <h2>Intellektual tahlil jarayonlari: CRISP-DM, KDD</h2>
+  <p class="lead-p">Model yozish — tahlil loyihasining eng qisqa qismi. Loyihalarning ko‘pchiligi algoritm sababli emas, <b>noto‘g‘ri savol</b>, iflos ma’lumot yoki joriy etilmay qolgan natija sababli muvaffaqiyatsiz bo‘ladi. Shu sababli sanoat standart jarayon modellarini ishlab chiqqan.</p>
+
+  <h3>KDD: ma’lumotlardan bilimgacha</h3>
+  <p>Fayyad, Piatetsky-Shapiro va Smyth (1996) <b>KDD</b> (Knowledge Discovery in Databases) jarayonini «ma’lumotlarda haqiqiy, yangi, potensial foydali va oxir-oqibat tushunarli qonuniyatlarni aniqlashning notrivial jarayoni» deb ta’riflagan. Muhim nuqta: <b>data mining — KDD ning faqat bitta bosqichi</b>.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 680 150" role="img" aria-label="KDD jarayoni">
+      <defs><marker id="m12-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F5B83D"/></marker></defs>
+      <g font-family="Work Sans, sans-serif" font-size="12" text-anchor="middle">
+        <g fill="rgba(245,184,61,.10)" stroke="#F5B83D" stroke-width="1.5">
+          <rect x="6" y="40" width="96" height="56" rx="10"/><rect x="120" y="40" width="96" height="56" rx="10"/><rect x="234" y="40" width="96" height="56" rx="10"/><rect x="348" y="40" width="96" height="56" rx="10"/><rect x="462" y="40" width="96" height="56" rx="10"/>
+        </g>
+        <rect x="576" y="40" width="98" height="56" rx="10" fill="rgba(79,209,197,.15)" stroke="#4FD1C5" stroke-width="2"/>
+        <g fill="#F4EEE2"><text x="54" y="64">Ma’lumot</text><text x="54" y="80" fill="#C8BEA8">(manbalar)</text>
+          <text x="168" y="64">Tanlash</text><text x="168" y="80" fill="#C8BEA8">selection</text>
+          <text x="282" y="64">Tozalash</text><text x="282" y="80" fill="#C8BEA8">preprocessing</text>
+          <text x="396" y="64">Transform.</text><text x="396" y="80" fill="#C8BEA8">transformation</text>
+          <text x="510" y="64">Data mining</text><text x="510" y="80" fill="#C8BEA8">qonuniyatlar</text>
+          <text x="625" y="64">Bilim</text><text x="625" y="80" fill="#C8BEA8">talqin/baholash</text></g>
+        <g stroke="#F5B83D" stroke-width="1.5" marker-end="url(#m12-ar)"><line x1="102" y1="68" x2="118" y2="68"/><line x1="216" y1="68" x2="232" y2="68"/><line x1="330" y1="68" x2="346" y2="68"/><line x1="444" y1="68" x2="460" y2="68"/><line x1="558" y1="68" x2="574" y2="68"/></g>
+        <path d="M625 100 C 625 140, 168 140, 168 100" fill="none" stroke="#8C836F" stroke-dasharray="5 4" marker-end="url(#m12-ar)"/>
+        <text x="396" y="134" fill="#8C836F">istalgan bosqichga qaytish mumkin (iterativ jarayon)</text>
+        <text x="340" y="24" fill="#C8BEA8">maqsadli ma’lumot → tozalangan → transformatsiyalangan → qonuniyatlar → bilim</text>
+      </g>
+    </svg>
+    <figcaption><b>12.2-rasm.</b> KDD jarayoni (Fayyad va boshq., 1996).</figcaption>
+  </figure>
+  <div class="w-order" data-title="KDD bosqichlarini tartiblang" data-desc="Payme tranzaksiyalaridan firibgarlik qonuniyatlarini topish loyihasi. Bosqichlarni to‘g‘ri tartibga keltiring."><script type="application/json">
+  ["<b>Tanlash:</b> 2026-yil tranzaksiyalari va chargeback (e’tiroz) jadvallarini olish","<b>Tozalash:</b> takroriy yozuvlar, bo‘sh MCC kodlari va test to‘lovlarini olib tashlash","<b>Transformatsiya:</b> «oxirgi 1 soatdagi to‘lovlar soni», «yangi qurilma» kabi belgilar yasash, masshtablash","<b>Data mining:</b> anomaliya izlash va tasniflash modelini o‘qitish","<b>Talqin va baholash:</b> topilgan qoidalarni firibgarlikka qarshi bo‘lim bilan tekshirish, foydasini hisoblash"]
+  </script></div>
+
+  <h3>CRISP-DM: sanoat standarti</h3>
+  <p><b>CRISP-DM</b> 1996-yilda DaimlerChrysler, SPSS va NCR kompaniyalari boshchiligidagi konsorsium tomonidan boshlangan, 1.0 versiyasi 2000-yilda nashr etilgan. KDD’dan farqi — u <b>biznes maqsadidan</b> boshlanadi va <b>joriy etish</b> bilan tugaydi, ya’ni texnik jarayonni tashkilot hayotiga bog‘laydi. Sikl takroriy: baholashdan keyin ko‘pincha biznesni tushunishga qaytiladi.</p>
+  <p>Diagrammadagi har bir bosqichni bosing: maqsadi, asosiy vazifalari, natijaviy hujjati va Uzum’dagi «mijoz ketishi» (churn) loyihasidan misol ko‘rinadi.</p>
+  <div class="card" id="m12-crisp">
+    <style>
+      #m12-crisp svg{width:100%;max-width:680px;display:block;margin:0 auto}
+      #m12-crisp .m12-n{cursor:pointer}
+      #m12-crisp .m12-n rect{fill:rgba(245,184,61,.08);stroke:#F5B83D;stroke-width:1.5;transition:fill .2s}
+      #m12-crisp .m12-n:hover rect{fill:rgba(245,184,61,.22)}
+      #m12-crisp .m12-n.on rect{fill:rgba(79,209,197,.25);stroke:#4FD1C5;stroke-width:2.5}
+      #m12-crisp .m12-info{margin-top:10px;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+      #m12-crisp .m12-info h4{margin:0 0 6px;color:var(--accent-2)}
+      #m12-crisp .m12-info p{margin:4px 0}
+    </style>
+    <div class="m12-svg"></div>
+    <div class="m12-info"><h4>Bosqichni tanlang</h4><p>Diagrammadagi istalgan bosqichni bosing.</p></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m12-crisp'); if(!w) return;
+    var F=[
+      {n:'Biznesni tushunish',e:'Business Understanding',m:'Biznes muammosini aniq, o‘lchanadigan data mining maqsadiga aylantirish.',v:'vaziyatni baholash (resurslar, cheklovlar, xavflar), muvaffaqiyat mezonini belgilash, loyiha rejasi.',r:'Loyiha rejasi, biznes va data mining maqsadlari hujjati.',u:'«Har oy ketib qolayotgan mijozlar ulushini kamaytirish» → «30 kun ichida xarid qilmaydiganlarni oldindan topish, top-10% ro‘yxatda aniqlik ≥ 0.6».',b:'Keyingi bosqichga o‘tiladi, lekin ma’lumot yetishmasa bu yerga tez-tez qaytiladi.'},
+      {n:'Ma’lumotni tushunish',e:'Data Understanding',m:'Qanday ma’lumot borligini, sifatini va dastlabki qonuniyatlarini bilish.',v:'ma’lumot yig‘ish, tavsifiy statistika, vizual tahlil (EDA), sifat muammolarini aniqlash.',r:'Ma’lumot tavsifi va sifat hisoboti.',u:'Buyurtmalar, qaytarishlar, ilova sessiyalari va qo‘llab-quvvatlash murojaatlari jadvallari; «ketish» ta’rifi uchun tarix kamida 12 oy.',b:'Biznesni tushunish bilan ikki tomonlama bog‘langan: ma’lumot maqsadni aniqlashtirishga majbur qiladi.'},
+      {n:'Ma’lumotni tayyorlash',e:'Data Preparation',m:'Modellash uchun yakuniy jadvalni (dataset) qurish.',v:'tanlash, tozalash, belgilar yasash (feature engineering), integratsiya, formatlash.',r:'Modellash uchun tayyor jadval va uning tavsifi.',u:'Ombordagi fakt_buyurtma va dim_mijoz’dan RFM, qaytarishlar ulushi, oxirgi sessiyadan beri kunlar; maqsad ustuni — «keyingi 30 kunda xarid yo‘q».',b:'Ko‘pincha loyiha vaqtining eng katta qismi shu yerga ketadi; modellashdan tez-tez qaytiladi.'},
+      {n:'Modellash',e:'Modeling',m:'Mos algoritmlarni tanlash va parametrlarini sozlash.',v:'usul tanlash, test rejasini tuzish (train/validation/test, vaqt bo‘yicha bo‘lish), model qurish, texnik baholash.',r:'Modellar, parametrlar va ularning texnik ko‘rsatkichlari.',u:'Logistik regressiya, gradient boosting; vaqt bo‘yicha bo‘lingan validatsiyada ROC-AUC, PR-AUC.',b:'Algoritm boshqa formatdagi ma’lumot talab qilsa — tayyorlashga qaytiladi.'},
+      {n:'Baholash',e:'Evaluation',m:'Model biznes maqsadiga erishadimi — buni tekshirish.',v:'natijalarni biznes mezonlari bilan baholash, jarayonni ko‘rib chiqish, keyingi qadamlarni belgilash.',r:'Baholash hisoboti, joriy etish bo‘yicha qaror.',u:'Top-10% ro‘yxatga yuborilgan promokod pilotda ketishni kamaytirdimi? Promokod xarajati va saqlab qolingan daromadni solishtirish.',b:'Natija qoniqarsiz bo‘lsa — biznesni tushunishga qaytiladi (sikl yopiladi).'},
+      {n:'Joriy etish',e:'Deployment',m:'Natijani tashkilot ish jarayoniga olib kirish.',v:'joriy etish rejasi, monitoring va texnik xizmat rejasi, yakuniy hisobot, tajriba tahlili.',r:'Ishlab turgan servis yoki hisobot, monitoring rejasi.',u:'Har kecha ombordan skor hisoblanib, CRM’ga yoziladi; PSI va haftalik aniqlik kuzatiladi (12.3-mavzu).',b:'Monitoring yangi savollar tug‘diradi — yangi CRISP-DM sikli boshlanadi.'}];
+    var cx0=340,cy0=185,rx=225,ry=128,h='<svg viewBox="0 0 680 370" role="img" aria-label="CRISP-DM sikli"><defs><marker id="m12-ar2" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8C836F"/></marker></defs>';
+    h+='<ellipse cx="'+cx0+'" cy="'+cy0+'" rx="'+rx+'" ry="'+ry+'" fill="none" stroke="#8C836F" stroke-dasharray="6 5"/>';
+    for(var i=0;i<6;i++){var a=(-120+60*i+30)*Math.PI/180,x=cx0+rx*Math.cos(a),y=cy0+ry*Math.sin(a),dx=-rx*Math.sin(a),dy=ry*Math.cos(a),L=Math.hypot(dx,dy);
+      h+='<line x1="'+(x-dx/L*2)+'" y1="'+(y-dy/L*2)+'" x2="'+(x+dx/L*2)+'" y2="'+(y+dy/L*2)+'" stroke="#8C836F" marker-end="url(#m12-ar2)"/>';}
+    h+='<g font-family="JetBrains Mono, monospace" font-size="13" text-anchor="middle"><path d="M300 165c0-8 18-14 40-14s40 6 40 14v40c0 8-18 14-40 14s-40-6-40-14z" fill="rgba(245,184,61,.15)" stroke="#F5B83D"/><path d="M300 165c0 8 18 14 40 14s40-6 40-14" fill="none" stroke="#F5B83D"/><text x="340" y="203" fill="#F4EEE2">Ma’lumot</text></g>';
+    F.forEach(function(f,i){var a=(-120+60*i)*Math.PI/180,x=cx0+rx*Math.cos(a),y=cy0+ry*Math.sin(a);
+      h+='<g class="m12-n" data-i="'+i+'" font-family="Work Sans, sans-serif" text-anchor="middle"><rect x="'+(x-88)+'" y="'+(y-25)+'" width="176" height="50" rx="12"/><text x="'+x+'" y="'+(y-3)+'" fill="#F4EEE2" font-size="13">'+(i+1)+'. '+f.n+'</text><text x="'+x+'" y="'+(y+14)+'" fill="#C8BEA8" font-size="11">'+f.e+'</text></g>';});
+    h+='</svg>';w.querySelector('.m12-svg').innerHTML=h;
+    var info=w.querySelector('.m12-info');
+    w.querySelectorAll('.m12-n').forEach(function(g){g.addEventListener('click',function(){var i=+g.getAttribute('data-i'),f=F[i];
+      w.querySelectorAll('.m12-n').forEach(function(o){o.classList.remove('on');});g.classList.add('on');
+      info.innerHTML='<h4>'+(i+1)+'. '+f.n+' ('+f.e+')</h4><p><b>Maqsad:</b> '+f.m+'</p><p><b>Vazifalar:</b> '+f.v+'</p><p><b>Natija:</b> '+f.r+'</p><p><b>Uzum churn misoli:</b> '+f.u+'</p><p><b>Qaytish:</b> '+f.b+'</p>';});});
+  })();
+  </script>
+
+  <div class="table-wrap"><div class="cap">12.5-jadval. KDD, CRISP-DM va SEMMA</div>
+  <table><thead><tr><th>Mezon</th><th>KDD (1996)</th><th>CRISP-DM (1996–2000)</th><th>SEMMA (SAS)</th></tr></thead><tbody>
+    <tr><td>Bosqichlar</td><td>tanlash, tozalash, transformatsiya, data mining, talqin</td><td>biznesni tushunish, ma’lumotni tushunish, tayyorlash, modellash, baholash, joriy etish</td><td>Sample, Explore, Modify, Model, Assess</td></tr>
+    <tr><td>Boshlanish nuqtasi</td><td>mavjud ma’lumot</td><td>biznes muammosi</td><td>ma’lumot tanlanmasi</td></tr>
+    <tr><td>Joriy etish</td><td>aniq bosqich sifatida yo‘q</td><td>alohida bosqich</td><td>yo‘q (texnik jarayon)</td></tr>
+    <tr><td>Kimga mo‘ljallangan</td><td>ilmiy-uslubiy model</td><td>sanoat loyihalari, vositadan mustaqil</td><td>SAS Enterprise Miner foydalanuvchilari</td></tr>
+    <tr><td>Takroriylik</td><td>iterativ</td><td>aniq sikl, bosqichlar orasida qaytishlar</td><td>iterativ</td></tr>
+  </tbody></table></div>
+  <div class="callout info"><span class="ct">Zamonaviy davomchilar</span><p>CRISP-DM ishlab turgan modelni <b>kuzatish</b>ni batafsil yoritmaydi. Shu sababli zamonaviy yondashuvlar paydo bo‘ldi: Microsoft’ning <b>TDSP</b> (Team Data Science Process), sifatni ta’minlashga urg‘u beruvchi <b>CRISP-ML(Q)</b> va umuman <b>MLOps</b> amaliyoti — modelni dasturiy mahsulot kabi versiyalash, test qilish, joriy etish va kuzatish. Bu — keyingi mavzuning asosi.</p></div>
+
+  <div class="tabs">
+    <div class="tab" data-label="Loyiha: hh.uz maosh bashorati">
+      <p><b>1. Biznesni tushunish.</b> Ish izlovchiga vakansiyada maosh ko‘rsatilmagan bo‘lsa ham taxminiy oraliqni ko‘rsatish. Muvaffaqiyat mezoni: o‘rtacha nisbiy xato (MAPE) ≤ 20%, foydalanuvchilar bosishi (CTR) oshishi.</p>
+      <p><b>2. Ma’lumotni tushunish.</b> Maoshi ko‘rsatilgan vakansiyalar, kasb, shahar, tajriba, ish grafigi. Muammo: maoshlarning bir qismi «dan» shaklida, valyutalar aralash.</p>
+      <p><b>3. Tayyorlash.</b> Valyutani so‘mga keltirish, matndan ko‘nikmalarni ajratish (text mining), maoshni log-transformatsiya qilish.</p>
+      <p><b>4. Modellash.</b> Chiziqli regressiya (asos), gradient boosting; vaqt bo‘yicha validatsiya.</p>
+      <p><b>5. Baholash.</b> Model IT kasblarida yaxshi, ishchi kasblarda yomon — biznes bilan birga qaror: faqat ishonch oralig‘i tor bo‘lganda ko‘rsatish.</p>
+      <p><b>6. Joriy etish.</b> API servis, haftalik qayta o‘qitish, maosh taqsimotidagi drift monitoringi (inflyatsiya!).</p>
+    </div>
+    <div class="tab" data-label="Loyiha: metro yuklamasi">
+      <p><b>1. Biznesni tushunish.</b> Toshkent metrosida tig‘iz soatlarda poyezdlar oralig‘ini (interval) optimallashtirish. Mezon: bekatdagi o‘rtacha kutish vaqtini kamaytirish.</p>
+      <p><b>2. Ma’lumotni tushunish.</b> Turniket kirishlari (daqiqalik), ATTO kartalari bo‘yicha anonim sayohatlar, ob-havo, bayramlar kalendari.</p>
+      <p><b>3. Tayyorlash.</b> Daqiqalik oqimni 15 daqiqalik oynalarga yig‘ish, bayram va ta’til belgilarini qo‘shish, nosoz turniket ma’lumotlarini tozalash.</p>
+      <p><b>4. Modellash.</b> Mavsumiy vaqt qatori modellari (13-ma’ruza) va bekatlarni yuklama profili bo‘yicha klasterlash (11-ma’ruza).</p>
+      <p><b>5. Baholash.</b> Prognoz xatosi tig‘iz soatlarda qanday? Model bo‘yicha jadval sinov liniyasida sinab ko‘riladi.</p>
+      <p><b>6. Joriy etish.</b> Har kuni ertangi yuklama prognozi dispetcherlik paneliga; real vaqtda farq katta bo‘lsa — ogohlantirish.</p>
+    </div>
+  </div>
+
+  <div class="w-match" data-title="CRISP-DM bosqichi va uning natijasi"><script type="application/json">
+  [["Biznesni tushunish","muvaffaqiyat mezoni va loyiha rejasi"],["Ma’lumotni tushunish","ma’lumot sifati hisoboti, EDA"],["Ma’lumotni tayyorlash","modellash uchun yakuniy jadval, yangi belgilar"],["Modellash","o‘qitilgan modellar va texnik ko‘rsatkichlar"],["Baholash","model biznes maqsadiga mosligi haqida qaror"],["Joriy etish","ishlab turgan servis va monitoring rejasi"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Monitoring va yangilash" data-sub="12.3-mavzu">
+  <h2>Real-time monitoring va avtomatik model yangilash</h2>
+  <p class="lead-p">Model joriy etilgan kuni — eng aniq kuni. Keyin dunyo o‘zgaradi: yangi to‘lov usullari, inflyatsiya, bayramlar, firibgarlarning yangi hiylalari. Monitoring qilinmaydigan model sekin-asta «jim» xato qila boshlaydi.</p>
+
+  <h3>Nimani kuzatamiz?</h3>
+  <div class="table-wrap"><div class="cap">12.6-jadval. Ishlab turgan model monitoringi qatlamlari</div>
+  <table><thead><tr><th>Qatlam</th><th>Ko‘rsatkichlar</th><th>Misol</th></tr></thead><tbody>
+    <tr><td>Tizim (servis)</td><td>kechikish (p50, p95, p99), o‘tkazuvchanlik, xatolar ulushi, resurslar</td><td>firibgarlik skoringi p99 &lt; 100 ms bo‘lishi shart</td></tr>
+    <tr><td>Ma’lumot sifati</td><td>bo‘sh qiymatlar, sxema o‘zgarishi, diapazondan tashqari qiymatlar</td><td>mobil ilova yangilangach «qurilma_turi» ustuni bo‘sh kela boshladi</td></tr>
+    <tr><td>Data drift</td><td>P(X) o‘zgarishi: PSI, Kolmogorov–Smirnov, Jensen–Shannon</td><td>Navro‘z oldidan o‘rtacha chek va to‘lovlar soni oshdi</td></tr>
+    <tr><td>Bashorat drifti</td><td>model chiqishi taqsimoti, «firibgar» deb belgilanganlar ulushi</td><td>kunlik bloklashlar ulushi 0.3% dan 2% ga sakradi</td></tr>
+    <tr><td>Concept drift va sifat</td><td>yorliqlar kelgach: aniqlik, recall, ROC-AUC, kalibrlash</td><td>chargeback ma’lumoti haftalar o‘tib keladi — sifat kechikib ma’lum bo‘ladi</td></tr>
+  </tbody></table></div>
+
+  <h3>Drift turlari</h3>
+  <figure class="fig">
+    <svg viewBox="0 0 680 150" role="img" aria-label="Drift turlari">
+      <g font-family="Work Sans, sans-serif" font-size="12" fill="none" stroke-width="2.5">
+        <g transform="translate(10,20)"><rect width="150" height="90" rx="8" stroke="rgba(255,255,255,.15)" stroke-width="1"/><path d="M8 70H70V25H142" stroke="#F5B83D"/><text x="75" y="115" fill="#F4EEE2" stroke="none" text-anchor="middle">to‘satdan (sudden)</text></g>
+        <g transform="translate(178,20)"><rect width="150" height="90" rx="8" stroke="rgba(255,255,255,.15)" stroke-width="1"/><path d="M8 70H40V25H50V70H62V25H74V70H80V25H142" stroke="#4FD1C5"/><text x="75" y="115" fill="#F4EEE2" stroke="none" text-anchor="middle">bosqichma-bosqich (gradual)</text></g>
+        <g transform="translate(346,20)"><rect width="150" height="90" rx="8" stroke="rgba(255,255,255,.15)" stroke-width="1"/><path d="M8 70H40L110 25H142" stroke="#60A5FA"/><text x="75" y="115" fill="#F4EEE2" stroke="none" text-anchor="middle">asta-sekin (incremental)</text></g>
+        <g transform="translate(514,20)"><rect width="150" height="90" rx="8" stroke="rgba(255,255,255,.15)" stroke-width="1"/><path d="M8 70H35V25H60V70H90V25H115V70H142" stroke="#FB7185"/><text x="75" y="115" fill="#F4EEE2" stroke="none" text-anchor="middle">takrorlanuvchi (recurring)</text></g>
+      </g>
+    </svg>
+    <figcaption><b>12.3-rasm.</b> Drift turlari: gorizontal o‘q — vaqt, vertikal — taqsimot (rejim). Takrorlanuvchi driftga misol — har yili qaytadigan Ramazon va yangi yil mavsumlari.</figcaption>
+  </figure>
+  <div class="callout def"><span class="ct">Data drift va concept drift</span><p>Bashorat modeli <code>P(y | X)</code> ni o‘rganadi, ma’lumot esa <code>P(X, y) = P(y | X)·P(X)</code> dan keladi. <b>Data drift</b> (covariate shift) — <code>P(X)</code> o‘zgaradi, bog‘liqlik o‘zgarmaydi (model hali to‘g‘ri bo‘lishi mumkin, lekin yangi hududlarda kam o‘qitilgan). <b>Concept drift</b> — <code>P(y | X)</code> o‘zgaradi: bir xil belgilar endi boshqa javobni bildiradi. Ikkinchisi xavfliroq va faqat yorliqlar orqali to‘g‘ridan-to‘g‘ri aniqlanadi.</p></div>
+
+  <h3>PSI: taqsimot barqarorligi indeksi</h3>
+  <p>Belgi qiymatlari oraliqlarga (bin) bo‘linadi; <code>e<sub>i</sub></code> — o‘qitish (asos) davridagi ulush, <code>a<sub>i</sub></code> — joriy davrdagi ulush:</p>
+  <div class="callout tip"><span class="ct">Formula</span><p><code>PSI = Σ<sub>i</sub> (a<sub>i</sub> − e<sub>i</sub>) · ln(a<sub>i</sub> / e<sub>i</sub>)</code><br>Amaliy qoida (bank skoringidan kelgan an’ana): <b>PSI &lt; 0.1</b> — barqaror; <b>0.1 ≤ PSI &lt; 0.25</b> — o‘rtacha siljish, kuzatish kerak; <b>PSI ≥ 0.25</b> — kuchli siljish, modelni qayta ko‘rib chiqish kerak. Ulush 0 bo‘lsa, logarifm aniqlanmaydi — kichik son (masalan 0.0001) bilan almashtiriladi.</p></div>
+  <p>Boshqa mezonlar: <b>Kolmogorov–Smirnov statistikasi</b> <code>D = max |F<sub>1</sub>(x) − F<sub>2</sub>(x)|</code> — ikki empirik taqsimot funksiyasi orasidagi eng katta farq; <b>Jensen–Shannon divergensiyasi</b> — simmetrik va chegaralangan.</p>
+
+  <h3>Concept drift detektorlari</h3>
+  <div class="table-wrap"><div class="cap">12.7-jadval. Xato oqimi bo‘yicha drift detektorlari</div>
+  <table><thead><tr><th>Detektor</th><th>G‘oya</th><th>Signal</th></tr></thead><tbody>
+    <tr><td>DDM (Gama va boshq., 2004)</td><td>xato ulushi <code>p</code> va <code>s = √(p(1 − p)/n)</code> ni kuzatadi; <code>p<sub>min</sub> + s<sub>min</sub></code> eng kichik qiymatni eslab qoladi</td><td><code>p + s ≥ p<sub>min</sub> + 2s<sub>min</sub></code> — ogohlantirish, <code>≥ p<sub>min</sub> + 3s<sub>min</sub></code> — drift</td></tr>
+    <tr><td>Page–Hinkley (1954)</td><td>kumulyativ og‘ish: <code>m<sub>t</sub> = Σ (x<sub>i</sub> − x̄<sub>i</sub> − δ)</code>, <code>M<sub>t</sub> = min m<sub>i</sub></code></td><td><code>m<sub>t</sub> − M<sub>t</sub> &gt; λ</code></td></tr>
+    <tr><td>ADWIN (Bifet, Gavaldà, 2007)</td><td>moslashuvchan oyna: ikki qismining o‘rtachalari statistik farq qilsa, eski qism tashlanadi</td><td>oyna qisqarishi = drift; oyna uzunligi avtomatik tanlanadi</td></tr>
+  </tbody></table></div>
+  <p>Page–Hinkley testini toza Python’da yozamiz. Oqim — modelning har bir bashorati uchun xato belgisi (1 — xato, 0 — to‘g‘ri). 61-bashoratdan boshlab xato ehtimoli 10% dan 40% ga oshadi (firibgarlar yangi sxemaga o‘tdi). Detektor buni nechanchi qadamda sezadi?</p>
+  <div class="w-py" data-title="Page–Hinkley drift detektori" data-desc="lam (λ) ni 2 va 5 ga o‘zgartiring: sezgirlik va kechikish orasidagi murosani kuzating.">
+  <script type="text/plain" class="kod">
+import random
+
+rng = random.Random(3)
+xato = [1 if rng.random() < 0.10 else 0 for _ in range(60)] + \
+       [1 if rng.random() < 0.40 else 0 for _ in range(40)]     # 61-qadamdan drift
+
+def page_hinkley(oqim, delta=0.005, lam=3.0):
+    n, ortacha, m, M = 0, 0.0, 0.0, 0.0
+    for t, x in enumerate(oqim, 1):
+        n += 1
+        ortacha += (x - ortacha) / n          # onlayn o‘rtacha (Welford)
+        m += x - ortacha - delta              # kumulyativ og‘ish
+        M = min(M, m)
+        if m - M > lam:
+            return t, ortacha
+    return None, ortacha
+
+print("Drift oldidan xatolar:", sum(xato[:60]), "/ 60;  keyin:", sum(xato[60:]), "/ 40")
+for lam in (2, 3, 4, 5):
+    t, ort = page_hinkley(xato, lam=lam)
+    print(f"lambda = {lam}: drift signali {t}-qadamda (kechikish {t - 60 if t else '-'})")
+  </script></div>
+
+  <h3>Modelni yangilash strategiyalari</h3>
+  <div class="table-wrap"><div class="cap">12.8-jadval. Avtomatik yangilash usullari</div>
+  <table><thead><tr><th>Strategiya</th><th>Qanday ishlaydi</th><th>Afzalligi</th><th>Kamchiligi</th></tr></thead><tbody>
+    <tr><td>Davriy qayta o‘qitish</td><td>jadval bo‘yicha (har hafta, har oy) oxirgi oynadagi ma’lumotda</td><td>oddiy, bashorat qilinadigan</td><td>to‘satdan driftga kech javob; keraksiz qayta o‘qitish</td></tr>
+    <tr><td>Triggerli qayta o‘qitish</td><td>PSI, DDM yoki sifat tushishi signalida</td><td>resurs tejaladi, tez reaksiya</td><td>chegaralarni sozlash kerak; soxta signallar</td></tr>
+    <tr><td>Onlayn (inkremental) o‘qitish</td><td>har yangi yorliqli misol yoki mini-paket bilan model yangilanadi (<code>partial_fit</code>, Hoeffding daraxti)</td><td>doimiy moslashuv, xotira kichik</td><td>shovqin va hujumlarga (data poisoning) sezgir, nazorat qiyin</td></tr>
+    <tr><td>Ansambl va og‘irliklar</td><td>turli davrlarda o‘qitilgan modellar; yangi davrda yaxshi ishlaganlari kattaroq og‘irlik oladi</td><td>takrorlanuvchi driftga qulay</td><td>murakkab, resurs talab</td></tr>
+  </tbody></table></div>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Xavfsiz joriy etish</h4><p style="margin:0"><b>Champion–challenger:</b> yangi model (challenger) ishlab turgan (champion) bilan bir xil ma’lumotda solishtiriladi. <b>Shadow</b> rejim: yangi model bashorat qiladi, lekin qarorga ta’sir qilmaydi. <b>Canary</b>: trafikning kichik ulushi yangi modelga. Muammo bo‘lsa — tezkor <b>rollback</b>.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Infratuzilma</h4><p style="margin:0">Model reyestri (MLflow), versiyalangan ma’lumot va belgilar ombori (feature store), CI/CD konveyeri, monitoring paneli (Grafana, Evidently kabi vositalar) va ogohlantirishlar. Har qayta o‘qitish avtomatik testlardan o‘tmaguncha joriy etilmaydi.</p></div>
+  </div>
+  <p>Endi onlayn o‘qitishni sinaymiz. Ikki model bir xil boshlanadi: <b>statik</b> faqat birinchi paketda o‘qitilgan, <b>onlayn</b> esa har paket baholangandan keyin <code>partial_fit</code> bilan yangilanadi («avval sinab, keyin o‘rgan» — prequential baholash). 4-paketdan boshlab qaror chegarasi buriladi (concept drift).</p>
+  <div class="w-py" data-title="Statik va onlayn model: concept drift" data-desc="Birinchi ishga tushirishda scikit-learn yuklanadi. siljish tezligini 0.6 dan 1.2 ga oshiring.">
+  <script type="text/plain" class="kod">
+import numpy as np
+from sklearn.linear_model import SGDClassifier
+
+rng = np.random.default_rng(0)
+def paket(n, siljish):
+    X = rng.normal(0, 1, (n, 2))
+    y = (X[:, 0] + siljish * X[:, 1] > 0).astype(int)   # qaror chegarasi vaqt bilan buriladi
+    return X, y
+
+statik = SGDClassifier(loss="log_loss", random_state=0)
+onlayn = SGDClassifier(loss="log_loss", random_state=0)
+X0, y0 = paket(400, 0.0)
+statik.fit(X0, y0)
+onlayn.partial_fit(X0, y0, classes=[0, 1])
+
+print("paket  siljish  statik  onlayn")
+for t in range(1, 11):
+    s = 0.0 if t < 4 else (t - 3) * 0.6
+    X, y = paket(200, s)
+    a1 = (statik.predict(X) == y).mean()
+    a2 = (onlayn.predict(X) == y).mean()     # avval baholaymiz...
+    onlayn.partial_fit(X, y)                  # ...keyin o‘rganamiz
+    print(f"{t:5d} {s:8.1f} {a1:7.3f} {a2:7.3f}")
+  </script></div>
+  <div class="callout warn"><span class="ct">Diqqat: yorliqlar kechikadi</span><p>Firibgarlikda haqiqiy yorliq (chargeback) haftalar o‘tib keladi, kredit skoringida esa oylar. Shu sababli monitoring ikki bosqichli bo‘ladi: darhol — data drift va bashorat drifti (yorliqsiz), kechikib — haqiqiy sifat ko‘rsatkichlari. Yorliqni kutmasdan faqat driftga qarab qayta o‘qitish ham xavfli: taqsimot o‘zgargani modelning yomonlashganini anglatmaydi.</p></div>
+
+  <div class="w-quiz" data-title="12.3-mavzu: vaziyatni baholang"><script type="application/json">
+  [{"q":"Mobil ilova yangilangandan keyin «qurilma_turi» ustunining 40% i bo‘sh kela boshladi. Bu qaysi monitoring qatlamiga tegishli?","o":["Ma’lumot sifati","Concept drift","Tizim kechikishi","Model kalibrlanishi"],"a":0,"e":"Sxema yoki qiymatlar sifati buzilishi — ma’lumot sifati monitoringi vazifasi."},
+   {"q":"Belgining asos va joriy taqsimotlari uchun PSI = 0.31 chiqdi. Qaror qanday bo‘ladi?","o":["Kuchli siljish: sababini tekshirib, modelni qayta ko‘rib chiqish","Barqaror, hech narsa qilmaslik","Modelni darhol o‘chirish","PSI faqat 1 dan katta bo‘lsa muhim"],"a":0,"e":"PSI ≥ 0.25 — kuchli siljish; sabab (texnik xato yoki haqiqiy o‘zgarish) aniqlanib, qayta o‘qitish rejalashtiriladi."},
+   {"q":"Bir xil belgilar endi boshqa javobni bildiradi (firibgarlar xulqi o‘zgardi). Bu nima?","o":["Concept drift — P(y|X) o‘zgarishi","Faqat data drift","Overfitting","Ma’lumot sizib chiqishi (leakage)"],"a":0,"e":"Bog‘liqlikning o‘zi o‘zgardi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘ri yo‘l</th></tr></thead><tbody>
+    <tr><td>Oqimda butun tarixni ro‘yxatda saqlash</td><td>xotira cheksiz o‘sadi, bir necha soatdan keyin servis yiqiladi</td><td>oyna, EWMA, sketch kabi chegaralangan xulosalar</td></tr>
+    <tr><td>Oyna hisobida joriy qiymatni ham statistikaga qo‘shib, keyin uni tekshirish</td><td>katta anomaliya o‘zi o‘rtacha va σ ni oshirib, «yashirinib» qoladi</td><td>yangi qiymatni <b>oldingi</b> oyna statistikasi bilan solishtiring</td></tr>
+    <tr><td>Ishlov vaqti bo‘yicha guruhlash</td><td>tarmoq kechikishi sababli to‘lovlar noto‘g‘ri oynaga tushadi</td><td>hodisa vaqti + watermark</td></tr>
+    <tr><td>CRISP-DM’ni «sharshara» kabi bir marta o‘tish</td><td>noto‘g‘ri savolga mukammal javob, joriy etilmagan model</td><td>iterativ sikl, har bosqichda biznes bilan tekshiruv</td></tr>
+    <tr><td>Model sifatini tasodifiy train/test bo‘linishda baholash (vaqtli ma’lumotda)</td><td>kelajak ma’lumoti o‘qitishga «sizadi», sifat sun’iy yuqori</td><td>vaqt bo‘yicha bo‘lish, prequential baholash</td></tr>
+    <tr><td>Har drift signalida avtomatik qayta o‘qitish</td><td>texnik xato (bo‘sh ustun) modelga o‘rgatiladi</td><td>avval sababni aniqlash; qayta o‘qitilgan model testlar va champion–challenger’dan o‘tsin</td></tr>
+    <tr><td>Faqat model aniqligini kuzatish</td><td>yorliqlar kechikkani uchun muammo haftalab sezilmaydi</td><td>data drift, bashorat drifti va tizim ko‘rsatkichlarini ham kuzatish</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Oqim: cheksiz, tez, bir o‘tish, cheklangan xotira, taqribiy javob, o‘zgaruvchan taqsimot.</li>
+    <li>Oynalar: tumbling (kesishmaydi), sliding (kesishadi), session (tanaffus bilan), count-based.</li>
+    <li>Xulosa tuzilmalari: Welford/EWMA — O(1), reservoir — O(k), Count-Min — O(w·d), Bloom, HyperLogLog.</li>
+    <li>KDD: tanlash → tozalash → transformatsiya → data mining → talqin. Data mining — KDD ning bir qadami.</li>
+    <li>CRISP-DM: biznes → ma’lumot → tayyorlash → modellash → baholash → joriy etish, sikl takroriy.</li>
+    <li>Monitoring: tizim, ma’lumot sifati, data drift (PSI, KS), concept drift (DDM, Page–Hinkley, ADWIN); yangilash — davriy, triggerli, onlayn.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-karta:</span><b>To‘lov tizimlari</b>Payme, Click, Humo: oxirgi N ta to‘lov oynasi bo‘yicha belgilar va millisekundlarda skoring.</div>
+    <div><span class="e">:ik-avtobus:</span><b>Shahar transporti</b>Metro turniketlari oqimi: 5 daqiqalik oynalar, tig‘izlik ogohlantirishi, kunlik prognozni yangilash.</div>
+    <div><span class="e">:ik-savat:</span><b>Marketpleys</b>Uzum’da «hozir trendda» bloki: Count-Min va heavy hitters bilan eng ko‘p ko‘rilgan mahsulotlar.</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"Reservoir sampling uchun oqim uzunligi oldindan ma’lum bo‘lishi shart.","a":false,"e":"Uning butun mohiyati — uzunlik noma’lum bo‘lsa ham istalgan paytda bir tekis tanlanma berish."},
+   {"s":"CRISP-DM’da joriy etish (deployment) alohida bosqich sifatida ajratilgan.","a":true,"e":"Bu uni KDD’dan farqlovchi muhim jihatlardan biri."},
+   {"s":"PSI = 0.05 bo‘lsa, belgi taqsimoti kuchli o‘zgargan.","a":false,"e":"0.1 dan kichik — barqaror deb hisoblanadi."},
+   {"s":"Data drift har doim model sifati yomonlashganini bildiradi.","a":false,"e":"P(X) o‘zgarishi P(y|X) o‘zgarmagan bo‘lsa, model hali yaxshi ishlashi mumkin. Shuning uchun yorliqlar bo‘yicha sifat ham kuzatiladi."},
+   {"s":"Page–Hinkley testida λ ni oshirish soxta signallarni kamaytiradi, lekin drift kechroq aniqlanadi.","a":true,"e":"Sezgirlik va kechikish orasidagi klassik murosa."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Kod topshiriqlari" data-sub="Amaliyot">
+  <h2>Kod topshiriqlari</h2>
+  <p class="lead-p">Oqim algoritmlarining «g‘ishtlari»ni toza Python’da yozing. Har bir topshiriqni yozib, <b>Tekshirish</b> tugmasini bosing.</p>
+  <div class="w-py" data-title="1. Ketma-ket (tumbling) oynalar yig‘indisi" data-desc="1-qatorda oyna uzunligi N, 2-qatorda probel bilan ajratilgan butun sonlar (daqiqalik turniket kirishlari). Har bir N talik ketma-ket oyna yig‘indisini bitta qatorda probel bilan chiqaring; oxirgi to‘liq bo‘lmagan oyna ham hisoblanadi." data-stdin="3\n5 1 4 2 8 3 7">
+  <script type="text/plain" class="kod">
+n = int(input())
+x = list(map(int, input().split()))
+# davom ettiring
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\n5 1 4 2 8 3 7","out":"10 13 7","nom":"oxirgi oyna to‘liq emas"},{"in":"2\n1 2 3 4","out":"3 7"},{"in":"5\n4 4","out":"8","nom":"oyna oqimdan uzun"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+x = list(map(int, input().split()))
+natija = [sum(x[i:i + n]) for i in range(0, len(x), n)]
+print(*natija)
+  </script></div>
+
+  <div class="w-py" data-title="2. Sirpanuvchi o‘rtacha" data-desc="1-qatorda oyna uzunligi N, 2-qatorda sonlar. Har bir to‘liq sirpanuvchi oyna (qadam 1) o‘rtachasini 2 xona aniqlikda, probel bilan chiqaring. Sonlar N tadan kam bo‘lsa — «Ma’lumot yetarli emas». Qo‘shimcha shart: har oynani qaytadan yig‘mang — oldingi yig‘indidan chiqib ketgan elementni ayirib, kirganini qo‘shing (O(1) yangilash)." data-stdin="3\n5 1 4 2 8 3">
+  <script type="text/plain" class="kod">
+n = int(input())
+x = list(map(float, input().split()))
+# davom ettiring
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\n5 1 4 2 8 3","out":"3.33 2.33 4.67 4.33"},{"in":"2\n10 20 30","out":"15.00 25.00"},{"in":"4\n1 2 3","out":"Ma’lumot yetarli emas","nom":"oyna to‘lmaydi"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+x = list(map(float, input().split()))
+if len(x) < n:
+    print("Ma’lumot yetarli emas")
+else:
+    s = sum(x[:n])
+    ort = [s / n]
+    for i in range(n, len(x)):
+        s += x[i] - x[i - n]          # kirgan + , chiqqan -
+        ort.append(s / n)
+    print(" ".join(f"{v:.2f}" for v in ort))
+  </script></div>
+
+  <div class="boss">
+    <h3>Boss level: PSI monitori</h3>
+    <p>1-qatorda asos (o‘qitish) davridagi bin ulushlari, 2-qatorda joriy davr ulushlari (probel bilan). PSI ni 4 xona aniqlikda va holatni chiqaring: <code>barqaror</code> (PSI &lt; 0.1), <code>o‘rtacha siljish</code> (0.1 ≤ PSI &lt; 0.25), <code>kuchli siljish</code> (PSI ≥ 0.25). Ulush 0 bo‘lsa, uni 0.0001 bilan almashtiring. <span class="xp">+40 XP</span></p>
+    <div class="w-py" data-title="3. PSI hisoblash" data-stdin="0.25 0.25 0.25 0.25\n0.1 0.2 0.3 0.4">
+    <script type="text/plain" class="kod">
+import math
+e = list(map(float, input().split()))
+a = list(map(float, input().split()))
+# PSI = ... va Holat: ...
+    </script>
+    <script type="application/json" class="testlar">[{"in":"0.25 0.25 0.25 0.25\n0.25 0.25 0.25 0.25","out":"PSI = 0.0000\nHolat: barqaror","nom":"o‘zgarish yo‘q"},{"in":"0.25 0.25 0.25 0.25\n0.1 0.2 0.3 0.4","out":"PSI = 0.2282\nHolat: o‘rtacha siljish"},{"in":"0.25 0.25 0.25 0.25\n0.05 0.15 0.3 0.5","out":"PSI = 0.5554\nHolat: kuchli siljish"},{"in":"0.5 0.5 0\n0.4 0.5 0.1","out":"PSI = 0.7124\nHolat: kuchli siljish","nom":"bo‘sh bin"}]</script>
+    <script type="text/plain" class="yechim">
+import math
+e = list(map(float, input().split()))
+a = list(map(float, input().split()))
+psi = 0.0
+for ei, ai in zip(e, a):
+    ei, ai = max(ei, 0.0001), max(ai, 0.0001)
+    psi += (ai - ei) * math.log(ai / ei)
+print(f"PSI = {psi:.4f}")
+if psi < 0.1:
+    print("Holat: barqaror")
+elif psi < 0.25:
+    print("Holat: o‘rtacha siljish")
+else:
+    print("Holat: kuchli siljish")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="12-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"Klassik oqim modeli algoritmga qanday cheklov qo‘yadi?","o":["Har bir element bir marta ko‘riladi va xotira oqim uzunligiga nisbatan juda kichik","Ma’lumot faqat SQL bilan o‘qiladi","Oqim uzunligi oldindan ma’lum","Javob har doim aniq bo‘lishi shart"],"a":0,"e":"Bir o‘tish va cheklangan xotira — asosiy cheklovlar; evaziga taqribiy javoblar qabul qilinadi."},
+   {"q":"«Oxirgi 10 daqiqadagi o‘rtacha, har daqiqada yangilanadi» — bu qaysi oyna?","o":["Sirpanuvchi (sliding)","Ketma-ket (tumbling)","Sessiya","Landmark"],"a":0,"e":"Uzunligi 10, qadami 1 daqiqa — oynalar kesishadi."},
+   {"q":"Reservoir sampling’da k = 5 va 1000-element kelganda u rezervuarga qanday ehtimol bilan kiradi?","o":["5/1000","1/1000","1/5","0.5"],"a":0,"e":"i-element k/i ehtimol bilan tanlanadi."},
+   {"q":"Count-Min sketch’da chastota so‘ralganda d ta katakdan qaysi biri olinadi?","o":["Minimum","Maksimum","O‘rtacha","Birinchisi"],"a":0,"e":"To‘qnashuvlar faqat oshiradi, shuning uchun minimum eng aniq yuqori baho."},
+   {"q":"KDD jarayonida data mining qayerda turadi?","o":["Transformatsiyadan keyin, talqin va baholashdan oldin","Eng birinchi bosqich","Joriy etishdan keyin","KDD ga kirmaydi"],"a":0,"e":"Tanlash → tozalash → transformatsiya → data mining → talqin/baholash."},
+   {"q":"CRISP-DM ning birinchi bosqichi qaysi?","o":["Biznesni tushunish","Ma’lumotni tayyorlash","Modellash","Ma’lumot yig‘ish"],"a":0,"e":"Jarayon biznes maqsadidan boshlanadi."},
+   {"q":"CRISP-DM bo‘yicha qaysi bosqich odatda eng ko‘p vaqt oladi?","o":["Ma’lumotni tayyorlash","Modellash","Baholash","Biznesni tushunish"],"a":0,"e":"Tozalash, integratsiya va belgilar yasash loyiha vaqtining katta qismini egallaydi."},
+   {"q":"P(y|X) o‘zgarishi qanday nomlanadi?","o":["Concept drift","Data (covariate) drift","Watermark","Overfitting"],"a":0,"e":"Belgilar va javob orasidagi bog‘liqlik o‘zgaradi."},
+   {"q":"PSI = 0.18. Odatiy talqin qanday?","o":["O‘rtacha siljish — kuzatishni kuchaytirish","Barqaror","Kuchli siljish — darhol o‘chirish","PSI 0.5 dan kichik bo‘lsa doim barqaror"],"a":0,"e":"0.1–0.25 oralig‘i — o‘rtacha siljish."},
+   {"q":"Champion–challenger yondashuvining maqsadi nima?","o":["Yangi modelni ishlab turgan model bilan xavfsiz solishtirib, yaxshisini tanlash","Ikkita modelni bir vaqtda o‘qitish tezligini oshirish","Ma’lumotni shifrlash","Driftni butunlay oldini olish"],"a":0,"e":"Yangi model haqiqiy trafikda o‘zini ko‘rsatmaguncha to‘liq joriy etilmaydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Ma’lumotlar oqimining paketli ma’lumotdan asosiy farqlari nimada?</summary><p>Cheksizlik, yuqori tezlik, bir o‘tish, cheklangan xotira, vaqt bo‘yicha o‘zgaruvchan taqsimot va past kechikish talabi; javoblar ko‘pincha taqribiy, lekin xato chegarasi kafolatlangan.</p></details>
+    <details class="qa"><summary>Tumbling, sliding va session oynalarini misollar bilan farqlang.</summary><p>Tumbling — kesishmaydigan teng bo‘laklar (har 5 daqiqalik hisob); sliding — qadam bilan siljiydigan, kesishadigan oynalar (oxirgi 10 daqiqa, har daqiqada); session — faollik tanaffusi bilan yopiladigan (foydalanuvchi sessiyasi).</p></details>
+    <details class="qa"><summary>Hodisa vaqti, ishlov vaqti va watermark nima?</summary><p>Hodisa vaqti — voqea sodir bo‘lgan payt, ishlov vaqti — tizimga yetib kelgan payt. Watermark — «shu vaqtgacha bo‘lgan hodisalar asosan yetib keldi» degan chegara; undan keyin oyna yopiladi.</p></details>
+    <details class="qa"><summary>Reservoir sampling qanday ishlaydi va nima uchun bir tekis tanlanma beradi?</summary><p>Birinchi k element saqlanadi; i-element k/i ehtimol bilan tasodifiy o‘rinni almashtiradi. Induksiya bo‘yicha har bir ko‘rilgan element rezervuarda k/i ehtimol bilan turadi.</p></details>
+    <details class="qa"><summary>Count-Min sketch tuzilishi va xato kafolatini tushuntiring.</summary><p>d×w hisoblagich va d ta xesh; qo‘shishda har qatorda bitta katak oshadi, so‘rovda minimum olinadi. Baho haqiqiydan kichik emas; 1 − e<sup>−d</sup> ehtimol bilan xato (e/w)·N dan oshmaydi.</p></details>
+    <details class="qa"><summary>KDD jarayonining bosqichlarini ayting.</summary><p>Ma’lumotni tanlash, tozalash (preprocessing), transformatsiya, data mining (qonuniyat izlash), talqin va baholash — natijada bilim.</p></details>
+    <details class="qa"><summary>CRISP-DM bosqichlari va har birining natijaviy hujjati qanday?</summary><p>Biznesni tushunish (maqsad, mezon, reja), ma’lumotni tushunish (sifat hisoboti), tayyorlash (yakuniy jadval), modellash (modellar va ko‘rsatkichlar), baholash (biznes mosligi, qaror), joriy etish (servis, monitoring rejasi, yakuniy hisobot).</p></details>
+    <details class="qa"><summary>Data drift va concept drift farqi nimada? Har biriga misol keltiring.</summary><p>Data drift — P(X) o‘zgaradi (bayramda o‘rtacha chek oshdi); concept drift — P(y|X) o‘zgaradi (firibgarlar yangi sxemaga o‘tdi, avvalgi «xavfsiz» belgilar endi firibgarlikni bildiradi).</p></details>
+    <details class="qa"><summary>PSI qanday hisoblanadi va qanday talqin qilinadi?</summary><p>Σ(a<sub>i</sub> − e<sub>i</sub>)·ln(a<sub>i</sub>/e<sub>i</sub>) bin ulushlari bo‘yicha; &lt; 0.1 barqaror, 0.1–0.25 o‘rtacha siljish, ≥ 0.25 kuchli siljish.</p></details>
+    <details class="qa"><summary>Modelni avtomatik yangilashning qanday strategiyalari bor va ularni qanday xavfsiz joriy etish mumkin?</summary><p>Davriy, triggerli, onlayn (partial_fit) qayta o‘qitish va og‘irlikli ansambllar. Xavfsizlik: avtomatik testlar, champion–challenger, shadow va canary joriy etish, model reyestri va rollback.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi (5 soat): <b>«Data mining jarayonining asosiy bosqichlari (KDD – Knowledge Discovery in Databases) o‘rganish va amaliy misollar tuzish.»</b></p>
+  <ol class="num-list">
+    <li>Variantingizdagi masala uchun KDD bosqichlarining har birida nima qilinishini (manba jadvallar, tozalash qoidalari, yasaladigan belgilar, algoritm, baholash mezoni) jadval ko‘rinishida yozing.</li>
+    <li>Xuddi shu masalani CRISP-DM bosqichlariga moslab, biznes maqsadi, muvaffaqiyat mezoni va joriy etish rejasini qo‘shing; KDD bilan farqini 5–6 gapda izohlang.</li>
+    <li>Masala oqimli ma’lumot bilan ishlasa, oyna turi va uzunligini, drift monitoringi uchun kamida bitta ko‘rsatkichni (PSI, Page–Hinkley yoki DDM) tanlab, Python’da kichik prototip yozing.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Payme to‘lovlarida firibgarlikni real vaqtda aniqlash (oxirgi 20 ta to‘lov oynasi).","Uzum Market mijozlarining ketib qolishini (churn) oldindan aniqlash.","Toshkent metrosi bekatlari yuklamasini 15 daqiqalik oynalarda kuzatish va ogohlantirish.","Korzinka filiallarida kassa navbatlarini soatlik bashorat qilish.","hh.uz vakansiyalarida maosh oralig‘ini bashorat qilish va inflyatsiya driftini kuzatish.","Humo kartalaridagi xorijiy to‘lovlar oqimida anomaliyalarni topish.","my.gov.uz murojaatlarini mavzular bo‘yicha avtomatik yo‘naltirish va yangi mavzular paydo bo‘lishini kuzatish.","Universitet LMS tizimida talabaning o‘qishni tashlab ketish xavfini haftalik baholash.","Issiqlik elektr stansiyasi sensorlaridan (harorat, bosim) nosozlikni oldindan aniqlash.","Mobil operator tarmog‘ida tayanch stansiyalar yuklamasi oqimini tahlil qilish.","Yandex Go buyurtmalari oqimida tariflarning dinamik koeffitsientini baholash.","Makro onlayn do‘konida «hozir trendda» mahsulotlar ro‘yxatini Count-Min sketch bilan yuritish."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>KDD bosqichlari to‘liq va masalaga mos yozilgan</td><td>1</td></tr>
+    <tr><td>CRISP-DM xaritasi: biznes maqsadi, mezon, joriy etish rejasi bor</td><td>1</td></tr>
+    <tr><td>KDD va CRISP-DM farqi asoslangan</td><td>1</td></tr>
+    <tr><td>Oqim/oyna yoki drift monitoringi uchun ishlaydigan Python prototipi</td><td>1</td></tr>
+    <tr><td>Xulosa va xavflar (ma’lumot sifati, maxfiylik, kechikkan yorliqlar) tahlili</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Oqim modeli</b>Bir o‘tish, cheklangan xotira, past kechikish, taqribiy lekin kafolatlangan javob.</div>
+    <div><b>Oynalar</b>Tumbling, sliding, session, count-based; hodisa vaqti va watermark.</div>
+    <div><b>Xulosa tuzilmalari</b>Welford, EWMA, reservoir sampling, Count-Min, Bloom, HyperLogLog.</div>
+    <div><b>Arxitektura</b>Lambda (batch + speed) va Kappa (faqat oqim); Kafka, Flink, Spark Streaming.</div>
+    <div><b>KDD</b>Tanlash → tozalash → transformatsiya → data mining → talqin; data mining — bir qadam.</div>
+    <div><b>CRISP-DM</b>Biznesdan boshlanib joriy etish bilan tugaydigan takroriy sikl.</div>
+    <div><b>Drift</b>Data drift (P(X)) va concept drift (P(y|X)); PSI, KS, DDM, Page–Hinkley, ADWIN.</div>
+    <div><b>Yangilash</b>Davriy, triggerli, onlayn; champion–challenger, shadow, canary, rollback.</div>
+  </div>
+</section>

@@ -1,0 +1,641 @@
+<!--meta
+{
+  "lead": "«Non olgan sut ham oladimi?» — bu savolga Korzinka kassalari har kuni minglab cheklar bilan javob beradi. Bugun 10 ta chek misolida <b>support, confidence va lift</b>ni qo‘lda hisoblaymiz, <b>Apriori</b> algoritmini panjarada qadamma-qadam kuzatamiz, uni Python’da noldan yozamiz, SQL omborida esa juftliklarni self-join bilan qidiramiz.",
+  "goals": [
+    "tranzaksiyalar bazasida to‘plam uchun support, qoida uchun confidence va lift ni hisoblay olasiz",
+    "Apriori xossasiga tayanib nomzodlarni yaratish (join) va kesish (prune) bosqichlarini bajara olasiz",
+    "Apriori algoritmini kutubxonasiz Python’da to‘liq yoza olasiz",
+    "tez-tez uchraydigan to‘plamlardan min_conf bo‘yicha assotsiativ qoidalar generatsiya qila olasiz",
+    "lift yordamida «chalg‘ituvchi» kuchli qoidalarni ajrata olasiz",
+    "ma’lumotlar omboridagi chek jadvalidan juft mahsulotlar supportini SQL self-join bilan topa olasiz",
+    "yopiq (closed) va maksimal (maximal) tez-tez uchraydigan to‘plamlarni farqlay olasiz"
+  ],
+  "z": "Savatdan qoida qaz",
+  "pyto": "Apriori’ning butun siri bitta jumlada: <b>agar to‘plam kam uchrasa, uni o‘z ichiga olgan har qanday kattaroq to‘plam ham kam uchraydi</b>. Shuning uchun algoritm kattaroq nomzodlarni sanashdan oldin ularning barcha qism-to‘plamlarini tekshiradi."
+}
+-->
+<div class="hook"><b class="q">Nega supermarketda non va sut bir-biridan uzoq javonlarda turadi?</b><p>Chunki do‘kon ular ko‘pincha <b>birga</b> sotib olinishini biladi: xaridor nondan sutga borguncha yo‘lda yana bir nechta mahsulotni savatga soladi. Bu bilim cheklar bazasidan <b>assotsiativ qoidalar</b> qazib olish orqali topiladi. Bugun o‘sha «qazish»ni o‘zimiz qilamiz — 10 ta chekdan boshlab.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Tranzaksiya","d":"Bitta «savat» — birga xarid qilingan mahsulotlar to‘plami (chek, buyurtma, sessiya)."},
+   {"t":"Itemset (to‘plam)","d":"Mahsulotlar to‘plami. k ta elementli to‘plam — k-itemset: {non, sut} — 2-itemset."},
+   {"t":"Support","d":"To‘plam uchraydigan tranzaksiyalar ulushi: sup(X) = |{T : X ⊆ T}| / N. Ba’zan absolyut son (support count) sifatida beriladi."},
+   {"t":"Confidence","d":"Qoida X → Y ishonchliligi: conf = sup(X ∪ Y) / sup(X). X olinganda Y ham olinish ehtimoli."},
+   {"t":"Lift","d":"lift = conf(X → Y) / sup(Y). 1 dan katta — ijobiy bog‘lanish, 1 — mustaqil, 1 dan kichik — salbiy bog‘lanish."},
+   {"t":"Apriori xossasi","d":"Tez-tez uchraydigan to‘plamning har bir qism-to‘plami ham tez-tez uchraydi; kam uchraydiganning har bir ustki to‘plami ham kam uchraydi."},
+   {"t":"Join va prune","d":"Apriori nomzod yaratishi: Lₖ₋₁ dagi umumiy k−2 elementli juftlarni birlashtirish (join), keyin kam uchraydigan qism-to‘plamga ega nomzodlarni o‘chirish (prune)."},
+   {"t":"Yopiq / maksimal to‘plam","d":"Yopiq — supporti bir xil bo‘lgan ustki to‘plami yo‘q. Maksimal — birorta ham tez-tez uchraydigan ustki to‘plami yo‘q. Maksimal ⊆ yopiq ⊆ tez-tez."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>Bugungi ma’lumotlar — Korzinka filialidagi 10 ta chek. Butun darsda shu jadvalga qaytamiz:</p>
+  <div class="table-wrap"><div class="cap">10.1-jadval. Tranzaksiyalar bazasi (D)</div>
+  <table><thead><tr><th>Chek</th><th>Mahsulotlar</th><th>Chek</th><th>Mahsulotlar</th></tr></thead><tbody>
+    <tr><td>T1</td><td>non, sut, tuxum</td><td>T6</td><td>sut, tuxum, choy</td></tr>
+    <tr><td>T2</td><td>non, sut</td><td>T7</td><td>non, sut, tuxum, shakar</td></tr>
+    <tr><td>T3</td><td>sut, choy, shakar</td><td>T8</td><td>choy, shakar</td></tr>
+    <tr><td>T4</td><td>non, sut, choy, shakar</td><td>T9</td><td>non, sut, choy</td></tr>
+    <tr><td>T5</td><td>non, tuxum</td><td>T10</td><td>non, sut, tuxum, choy, shakar</td></tr>
+  </tbody></table></div>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">sup</div><h4>Support</h4><p>sup({non, sut}) = 6/10 = <b>0.6</b> (T1, T2, T4, T7, T9, T10).</p></div>
+    <div class="feature"><div class="ic">conf</div><h4>Confidence</h4><p>conf(non → sut) = 0.6 / 0.7 ≈ <b>0.857</b>: non olganlarning 86% i sut ham oldi.</p></div>
+    <div class="feature"><div class="ic">lift</div><h4>Lift</h4><p>lift = 0.857 / sup(sut) = 0.857 / 0.8 ≈ <b>1.07</b> — bog‘lanish bor, lekin juda kuchsiz.</p></div>
+  </div>
+  <pre class="code"><span class="code-cap">Apriori psevdokodi</span>L1 = {tez-tez uchraydigan 1-itemsetlar}
+k = 2
+while L(k-1) bo‘sh emas:
+    Ck = join(L(k-1))                      # umumiy k-2 elementli juftlarni birlashtirish
+    Ck = {c in Ck : barcha (k-1)-qism-to‘plamlari L(k-1) da}     # prune
+    har bir T in D uchun: T ichidagi har bir c in Ck ning hisoblagichi += 1   # bazani 1 marta o‘qish
+    Lk = {c in Ck : count(c) >= min_sup}
+    k += 1
+javob = L1 ∪ L2 ∪ ...</pre>
+  <div class="callout warn"><span class="ct">Diqqat</span><p>Yuqori confidence har doim foydali qoida degani emas. Agar Y juda ommabop bo‘lsa (sut — 80% cheklarda), deyarli har qanday X → sut qoidasi yuqori confidence oladi. Shuning uchun qoidalar <b>lift</b> (yoki leverage, conviction) bilan ham tekshiriladi.</p></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"sup({non, sut}) har doim sup({non}) dan katta emas.","a":true,"e":"Har bir {non, sut} ni o‘z ichiga olgan chek {non} ni ham o‘z ichiga oladi: sup(X ∪ Y) ≤ sup(X)."},
+   {"s":"conf(non → sut) = conf(sut → non).","a":false,"e":"Maxrajlar har xil: sup(non) va sup(sut). Lift esa simmetrik."},
+   {"s":"lift = 1 bo‘lsa, X va Y statistik mustaqil.","a":true,"e":"sup(X ∪ Y) = sup(X)·sup(Y) holati."},
+   {"s":"Apriori har bir k uchun bazani bir marta to‘liq o‘qiydi.","a":true,"e":"Bu uning asosiy kamchiligi; FP-growth bazani faqat 2 marta o‘qiydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Apriori amalda" data-sub="10.1-mavzu">
+  <h2>Assotsiativ qoidalarni aniqlash va Apriori algoritmidan foydalanish</h2>
+  <p class="lead-p">To‘rtta namunaviy topshiriq: (1) Apriori simulyatori — panjarada join, prune va sanash; (2) Apriori’ni Python’da yozish; (3) omborda — SQL self-join bilan juftliklar; (4) pandas/numpy bilan bir-issiq (one-hot) matritsa va barcha juftliklar supporti bitta ko‘paytmada.</p>
+
+  <h3>Namunaviy topshiriq 1. Apriori panjarasi: qadamma-qadam</h3>
+  <p><b>Shart:</b> 10 ta chek, 5 ta mahsulot — jami 2⁵ − 1 = 31 ta mumkin bo‘lgan to‘plam. Apriori ularning nechtasini sanaydi? «Keyingi qadam» tugmasini bosing va har darajada qaysi nomzodlar yaratilishi, qaysilari sanashdan oldin kesilishini kuzating. min_sup ni o‘zgartiring.</p>
+  <div class="card" id="a10-ap">
+    <style>
+      #a10-ap .a10-top{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+      #a10-ap input[type=range]{width:160px;accent-color:var(--accent)}
+      #a10-ap .a10-v{font:700 1.3rem var(--f-mono);color:var(--accent)}
+      #a10-ap svg{width:100%;height:auto;display:block;margin-top:8px}
+      #a10-ap .a10-leg{display:flex;flex-wrap:wrap;gap:12px;font-size:.85rem;color:var(--text-2);margin-top:4px}
+      #a10-ap .a10-leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+      #a10-ap .a10-log{margin-top:8px;font:.85rem/1.55 var(--f-mono);background:var(--code-bg);color:#C8D3F5;border-radius:12px;padding:10px 12px;max-height:150px;overflow:auto}
+      #a10-ap table{font-size:.85rem}
+      #a10-ap .a10-rules{margin-top:10px}
+    </style>
+    <h4 style="margin-top:0">:ik-pazl: Apriori: join → prune → sanash</h4>
+    <div class="a10-top">
+      <span>min_sup (son) =</span><span class="a10-v a10-ms">4</span><input type="range" class="a10-s1" min="1" max="8" value="4" aria-label="min_sup">
+      <button class="btn sm primary a10-step" type="button">Keyingi qadam</button>
+      <button class="btn sm a10-all" type="button">Oxirigacha</button>
+      <button class="btn sm a10-reset" type="button">Qaytadan</button>
+    </div>
+    <div class="a10-leg"><span><i style="background:#34D399"></i>tez-tez (Lₖ)</span><span><i style="background:#FB7185"></i>sanaldi, lekin kam</span><span><i style="background:#8C836F"></i>prune: sanalmay kesildi</span><span><i style="background:rgba(255,255,255,.08)"></i>umuman yaratilmadi</span></div>
+    <svg viewBox="0 0 700 330" role="img" aria-label="5 ta mahsulot to‘plamlari panjarasi"></svg>
+    <div class="a10-log"></div>
+    <div class="a10-rules">
+      <div class="a10-top"><span>min_conf =</span><span class="a10-v a10-mc">0.70</span><input type="range" class="a10-s2" min="0.3" max="1" step="0.05" value="0.7" aria-label="min_conf"></div>
+      <div class="a10-tab"></div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a10-ap'); if(!w) return;
+    var I=['non','sut','tuxum','choy','shakar'], Q=['N','S','T','C','Sh'];
+    var D=[[0,1,2],[0,1],[1,3,4],[0,1,3,4],[0,2],[1,2,3],[0,1,2,4],[3,4],[0,1,3],[0,1,2,3,4]].map(function(t){var m=0;t.forEach(function(i){m|=1<<i;});return m;});
+    var svg=w.querySelector('svg'), lg=w.querySelector('.a10-log'), s1=w.querySelector('.a10-s1'), s2=w.querySelector('.a10-s2');
+    var sets=[], pos={}, st, k, L, scans, counted;
+    for(var m=1;m<32;m++) sets.push(m);
+    function bits(m){var r=[];for(var i=0;i<5;i++) if(m&(1<<i)) r.push(i);return r;}
+    function cnt(m){var c=0;D.forEach(function(t){if((t&m)===m)c++;});return c;}
+    var lv=[[],[],[],[],[],[]]; sets.forEach(function(m){lv[bits(m).length].push(m);});
+    lv.forEach(function(arr,kk){arr.forEach(function(m,i){pos[m]=[(700/(arr.length+1))*(i+1), 30+(kk-1)*68];});});
+    function reset(){ st={}; k=1; L={}; scans=0; counted=0; lg.innerHTML='min_sup = '+s1.value+'. «Keyingi qadam»ni bosing: avval 1-elementli nomzodlar sanaladi.'; draw(); rules(); }
+    function step(){
+      var ms=+s1.value, C=[];
+      if(k>5) return false;
+      if(k===1){ C=lv[1].slice(); }
+      else {
+        var prev=Object.keys(L).map(Number).filter(function(m){return bits(m).length===k-1;});
+        if(!prev.length){ lg.innerHTML+='<br>L'+(k-1)+' bo‘sh — algoritm tugadi.'; k=6; draw(); rules(); return false; }
+        var joined={};
+        prev.forEach(function(a){prev.forEach(function(b){ if(a<b){ var u=a|b; if(bits(u).length===k){ var ba=bits(a), bb=bits(b); if(ba.slice(0,k-2).join()===bb.slice(0,k-2).join()) joined[u]=1; } } });});
+        var pr=0;
+        Object.keys(joined).map(Number).forEach(function(c){ var ok=bits(c).every(function(i){return L[c&~(1<<i)];}); if(ok) C.push(c); else { st[c]='prune'; pr++; } });
+        lg.innerHTML+='<br>k='+k+': join → '+Object.keys(joined).length+' nomzod, prune → '+pr+' ta kesildi, sanashga '+C.length+' ta qoldi.';
+        if(!C.length){ k=6; lg.innerHTML+='<br>Sanaladigan nomzod qolmadi — algoritm tugadi.'; draw(); rules(); return false; }
+      }
+      scans++; var f=0;
+      C.forEach(function(c){ counted++; var n=cnt(c); if(n>=ms){ st[c]='ok'; L[c]=n; f++; } else st[c]='bad'; });
+      lg.innerHTML+='<br>Baza '+scans+'-marta o‘qildi: '+C.length+' nomzod sanaldi, L'+k+' = '+f+' ta.';
+      lg.scrollTop=lg.scrollHeight; k++; draw(); rules(); return true;
+    }
+    function lab(m){return bits(m).map(function(i){return Q[i];}).join(',');}
+    function draw(){
+      var h='';
+      sets.forEach(function(m){ bits(m).forEach(function(i){ var p=m&~(1<<i); if(p&&pos[p]){ var a=pos[p],b=pos[m]; h+='<line x1="'+a[0]+'" y1="'+(a[1]+12)+'" x2="'+b[0]+'" y2="'+(b[1]-12)+'" stroke="rgba(255,255,255,.07)"/>'; } }); });
+      sets.forEach(function(m){ var p=pos[m], s=st[m], fill=s==='ok'?'#34D399':s==='bad'?'#FB7185':s==='prune'?'#8C836F':'rgba(255,255,255,.08)';
+        var tx=s?'#14110C':'#8C836F';
+        h+='<rect x="'+(p[0]-29)+'" y="'+(p[1]-12)+'" width="58" height="24" rx="7" fill="'+fill+'"'+(s==='prune'?' stroke-dasharray="3 2" stroke="#F4EEE2"':'')+'/>';
+        h+='<text x="'+p[0]+'" y="'+(p[1]+4)+'" fill="'+tx+'" font-size="11" text-anchor="middle" font-family="JetBrains Mono,monospace">'+lab(m)+(s==='ok'||s==='bad'?':'+cnt(m):'')+'</text>'; });
+      h+='<text x="8" y="322" fill="#C8BEA8" font-size="12" font-family="JetBrains Mono,monospace">N=non S=sut T=tuxum C=choy Sh=shakar | sanalgan nomzodlar: '+counted+' / 31 | bazani o‘qish: '+scans+'</text>';
+      svg.innerHTML=h;
+    }
+    function rules(){
+      var mc=+s2.value; w.querySelector('.a10-mc').textContent=mc.toFixed(2); w.querySelector('.a10-ms').textContent=s1.value;
+      var R=[];
+      Object.keys(L).map(Number).forEach(function(z){ var b=bits(z); if(b.length<2) return;
+        for(var x=1;x<z;x++){ if((x&z)===x && x!==z){ var y=z&~x, sx=cnt(x), sy=cnt(y), sz=cnt(z), c=sz/sx, li=c/(sy/D.length);
+          if(c>=mc-1e-9) R.push([lab(x)+' → '+lab(y), sz/D.length, c, li]); } } });
+      R.sort(function(a,b){return b[3]-a[3]||b[2]-a[2];});
+      w.querySelector('.a10-tab').innerHTML=!Object.keys(L).length?'<p style="color:var(--muted)">Qoidalar tez-tez to‘plamlar topilgach chiqadi.</p>':
+        '<div class="table-wrap"><table><thead><tr><th>Qoida</th><th>support</th><th>confidence</th><th>lift</th></tr></thead><tbody>'+
+        (R.length?R.slice(0,14).map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1].toFixed(2)+'</td><td>'+r[2].toFixed(2)+'</td><td style="color:'+(r[3]>1.05?'var(--ok)':r[3]<0.95?'var(--bad)':'var(--text-2)')+'">'+r[3].toFixed(2)+'</td></tr>';}).join(''):'<tr><td colspan="4">min_conf dan o‘tgan qoida yo‘q</td></tr>')+'</tbody></table></div>';
+    }
+    w.querySelector('.a10-step').addEventListener('click',step);
+    w.querySelector('.a10-all').addEventListener('click',function(){ var g=0; while(k<=5 && g++<6){ if(step()===false) break; } });
+    w.querySelector('.a10-reset').addEventListener('click',reset);
+    s1.addEventListener('input',reset); s2.addEventListener('input',rules);
+    reset();
+  })();
+  </script>
+  <div class="callout note"><span class="ct">Kuzating</span><p>min_sup = 4 da 31 ta to‘plamdan atigi <b>17 tasi</b> sanaladi (5 + 10 + 2), qolganlari hech qachon yaratilmaydi yoki prune bosqichida kesiladi. min_sup = 1 da esa Apriori barcha 31 tasini sanashga majbur — kesadigan narsa yo‘q. Haqiqiy do‘konda mahsulotlar soni 20 000 bo‘lsa, 2²⁰⁰⁰⁰ ta to‘plamni ko‘rib chiqib bo‘lmaydi: aynan prune Apriori’ni amalga oshiriladigan qiladi.</p></div>
+
+  <h3>Namunaviy topshiriq 2. Apriori’ni Python’da noldan</h3>
+  <ol class="steps">
+    <li><div class="st-title">Tranzaksiyalarni to‘plamga aylantiring</div><p><code>frozenset</code> — o‘zgarmas to‘plam: lug‘at kaliti bo‘la oladi va <code>c &lt;= t</code> (qism-to‘plam) tekshiruvi bir amalda bajariladi.</p></li>
+    <li><div class="st-title">L1</div><p>Har bir mahsulotni sanab, <code>min_sup</code> dan o‘tganlarni qoldiring.</p></li>
+    <li><div class="st-title">Nomzod yaratish</div><p>Lₖ₋₁ dagi ikkita to‘plam birlashmasi k elementli bo‘lsa — nomzod. So‘ng har bir (k−1)-qism-to‘plami Lₖ₋₁ da borligini tekshiring (prune).</p></li>
+    <li><div class="st-title">Sanash va qoidalar</div><p>Har nomzodni bazada sanang. Tugagach, har tez-tez to‘plam Z va uning har bir qism-to‘plami X uchun <code>conf(X → Z−X) = cnt(Z)/cnt(X)</code>.</p></li>
+  </ol>
+  <div class="w-py" data-title="Namuna 2: Apriori + qoidalar" data-desc="min_sup va min_conf ni o‘zgartiring. Simulyator natijasi bilan solishtiring.">
+  <script type="text/plain" class="kod">
+from itertools import combinations
+D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut","choy","shakar"},
+     {"non","tuxum"}, {"sut","tuxum","choy"}, {"non","sut","tuxum","shakar"}, {"choy","shakar"},
+     {"non","sut","choy"}, {"non","sut","tuxum","choy","shakar"}]
+D = [frozenset(t) for t in D]
+min_sup, min_conf = 4, 0.7
+
+def sana(nomzodlar):
+    return {c: sum(1 for t in D if c <= t) for c in nomzodlar}
+
+L = {c: n for c, n in sana({frozenset([i]) for t in D for i in t}).items() if n >= min_sup}
+barcha = dict(L)
+k = 2
+while L:
+    oldingi = list(L)
+    C = {a | b for a in oldingi for b in oldingi if len(a | b) == k}
+    C = {c for c in C if all(frozenset(s) in L for s in combinations(c, k - 1))}   # prune
+    L = {c: n for c, n in sana(C).items() if n >= min_sup}
+    barcha.update(L)
+    k += 1
+
+for z, n in sorted(barcha.items(), key=lambda p: (len(p[0]), sorted(p[0]))):
+    print(sorted(z), n)
+print("--- qoidalar ---")
+N = len(D)
+for z in barcha:
+    for r in range(1, len(z)):
+        for x in map(frozenset, combinations(z, r)):
+            y = z - x
+            conf = barcha[z] / barcha[x]
+            lift = conf / (barcha[y] / N)
+            if conf >= min_conf:
+                print(f"{sorted(x)} -> {sorted(y)}  conf={conf:.2f} lift={lift:.2f}")
+  </script></div>
+
+  <h3>Namunaviy topshiriq 3. Ombor ichida: juftliklar SQL self-join bilan</h3>
+  <p><b>Shart:</b> Ma’lumotlar omborida cheklar odatda «bir qator — bitta pozitsiya» ko‘rinishida saqlanadi (fakt jadvali <code>chek_pozitsiya</code>). Barcha juft mahsulotlar uchun support’ni bitta SQL so‘rov bilan toping.</p>
+  <ol class="steps">
+    <li><div class="st-title">Self-join</div><p>Jadvalni o‘zi bilan <code>chek_id</code> bo‘yicha ulaymiz: bitta chekdagi har bir juftlik bir qatorga aylanadi.</p></li>
+    <li><div class="st-title">Takrorsiz</div><p><code>a.mahsulot &lt; b.mahsulot</code> sharti (non, sut) va (sut, non) ni bitta qiladi va (non, non) ni chiqarib tashlaydi.</p></li>
+    <li><div class="st-title">Iceberg</div><p><code>GROUP BY</code> + <code>HAVING COUNT(*) &gt;= 4</code> — bu aslida L2 ni hisoblash. 8-amaliyotdagi iceberg kub bilan bir xil g‘oya!</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna 3: L2 SQL’da" data-desc="Bajaring. So‘ng HAVING chegarasini 3 ga tushiring va natijani simulyator bilan solishtiring." data-rows="9">
+  <script type="text/plain" class="baza">
+CREATE TABLE chek_pozitsiya (chek_id INTEGER, mahsulot TEXT);
+INSERT INTO chek_pozitsiya VALUES
+(1,'non'),(1,'sut'),(1,'tuxum'),(2,'non'),(2,'sut'),(3,'sut'),(3,'choy'),(3,'shakar'),
+(4,'non'),(4,'sut'),(4,'choy'),(4,'shakar'),(5,'non'),(5,'tuxum'),(6,'sut'),(6,'tuxum'),(6,'choy'),
+(7,'non'),(7,'sut'),(7,'tuxum'),(7,'shakar'),(8,'choy'),(8,'shakar'),(9,'non'),(9,'sut'),(9,'choy'),
+(10,'non'),(10,'sut'),(10,'tuxum'),(10,'choy'),(10,'shakar');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT a.mahsulot AS x, b.mahsulot AS y,
+       COUNT(*) AS soni,
+       ROUND(1.0 * COUNT(*) / (SELECT COUNT(DISTINCT chek_id) FROM chek_pozitsiya), 2) AS support
+FROM chek_pozitsiya a
+JOIN chek_pozitsiya b ON a.chek_id = b.chek_id AND a.mahsulot < b.mahsulot
+GROUP BY a.mahsulot, b.mahsulot
+HAVING COUNT(*) >= 4
+ORDER BY soni DESC, x, y;
+  </script></div>
+
+  <h3>Namunaviy topshiriq 4. Bir-issiq matritsa: barcha juftliklar bitta ko‘paytmada</h3>
+  <p>Tranzaksiyalarni 0/1 matritsaga (qator — chek, ustun — mahsulot) aylantirsak, <code>XᵀX</code> matritsasining (i, j) elementi — i va j mahsulotlar birga uchragan cheklar soni. Diagonal — har bir mahsulotning o‘z soni. Katta do‘konlarda bu siyrak (sparse) matritsalar bilan qilinadi.</p>
+  <div class="w-py" data-title="Namuna 4: XᵀX va lift matritsasi" data-desc="pandas birinchi marta sekin yuklanadi.">
+  <script type="text/plain" class="kod">
+import numpy as np
+import pandas as pd
+D = [["non","sut","tuxum"], ["non","sut"], ["sut","choy","shakar"], ["non","sut","choy","shakar"],
+     ["non","tuxum"], ["sut","tuxum","choy"], ["non","sut","tuxum","shakar"], ["choy","shakar"],
+     ["non","sut","choy"], ["non","sut","tuxum","choy","shakar"]]
+uz = pd.DataFrame([(i, m) for i, t in enumerate(D) for m in t], columns=["chek", "mahsulot"])
+X = pd.crosstab(uz["chek"], uz["mahsulot"])          # one-hot (0/1)
+print(X)
+N = len(X)
+birga = X.T @ X                                       # juftlik sonlari
+sup = np.diag(birga) / N
+lift = (birga / N) / np.outer(sup, sup)
+print("\nBirga uchrash soni:\n", birga)
+print("\nLift:\n", lift.round(2))
+  </script></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Chalg‘ituvchi qoida","task":"<p>sup(choy) = 0.6, sup(sut) = 0.8, sup({choy, sut}) = 0.5. Qoida: choy → sut.</p>","predict":{"q":"Bu qoida foydalimi?","o":["conf ≈ 0.83 yuqori, lekin lift ≈ 1.04 — deyarli mustaqil","conf 0.5 — foydasiz","lift 2 — juda kuchli","Hisoblab bo‘lmaydi"],"a":0},"result":"conf = 0.5/0.6 ≈ 0.83, lift = 0.83/0.8 ≈ <b>1.04</b>","why":"Sut deyarli har chekda bor; choy olgan-olmaganidan qat’i nazar sut ehtimoli 0.8. Choy uni deyarli oshirmaydi.","more":"Lift &lt; 1 bo‘lsa, qoida aksincha «salbiy» bog‘lanishni ko‘rsatadi."},
+   {"t":"Prune","task":"<p>L2 = {choy,sut}, {choy,tuxum}, {non,sut}, {non,tuxum} (elementlar alifbo tartibida). Join ikkita nomzod beradi: {choy,sut,tuxum} va {non,sut,tuxum}.</p>","predict":{"q":"Prune’dan keyin C3 da nechta nomzod qoladi?","o":["0 ta","1 ta","2 ta","4 ta"],"a":0},"result":"<b>0 ta</b> — ikkalasi ham sanalmasdan o‘chiriladi","why":"Ikkala nomzodning ham qism-to‘plami {sut,tuxum} L2 da yo‘q, demak Apriori xossasiga ko‘ra ular kam uchraydi.","more":"Bazani o‘qishga ham hojat qolmadi — algoritm shu yerda to‘xtaydi."},
+   {"t":"Confidence assimetriyasi","task":"<p>cnt(non) = 7, cnt(tuxum) = 5, cnt({non, tuxum}) = 4.</p>","predict":{"q":"conf(tuxum → non) va conf(non → tuxum)?","o":["0.8 va 0.57","0.57 va 0.8","0.4 va 0.4","0.8 va 0.8"],"a":0},"result":"tuxum → non: 4/5 = <b>0.8</b>; non → tuxum: 4/7 ≈ <b>0.57</b>","why":"Maxrajda antetsedent (chap tomon) soni turadi.","more":"Lift esa ikkala yo‘nalishda bir xil: 0.4 / (0.7 · 0.5) ≈ 1.14."},
+   {"t":"Nomzodlar soni","task":"<p>L1 da 100 ta mahsulot bor. Prune’dan oldin C2 da nechta nomzod bo‘ladi?</p>","predict":{"q":"Javob?","o":["4950","100","10000","9900"],"a":0},"result":"C(100, 2) = <b>4950</b>","why":"Har ikki tez-tez mahsulot juftligi — nomzod; C2 da prune hech narsani kesmaydi (barcha 1-qism-to‘plamlar L1 da).","more":"Shuning uchun Apriori’ning eng og‘ir bosqichi ko‘pincha k = 2."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq. Python topshiriqlarida 10 ta chek (D) kodda berilgan, mahsulot nomlari kichik harfda. Kasrlarni <code>round(..., 3)</code> bilan chiqaring. SQL topshiriqlari <code>chek_pozitsiya</code> jadvalida.</p>
+
+  <div class="w-py" data-title="1. To‘plam supporti" data-desc="Bitta qatorda to‘plam elementlari (bo‘sh joy bilan). Chiqaring: «Soni: k» va «Support: s» (round(..., 3))." data-stdin="non sut">
+  <script type="text/plain" class="kod">
+D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut","choy","shakar"},
+     {"non","tuxum"}, {"sut","tuxum","choy"}, {"non","sut","tuxum","shakar"}, {"choy","shakar"},
+     {"non","sut","choy"}, {"non","sut","tuxum","choy","shakar"}]
+X = set(input().split())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"non sut","out":"Soni: 6\nSupport: 0.6"},{"in":"choy","out":"Soni: 6\nSupport: 0.6"},{"in":"non sut tuxum choy shakar","out":"Soni: 1\nSupport: 0.1"},{"in":"tuxum shakar","out":"Soni: 2\nSupport: 0.2"},{"in":"non kofe","out":"Soni: 0\nSupport: 0.0","nom":"bazada yo‘q mahsulot"}]</script>
+  <script type="text/plain" class="yechim">
+D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut","choy","shakar"},
+     {"non","tuxum"}, {"sut","tuxum","choy"}, {"non","sut","tuxum","shakar"}, {"choy","shakar"},
+     {"non","sut","choy"}, {"non","sut","tuxum","choy","shakar"}]
+X = set(input().split())
+k = sum(1 for t in D if X <= t)
+print("Soni:", k)
+print("Support:", round(k / len(D), 3))
+  </script></div>
+
+  <div class="w-py" data-title="2. Qoida: confidence va lift" data-desc="1-qatorda X (chap tomon), 2-qatorda Y (o‘ng tomon). Qoida X → Y uchun chiqaring: «Confidence: c» va «Lift: l» (round(..., 3)). X hech qayerda uchramasa — «Qoida aniqlanmagan»." data-stdin="non\nsut">
+  <script type="text/plain" class="kod">
+D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut","choy","shakar"},
+     {"non","tuxum"}, {"sut","tuxum","choy"}, {"non","sut","tuxum","shakar"}, {"choy","shakar"},
+     {"non","sut","choy"}, {"non","sut","tuxum","choy","shakar"}]
+X = set(input().split())
+Y = set(input().split())
+  </script>
+  <script type="application/json" class="testlar">[{"in": "non\nsut", "out": "Confidence: 0.857\nLift: 1.071"}, {"in": "choy\nshakar", "out": "Confidence: 0.667\nLift: 1.333"}, {"in": "tuxum\nchoy", "out": "Confidence: 0.4\nLift: 0.667", "nom": "lift < 1"}, {"in": "non sut\ntuxum", "out": "Confidence: 0.5\nLift: 1.0"}, {"in": "kofe\nnon", "out": "Qoida aniqlanmagan"}]</script>
+  <script type="text/plain" class="yechim">
+D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut","choy","shakar"},
+     {"non","tuxum"}, {"sut","tuxum","choy"}, {"non","sut","tuxum","shakar"}, {"choy","shakar"},
+     {"non","sut","choy"}, {"non","sut","tuxum","choy","shakar"}]
+X = set(input().split())
+Y = set(input().split())
+N = len(D)
+cx = sum(1 for t in D if X <= t)
+cy = sum(1 for t in D if Y <= t)
+cxy = sum(1 for t in D if X | Y <= t)
+if cx == 0:
+    print("Qoida aniqlanmagan")
+else:
+    conf = cxy / cx
+    print("Confidence:", round(conf, 3))
+    print("Lift:", round(conf / (cy / N), 3))
+  </script></div>
+
+  <div class="w-py" data-title="3. L1: tez-tez mahsulotlar" data-desc="Kiritiladi: min_sup (son). Har bir mahsulot uchun soni ≥ min_sup bo‘lsa, «mahsulot: soni» qatorini chiqaring — soni kamayishi, teng bo‘lsa alifbo bo‘yicha. Hech biri o‘tmasa — «L1 bo‘sh»." data-stdin="5">
+  <script type="text/plain" class="kod">
+D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut","choy","shakar"},
+     {"non","tuxum"}, {"sut","tuxum","choy"}, {"non","sut","tuxum","shakar"}, {"choy","shakar"},
+     {"non","sut","choy"}, {"non","sut","tuxum","choy","shakar"}]
+min_sup = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in": "5", "out": "sut: 8\nnon: 7\nchoy: 6\nshakar: 5\ntuxum: 5"}, {"in": "7", "out": "sut: 8\nnon: 7"}, {"in": "1", "out": "sut: 8\nnon: 7\nchoy: 6\nshakar: 5\ntuxum: 5"}, {"in": "9", "out": "L1 bo‘sh"}]</script>
+  <script type="text/plain" class="yechim">
+D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut","choy","shakar"},
+     {"non","tuxum"}, {"sut","tuxum","choy"}, {"non","sut","tuxum","shakar"}, {"choy","shakar"},
+     {"non","sut","choy"}, {"non","sut","tuxum","choy","shakar"}]
+min_sup = int(input())
+sanoq = {}
+for t in D:
+    for m in t:
+        sanoq[m] = sanoq.get(m, 0) + 1
+L1 = [m for m in sanoq if sanoq[m] >= min_sup]
+L1.sort(key=lambda m: (-sanoq[m], m))
+if not L1:
+    print("L1 bo‘sh")
+for m in L1:
+    print(f"{m}: {sanoq[m]}")
+  </script></div>
+
+  <div class="w-py" data-title="4. apriori_gen: join + prune" data-desc="Bitta qatorda Lₖ₋₁ to‘plamlari: har biri vergul bilan, to‘plamlar bo‘sh joy bilan ajratilgan (masalan «a,b a,c b,c»). Elementlar to‘plam ichida alifbo tartibida. Join (birinchi k−2 elementi bir xil juftlar) va prune’dan keyingi Cₖ nomzodlarini alifbo tartibida, har birini vergul bilan alohida qatorda chiqaring. Nomzod qolmasa — «C bo‘sh»." data-stdin="a,b a,c b,c b,d">
+  <script type="text/plain" class="kod">
+L = [tuple(s.split(",")) for s in input().split()]
+  </script>
+  <script type="application/json" class="testlar">[{"in": "a,b a,c b,c b,d", "out": "a,b,c", "nom": "{b,c,d} prune bo‘ladi"}, {"in": "non,sut non,tuxum sut,tuxum choy,sut choy,shakar", "out": "non,sut,tuxum"}, {"in": "a,b,c a,b,d a,c,d b,c,d a,c,e", "out": "a,b,c,d", "nom": "k = 4"}, {"in": "a,b c,d", "out": "C bo‘sh"}, {"in": "a b c", "out": "a,b\na,c\nb,c", "nom": "L1 → C2"}]</script>
+  <script type="text/plain" class="yechim">
+from itertools import combinations
+L = [tuple(s.split(",")) for s in input().split()]
+Ls = set(L)
+k = len(L[0]) + 1
+C = set()
+for a in L:
+    for b in L:
+        if a[:-1] == b[:-1] and a[-1] < b[-1]:
+            c = a + (b[-1],)
+            if all(s in Ls for s in combinations(c, k - 1)):
+                C.add(c)
+if not C:
+    print("C bo‘sh")
+for c in sorted(C):
+    print(",".join(c))
+  </script></div>
+
+  <div class="w-py" data-title="5. To‘liq Apriori" data-desc="Kiritiladi: min_sup (son). Barcha tez-tez to‘plamlarni chiqaring: avval o‘lcham bo‘yicha, keyin elementlari alifbo bo‘yicha saralangan; format «choy,sut: 5» (to‘plam ichida ham alifbo tartibi). Oxirida «Jami: N»." data-stdin="4" data-rows="14">
+  <script type="text/plain" class="kod">
+D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut","choy","shakar"},
+     {"non","tuxum"}, {"sut","tuxum","choy"}, {"non","sut","tuxum","shakar"}, {"choy","shakar"},
+     {"non","sut","choy"}, {"non","sut","tuxum","choy","shakar"}]
+min_sup = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in": "4", "out": "choy: 6\nnon: 7\nshakar: 5\nsut: 8\ntuxum: 5\nchoy,shakar: 4\nchoy,sut: 5\nnon,sut: 6\nnon,tuxum: 4\nshakar,sut: 4\nsut,tuxum: 4\nJami: 11"}, {"in": "3", "out": "choy: 6\nnon: 7\nshakar: 5\nsut: 8\ntuxum: 5\nchoy,non: 3\nchoy,shakar: 4\nchoy,sut: 5\nnon,shakar: 3\nnon,sut: 6\nnon,tuxum: 4\nshakar,sut: 4\nsut,tuxum: 4\nchoy,non,sut: 3\nchoy,shakar,sut: 3\nnon,shakar,sut: 3\nnon,sut,tuxum: 3\nJami: 17"}, {"in": "6", "out": "choy: 6\nnon: 7\nsut: 8\nnon,sut: 6\nJami: 4"}, {"in": "11", "out": "Jami: 0"}]</script>
+  <script type="text/plain" class="yechim">
+from itertools import combinations
+D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut","choy","shakar"},
+     {"non","tuxum"}, {"sut","tuxum","choy"}, {"non","sut","tuxum","shakar"}, {"choy","shakar"},
+     {"non","sut","choy"}, {"non","sut","tuxum","choy","shakar"}]
+min_sup = int(input())
+D = [frozenset(t) for t in D]
+def sana(C):
+    return {c: sum(1 for t in D if c <= t) for c in C}
+L = {c: n for c, n in sana({frozenset([m]) for t in D for m in t}).items() if n >= min_sup}
+barcha = dict(L)
+k = 2
+while L:
+    C = {a | b for a in L for b in L if len(a | b) == k}
+    C = {c for c in C if all(frozenset(s) in L for s in combinations(c, k - 1))}
+    L = {c: n for c, n in sana(C).items() if n >= min_sup}
+    barcha.update(L)
+    k += 1
+for z in sorted(barcha, key=lambda z: (len(z), sorted(z))):
+    print(f"{','.join(sorted(z))}: {barcha[z]}")
+print("Jami:", len(barcha))
+  </script></div>
+
+  <div class="w-py" data-title="6. Qoidalar generatsiyasi" data-desc="1-qatorda min_sup (son), 2-qatorda min_conf (kasr). Tez-tez to‘plamlardan faqat o‘ng tomoni BITTA mahsulotdan iborat qoidalarni chiqaring: «non,sut -&gt; tuxum | conf=0.667 lift=1.333» (round 3). Tartib: conf kamayishi, keyin lift kamayishi, keyin qoida matni. Oxirida «Qoidalar: N»." data-stdin="4\n0.7" data-rows="14">
+  <script type="text/plain" class="kod">
+D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut","choy","shakar"},
+     {"non","tuxum"}, {"sut","tuxum","choy"}, {"non","sut","tuxum","shakar"}, {"choy","shakar"},
+     {"non","sut","choy"}, {"non","sut","tuxum","choy","shakar"}]
+min_sup = int(input())
+min_conf = float(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in": "4\n0.7", "out": "non -> sut | conf=0.857 lift=1.071\nchoy -> sut | conf=0.833 lift=1.042\nshakar -> choy | conf=0.8 lift=1.333\ntuxum -> non | conf=0.8 lift=1.143\nshakar -> sut | conf=0.8 lift=1.0\ntuxum -> sut | conf=0.8 lift=1.0\nsut -> non | conf=0.75 lift=1.071\nQoidalar: 7"}, {"in": "3\n0.8", "out": "choy,non -> sut | conf=1.0 lift=1.25\nnon,shakar -> sut | conf=1.0 lift=1.25\nnon -> sut | conf=0.857 lift=1.071\nchoy -> sut | conf=0.833 lift=1.042\nshakar -> choy | conf=0.8 lift=1.333\ntuxum -> non | conf=0.8 lift=1.143\nshakar -> sut | conf=0.8 lift=1.0\ntuxum -> sut | conf=0.8 lift=1.0\nQoidalar: 8"}, {"in": "5\n0.5", "out": "non -> sut | conf=0.857 lift=1.071\nchoy -> sut | conf=0.833 lift=1.042\nsut -> non | conf=0.75 lift=1.071\nsut -> choy | conf=0.625 lift=1.042\nQoidalar: 4"}, {"in": "4\n0.95", "out": "Qoidalar: 0"}]</script>
+  <script type="text/plain" class="yechim">
+from itertools import combinations
+D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut","choy","shakar"},
+     {"non","tuxum"}, {"sut","tuxum","choy"}, {"non","sut","tuxum","shakar"}, {"choy","shakar"},
+     {"non","sut","choy"}, {"non","sut","tuxum","choy","shakar"}]
+min_sup = int(input())
+min_conf = float(input())
+D = [frozenset(t) for t in D]
+N = len(D)
+def cnt(c):
+    return sum(1 for t in D if c <= t)
+items = sorted({m for t in D for m in t})
+barcha = {}
+for k in range(1, len(items) + 1):
+    topildi = False
+    for c in combinations(items, k):
+        n = cnt(frozenset(c))
+        if n >= min_sup:
+            barcha[frozenset(c)] = n
+            topildi = True
+    if not topildi:
+        break
+R = []
+for z, nz in barcha.items():
+    if len(z) < 2:
+        continue
+    for y in z:
+        x = z - {y}
+        conf = nz / barcha[x]
+        lift = conf / (barcha[frozenset([y])] / N)
+        if conf >= min_conf - 1e-12:
+            R.append((round(conf, 3), round(lift, 3), ",".join(sorted(x)) + " -> " + y))
+R.sort(key=lambda r: (-r[0], -r[1], r[2]))
+for c, l, q in R:
+    print(f"{q} | conf={c} lift={l}")
+print("Qoidalar:", len(R))
+  </script></div>
+
+  <div class="w-sql" data-title="7. SQL: L2 va lift" data-desc="chek_pozitsiya jadvalidan kamida 3 ta chekda birga uchragan juftliklar uchun: x, y (x &lt; y), soni va lift = soni·N / (cnt(x)·cnt(y)), ROUND(..., 2); N — cheklar soni. Tartib muhim emas. Maslahat: alohida CTE’da har bir mahsulot sonini hisoblang." data-rows="12">
+  <script type="text/plain" class="baza">
+CREATE TABLE chek_pozitsiya (chek_id INTEGER, mahsulot TEXT);
+INSERT INTO chek_pozitsiya VALUES
+(1,'non'),(1,'sut'),(1,'tuxum'),(2,'non'),(2,'sut'),(3,'sut'),(3,'choy'),(3,'shakar'),
+(4,'non'),(4,'sut'),(4,'choy'),(4,'shakar'),(5,'non'),(5,'tuxum'),(6,'sut'),(6,'tuxum'),(6,'choy'),
+(7,'non'),(7,'sut'),(7,'tuxum'),(7,'shakar'),(8,'choy'),(8,'shakar'),(9,'non'),(9,'sut'),(9,'choy'),
+(10,'non'),(10,'sut'),(10,'tuxum'),(10,'choy'),(10,'shakar');
+  </script>
+  <script type="text/plain" class="kod">
+WITH bir AS (
+  SELECT mahsulot, COUNT(*) AS n FROM chek_pozitsiya GROUP BY mahsulot
+)
+SELECT * FROM bir;
+  </script>
+  <script type="text/plain" class="yechim">
+WITH bir AS (
+  SELECT mahsulot, COUNT(*) AS n FROM chek_pozitsiya GROUP BY mahsulot
+),
+juft AS (
+  SELECT a.mahsulot AS x, b.mahsulot AS y, COUNT(*) AS soni
+  FROM chek_pozitsiya a
+  JOIN chek_pozitsiya b ON a.chek_id = b.chek_id AND a.mahsulot < b.mahsulot
+  GROUP BY a.mahsulot, b.mahsulot
+  HAVING COUNT(*) >= 3
+)
+SELECT j.x, j.y, j.soni,
+       ROUND(1.0 * j.soni * (SELECT COUNT(DISTINCT chek_id) FROM chek_pozitsiya) / (bx.n * by.n), 2) AS lift
+FROM juft j
+JOIN bir bx ON bx.mahsulot = j.x
+JOIN bir by ON by.mahsulot = j.y;
+  </script></div>
+
+  <div class="w-sql" data-title="8. SQL: qoida confidence’i" data-desc="Qoida «tuxum → non» uchun bitta qatorda chiqaring: x_soni (tuxum bor cheklar), xy_soni (tuxum ham, non ham bor cheklar), conf = ROUND(1.0·xy_soni / x_soni, 3)." data-rows="9">
+  <script type="text/plain" class="baza">
+CREATE TABLE chek_pozitsiya (chek_id INTEGER, mahsulot TEXT);
+INSERT INTO chek_pozitsiya VALUES
+(1,'non'),(1,'sut'),(1,'tuxum'),(2,'non'),(2,'sut'),(3,'sut'),(3,'choy'),(3,'shakar'),
+(4,'non'),(4,'sut'),(4,'choy'),(4,'shakar'),(5,'non'),(5,'tuxum'),(6,'sut'),(6,'tuxum'),(6,'choy'),
+(7,'non'),(7,'sut'),(7,'tuxum'),(7,'shakar'),(8,'choy'),(8,'shakar'),(9,'non'),(9,'sut'),(9,'choy'),
+(10,'non'),(10,'sut'),(10,'tuxum'),(10,'choy'),(10,'shakar');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT COUNT(DISTINCT chek_id) AS x_soni
+FROM chek_pozitsiya
+WHERE mahsulot = 'tuxum';
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT x_soni, xy_soni, ROUND(1.0 * xy_soni / x_soni, 3) AS conf
+FROM (
+  SELECT (SELECT COUNT(DISTINCT chek_id) FROM chek_pozitsiya WHERE mahsulot = 'tuxum') AS x_soni,
+         (SELECT COUNT(*) FROM chek_pozitsiya a JOIN chek_pozitsiya b
+            ON a.chek_id = b.chek_id AND a.mahsulot = 'tuxum' AND b.mahsulot = 'non') AS xy_soni
+);
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td><code>conf = sup(X∪Y) / sup(Y)</code></td><td>Aslida teskari qoida Y → X hisoblanadi</td><td>Maxrajda chap tomon: sup(X)</td></tr>
+    <tr><td>Faqat confidence bo‘yicha saralash</td><td>Ommabop mahsulotga oid «bo‘sh» qoidalar yuqorida</td><td>lift / leverage bilan filtrlash</td></tr>
+    <tr><td>Prune qilmaslik</td><td>Natija to‘g‘ri, lekin nomzodlar va vaqt ko‘p</td><td>Har bir (k−1)-qism-to‘plamni Lₖ₋₁ da tekshirish</td></tr>
+    <tr><td>Tranzaksiyani satr sifatida saqlab <code>"sut" in t</code></td><td>«sut» «sutli shokolad» ichida ham topiladi</td><td>Tranzaksiya — to‘plam (<code>set</code>/<code>frozenset</code>)</td></tr>
+    <tr><td>Self-join’da <code>a.mahsulot &lt;&gt; b.mahsulot</code></td><td>Har juftlik ikki marta sanaladi</td><td><code>a.mahsulot &lt; b.mahsulot</code></td></tr>
+    <tr><td>Juda kichik min_sup</td><td>Qoidalar «portlashi», tasodifiy bog‘lanishlar</td><td>min_sup va min_conf ni bosqichma-bosqich tanlash</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: qoida hisoblagichi" data-desc="1-qatorda X, 2-qatorda Y. Dastur X → Y uchun «conf=… lift=…» (round 3) chiqarishi kerak. 2 ta xato bor." data-stdin="tuxum\nnon">
+  <script type="text/plain" class="kod">
+D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut","choy","shakar"},
+     {"non","tuxum"}, {"sut","tuxum","choy"}, {"non","sut","tuxum","shakar"}, {"choy","shakar"},
+     {"non","sut","choy"}, {"non","sut","tuxum","choy","shakar"}]
+X = set(input().split())
+Y = set(input().split())
+N = len(D)
+sx = sum(1 for t in D if X <= t) / N
+sy = sum(1 for t in D if Y <= t) / N
+sxy = sum(1 for t in D if X | Y <= t) / N
+conf = sxy / sy
+lift = conf / sx
+print(f"conf={round(conf, 3)} lift={round(lift, 3)}")
+  </script>
+  <script type="application/json" class="testlar">[{"in": "tuxum\nnon", "out": "conf=0.8 lift=1.143"}, {"in": "non\ntuxum", "out": "conf=0.571 lift=1.143"}, {"in": "choy\nsut", "out": "conf=0.833 lift=1.042"}, {"in": "sut shakar\nchoy", "out": "conf=0.75 lift=1.25"}]</script>
+  <script type="text/plain" class="yechim">
+D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut","choy","shakar"},
+     {"non","tuxum"}, {"sut","tuxum","choy"}, {"non","sut","tuxum","shakar"}, {"choy","shakar"},
+     {"non","sut","choy"}, {"non","sut","tuxum","choy","shakar"}]
+X = set(input().split())
+Y = set(input().split())
+N = len(D)
+sx = sum(1 for t in D if X <= t) / N
+sy = sum(1 for t in D if Y <= t) / N
+sxy = sum(1 for t in D if X | Y <= t) / N
+conf = sxy / sx
+lift = conf / sy
+print(f"conf={round(conf, 3)} lift={round(lift, 3)}")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: yopiq va maksimal to‘plamlar</h3>
+    <p>Tez-tez to‘plamlar juda ko‘p bo‘lganda, ularni ixcham saqlash kerak. Kiritiladi: <code>min_sup</code>. Shu 10 ta chek uchun chiqaring: <code>Tez-tez: A</code>, <code>Yopiq: B</code>, <code>Maksimal: C</code>, so‘ng har bir maksimal to‘plamni alohida qatorda <code>non,sut,tuxum: 3</code> ko‘rinishida (o‘lcham kamayishi, keyin alifbo bo‘yicha). <span class="xp">+70 XP</span></p>
+    <p><b>Ta’riflar:</b> tez-tez to‘plam X <b>yopiq</b>, agar supporti X niki bilan teng bo‘lgan tez-tez ustki to‘plami (X ⊂ Z) yo‘q bo‘lsa. <b>Maksimal</b>, agar birorta ham tez-tez ustki to‘plami yo‘q bo‘lsa. Maksimal to‘plamlar barcha tez-tez to‘plamlarni «tiklaydi» (ularning qism-to‘plamlari), yopiqlar esa supportlarni ham saqlaydi.</p>
+    <div class="w-py" data-title="Yopiq va maksimal" data-stdin="3" data-rows="16">
+    <script type="text/plain" class="kod">
+from itertools import combinations
+D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut","choy","shakar"},
+     {"non","tuxum"}, {"sut","tuxum","choy"}, {"non","sut","tuxum","shakar"}, {"choy","shakar"},
+     {"non","sut","choy"}, {"non","sut","tuxum","choy","shakar"}]
+min_sup = int(input())
+    </script>
+    <script type="application/json" class="testlar">[{"in": "3", "out": "Tez-tez: 17\nYopiq: 15\nMaksimal: 4\nchoy,non,sut: 3\nchoy,shakar,sut: 3\nnon,shakar,sut: 3\nnon,sut,tuxum: 3"}, {"in": "4", "out": "Tez-tez: 11\nYopiq: 11\nMaksimal: 6\nchoy,shakar: 4\nchoy,sut: 5\nnon,sut: 6\nnon,tuxum: 4\nshakar,sut: 4\nsut,tuxum: 4"}, {"in": "2", "out": "Tez-tez: 25\nYopiq: 18\nMaksimal: 3\nchoy,non,shakar,sut: 2\nnon,shakar,sut,tuxum: 2\nchoy,sut,tuxum: 2"}, {"in": "1", "out": "Tez-tez: 31\nYopiq: 19\nMaksimal: 1\nchoy,non,shakar,sut,tuxum: 1", "nom": "barcha to‘plamlar"}]</script>
+    <script type="text/plain" class="yechim">
+from itertools import combinations
+D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut","choy","shakar"},
+     {"non","tuxum"}, {"sut","tuxum","choy"}, {"non","sut","tuxum","shakar"}, {"choy","shakar"},
+     {"non","sut","choy"}, {"non","sut","tuxum","choy","shakar"}]
+min_sup = int(input())
+D = [frozenset(t) for t in D]
+items = sorted({m for t in D for m in t})
+F = {}
+for k in range(1, len(items) + 1):
+    for c in combinations(items, k):
+        n = sum(1 for t in D if frozenset(c) <= t)
+        if n >= min_sup:
+            F[frozenset(c)] = n
+yopiq = [x for x in F if not any(x < z and F[z] == F[x] for z in F)]
+maks = [x for x in F if not any(x < z for z in F)]
+print("Tez-tez:", len(F))
+print("Yopiq:", len(yopiq))
+print("Maksimal:", len(maks))
+for x in sorted(maks, key=lambda x: (-len(x), sorted(x))):
+    print(f"{','.join(sorted(x))}: {F[x]}")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"1000 chekdan 200 tasida «non», 150 tasida «non va sut» bor. conf(non → sut) = ?","o":["0.75","0.15","0.2","1.33"],"a":0,"e":"150 / 200 = 0.75."},
+   {"q":"lift(X → Y) = 0.6 nimani bildiradi?","o":["X olinganda Y kamroq olinadi (salbiy bog‘lanish)","Kuchli ijobiy bog‘lanish","Mustaqillik","Qoida noto‘g‘ri hisoblangan"],"a":0,"e":"lift &lt; 1: sup(X ∪ Y) &lt; sup(X)·sup(Y)."},
+   {"q":"Apriori xossasi qaysi bosqichda ishlatiladi?","o":["Prune — nomzodlarni sanashdan oldin kesishda","Faqat qoidalar generatsiyasida","Bazani o‘qishda","Natijani saralashda"],"a":0,"e":"Kam uchraydigan qism-to‘plamga ega nomzod sanalmaydi."},
+   {"q":"FP-growth Apriori’dan asosan nimasi bilan ustun?","o":["Nomzod yaratmaydi va bazani 2 marta o‘qiydi","Lift hisoblamaydi","Faqat 2-itemsetlar bilan ishlaydi","SQL’siz ishlaydi"],"a":0,"e":"FP-daraxt (prefiks daraxt) quriladi va undan to‘plamlar rekursiv olinadi."},
+   {"q":"Qaysi to‘plamlar oilasi eng ixcham?","o":["Maksimal","Yopiq","Barcha tez-tez","Nomzodlar C₂"],"a":0,"e":"Maksimal ⊆ yopiq ⊆ tez-tez; lekin maksimallar supportlarni saqlamaydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Support, confidence va lift qanday hisoblanadi?</summary><p>sup(X) = X ni o‘z ichiga olgan tranzaksiyalar ulushi; conf(X → Y) = sup(X ∪ Y)/sup(X); lift(X → Y) = conf(X → Y)/sup(Y) = sup(X ∪ Y)/(sup(X)·sup(Y)).</p></details>
+    <details class="qa"><summary>Apriori xossasi nima va u nimaga imkon beradi?</summary><p>Tez-tez to‘plamning barcha qism-to‘plamlari ham tez-tez. Bundan: kam uchraydigan qism-to‘plamga ega nomzodni sanamasdan tashlash mumkin — qidiruv fazosi keskin qisqaradi.</p></details>
+    <details class="qa"><summary>Apriori’da join va prune bosqichlarini tushuntiring.</summary><p>Join: Lₖ₋₁ dagi birinchi k−2 elementi bir xil ikki to‘plam birlashtirilib, k elementli nomzod hosil qilinadi. Prune: nomzodning birorta (k−1)-qism-to‘plami Lₖ₋₁ da bo‘lmasa, u o‘chiriladi.</p></details>
+    <details class="qa"><summary>Nega yuqori confidence’li qoida foydasiz bo‘lishi mumkin?</summary><p>O‘ng tomondagi mahsulot juda ommabop bo‘lsa, u har qanday holatda ham ko‘p olinadi; lift ≈ 1 bo‘ladi — X ning Y ga ta’siri yo‘q.</p></details>
+    <details class="qa"><summary>Assotsiativ qoidalar qidirish qanday ikki bosqichdan iborat?</summary><p>1) min_sup bo‘yicha barcha tez-tez to‘plamlarni topish (og‘ir qism); 2) ulardan min_conf bo‘yicha qoidalar generatsiya qilish (bazani qayta o‘qish shart emas).</p></details>
+    <details class="qa"><summary>Ma’lumotlar omborida juftliklar supporti qanday hisoblanadi?</summary><p>«Chek — pozitsiya» fakt jadvali chek_id bo‘yicha o‘zi bilan ulanadi (a.mahsulot &lt; b.mahsulot), GROUP BY juftlik va HAVING COUNT(*) ≥ min_sup.</p></details>
+    <details class="qa"><summary>Yopiq va maksimal tez-tez to‘plamlar farqi?</summary><p>Yopiqning supporti bir xil bo‘lgan ustki to‘plami yo‘q; maksimalning umuman tez-tez ustki to‘plami yo‘q. Yopiqlardan barcha tez-tez to‘plamlarni supportlari bilan tiklash mumkin, maksimallardan — faqat to‘plamlarning o‘zini.</p></details>
+    <details class="qa"><summary>Assotsiativ qoidalar savdodan tashqari qayerda qo‘llanadi?</summary><p>Veb-sahifalar ketma-ketligi (web usage mining), tibbiyotda birga uchraydigan simptomlar, bank xizmatlari to‘plami (cross-sell), dasturiy ta’minotda birga o‘zgaradigan fayllar.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Data miningda qo‘llaniladigan o‘lchovlar: Support, Confidence, Lift. Outlier detection noan’anaviy ma’lumotlarni aniqlash.»</b> (5 soat). Variantingiz bo‘yicha kamida 30 ta tranzaksiyali bazani tuzing (yoki ochiq to‘plamdan oling); Apriori’ni o‘zingiz yozgan kod bilan ishga tushiring; min_sup va min_conf ning 2–3 ta qiymatida qoidalar sonini jadvalda solishtiring; top-5 qoidani lift bo‘yicha izohlang. Ikkinchi qism: tranzaksiyalardagi g‘ayrioddiy savatlarni (masalan, juda katta chek yoki hech qachon birga olinmaydigan mahsulotlar) aniqlash usulini taklif qiling va ko‘rsating.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Korzinka cheklari: oziq-ovqat mahsulotlari (kamida 12 ta mahsulot).",
+   "Uzum Market buyurtmalari: elektronika aksessuarlari.",
+   "Universitet: talabalar tanlagan tanlov fanlari kombinatsiyalari.",
+   "Apteka cheklari: birga sotib olinadigan dorilar va vitaminlar.",
+   "Payme: bitta foydalanuvchining bir oy ichida to‘lagan xizmatlari to‘plami.",
+   "Kinoteatr: bir tashrifda olinadigan mahsulotlar (chipta, popkorn, ichimlik...).",
+   "Kutubxona: bitta o‘quvchi olgan kitoblar janrlari.",
+   "Oshxona/kafe: birga buyurtma qilinadigan taomlar (Evos, Oqtepa Lavash va h.k. uslubida).",
+   "Kiyim do‘koni: birga olinadigan kiyim turlari.",
+   "Veb-sayt: bir sessiyada ko‘rilgan sahifalar (web usage mining).",
+   "Tibbiy kartalar (sun’iy): birga uchraydigan simptomlar.",
+   "Telekom: abonent ulagan qo‘shimcha xizmatlar (internet paketlari, SMS, rouming)."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Tranzaksiyalar bazasi (30+) va uning tavsifi</td><td>1</td></tr>
+    <tr><td>O‘zi yozgan Apriori (join + prune) to‘g‘ri ishlaydi</td><td>2</td></tr>
+    <tr><td>min_sup/min_conf tahlili, top-5 qoida lift bo‘yicha izohlangan</td><td>1</td></tr>
+    <tr><td>G‘ayrioddiy tranzaksiyalarni aniqlash (outlier) qismi</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Uch o‘lchov</b>support — qanchalik tez-tez, confidence — qanchalik ishonchli, lift — qanchalik «haqiqiy» bog‘lanish.</div>
+    <div><b>Apriori xossasi</b>Kam uchraydiganning ustki to‘plami ham kam uchraydi — prune shunga tayanadi.</div>
+    <div><b>Join + prune</b>Lₖ₋₁ → Cₖ → (bazani o‘qish) → Lₖ; har bosqichda bazani bir marta o‘qish.</div>
+    <div><b>Ikki bosqich</b>Avval tez-tez to‘plamlar, keyin ulardan qoidalar — bazaga qaytmasdan.</div>
+    <div><b>Lift ≥ conf</b>Ommabop mahsulotga oid yuqori confidence ko‘pincha bo‘sh; lift bilan tekshiring.</div>
+    <div><b>SQL’da</b>Self-join + GROUP BY + HAVING = L2; ombordagi fakt jadvalidan to‘g‘ridan-to‘g‘ri.</div>
+    <div><b>Ixcham natija</b>Yopiq va maksimal to‘plamlar — tez-tez to‘plamlarning siqilgan ko‘rinishi.</div>
+  </div>
+</section>

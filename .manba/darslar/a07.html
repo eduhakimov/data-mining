@@ -1,0 +1,733 @@
+<!--meta
+{
+  "lead": "Oltin quymalar omborda turibdi — endi ularni har tomondan ko‘rish vaqti. OLAP kub — bu savdoni <b>bir vaqtda bir nechta o‘lchov bo‘yicha</b> (hudud × kategoriya × vaqt) aylantirib, kesib va yig‘ib ko‘rish imkoniyati. Bugun 6-amaliyotdagi yulduz ustida kub quramiz: slice, dice, roll-up, drill-down va pivot amallarini simulyatorda his qilamiz, keyin ularni SQL’da yozamiz — SQLite’da yo‘q ROLLUP va CUBE’ni UNION ALL bilan «qo‘lda» yig‘amiz, oyna funksiyalari bilan ulush, reyting va o‘sish sur’atini hisoblaymiz.",
+  "goals": [
+    "ma’lumotlar kubi, kuboid va kub panjarasi (lattice) tushunchalarini yulduzsimon sxema misolida tushuntira olasiz",
+    "slice, dice, roll-up, drill-down va pivot OLAP amallarini SQL so‘rovlariga «tarjima» qila olasiz",
+    "ROLLUP va CUBE agregatlarini GROUP BY + UNION ALL bilan emulyatsiya qilib, oraliq va umumiy jamilarni chiqara olasiz",
+    "oyna funksiyalari (SUM OVER, RANK, LAG) bilan ulush, reyting va oyma-oy o‘sishni hisoblay olasiz",
+    "tez-tez so‘raladigan kuboidni agregat jadval sifatida moddiylashtira (materialize) olasiz",
+    "pandas pivot_table yordamida ko‘p o‘lchovli hisobotni Python’da qura olasiz"
+  ],
+  "z": "Kubni aylantir — oltinni ko‘r",
+  "pyto": "Har bir OLAP amalini SQL’dagi bitta «tutqich»ga bog‘lab yodlang: <b>slice</b> — bitta qiymatli WHERE, <b>dice</b> — bir nechta IN, <b>roll-up</b> — GROUP BY’da yuqori daraja (oy → chorak), <b>drill-down</b> — teskarisi, <b>pivot</b> — qator va ustunlar o‘rnini almashtirish (CASE WHEN)."
+}
+-->
+<div class="hook"><b class="q">Direktor 3 daqiqada 5 xil savol beradi. Har biriga yangi hisobot buyurtma qilasizmi?</b><p>«Ikkinchi chorakda qaysi shahar yaxshi?» — «Faqat ichimliklar-chi?» — «Vodiy bo‘yicha jamlab ko‘rsating» — «Endi oylar bo‘yicha oching» — «Kategoriyalarni qatorga, shaharlarni ustunga qo‘ying». Bu beshta savol — beshta OLAP amali: <b>dice, slice, roll-up, drill-down, pivot</b>. Agar ombor kub ko‘rinishida tayyorlangan bo‘lsa, ularning har biriga javob bir necha soniyada chiqadi. Power BI, Excel PivotTable va SSAS aynan shu g‘oyaga qurilgan.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Ma’lumotlar kubi (data cube)","d":"Ko‘rsatkichlarning (summa, soni) bir nechta o‘lchov bo‘yicha barcha kombinatsiyalardagi agregatlari to‘plami. «Kub» — 3 o‘lchov uchun; umumiy holda giperkub."},
+   {"t":"Kuboid","d":"Kubning o‘lchovlar qism to‘plami bo‘yicha guruhlangan bitta «qavati»: (shahar, kategoriya), (shahar), () — umumiy jami. n o‘lchovda 2ⁿ ta kuboid."},
+   {"t":"Slice (kesim)","d":"Bitta o‘lchovni bitta qiymatga mahkamlash: oy = mart. Natija — o‘lchami bittaga kam «tilim»."},
+   {"t":"Dice (kubik)","d":"Bir nechta o‘lchov bo‘yicha qiymatlar to‘plamini tanlash: shahar ∈ {Andijon, Namangan}, chorak = Q2. Natija — kichikroq kub."},
+   {"t":"Roll-up (yig‘ish)","d":"Ierarxiyada yuqoriga ko‘tarilib agregatlash: oy → chorak → yil; shahar → mintaqa. Yoki o‘lchovni butunlay olib tashlash."},
+   {"t":"Drill-down (chuqurlashish)","d":"Roll-up ga teskari: chorakdan oylarga, mintaqadan shaharlarga tushish. Batafsil ma’lumot zarur bo‘lganda."},
+   {"t":"Pivot (aylantirish)","d":"Hisobotda o‘qlarni almashtirish: kategoriyalar qatorda, shaharlar ustunda yoki aksincha. Ma’lumot o‘zgarmaydi — ko‘rinish o‘zgaradi."},
+   {"t":"ROLLUP / CUBE / GROUPING SETS","d":"SQL standartidagi kengaytmalar: ROLLUP(a, b) → (a, b), (a), (); CUBE(a, b) → barcha 4 kombinatsiya. SQLite’da yo‘q — UNION ALL bilan emulyatsiya qilinadi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>7-ma’ruzada OLAP amallari va ma’lumotlar kubini ko‘rdik. Bugungi kub — uchta o‘lchovli: <b>hudud</b> (do‘kon → shahar → mintaqa), <b>mahsulot</b> (kategoriya → bo‘lim) va <b>vaqt</b> (oy → chorak → yil). Ko‘rsatkich — tushum (mln so‘m). Har bir o‘lchovning <b>ierarxiyasi</b> bor — roll-up va drill-down aynan shu ierarxiyalar bo‘ylab yuradi.</p>
+  <div class="table-wrap"><div class="cap">7.1-jadval. OLAP amallari va ularning SQL ekvivalenti</div>
+  <table><thead><tr><th>Amal</th><th>Ma’nosi</th><th>SQL</th></tr></thead><tbody>
+    <tr><td><b>Slice</b></td><td>Bitta o‘lchovni bitta qiymatga mahkamlash</td><td><code>WHERE oy = '2026-03'</code></td></tr>
+    <tr><td><b>Dice</b></td><td>Bir nechta o‘lchovda qiymatlar to‘plami</td><td><code>WHERE shahar IN (…) AND chorak = 'Q2'</code></td></tr>
+    <tr><td><b>Roll-up</b></td><td>Ierarxiyada yuqoriga</td><td><code>GROUP BY chorak</code> (oy o‘rniga), ROLLUP</td></tr>
+    <tr><td><b>Drill-down</b></td><td>Ierarxiyada pastga</td><td><code>GROUP BY chorak, oy</code></td></tr>
+    <tr><td><b>Pivot</b></td><td>O‘qlarni almashtirish</td><td><code>SUM(CASE WHEN … THEN summa END)</code></td></tr>
+  </tbody></table></div>
+  <figure class="fig">
+    <svg viewBox="0 0 640 230" role="img" aria-label="Uch o‘lchovli kubning kuboidlar panjarasi">
+      <g font-family="JetBrains Mono, monospace" font-size="12" text-anchor="middle">
+        <g stroke="#8C836F" stroke-width="1.5">
+          <line x1="320" y1="40" x2="140" y2="100"/><line x1="320" y1="40" x2="320" y2="100"/><line x1="320" y1="40" x2="500" y2="100"/>
+          <line x1="140" y1="100" x2="140" y2="160"/><line x1="140" y1="100" x2="320" y2="160"/><line x1="320" y1="100" x2="140" y2="160"/><line x1="320" y1="100" x2="500" y2="160"/><line x1="500" y1="100" x2="320" y2="160"/><line x1="500" y1="100" x2="500" y2="160"/>
+          <line x1="140" y1="160" x2="320" y2="210"/><line x1="320" y1="160" x2="320" y2="210"/><line x1="500" y1="160" x2="320" y2="210"/>
+        </g>
+        <rect x="235" y="25" width="170" height="28" rx="8" fill="#241d10" stroke="#F5B83D"/><text x="320" y="44" fill="#F5B83D">(hudud, mahsulot, vaqt)</text>
+        <rect x="60" y="86" width="160" height="28" rx="8" fill="#10201f" stroke="#4FD1C5"/><text x="140" y="105" fill="#4FD1C5">(hudud, mahsulot)</text>
+        <rect x="245" y="86" width="150" height="28" rx="8" fill="#10201f" stroke="#4FD1C5"/><text x="320" y="105" fill="#4FD1C5">(hudud, vaqt)</text>
+        <rect x="420" y="86" width="160" height="28" rx="8" fill="#10201f" stroke="#4FD1C5"/><text x="500" y="105" fill="#4FD1C5">(mahsulot, vaqt)</text>
+        <rect x="85" y="146" width="110" height="28" rx="8" fill="#10201f" stroke="#4FD1C5"/><text x="140" y="165" fill="#4FD1C5">(hudud)</text>
+        <rect x="265" y="146" width="110" height="28" rx="8" fill="#10201f" stroke="#4FD1C5"/><text x="320" y="165" fill="#4FD1C5">(mahsulot)</text>
+        <rect x="445" y="146" width="110" height="28" rx="8" fill="#10201f" stroke="#4FD1C5"/><text x="500" y="165" fill="#4FD1C5">(vaqt)</text>
+        <rect x="265" y="198" width="110" height="26" rx="8" fill="#241d10" stroke="#F5B83D"/><text x="320" y="216" fill="#F5B83D">() — apex</text>
+      </g>
+    </svg>
+    <figcaption>7.1-rasm. 3 o‘lchovli kubning 2³ = 8 kuboidi: tepada eng batafsil (asosiy kuboid), pastda — umumiy jami (apex kuboid). Har bir chiziq — bitta roll-up.</figcaption>
+  </figure>
+  <div class="callout info"><span class="ct">Bilasizmi?</span><p>Agar har bir o‘lchovning ierarxiyasi bo‘lsa, kuboidlar soni 2ⁿ emas, Π(Lᵢ + 1) bo‘ladi (Lᵢ — i-o‘lchov darajalari soni). Bizda: hudud 3 daraja (do‘kon, shahar, mintaqa), mahsulot 2, vaqt 3 → (3+1)(2+1)(3+1) = 48 kuboid. Hammasini oldindan hisoblash qimmat — qaysilarini moddiylashtirishni tanlash 8-ma’ruza mavzusi (iceberg, BUC).</p></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Slice natijasida kubning o‘lchamlari soni bittaga kamayadi.","a":true,"e":"Bitta o‘lchov bitta qiymatga mahkamlanadi — u endi «o‘lchov» emas."},
+   {"s":"Pivot ma’lumotlarning qiymatlarini o‘zgartiradi.","a":false,"e":"Pivot faqat ko‘rinishni (o‘qlarni) o‘zgartiradi, sonlar o‘sha-o‘sha."},
+   {"s":"Oylik tushumdan choraklik tushumga o‘tish — roll-up.","a":true,"e":"Vaqt ierarxiyasida yuqoriga ko‘tarilish."},
+   {"s":"4 o‘lchovli kubda (ierarxiyasiz) 8 ta kuboid bor.","a":false,"e":"2⁴ = 16 ta kuboid."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="OLAP kub" data-sub="7-amaliy">
+  <h2>OLAP kubini yaratish va ko‘p o‘lchovli ma’lumotlarni tahlil qilish</h2>
+  <p class="lead-p">Avval kub simulyatorida beshta amalni qo‘l bilan bajaring. So‘ng uchta namunaviy topshiriq: (1) yulduzdan kub ko‘rinishi (view) va kuboidlar, (2) ROLLUP emulyatsiyasi, (3) oyna funksiyalari. Oxirida pandas’dagi ekvivalent.</p>
+
+  <h3>Laboratoriya: OLAP kub simulyatori</h3>
+  <p>Kub: 3 shahar × 3 kategoriya × 6 oy (yanvar–iyun 2026), qiymat — tushum, mln so‘m. Chiplarni bosib qiymatlarni tanlang (dice), tayyor tugmalar bilan amallarni bajaring. Chapda — kubda tanlangan kataklar (sariq), o‘ngda — natijaviy jadval va unga mos SQL.</p>
+  <div class="card" id="a07-kub">
+    <style>
+      #a07-kub .a07-g{display:grid;grid-template-columns:260px 1fr;gap:16px;align-items:start}
+      @media (max-width:760px){#a07-kub .a07-g{grid-template-columns:1fr}}
+      #a07-kub svg.a07-c{width:100%;max-width:260px;display:block;margin:auto}
+      #a07-kub .a07-ops{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+      #a07-kub .a07-dim{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:5px 0;font-size:.82rem}
+      #a07-kub .a07-dim b{min-width:86px;color:var(--text-2)}
+      #a07-kub .a07-chip{all:unset;cursor:pointer;padding:2px 9px;border-radius:999px;border:1px solid var(--line-2);font:12px var(--f-mono);color:var(--muted)}
+      #a07-kub .a07-chip.on{background:rgba(var(--accent-rgb),.2);border-color:var(--accent);color:var(--text)}
+      #a07-kub table{border-collapse:collapse;width:100%;font:12.5px var(--f-mono)}
+      #a07-kub th,#a07-kub td{padding:4px 7px;border-bottom:1px solid var(--line);text-align:right}
+      #a07-kub th:first-child,#a07-kub td:first-child{text-align:left}
+      #a07-kub th{background:var(--surface-2);color:var(--accent)}
+      #a07-kub tr.t td,#a07-kub td.t{font-weight:700;color:var(--accent-2)}
+      #a07-kub .a07-ax{display:flex;gap:10px;flex-wrap:wrap;font-size:.84rem;margin:6px 0}
+      #a07-kub select{background:var(--bg-2);color:var(--text);border:1px solid var(--line-2);border-radius:6px;padding:2px 4px}
+      #a07-kub pre{white-space:pre-wrap;margin:8px 0 0;font-size:.8rem}
+      #a07-kub .a07-msg{font-size:.88rem;color:var(--text-2);margin-top:6px;min-height:1.4em}
+    </style>
+    <h4 style="margin-top:0">:ik-kubik: OLAP kub: hudud × kategoriya × vaqt</h4>
+    <div class="a07-ops">
+      <button class="btn sm" type="button" data-op="slice">Slice: faqat mart</button>
+      <button class="btn sm" type="button" data-op="dice">Dice: Vodiy × oziq-ovqat va ichimliklar × Q2</button>
+      <button class="btn sm" type="button" data-op="up">Roll-up vaqt</button>
+      <button class="btn sm" type="button" data-op="down">Drill-down vaqt</button>
+      <button class="btn sm" type="button" data-op="geo">Hudud: shahar ↔ mintaqa</button>
+      <button class="btn sm" type="button" data-op="pivot">Pivot</button>
+      <button class="btn sm" type="button" data-op="reset">Qayta tiklash</button>
+    </div>
+    <div class="a07-dims"></div>
+    <div class="a07-ax">
+      <label>Qatorlar: <select class="a07-r"><option value="h">hudud</option><option value="k">kategoriya</option><option value="v">vaqt</option></select></label>
+      <label>Ustunlar: <select class="a07-cl"><option value="h">hudud</option><option value="k" selected>kategoriya</option><option value="v">vaqt</option></select></label>
+      <span>vaqt darajasi: <b class="a07-lv" style="color:var(--accent)">oy</b></span>
+    </div>
+    <div class="a07-g">
+      <div><svg class="a07-c" viewBox="0 0 240 250" aria-label="kub kataklari"></svg><div style="font-size:.75rem;color:var(--muted);text-align:center">o‘ngga — shahar, chapga — kategoriya, yuqoriga — oy</div></div>
+      <div><div class="a07-tb"></div><pre class="code a07-sql"></pre><div class="a07-msg"></div></div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a07-kub'); if(!w) return;
+    var J=[385,195,150,287,106,97,207,87,75,365,183,137,271,109,81,195,79,62,443,255,182,330,149,119,228,122,81,418,276,147,311,152,95,224,124,73,467,356,161,338,208,95,242,170,72,497,440,159,370,255,104,256,206,69];
+    var S=['Toshkent','Andijon','Namangan'], MIN=['Poytaxt','Vodiy','Vodiy'], K=['Oziq-ovqat','Ichimliklar','Maishiy kimyo'], O=['Yan','Fev','Mar','Apr','May','Iyun'], OK=['2026-01','2026-02','2026-03','2026-04','2026-05','2026-06'];
+    var st, LV=['oy','chorak','yil'];
+    function v(m,d,k){ return J[(m*3+d)*3+k]; }
+    function reset(){ st={s:[1,1,1],k:[1,1,1],o:[1,1,1,1,1,1],lv:0,geo:0,r:'h',c:'k'}; }
+    function chips(){
+      var h='';
+      [['s','shahar',S],['k','kategoriya',K],['o','oy',O]].forEach(function(t){
+        h+='<div class="a07-dim"><b>'+t[1]+':</b>'+t[2].map(function(x,i){ return '<button type="button" class="a07-chip'+(st[t[0]][i]?' on':'')+'" data-d="'+t[0]+'" data-i="'+i+'">'+x+'</button>'; }).join('')+'</div>';
+      });
+      w.querySelector('.a07-dims').innerHTML=h;
+      w.querySelectorAll('.a07-chip').forEach(function(b){ b.addEventListener('click',function(){ var a=st[b.dataset.d], i=+b.dataset.i; a[i]=a[i]?0:1; if(!a.some(Boolean)) a[i]=1; draw('Dice: tanlangan qiymatlar bo‘yicha kichik kub.'); }); });
+    }
+    function mem(ax,m,d,k){
+      if(ax==='h') return st.geo? MIN[d] : S[d];
+      if(ax==='k') return K[k];
+      return st.lv===0? OK[m] : st.lv===1? (m<3?'2026-Q1':'2026-Q2') : '2026';
+    }
+    function cube(){
+      var a=24, hh=20, ox=120, oy=135, svg=w.querySelector('svg.a07-c'), cells=[], mx=0;
+      for(var m=0;m<6;m++) for(var d=0;d<3;d++) for(var k=0;k<3;k++){ var on=st.s[d]&&st.k[k]&&st.o[m]; cells.push([d,m,k,on]); if(on) mx=Math.max(mx,v(m,d,k)); }
+      cells.sort(function(p,q){ return (p[0]+p[1]+p[2])-(q[0]+q[1]+q[2]) || p[1]-q[1]; });
+      function P(x,y,z){ return (ox+(x-z)*a*0.866).toFixed(1)+','+(oy+(x+z)*a*0.5-y*hh).toFixed(1); }
+      var h='';
+      cells.forEach(function(c){
+        var x=c[0], y=c[1], z=c[2], on=c[3], al=on? (0.45+0.55*v(y,x,z)/mx) : 0.08;
+        var col=on? 'rgba(245,184,61,' : 'rgba(200,190,168,';
+        h+='<polygon points="'+P(x,y+1,z)+' '+P(x+1,y+1,z)+' '+P(x+1,y+1,z+1)+' '+P(x,y+1,z+1)+'" fill="'+col+al.toFixed(2)+')" stroke="#14110C" stroke-width=".8"/>';
+        h+='<polygon points="'+P(x+1,y,z)+' '+P(x+1,y+1,z)+' '+P(x+1,y+1,z+1)+' '+P(x+1,y,z+1)+'" fill="'+col+(al*0.75).toFixed(2)+')" stroke="#14110C" stroke-width=".8"/>';
+        h+='<polygon points="'+P(x,y,z+1)+' '+P(x+1,y,z+1)+' '+P(x+1,y+1,z+1)+' '+P(x,y+1,z+1)+'" fill="'+col+(al*0.55).toFixed(2)+')" stroke="#14110C" stroke-width=".8"/>';
+      });
+      svg.innerHTML=h;
+    }
+    function table(){
+      var R={}, C={}, T={}, rk=[], ck=[], tot=0;
+      for(var m=0;m<6;m++) for(var d=0;d<3;d++) for(var k=0;k<3;k++){
+        if(!(st.s[d]&&st.k[k]&&st.o[m])) continue;
+        var r=mem(st.r,m,d,k), c=mem(st.c,m,d,k), x=v(m,d,k);
+        if(!(r in R)){ R[r]=0; rk.push(r); } if(!(c in C)){ C[c]=0; ck.push(c); }
+        T[r+'|'+c]=(T[r+'|'+c]||0)+x; R[r]+=x; C[c]+=x; tot+=x;
+      }
+      var h='<div class="table-wrap"><table><tr><th>'+{h:st.geo?'mintaqa':'shahar',k:'kategoriya',v:LV[st.lv]}[st.r]+' \\ '+{h:st.geo?'mintaqa':'shahar',k:'kategoriya',v:LV[st.lv]}[st.c]+'</th>'+ck.map(function(c){return '<th>'+c+'</th>';}).join('')+'<th>JAMI</th></tr>';
+      rk.forEach(function(r){ h+='<tr><td>'+r+'</td>'+ck.map(function(c){ return '<td>'+(T[r+'|'+c]||0)+'</td>'; }).join('')+'<td class="t">'+R[r]+'</td></tr>'; });
+      h+='<tr class="t"><td>JAMI</td>'+ck.map(function(c){return '<td>'+C[c]+'</td>';}).join('')+'<td>'+tot+'</td></tr></table></div>';
+      w.querySelector('.a07-tb').innerHTML=h;
+      var col={h:st.geo?'mintaqa':'shahar',k:'kategoriya',v:LV[st.lv]};
+      var wh=[];
+      function inn(name,arr,vals){ var sel=vals.filter(function(_,i){return arr[i];}); if(sel.length<vals.length) wh.push(name+(sel.length===1?" = '"+sel[0]+"'":" IN ('"+sel.join("', '")+"')")); }
+      inn('shahar',st.s,S); inn('kategoriya',st.k,K); inn('oy',st.o,OK);
+      w.querySelector('.a07-sql').textContent='SELECT '+col[st.r]+', '+col[st.c]+', SUM(summa) AS tushum\nFROM kub_v'+(wh.length?'\nWHERE '+wh.join('\n  AND '):'')+'\nGROUP BY '+col[st.r]+', '+col[st.c]+';   -- + ROLLUP: qator/ustun jamilari';
+    }
+    function draw(msg){
+      if(st.r===st.c){ st.c = st.r==='k'?'h':'k'; }
+      w.querySelector('.a07-r').value=st.r; w.querySelector('.a07-cl').value=st.c; w.querySelector('.a07-lv').textContent=LV[st.lv];
+      chips(); cube(); table(); w.querySelector('.a07-msg').textContent=msg||'';
+    }
+    w.querySelectorAll('.a07-ops button').forEach(function(b){ b.addEventListener('click',function(){
+      var op=b.dataset.op, msg='';
+      if(op==='slice'){ st.o=[0,0,1,0,0,0]; if(st.r==='v'||st.c==='v'){ st.r='h'; st.c='k'; } msg='Slice: vaqt o‘lchovi mart oyiga mahkamlandi — kubdan bitta gorizontal «tilim» qoldi.'; }
+      else if(op==='dice'){ st.s=[0,1,1]; st.k=[1,1,0]; st.o=[0,0,0,1,1,1]; msg='Dice: uch o‘lchov bo‘yicha qiymatlar to‘plami tanlandi — kichik kub (2 × 2 × 3).'; }
+      else if(op==='up'){ if(st.lv<2){ st.lv++; msg='Roll-up: vaqt '+LV[st.lv-1]+' → '+LV[st.lv]+'. Jami o‘zgarmaydi, faqat detallik kamaydi.'; } else msg='Vaqt allaqachon eng yuqori darajada (yil).'; if(st.r!=='v'&&st.c!=='v') st.c='v'; }
+      else if(op==='down'){ if(st.lv>0){ st.lv--; msg='Drill-down: vaqt '+LV[st.lv+1]+' → '+LV[st.lv]+'.'; } else msg='Vaqt eng past darajada (oy).'; if(st.r!=='v'&&st.c!=='v') st.c='v'; }
+      else if(op==='geo'){ st.geo=1-st.geo; msg=st.geo?'Roll-up: shahar → mintaqa (Andijon va Namangan «Vodiy»ga birlashdi).':'Drill-down: mintaqa → shahar.'; }
+      else if(op==='pivot'){ var t=st.r; st.r=st.c; st.c=t; msg='Pivot: qator va ustunlar almashdi — sonlar o‘sha-o‘sha.'; }
+      else { reset(); msg='Kub to‘liq holatga qaytdi.'; }
+      draw(msg);
+    }); });
+    w.querySelector('.a07-r').addEventListener('change',function(){ st.r=this.value; draw(); });
+    w.querySelector('.a07-cl').addEventListener('change',function(){ st.c=this.value; draw(); });
+    reset(); draw('Amallardan birini tanlang yoki chiplarni bosing.');
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Kuzating</span><p>«Roll-up vaqt»ni ikki marta bosing: oy → chorak → yil. JAMI ustunidagi umumiy son (11 265) hech qachon o‘zgarmaydi — roll-up ma’lumotni yo‘qotmaydi, faqat detallikni kamaytiradi. «Slice»dan keyin esa kub bitta qavatga aylanadi va umumiy jami ham kamayadi — chunki biz ma’lumotning bir qismini tanladik.</p></div>
+
+  <h3>Namunaviy topshiriq 1. Yulduzdan kub ko‘rinishi va kuboidlar</h3>
+  <p>Analitiklar har safar to‘rtta jadvalni JOIN qilmasligi uchun «semantik qatlam» — denormallashgan VIEW yaratiladi. Quyidagi bazada u allaqachon bor: <code>kub_v(oy, chorak, shahar, mintaqa, kategoriya, bolim, summa)</code>. Kod avval VIEW qanday qurilganini ko‘rsatadi, keyin asosiy kuboidlardan birini hisoblaydi.</p>
+  <div class="w-sql" data-title="Namuna 1: kub ko‘rinishi va kuboid" data-rows="14">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_oy(oy_key INTEGER PRIMARY KEY, oy TEXT, chorak TEXT, yil INTEGER);
+INSERT INTO dim_oy VALUES (202601,'2026-01','2026-Q1',2026),(202602,'2026-02','2026-Q1',2026),(202603,'2026-03','2026-Q1',2026),(202604,'2026-04','2026-Q2',2026),(202605,'2026-05','2026-Q2',2026),(202606,'2026-06','2026-Q2',2026);
+CREATE TABLE dim_dokon(dokon_key INTEGER PRIMARY KEY, nom TEXT, shahar TEXT, mintaqa TEXT);
+INSERT INTO dim_dokon VALUES (1,'Korzinka Chilonzor','Toshkent','Poytaxt'),(2,'Makro Andijon','Andijon','Vodiy'),(3,'Havas Namangan','Namangan','Vodiy');
+CREATE TABLE dim_kat(kat_key INTEGER PRIMARY KEY, kategoriya TEXT, bolim TEXT);
+INSERT INTO dim_kat VALUES (1,'Oziq-ovqat','Oziq-ovqat va ichimlik'),(2,'Ichimliklar','Oziq-ovqat va ichimlik'),(3,'Maishiy kimyo','Nooziq-ovqat');
+CREATE TABLE fakt(oy_key INTEGER, dokon_key INTEGER, kat_key INTEGER, summa INTEGER);
+INSERT INTO fakt VALUES (202601,1,1,385),(202601,1,2,195),(202601,1,3,150),(202601,2,1,287),(202601,2,2,106),(202601,2,3,97),(202601,3,1,207),(202601,3,2,87),(202601,3,3,75),(202602,1,1,365),(202602,1,2,183),(202602,1,3,137),(202602,2,1,271),(202602,2,2,109),(202602,2,3,81),(202602,3,1,195),(202602,3,2,79),(202602,3,3,62),(202603,1,1,443),(202603,1,2,255),(202603,1,3,182),(202603,2,1,330),(202603,2,2,149),(202603,2,3,119),(202603,3,1,228),(202603,3,2,122),(202603,3,3,81),(202604,1,1,418),(202604,1,2,276),(202604,1,3,147),(202604,2,1,311),(202604,2,2,152),(202604,2,3,95),(202604,3,1,224),(202604,3,2,124),(202604,3,3,73),(202605,1,1,467),(202605,1,2,356),(202605,1,3,161),(202605,2,1,338),(202605,2,2,208),(202605,2,3,95),(202605,3,1,242),(202605,3,2,170),(202605,3,3,72),(202606,1,1,497),(202606,1,2,440),(202606,1,3,159),(202606,2,1,370),(202606,2,2,255),(202606,2,3,104),(202606,3,1,256),(202606,3,2,206),(202606,3,3,69);
+CREATE VIEW kub_v AS SELECT o.oy, o.chorak, o.yil, d.shahar, d.mintaqa, k.kategoriya, k.bolim, f.summa FROM fakt f JOIN dim_oy o ON o.oy_key = f.oy_key JOIN dim_dokon d ON d.dokon_key = f.dokon_key JOIN dim_kat k ON k.kat_key = f.kat_key;
+  </script>
+  <script type="text/plain" class="kod">
+-- kub_v qanday qurilgan (bazada allaqachon bor):
+-- CREATE VIEW kub_v AS
+--   SELECT o.oy, o.chorak, o.yil, d.shahar, d.mintaqa, k.kategoriya, k.bolim, f.summa
+--   FROM fakt f JOIN dim_oy o ON … JOIN dim_dokon d ON … JOIN dim_kat k ON …;
+
+-- (shahar, chorak) kuboidi:
+SELECT shahar, chorak, SUM(summa) AS tushum, COUNT(*) AS kataklar
+FROM kub_v
+GROUP BY shahar, chorak
+ORDER BY shahar, chorak;
+  </script></div>
+
+  <h3>Namunaviy topshiriq 2. ROLLUP’ni UNION ALL bilan yig‘ish</h3>
+  <p>PostgreSQL, Oracle, SQL Server’da <code>GROUP BY ROLLUP(mintaqa, shahar)</code> bitta so‘rovda uch daraja beradi: (mintaqa, shahar), (mintaqa) va (). SQLite’da ROLLUP yo‘q — uchta GROUP BY’ni UNION ALL bilan birlashtiramiz. Bo‘sh darajalar o‘rniga <code>'JAMI'</code> yoziladi, tartib uchun yordamchi <code>daraja</code> ustuni ishlatiladi.</p>
+  <ol class="steps">
+    <li><div class="st-title">Eng batafsil daraja</div><p><code>GROUP BY mintaqa, shahar</code> — daraja 0.</p></li>
+    <li><div class="st-title">Oraliq jami</div><p><code>GROUP BY mintaqa</code>, shahar o‘rniga <code>'JAMI'</code> — daraja 1.</p></li>
+    <li><div class="st-title">Umumiy jami</div><p>GROUP BY’siz, ikkalasi <code>'JAMI'</code> — daraja 2.</p></li>
+    <li><div class="st-title">Tartib</div><p><code>ORDER BY</code>: umumiy jami oxirida, har bir mintaqaning oraliq jamisi o‘z shaharlaridan keyin.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna 2: ROLLUP emulyatsiyasi" data-rows="16">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_oy(oy_key INTEGER PRIMARY KEY, oy TEXT, chorak TEXT, yil INTEGER);
+INSERT INTO dim_oy VALUES (202601,'2026-01','2026-Q1',2026),(202602,'2026-02','2026-Q1',2026),(202603,'2026-03','2026-Q1',2026),(202604,'2026-04','2026-Q2',2026),(202605,'2026-05','2026-Q2',2026),(202606,'2026-06','2026-Q2',2026);
+CREATE TABLE dim_dokon(dokon_key INTEGER PRIMARY KEY, nom TEXT, shahar TEXT, mintaqa TEXT);
+INSERT INTO dim_dokon VALUES (1,'Korzinka Chilonzor','Toshkent','Poytaxt'),(2,'Makro Andijon','Andijon','Vodiy'),(3,'Havas Namangan','Namangan','Vodiy');
+CREATE TABLE dim_kat(kat_key INTEGER PRIMARY KEY, kategoriya TEXT, bolim TEXT);
+INSERT INTO dim_kat VALUES (1,'Oziq-ovqat','Oziq-ovqat va ichimlik'),(2,'Ichimliklar','Oziq-ovqat va ichimlik'),(3,'Maishiy kimyo','Nooziq-ovqat');
+CREATE TABLE fakt(oy_key INTEGER, dokon_key INTEGER, kat_key INTEGER, summa INTEGER);
+INSERT INTO fakt VALUES (202601,1,1,385),(202601,1,2,195),(202601,1,3,150),(202601,2,1,287),(202601,2,2,106),(202601,2,3,97),(202601,3,1,207),(202601,3,2,87),(202601,3,3,75),(202602,1,1,365),(202602,1,2,183),(202602,1,3,137),(202602,2,1,271),(202602,2,2,109),(202602,2,3,81),(202602,3,1,195),(202602,3,2,79),(202602,3,3,62),(202603,1,1,443),(202603,1,2,255),(202603,1,3,182),(202603,2,1,330),(202603,2,2,149),(202603,2,3,119),(202603,3,1,228),(202603,3,2,122),(202603,3,3,81),(202604,1,1,418),(202604,1,2,276),(202604,1,3,147),(202604,2,1,311),(202604,2,2,152),(202604,2,3,95),(202604,3,1,224),(202604,3,2,124),(202604,3,3,73),(202605,1,1,467),(202605,1,2,356),(202605,1,3,161),(202605,2,1,338),(202605,2,2,208),(202605,2,3,95),(202605,3,1,242),(202605,3,2,170),(202605,3,3,72),(202606,1,1,497),(202606,1,2,440),(202606,1,3,159),(202606,2,1,370),(202606,2,2,255),(202606,2,3,104),(202606,3,1,256),(202606,3,2,206),(202606,3,3,69);
+CREATE VIEW kub_v AS SELECT o.oy, o.chorak, o.yil, d.shahar, d.mintaqa, k.kategoriya, k.bolim, f.summa FROM fakt f JOIN dim_oy o ON o.oy_key = f.oy_key JOIN dim_dokon d ON d.dokon_key = f.dokon_key JOIN dim_kat k ON k.kat_key = f.kat_key;
+  </script>
+  <script type="text/plain" class="kod">
+SELECT mintaqa, shahar, tushum FROM (
+  SELECT mintaqa, shahar, SUM(summa) AS tushum, 0 AS daraja FROM kub_v GROUP BY mintaqa, shahar
+  UNION ALL
+  SELECT mintaqa, 'JAMI', SUM(summa), 1 FROM kub_v GROUP BY mintaqa
+  UNION ALL
+  SELECT 'JAMI', 'JAMI', SUM(summa), 2 FROM kub_v
+)
+ORDER BY daraja = 2, mintaqa, daraja, shahar;
+-- PostgreSQL’da xuddi shu: SELECT mintaqa, shahar, SUM(summa) FROM kub_v GROUP BY ROLLUP(mintaqa, shahar);
+  </script></div>
+
+  <h3>Namunaviy topshiriq 3. Oyna funksiyalari: ulush, reyting, o‘sish</h3>
+  <p>OLAP hisobotlarida agregatlarning o‘zi kam: «bu shahar choraklik tushumning necha foizi?», «kategoriya shahar ichida nechanchi o‘rinda?», «o‘tgan oyga nisbatan o‘sish qancha?». Bular uchun <b>oyna funksiyalari</b> (window functions): qatorlarni guruhlab «yo‘qotmasdan», har bir qator yonida guruh bo‘yicha qiymatni hisoblaydi.</p>
+  <div class="w-sql" data-title="Namuna 3: SUM OVER, RANK, LAG" data-rows="16">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_oy(oy_key INTEGER PRIMARY KEY, oy TEXT, chorak TEXT, yil INTEGER);
+INSERT INTO dim_oy VALUES (202601,'2026-01','2026-Q1',2026),(202602,'2026-02','2026-Q1',2026),(202603,'2026-03','2026-Q1',2026),(202604,'2026-04','2026-Q2',2026),(202605,'2026-05','2026-Q2',2026),(202606,'2026-06','2026-Q2',2026);
+CREATE TABLE dim_dokon(dokon_key INTEGER PRIMARY KEY, nom TEXT, shahar TEXT, mintaqa TEXT);
+INSERT INTO dim_dokon VALUES (1,'Korzinka Chilonzor','Toshkent','Poytaxt'),(2,'Makro Andijon','Andijon','Vodiy'),(3,'Havas Namangan','Namangan','Vodiy');
+CREATE TABLE dim_kat(kat_key INTEGER PRIMARY KEY, kategoriya TEXT, bolim TEXT);
+INSERT INTO dim_kat VALUES (1,'Oziq-ovqat','Oziq-ovqat va ichimlik'),(2,'Ichimliklar','Oziq-ovqat va ichimlik'),(3,'Maishiy kimyo','Nooziq-ovqat');
+CREATE TABLE fakt(oy_key INTEGER, dokon_key INTEGER, kat_key INTEGER, summa INTEGER);
+INSERT INTO fakt VALUES (202601,1,1,385),(202601,1,2,195),(202601,1,3,150),(202601,2,1,287),(202601,2,2,106),(202601,2,3,97),(202601,3,1,207),(202601,3,2,87),(202601,3,3,75),(202602,1,1,365),(202602,1,2,183),(202602,1,3,137),(202602,2,1,271),(202602,2,2,109),(202602,2,3,81),(202602,3,1,195),(202602,3,2,79),(202602,3,3,62),(202603,1,1,443),(202603,1,2,255),(202603,1,3,182),(202603,2,1,330),(202603,2,2,149),(202603,2,3,119),(202603,3,1,228),(202603,3,2,122),(202603,3,3,81),(202604,1,1,418),(202604,1,2,276),(202604,1,3,147),(202604,2,1,311),(202604,2,2,152),(202604,2,3,95),(202604,3,1,224),(202604,3,2,124),(202604,3,3,73),(202605,1,1,467),(202605,1,2,356),(202605,1,3,161),(202605,2,1,338),(202605,2,2,208),(202605,2,3,95),(202605,3,1,242),(202605,3,2,170),(202605,3,3,72),(202606,1,1,497),(202606,1,2,440),(202606,1,3,159),(202606,2,1,370),(202606,2,2,255),(202606,2,3,104),(202606,3,1,256),(202606,3,2,206),(202606,3,3,69);
+CREATE VIEW kub_v AS SELECT o.oy, o.chorak, o.yil, d.shahar, d.mintaqa, k.kategoriya, k.bolim, f.summa FROM fakt f JOIN dim_oy o ON o.oy_key = f.oy_key JOIN dim_dokon d ON d.dokon_key = f.dokon_key JOIN dim_kat k ON k.kat_key = f.kat_key;
+  </script>
+  <script type="text/plain" class="kod">
+WITH o AS (
+  SELECT oy, SUM(summa) AS tushum FROM kub_v GROUP BY oy
+)
+SELECT oy, tushum,
+       SUM(tushum) OVER (ORDER BY oy)                       AS jamlanma,     -- running total
+       LAG(tushum) OVER (ORDER BY oy)                       AS otgan_oy,
+       ROUND(100.0 * (tushum - LAG(tushum) OVER (ORDER BY oy))
+             / LAG(tushum) OVER (ORDER BY oy), 1)           AS osish_foiz,
+       RANK() OVER (ORDER BY tushum DESC)                   AS reyting
+FROM o
+ORDER BY oy;
+  </script></div>
+
+  <h3>pandas’da xuddi shu kub</h3>
+  <p><code>pivot_table(..., margins=True)</code> — bitta qatorda ROLLUP’ning ikki o‘lchovli ekvivalenti: qator va ustun jamilari avtomatik qo‘shiladi.</p>
+  <div class="w-py" data-title="pandas: pivot_table + margins" data-rows="22" data-desc="pandas birinchi marta yuklanayotganda biroz kuting.">
+  <script type="text/plain" class="kod">
+import pandas as pd
+
+J = [385,195,150,287,106,97,207,87,75,365,183,137,271,109,81,195,79,62,443,255,182,330,149,119,228,122,81,
+     418,276,147,311,152,95,224,124,73,467,356,161,338,208,95,242,170,72,497,440,159,370,255,104,256,206,69]
+S = ["Toshkent", "Andijon", "Namangan"]
+K = ["Oziq-ovqat", "Ichimliklar", "Maishiy kimyo"]
+rows = [{"oy": f"2026-0{m+1}", "chorak": "Q1" if m < 3 else "Q2", "shahar": S[d], "kategoriya": K[k],
+         "summa": J[(m * 3 + d) * 3 + k]} for m in range(6) for d in range(3) for k in range(3)]
+kub = pd.DataFrame(rows)
+
+pv = kub.pivot_table(index="shahar", columns="chorak", values="summa", aggfunc="sum",
+                     margins=True, margins_name="JAMI")
+print(pv, "\n")
+# slice + dice + roll-up bir qatorda:
+print(kub[(kub.chorak == "Q2") & (kub.kategoriya != "Maishiy kimyo")]
+      .groupby(["shahar", "kategoriya"])["summa"].sum().unstack())
+  </script></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Kuboidlar soni","task":"<p>Kubda 4 ta o‘lchov bor (ierarxiyalarsiz): hudud, mahsulot, vaqt, kanal.</p>","predict":{"q":"Nechta kuboid?","o":["4","8","16","24"],"a":2},"result":"<b>16</b>","why":"Har bir o‘lchov guruhlashda yoki qatnashadi, yoki yo‘q: 2⁴ = 16 (apex kuboid () ham kiradi).","more":"Ierarxiyalar bilan — Π(Lᵢ + 1)."},
+   {"t":"Roll-up va jami","task":"<p>Oylik kuboiddagi barcha qiymatlar yig‘indisi 11 265. Vaqt bo‘yicha roll-up (oy → chorak) qilindi.</p>","predict":{"q":"Choraklik kuboid yig‘indisi?","o":["11 265","≈ 5 630","≈ 1 880","O‘zgaradi, bog‘liq"],"a":0},"result":"<code>11 265</code>","why":"Tushum additiv — roll-up faqat qayta guruhlaydi.","more":"Noadditiv ko‘rsatkichlarda (o‘rtacha narx, noyob mijozlar soni) bunday emas: oylik noyob mijozlarni qo‘shsangiz, choraklikdan ko‘p chiqadi."},
+   {"t":"UNION’da ustunlar soni","task":"<pre class=\"code\">SELECT shahar, chorak, SUM(summa) FROM kub_v GROUP BY shahar, chorak\nUNION ALL\nSELECT shahar, SUM(summa) FROM kub_v GROUP BY shahar;</pre>","predict":{"q":"Nima bo‘ladi?","o":["Oraliq jamilar qo‘shiladi","Xato: ustunlar soni har xil","Faqat birinchi qism ishlaydi","NULL lar bilan to‘ldiriladi"],"a":1},"result":"<b>Xato</b>: SELECTs to the left and right of UNION ALL do not have the same number of result columns","why":"UNION’ning barcha qismlari bir xil sondagi ustunga ega bo‘lishi kerak.","more":"Oraliq jamida chorak o‘rniga <code>'JAMI'</code> (yoki NULL) qo‘ying."},
+   {"t":"Oyna funksiyasi va GROUP BY","task":"<pre class=\"code\">SELECT shahar, SUM(summa) AS t,\n       SUM(SUM(summa)) OVER () AS hammasi\nFROM kub_v GROUP BY shahar;</pre>","predict":{"q":"hammasi ustunida nima chiqadi?","o":["Har qatorda umumiy jami (11 265)","Har qatorda o‘sha shahar jami","Xato","NULL"],"a":0},"result":"Har qatorda <code>11265</code>","why":"Oyna funksiyasi GROUP BY’dan keyin bajariladi: tashqi SUM … OVER () guruhlangan qatorlar ustida ishlaydi.","more":"Ulush: <code>100.0 * SUM(summa) / SUM(SUM(summa)) OVER ()</code>."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">9 ta SQL topshiriq — barchasi <code>kub_v</code> ko‘rinishi (oy, chorak, yil, shahar, mintaqa, kategoriya, bolim, summa) ustida. «Jadvallar» tugmasi bilan tuzilishni ko‘ring. Saralash so‘ralgan bo‘lsa — tartib ham tekshiriladi.</p>
+
+  <div class="w-sql" data-title="1. Slice: mart oyi" data-desc="Slice: faqat 2026-03 oyi. Har bir shahar uchun tushum, kamayish tartibida." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_oy(oy_key INTEGER PRIMARY KEY, oy TEXT, chorak TEXT, yil INTEGER);
+INSERT INTO dim_oy VALUES (202601,'2026-01','2026-Q1',2026),(202602,'2026-02','2026-Q1',2026),(202603,'2026-03','2026-Q1',2026),(202604,'2026-04','2026-Q2',2026),(202605,'2026-05','2026-Q2',2026),(202606,'2026-06','2026-Q2',2026);
+CREATE TABLE dim_dokon(dokon_key INTEGER PRIMARY KEY, nom TEXT, shahar TEXT, mintaqa TEXT);
+INSERT INTO dim_dokon VALUES (1,'Korzinka Chilonzor','Toshkent','Poytaxt'),(2,'Makro Andijon','Andijon','Vodiy'),(3,'Havas Namangan','Namangan','Vodiy');
+CREATE TABLE dim_kat(kat_key INTEGER PRIMARY KEY, kategoriya TEXT, bolim TEXT);
+INSERT INTO dim_kat VALUES (1,'Oziq-ovqat','Oziq-ovqat va ichimlik'),(2,'Ichimliklar','Oziq-ovqat va ichimlik'),(3,'Maishiy kimyo','Nooziq-ovqat');
+CREATE TABLE fakt(oy_key INTEGER, dokon_key INTEGER, kat_key INTEGER, summa INTEGER);
+INSERT INTO fakt VALUES (202601,1,1,385),(202601,1,2,195),(202601,1,3,150),(202601,2,1,287),(202601,2,2,106),(202601,2,3,97),(202601,3,1,207),(202601,3,2,87),(202601,3,3,75),(202602,1,1,365),(202602,1,2,183),(202602,1,3,137),(202602,2,1,271),(202602,2,2,109),(202602,2,3,81),(202602,3,1,195),(202602,3,2,79),(202602,3,3,62),(202603,1,1,443),(202603,1,2,255),(202603,1,3,182),(202603,2,1,330),(202603,2,2,149),(202603,2,3,119),(202603,3,1,228),(202603,3,2,122),(202603,3,3,81),(202604,1,1,418),(202604,1,2,276),(202604,1,3,147),(202604,2,1,311),(202604,2,2,152),(202604,2,3,95),(202604,3,1,224),(202604,3,2,124),(202604,3,3,73),(202605,1,1,467),(202605,1,2,356),(202605,1,3,161),(202605,2,1,338),(202605,2,2,208),(202605,2,3,95),(202605,3,1,242),(202605,3,2,170),(202605,3,3,72),(202606,1,1,497),(202606,1,2,440),(202606,1,3,159),(202606,2,1,370),(202606,2,2,255),(202606,2,3,104),(202606,3,1,256),(202606,3,2,206),(202606,3,3,69);
+CREATE VIEW kub_v AS SELECT o.oy, o.chorak, o.yil, d.shahar, d.mintaqa, k.kategoriya, k.bolim, f.summa FROM fakt f JOIN dim_oy o ON o.oy_key = f.oy_key JOIN dim_dokon d ON d.dokon_key = f.dokon_key JOIN dim_kat k ON k.kat_key = f.kat_key;
+  </script>
+  <script type="text/plain" class="kod">
+SELECT shahar, SUM(summa) AS tushum
+FROM kub_v
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT shahar, SUM(summa) AS tushum
+FROM kub_v
+WHERE oy = '2026-03'
+GROUP BY shahar
+ORDER BY tushum DESC;
+  </script></div>
+
+  <div class="w-sql" data-title="2. Dice: Vodiy, Q2, oziq-ovqat va ichimliklar" data-desc="Dice: mintaqa = 'Vodiy', chorak = '2026-Q2', bolim = 'Oziq-ovqat va ichimlik'. Har bir (shahar, kategoriya) uchun tushum; shahar, keyin kategoriya bo‘yicha alifbo tartibida." data-rows="7">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_oy(oy_key INTEGER PRIMARY KEY, oy TEXT, chorak TEXT, yil INTEGER);
+INSERT INTO dim_oy VALUES (202601,'2026-01','2026-Q1',2026),(202602,'2026-02','2026-Q1',2026),(202603,'2026-03','2026-Q1',2026),(202604,'2026-04','2026-Q2',2026),(202605,'2026-05','2026-Q2',2026),(202606,'2026-06','2026-Q2',2026);
+CREATE TABLE dim_dokon(dokon_key INTEGER PRIMARY KEY, nom TEXT, shahar TEXT, mintaqa TEXT);
+INSERT INTO dim_dokon VALUES (1,'Korzinka Chilonzor','Toshkent','Poytaxt'),(2,'Makro Andijon','Andijon','Vodiy'),(3,'Havas Namangan','Namangan','Vodiy');
+CREATE TABLE dim_kat(kat_key INTEGER PRIMARY KEY, kategoriya TEXT, bolim TEXT);
+INSERT INTO dim_kat VALUES (1,'Oziq-ovqat','Oziq-ovqat va ichimlik'),(2,'Ichimliklar','Oziq-ovqat va ichimlik'),(3,'Maishiy kimyo','Nooziq-ovqat');
+CREATE TABLE fakt(oy_key INTEGER, dokon_key INTEGER, kat_key INTEGER, summa INTEGER);
+INSERT INTO fakt VALUES (202601,1,1,385),(202601,1,2,195),(202601,1,3,150),(202601,2,1,287),(202601,2,2,106),(202601,2,3,97),(202601,3,1,207),(202601,3,2,87),(202601,3,3,75),(202602,1,1,365),(202602,1,2,183),(202602,1,3,137),(202602,2,1,271),(202602,2,2,109),(202602,2,3,81),(202602,3,1,195),(202602,3,2,79),(202602,3,3,62),(202603,1,1,443),(202603,1,2,255),(202603,1,3,182),(202603,2,1,330),(202603,2,2,149),(202603,2,3,119),(202603,3,1,228),(202603,3,2,122),(202603,3,3,81),(202604,1,1,418),(202604,1,2,276),(202604,1,3,147),(202604,2,1,311),(202604,2,2,152),(202604,2,3,95),(202604,3,1,224),(202604,3,2,124),(202604,3,3,73),(202605,1,1,467),(202605,1,2,356),(202605,1,3,161),(202605,2,1,338),(202605,2,2,208),(202605,2,3,95),(202605,3,1,242),(202605,3,2,170),(202605,3,3,72),(202606,1,1,497),(202606,1,2,440),(202606,1,3,159),(202606,2,1,370),(202606,2,2,255),(202606,2,3,104),(202606,3,1,256),(202606,3,2,206),(202606,3,3,69);
+CREATE VIEW kub_v AS SELECT o.oy, o.chorak, o.yil, d.shahar, d.mintaqa, k.kategoriya, k.bolim, f.summa FROM fakt f JOIN dim_oy o ON o.oy_key = f.oy_key JOIN dim_dokon d ON d.dokon_key = f.dokon_key JOIN dim_kat k ON k.kat_key = f.kat_key;
+  </script>
+  <script type="text/plain" class="kod">
+SELECT shahar, kategoriya, SUM(summa) AS tushum
+FROM kub_v
+WHERE
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT shahar, kategoriya, SUM(summa) AS tushum
+FROM kub_v
+WHERE mintaqa = 'Vodiy' AND chorak = '2026-Q2' AND bolim = 'Oziq-ovqat va ichimlik'
+GROUP BY shahar, kategoriya
+ORDER BY shahar, kategoriya;
+  </script></div>
+
+  <div class="w-sql" data-title="3. Roll-up: mintaqa × chorak" data-desc="Hudud bo‘yicha shahar → mintaqa, vaqt bo‘yicha oy → chorak roll-up. Har bir (mintaqa, chorak) uchun tushum; mintaqa, keyin chorak bo‘yicha saralang." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_oy(oy_key INTEGER PRIMARY KEY, oy TEXT, chorak TEXT, yil INTEGER);
+INSERT INTO dim_oy VALUES (202601,'2026-01','2026-Q1',2026),(202602,'2026-02','2026-Q1',2026),(202603,'2026-03','2026-Q1',2026),(202604,'2026-04','2026-Q2',2026),(202605,'2026-05','2026-Q2',2026),(202606,'2026-06','2026-Q2',2026);
+CREATE TABLE dim_dokon(dokon_key INTEGER PRIMARY KEY, nom TEXT, shahar TEXT, mintaqa TEXT);
+INSERT INTO dim_dokon VALUES (1,'Korzinka Chilonzor','Toshkent','Poytaxt'),(2,'Makro Andijon','Andijon','Vodiy'),(3,'Havas Namangan','Namangan','Vodiy');
+CREATE TABLE dim_kat(kat_key INTEGER PRIMARY KEY, kategoriya TEXT, bolim TEXT);
+INSERT INTO dim_kat VALUES (1,'Oziq-ovqat','Oziq-ovqat va ichimlik'),(2,'Ichimliklar','Oziq-ovqat va ichimlik'),(3,'Maishiy kimyo','Nooziq-ovqat');
+CREATE TABLE fakt(oy_key INTEGER, dokon_key INTEGER, kat_key INTEGER, summa INTEGER);
+INSERT INTO fakt VALUES (202601,1,1,385),(202601,1,2,195),(202601,1,3,150),(202601,2,1,287),(202601,2,2,106),(202601,2,3,97),(202601,3,1,207),(202601,3,2,87),(202601,3,3,75),(202602,1,1,365),(202602,1,2,183),(202602,1,3,137),(202602,2,1,271),(202602,2,2,109),(202602,2,3,81),(202602,3,1,195),(202602,3,2,79),(202602,3,3,62),(202603,1,1,443),(202603,1,2,255),(202603,1,3,182),(202603,2,1,330),(202603,2,2,149),(202603,2,3,119),(202603,3,1,228),(202603,3,2,122),(202603,3,3,81),(202604,1,1,418),(202604,1,2,276),(202604,1,3,147),(202604,2,1,311),(202604,2,2,152),(202604,2,3,95),(202604,3,1,224),(202604,3,2,124),(202604,3,3,73),(202605,1,1,467),(202605,1,2,356),(202605,1,3,161),(202605,2,1,338),(202605,2,2,208),(202605,2,3,95),(202605,3,1,242),(202605,3,2,170),(202605,3,3,72),(202606,1,1,497),(202606,1,2,440),(202606,1,3,159),(202606,2,1,370),(202606,2,2,255),(202606,2,3,104),(202606,3,1,256),(202606,3,2,206),(202606,3,3,69);
+CREATE VIEW kub_v AS SELECT o.oy, o.chorak, o.yil, d.shahar, d.mintaqa, k.kategoriya, k.bolim, f.summa FROM fakt f JOIN dim_oy o ON o.oy_key = f.oy_key JOIN dim_dokon d ON d.dokon_key = f.dokon_key JOIN dim_kat k ON k.kat_key = f.kat_key;
+  </script>
+  <script type="text/plain" class="kod">
+SELECT mintaqa, chorak, SUM(summa) AS tushum
+FROM kub_v
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT mintaqa, chorak, SUM(summa) AS tushum
+FROM kub_v
+GROUP BY mintaqa, chorak
+ORDER BY mintaqa, chorak;
+  </script></div>
+
+  <div class="w-sql" data-title="4. ROLLUP(shahar, chorak)" data-desc="UNION ALL bilan ROLLUP: (shahar, chorak), har bir shahar uchun oraliq jami (chorak = 'JAMI') va umumiy jami (shahar = 'JAMI', chorak = 'JAMI'). Uch ustun: shahar, chorak, tushum. Tartib: umumiy jami oxirida; shaharlar alifbo bo‘yicha; har bir shaharda avval choraklar, keyin uning JAMIsi. Maslahat: Namuna 2 dagi daraja usuli." data-rows="12">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_oy(oy_key INTEGER PRIMARY KEY, oy TEXT, chorak TEXT, yil INTEGER);
+INSERT INTO dim_oy VALUES (202601,'2026-01','2026-Q1',2026),(202602,'2026-02','2026-Q1',2026),(202603,'2026-03','2026-Q1',2026),(202604,'2026-04','2026-Q2',2026),(202605,'2026-05','2026-Q2',2026),(202606,'2026-06','2026-Q2',2026);
+CREATE TABLE dim_dokon(dokon_key INTEGER PRIMARY KEY, nom TEXT, shahar TEXT, mintaqa TEXT);
+INSERT INTO dim_dokon VALUES (1,'Korzinka Chilonzor','Toshkent','Poytaxt'),(2,'Makro Andijon','Andijon','Vodiy'),(3,'Havas Namangan','Namangan','Vodiy');
+CREATE TABLE dim_kat(kat_key INTEGER PRIMARY KEY, kategoriya TEXT, bolim TEXT);
+INSERT INTO dim_kat VALUES (1,'Oziq-ovqat','Oziq-ovqat va ichimlik'),(2,'Ichimliklar','Oziq-ovqat va ichimlik'),(3,'Maishiy kimyo','Nooziq-ovqat');
+CREATE TABLE fakt(oy_key INTEGER, dokon_key INTEGER, kat_key INTEGER, summa INTEGER);
+INSERT INTO fakt VALUES (202601,1,1,385),(202601,1,2,195),(202601,1,3,150),(202601,2,1,287),(202601,2,2,106),(202601,2,3,97),(202601,3,1,207),(202601,3,2,87),(202601,3,3,75),(202602,1,1,365),(202602,1,2,183),(202602,1,3,137),(202602,2,1,271),(202602,2,2,109),(202602,2,3,81),(202602,3,1,195),(202602,3,2,79),(202602,3,3,62),(202603,1,1,443),(202603,1,2,255),(202603,1,3,182),(202603,2,1,330),(202603,2,2,149),(202603,2,3,119),(202603,3,1,228),(202603,3,2,122),(202603,3,3,81),(202604,1,1,418),(202604,1,2,276),(202604,1,3,147),(202604,2,1,311),(202604,2,2,152),(202604,2,3,95),(202604,3,1,224),(202604,3,2,124),(202604,3,3,73),(202605,1,1,467),(202605,1,2,356),(202605,1,3,161),(202605,2,1,338),(202605,2,2,208),(202605,2,3,95),(202605,3,1,242),(202605,3,2,170),(202605,3,3,72),(202606,1,1,497),(202606,1,2,440),(202606,1,3,159),(202606,2,1,370),(202606,2,2,255),(202606,2,3,104),(202606,3,1,256),(202606,3,2,206),(202606,3,3,69);
+CREATE VIEW kub_v AS SELECT o.oy, o.chorak, o.yil, d.shahar, d.mintaqa, k.kategoriya, k.bolim, f.summa FROM fakt f JOIN dim_oy o ON o.oy_key = f.oy_key JOIN dim_dokon d ON d.dokon_key = f.dokon_key JOIN dim_kat k ON k.kat_key = f.kat_key;
+  </script>
+  <script type="text/plain" class="kod">
+SELECT shahar, chorak, tushum FROM (
+  SELECT shahar, chorak, SUM(summa) AS tushum, 0 AS daraja FROM kub_v GROUP BY shahar, chorak
+  -- UNION ALL ...
+)
+ORDER BY daraja = 2, shahar, daraja, chorak;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT shahar, chorak, tushum FROM (
+  SELECT shahar, chorak, SUM(summa) AS tushum, 0 AS daraja FROM kub_v GROUP BY shahar, chorak
+  UNION ALL
+  SELECT shahar, 'JAMI', SUM(summa), 1 FROM kub_v GROUP BY shahar
+  UNION ALL
+  SELECT 'JAMI', 'JAMI', SUM(summa), 2 FROM kub_v
+)
+ORDER BY daraja = 2, shahar, daraja, chorak;
+  </script></div>
+
+  <div class="w-sql" data-title="5. Pivot: kategoriya × chorak" data-desc="Qatorlarda kategoriya, ustunlarda q1, q2 (choraklar tushumi) va jami. SUM(CASE WHEN …) dan foydalaning. jami bo‘yicha kamayish tartibida." data-rows="8">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_oy(oy_key INTEGER PRIMARY KEY, oy TEXT, chorak TEXT, yil INTEGER);
+INSERT INTO dim_oy VALUES (202601,'2026-01','2026-Q1',2026),(202602,'2026-02','2026-Q1',2026),(202603,'2026-03','2026-Q1',2026),(202604,'2026-04','2026-Q2',2026),(202605,'2026-05','2026-Q2',2026),(202606,'2026-06','2026-Q2',2026);
+CREATE TABLE dim_dokon(dokon_key INTEGER PRIMARY KEY, nom TEXT, shahar TEXT, mintaqa TEXT);
+INSERT INTO dim_dokon VALUES (1,'Korzinka Chilonzor','Toshkent','Poytaxt'),(2,'Makro Andijon','Andijon','Vodiy'),(3,'Havas Namangan','Namangan','Vodiy');
+CREATE TABLE dim_kat(kat_key INTEGER PRIMARY KEY, kategoriya TEXT, bolim TEXT);
+INSERT INTO dim_kat VALUES (1,'Oziq-ovqat','Oziq-ovqat va ichimlik'),(2,'Ichimliklar','Oziq-ovqat va ichimlik'),(3,'Maishiy kimyo','Nooziq-ovqat');
+CREATE TABLE fakt(oy_key INTEGER, dokon_key INTEGER, kat_key INTEGER, summa INTEGER);
+INSERT INTO fakt VALUES (202601,1,1,385),(202601,1,2,195),(202601,1,3,150),(202601,2,1,287),(202601,2,2,106),(202601,2,3,97),(202601,3,1,207),(202601,3,2,87),(202601,3,3,75),(202602,1,1,365),(202602,1,2,183),(202602,1,3,137),(202602,2,1,271),(202602,2,2,109),(202602,2,3,81),(202602,3,1,195),(202602,3,2,79),(202602,3,3,62),(202603,1,1,443),(202603,1,2,255),(202603,1,3,182),(202603,2,1,330),(202603,2,2,149),(202603,2,3,119),(202603,3,1,228),(202603,3,2,122),(202603,3,3,81),(202604,1,1,418),(202604,1,2,276),(202604,1,3,147),(202604,2,1,311),(202604,2,2,152),(202604,2,3,95),(202604,3,1,224),(202604,3,2,124),(202604,3,3,73),(202605,1,1,467),(202605,1,2,356),(202605,1,3,161),(202605,2,1,338),(202605,2,2,208),(202605,2,3,95),(202605,3,1,242),(202605,3,2,170),(202605,3,3,72),(202606,1,1,497),(202606,1,2,440),(202606,1,3,159),(202606,2,1,370),(202606,2,2,255),(202606,2,3,104),(202606,3,1,256),(202606,3,2,206),(202606,3,3,69);
+CREATE VIEW kub_v AS SELECT o.oy, o.chorak, o.yil, d.shahar, d.mintaqa, k.kategoriya, k.bolim, f.summa FROM fakt f JOIN dim_oy o ON o.oy_key = f.oy_key JOIN dim_dokon d ON d.dokon_key = f.dokon_key JOIN dim_kat k ON k.kat_key = f.kat_key;
+  </script>
+  <script type="text/plain" class="kod">
+SELECT kategoriya,
+       SUM(CASE WHEN chorak = '2026-Q1' THEN summa ELSE 0 END) AS q1,
+FROM kub_v
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT kategoriya,
+       SUM(CASE WHEN chorak = '2026-Q1' THEN summa ELSE 0 END) AS q1,
+       SUM(CASE WHEN chorak = '2026-Q2' THEN summa ELSE 0 END) AS q2,
+       SUM(summa) AS jami
+FROM kub_v
+GROUP BY kategoriya
+ORDER BY jami DESC;
+  </script></div>
+
+  <div class="w-sql" data-title="6. Chorak ichidagi ulush" data-desc="Har bir (chorak, shahar) uchun tushum va uning shu chorak tushumidagi ulushi foizda (ROUND(…, 1)) — oyna funksiyasi SUM(SUM(summa)) OVER (PARTITION BY chorak). Chorak, keyin ulush (kamayish) bo‘yicha saralang." data-rows="8">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_oy(oy_key INTEGER PRIMARY KEY, oy TEXT, chorak TEXT, yil INTEGER);
+INSERT INTO dim_oy VALUES (202601,'2026-01','2026-Q1',2026),(202602,'2026-02','2026-Q1',2026),(202603,'2026-03','2026-Q1',2026),(202604,'2026-04','2026-Q2',2026),(202605,'2026-05','2026-Q2',2026),(202606,'2026-06','2026-Q2',2026);
+CREATE TABLE dim_dokon(dokon_key INTEGER PRIMARY KEY, nom TEXT, shahar TEXT, mintaqa TEXT);
+INSERT INTO dim_dokon VALUES (1,'Korzinka Chilonzor','Toshkent','Poytaxt'),(2,'Makro Andijon','Andijon','Vodiy'),(3,'Havas Namangan','Namangan','Vodiy');
+CREATE TABLE dim_kat(kat_key INTEGER PRIMARY KEY, kategoriya TEXT, bolim TEXT);
+INSERT INTO dim_kat VALUES (1,'Oziq-ovqat','Oziq-ovqat va ichimlik'),(2,'Ichimliklar','Oziq-ovqat va ichimlik'),(3,'Maishiy kimyo','Nooziq-ovqat');
+CREATE TABLE fakt(oy_key INTEGER, dokon_key INTEGER, kat_key INTEGER, summa INTEGER);
+INSERT INTO fakt VALUES (202601,1,1,385),(202601,1,2,195),(202601,1,3,150),(202601,2,1,287),(202601,2,2,106),(202601,2,3,97),(202601,3,1,207),(202601,3,2,87),(202601,3,3,75),(202602,1,1,365),(202602,1,2,183),(202602,1,3,137),(202602,2,1,271),(202602,2,2,109),(202602,2,3,81),(202602,3,1,195),(202602,3,2,79),(202602,3,3,62),(202603,1,1,443),(202603,1,2,255),(202603,1,3,182),(202603,2,1,330),(202603,2,2,149),(202603,2,3,119),(202603,3,1,228),(202603,3,2,122),(202603,3,3,81),(202604,1,1,418),(202604,1,2,276),(202604,1,3,147),(202604,2,1,311),(202604,2,2,152),(202604,2,3,95),(202604,3,1,224),(202604,3,2,124),(202604,3,3,73),(202605,1,1,467),(202605,1,2,356),(202605,1,3,161),(202605,2,1,338),(202605,2,2,208),(202605,2,3,95),(202605,3,1,242),(202605,3,2,170),(202605,3,3,72),(202606,1,1,497),(202606,1,2,440),(202606,1,3,159),(202606,2,1,370),(202606,2,2,255),(202606,2,3,104),(202606,3,1,256),(202606,3,2,206),(202606,3,3,69);
+CREATE VIEW kub_v AS SELECT o.oy, o.chorak, o.yil, d.shahar, d.mintaqa, k.kategoriya, k.bolim, f.summa FROM fakt f JOIN dim_oy o ON o.oy_key = f.oy_key JOIN dim_dokon d ON d.dokon_key = f.dokon_key JOIN dim_kat k ON k.kat_key = f.kat_key;
+  </script>
+  <script type="text/plain" class="kod">
+SELECT chorak, shahar, SUM(summa) AS tushum,
+       ROUND(100.0 * SUM(summa) / SUM(SUM(summa)) OVER (...), 1) AS ulush
+FROM kub_v
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT chorak, shahar, SUM(summa) AS tushum,
+       ROUND(100.0 * SUM(summa) / SUM(SUM(summa)) OVER (PARTITION BY chorak), 1) AS ulush
+FROM kub_v
+GROUP BY chorak, shahar
+ORDER BY chorak, ulush DESC;
+  </script></div>
+
+  <div class="w-sql" data-title="7. Shahar ichida kategoriyalar reytingi" data-desc="Har bir shaharda kategoriyalarni yarim yillik tushum bo‘yicha RANK() bilan reytinglang (1 — eng katta). Faqat 1-o‘rindagilarni chiqaring: shahar, kategoriya, tushum. Shahar bo‘yicha saralang." data-rows="10">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_oy(oy_key INTEGER PRIMARY KEY, oy TEXT, chorak TEXT, yil INTEGER);
+INSERT INTO dim_oy VALUES (202601,'2026-01','2026-Q1',2026),(202602,'2026-02','2026-Q1',2026),(202603,'2026-03','2026-Q1',2026),(202604,'2026-04','2026-Q2',2026),(202605,'2026-05','2026-Q2',2026),(202606,'2026-06','2026-Q2',2026);
+CREATE TABLE dim_dokon(dokon_key INTEGER PRIMARY KEY, nom TEXT, shahar TEXT, mintaqa TEXT);
+INSERT INTO dim_dokon VALUES (1,'Korzinka Chilonzor','Toshkent','Poytaxt'),(2,'Makro Andijon','Andijon','Vodiy'),(3,'Havas Namangan','Namangan','Vodiy');
+CREATE TABLE dim_kat(kat_key INTEGER PRIMARY KEY, kategoriya TEXT, bolim TEXT);
+INSERT INTO dim_kat VALUES (1,'Oziq-ovqat','Oziq-ovqat va ichimlik'),(2,'Ichimliklar','Oziq-ovqat va ichimlik'),(3,'Maishiy kimyo','Nooziq-ovqat');
+CREATE TABLE fakt(oy_key INTEGER, dokon_key INTEGER, kat_key INTEGER, summa INTEGER);
+INSERT INTO fakt VALUES (202601,1,1,385),(202601,1,2,195),(202601,1,3,150),(202601,2,1,287),(202601,2,2,106),(202601,2,3,97),(202601,3,1,207),(202601,3,2,87),(202601,3,3,75),(202602,1,1,365),(202602,1,2,183),(202602,1,3,137),(202602,2,1,271),(202602,2,2,109),(202602,2,3,81),(202602,3,1,195),(202602,3,2,79),(202602,3,3,62),(202603,1,1,443),(202603,1,2,255),(202603,1,3,182),(202603,2,1,330),(202603,2,2,149),(202603,2,3,119),(202603,3,1,228),(202603,3,2,122),(202603,3,3,81),(202604,1,1,418),(202604,1,2,276),(202604,1,3,147),(202604,2,1,311),(202604,2,2,152),(202604,2,3,95),(202604,3,1,224),(202604,3,2,124),(202604,3,3,73),(202605,1,1,467),(202605,1,2,356),(202605,1,3,161),(202605,2,1,338),(202605,2,2,208),(202605,2,3,95),(202605,3,1,242),(202605,3,2,170),(202605,3,3,72),(202606,1,1,497),(202606,1,2,440),(202606,1,3,159),(202606,2,1,370),(202606,2,2,255),(202606,2,3,104),(202606,3,1,256),(202606,3,2,206),(202606,3,3,69);
+CREATE VIEW kub_v AS SELECT o.oy, o.chorak, o.yil, d.shahar, d.mintaqa, k.kategoriya, k.bolim, f.summa FROM fakt f JOIN dim_oy o ON o.oy_key = f.oy_key JOIN dim_dokon d ON d.dokon_key = f.dokon_key JOIN dim_kat k ON k.kat_key = f.kat_key;
+  </script>
+  <script type="text/plain" class="kod">
+WITH t AS (
+  SELECT shahar, kategoriya, SUM(summa) AS tushum,
+         RANK() OVER (PARTITION BY ... ORDER BY ...) AS o_rin
+  FROM kub_v
+  GROUP BY shahar, kategoriya
+)
+SELECT shahar, kategoriya, tushum FROM t
+  </script>
+  <script type="text/plain" class="yechim">
+WITH t AS (
+  SELECT shahar, kategoriya, SUM(summa) AS tushum,
+         RANK() OVER (PARTITION BY shahar ORDER BY SUM(summa) DESC) AS o_rin
+  FROM kub_v
+  GROUP BY shahar, kategoriya
+)
+SELECT shahar, kategoriya, tushum FROM t
+WHERE o_rin = 1
+ORDER BY shahar;
+  </script></div>
+
+  <div class="w-sql" data-title="8. Ichimliklar: oyma-oy o‘sish" data-desc="Faqat 'Ichimliklar' kategoriyasi (slice). Har bir oy uchun: oy, tushum va o‘tgan oyga nisbatan o‘sish foizi (ROUND(…, 1); yanvar uchun NULL) — LAG. Oy bo‘yicha saralang. Yozda ichimliklar qanday o‘sayapti?" data-rows="10">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_oy(oy_key INTEGER PRIMARY KEY, oy TEXT, chorak TEXT, yil INTEGER);
+INSERT INTO dim_oy VALUES (202601,'2026-01','2026-Q1',2026),(202602,'2026-02','2026-Q1',2026),(202603,'2026-03','2026-Q1',2026),(202604,'2026-04','2026-Q2',2026),(202605,'2026-05','2026-Q2',2026),(202606,'2026-06','2026-Q2',2026);
+CREATE TABLE dim_dokon(dokon_key INTEGER PRIMARY KEY, nom TEXT, shahar TEXT, mintaqa TEXT);
+INSERT INTO dim_dokon VALUES (1,'Korzinka Chilonzor','Toshkent','Poytaxt'),(2,'Makro Andijon','Andijon','Vodiy'),(3,'Havas Namangan','Namangan','Vodiy');
+CREATE TABLE dim_kat(kat_key INTEGER PRIMARY KEY, kategoriya TEXT, bolim TEXT);
+INSERT INTO dim_kat VALUES (1,'Oziq-ovqat','Oziq-ovqat va ichimlik'),(2,'Ichimliklar','Oziq-ovqat va ichimlik'),(3,'Maishiy kimyo','Nooziq-ovqat');
+CREATE TABLE fakt(oy_key INTEGER, dokon_key INTEGER, kat_key INTEGER, summa INTEGER);
+INSERT INTO fakt VALUES (202601,1,1,385),(202601,1,2,195),(202601,1,3,150),(202601,2,1,287),(202601,2,2,106),(202601,2,3,97),(202601,3,1,207),(202601,3,2,87),(202601,3,3,75),(202602,1,1,365),(202602,1,2,183),(202602,1,3,137),(202602,2,1,271),(202602,2,2,109),(202602,2,3,81),(202602,3,1,195),(202602,3,2,79),(202602,3,3,62),(202603,1,1,443),(202603,1,2,255),(202603,1,3,182),(202603,2,1,330),(202603,2,2,149),(202603,2,3,119),(202603,3,1,228),(202603,3,2,122),(202603,3,3,81),(202604,1,1,418),(202604,1,2,276),(202604,1,3,147),(202604,2,1,311),(202604,2,2,152),(202604,2,3,95),(202604,3,1,224),(202604,3,2,124),(202604,3,3,73),(202605,1,1,467),(202605,1,2,356),(202605,1,3,161),(202605,2,1,338),(202605,2,2,208),(202605,2,3,95),(202605,3,1,242),(202605,3,2,170),(202605,3,3,72),(202606,1,1,497),(202606,1,2,440),(202606,1,3,159),(202606,2,1,370),(202606,2,2,255),(202606,2,3,104),(202606,3,1,256),(202606,3,2,206),(202606,3,3,69);
+CREATE VIEW kub_v AS SELECT o.oy, o.chorak, o.yil, d.shahar, d.mintaqa, k.kategoriya, k.bolim, f.summa FROM fakt f JOIN dim_oy o ON o.oy_key = f.oy_key JOIN dim_dokon d ON d.dokon_key = f.dokon_key JOIN dim_kat k ON k.kat_key = f.kat_key;
+  </script>
+  <script type="text/plain" class="kod">
+WITH o AS (
+  SELECT oy, SUM(summa) AS tushum FROM kub_v
+  WHERE kategoriya = 'Ichimliklar'
+  GROUP BY oy
+)
+SELECT oy, tushum
+FROM o
+  </script>
+  <script type="text/plain" class="yechim">
+WITH o AS (
+  SELECT oy, SUM(summa) AS tushum FROM kub_v
+  WHERE kategoriya = 'Ichimliklar'
+  GROUP BY oy
+)
+SELECT oy, tushum,
+       ROUND(100.0 * (tushum - LAG(tushum) OVER (ORDER BY oy)) / LAG(tushum) OVER (ORDER BY oy), 1) AS osish
+FROM o
+ORDER BY oy;
+  </script></div>
+
+  <div class="w-sql" data-title="9. Kuboidni moddiylashtirish" data-desc="Direktor har kuni (mintaqa, kategoriya, oy) kesimini so‘raydi. Uni agregat jadval sifatida saqlang: CREATE TABLE agg_mkt AS SELECT mintaqa, kategoriya, oy, SUM(summa) AS tushum, COUNT(*) AS manba_qatorlar FROM kub_v GROUP BY …; keyin agg_mkt dan Vodiy bo‘yicha ikkinchi chorak oylari tushumini ko‘ring." data-tekshir="SELECT mintaqa, kategoriya, oy, tushum, manba_qatorlar FROM agg_mkt ORDER BY mintaqa, kategoriya, oy" data-rows="10">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_oy(oy_key INTEGER PRIMARY KEY, oy TEXT, chorak TEXT, yil INTEGER);
+INSERT INTO dim_oy VALUES (202601,'2026-01','2026-Q1',2026),(202602,'2026-02','2026-Q1',2026),(202603,'2026-03','2026-Q1',2026),(202604,'2026-04','2026-Q2',2026),(202605,'2026-05','2026-Q2',2026),(202606,'2026-06','2026-Q2',2026);
+CREATE TABLE dim_dokon(dokon_key INTEGER PRIMARY KEY, nom TEXT, shahar TEXT, mintaqa TEXT);
+INSERT INTO dim_dokon VALUES (1,'Korzinka Chilonzor','Toshkent','Poytaxt'),(2,'Makro Andijon','Andijon','Vodiy'),(3,'Havas Namangan','Namangan','Vodiy');
+CREATE TABLE dim_kat(kat_key INTEGER PRIMARY KEY, kategoriya TEXT, bolim TEXT);
+INSERT INTO dim_kat VALUES (1,'Oziq-ovqat','Oziq-ovqat va ichimlik'),(2,'Ichimliklar','Oziq-ovqat va ichimlik'),(3,'Maishiy kimyo','Nooziq-ovqat');
+CREATE TABLE fakt(oy_key INTEGER, dokon_key INTEGER, kat_key INTEGER, summa INTEGER);
+INSERT INTO fakt VALUES (202601,1,1,385),(202601,1,2,195),(202601,1,3,150),(202601,2,1,287),(202601,2,2,106),(202601,2,3,97),(202601,3,1,207),(202601,3,2,87),(202601,3,3,75),(202602,1,1,365),(202602,1,2,183),(202602,1,3,137),(202602,2,1,271),(202602,2,2,109),(202602,2,3,81),(202602,3,1,195),(202602,3,2,79),(202602,3,3,62),(202603,1,1,443),(202603,1,2,255),(202603,1,3,182),(202603,2,1,330),(202603,2,2,149),(202603,2,3,119),(202603,3,1,228),(202603,3,2,122),(202603,3,3,81),(202604,1,1,418),(202604,1,2,276),(202604,1,3,147),(202604,2,1,311),(202604,2,2,152),(202604,2,3,95),(202604,3,1,224),(202604,3,2,124),(202604,3,3,73),(202605,1,1,467),(202605,1,2,356),(202605,1,3,161),(202605,2,1,338),(202605,2,2,208),(202605,2,3,95),(202605,3,1,242),(202605,3,2,170),(202605,3,3,72),(202606,1,1,497),(202606,1,2,440),(202606,1,3,159),(202606,2,1,370),(202606,2,2,255),(202606,2,3,104),(202606,3,1,256),(202606,3,2,206),(202606,3,3,69);
+CREATE VIEW kub_v AS SELECT o.oy, o.chorak, o.yil, d.shahar, d.mintaqa, k.kategoriya, k.bolim, f.summa FROM fakt f JOIN dim_oy o ON o.oy_key = f.oy_key JOIN dim_dokon d ON d.dokon_key = f.dokon_key JOIN dim_kat k ON k.kat_key = f.kat_key;
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TABLE agg_mkt AS
+SELECT mintaqa, kategoriya, oy, SUM(summa) AS tushum, COUNT(*) AS manba_qatorlar
+FROM kub_v
+-- GROUP BY ...
+;
+SELECT * FROM agg_mkt WHERE mintaqa = 'Vodiy' AND oy >= '2026-04';
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE agg_mkt AS
+SELECT mintaqa, kategoriya, oy, SUM(summa) AS tushum, COUNT(*) AS manba_qatorlar
+FROM kub_v
+GROUP BY mintaqa, kategoriya, oy;
+SELECT * FROM agg_mkt WHERE mintaqa = 'Vodiy' AND oy >= '2026-04';
+  </script></div>
+  <div class="callout info"><span class="ct">Moddiylashtirish narxi</span><p>Agregat jadval so‘rovni tezlashtiradi (54 o‘rniga 36 qator — bizda farq kichik, real omborda esa milliardlab qator o‘rniga minglab), lekin har bir yangi yuklashdan keyin uni <b>yangilash</b> kerak. Qaysi kuboidlarni saqlash — vaqt va xotira o‘rtasidagi murosa; 8-ma’ruzada (Apex cuboid, BUC, iceberg) va 8-amaliyotda davom etamiz.</p></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Noadditiv ko‘rsatkichni roll-up qilish (o‘rtacha, noyob mijozlar)</td><td>Choraklik qiymat noto‘g‘ri</td><td>Additiv komponentlardan qayta hisoblash (SUM/COUNT), COUNT(DISTINCT) — har darajada qaytadan</td></tr>
+    <tr><td>ROLLUP emulyatsiyasida ustunlar soni/turi har xil</td><td>UNION xatosi yoki aralash turlar</td><td>Bo‘sh darajaga <code>'JAMI'</code> yoki NULL</td></tr>
+    <tr><td>Oraliq jamilar asosiy qatorlar bilan birga yig‘ilishi</td><td>Ikki-uch marta sanash</td><td>Yakuniy hisobni faqat daraja 0 qatorlaridan; daraja ustunini saqlash</td></tr>
+    <tr><td>Oyna funksiyasini WHERE’da ishlatish</td><td>Xato: oyna funksiyasi WHERE’da mumkin emas</td><td>CTE / ichki so‘rov, keyin tashqi WHERE</td></tr>
+    <tr><td>LAG’ni ORDER BY’siz ishlatish</td><td>«Oldingi qator» tasodifiy</td><td><code>LAG(x) OVER (ORDER BY oy)</code></td></tr>
+    <tr><td>Slice’dan keyin «umumiy ulush» ni hisoblash</td><td>Ulush filtrlangan jamiga nisbatan chiqadi</td><td>Maxrajni alohida (filtrsiz) hisoblash yoki aniq yozish</td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-bug data-title="Bug hunt: shahar reytingi va ulushi" data-desc="So‘rov ikkinchi chorak bo‘yicha har bir shahar tushumi, uning umumiy (barcha shaharlar Q2) tushumdagi ulushi (ROUND 1 xona) va reytingini chiqarishi kerak, reyting bo‘yicha saralangan. Unda 3 ta xato bor." data-rows="9">
+  <script type="text/plain" class="baza">
+CREATE TABLE kub(oy TEXT, chorak TEXT, shahar TEXT, kategoriya TEXT, summa INTEGER);
+INSERT INTO kub VALUES ('2026-04','2026-Q2','Toshkent','Oziq-ovqat',418),('2026-04','2026-Q2','Andijon','Oziq-ovqat',311),('2026-04','2026-Q2','Namangan','Oziq-ovqat',224),
+('2026-05','2026-Q2','Toshkent','Ichimliklar',356),('2026-05','2026-Q2','Andijon','Ichimliklar',208),('2026-05','2026-Q2','Namangan','Ichimliklar',170),
+('2026-03','2026-Q1','Toshkent','Oziq-ovqat',443),('2026-03','2026-Q1','Andijon','Ichimliklar',149);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT shahar, SUM(summa) AS tushum,
+       ROUND(100 * SUM(summa) / SUM(SUM(summa)) OVER (PARTITION BY shahar), 1) AS ulush,
+       RANK() OVER (ORDER BY SUM(summa)) AS reyting
+FROM kub
+WHERE chorak = '2026-Q2'
+GROUP BY shahar
+ORDER BY reyting;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT shahar, SUM(summa) AS tushum,
+       ROUND(100.0 * SUM(summa) / SUM(SUM(summa)) OVER (), 1) AS ulush,
+       RANK() OVER (ORDER BY SUM(summa) DESC) AS reyting
+FROM kub
+WHERE chorak = '2026-Q2'
+GROUP BY shahar
+ORDER BY reyting;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: «CUBE’ni qo‘lda yig‘ish» <span class="xp">+120 XP</span></h3>
+    <p>Direktor uchun «hamma kesimlar bir jadvalda» hisobotini tayyorlang — <code>GROUP BY CUBE(mintaqa, bolim, chorak)</code> ning SQLite’dagi ekvivalenti:</p>
+    <ul class="checklist">
+      <li data-pts="1">barcha 2³ = 8 ta guruhlash to‘plami: (mintaqa, bolim, chorak), (mintaqa, bolim), (mintaqa, chorak), (bolim, chorak), (mintaqa), (bolim), (chorak), ();</li>
+      <li data-pts="1">guruhlashda qatnashmagan o‘lchov o‘rniga <code>'JAMI'</code>; ustunlar: mintaqa, bolim, chorak, tushum, gid;</li>
+      <li data-pts="1"><code>gid</code> — GROUPING_ID analogi: qatnashmagan o‘lchovlar uchun bitlar yig‘indisi (mintaqa — 4, bolim — 2, chorak — 1); masalan (mintaqa) kuboidi → gid = 3, () → 7;</li>
+      <li data-pts="1">natijada jami 2·2·2 + 2·2 + 2·2 + 2·2 + 2 + 2 + 2 + 1 = 27 qator bo‘lishi kerak — tekshiring!</li>
+    </ul>
+    <div class="w-sql" data-title="CUBE emulyatsiyasi" data-rows="20">
+    <script type="text/plain" class="baza">
+CREATE TABLE dim_oy(oy_key INTEGER PRIMARY KEY, oy TEXT, chorak TEXT, yil INTEGER);
+INSERT INTO dim_oy VALUES (202601,'2026-01','2026-Q1',2026),(202602,'2026-02','2026-Q1',2026),(202603,'2026-03','2026-Q1',2026),(202604,'2026-04','2026-Q2',2026),(202605,'2026-05','2026-Q2',2026),(202606,'2026-06','2026-Q2',2026);
+CREATE TABLE dim_dokon(dokon_key INTEGER PRIMARY KEY, nom TEXT, shahar TEXT, mintaqa TEXT);
+INSERT INTO dim_dokon VALUES (1,'Korzinka Chilonzor','Toshkent','Poytaxt'),(2,'Makro Andijon','Andijon','Vodiy'),(3,'Havas Namangan','Namangan','Vodiy');
+CREATE TABLE dim_kat(kat_key INTEGER PRIMARY KEY, kategoriya TEXT, bolim TEXT);
+INSERT INTO dim_kat VALUES (1,'Oziq-ovqat','Oziq-ovqat va ichimlik'),(2,'Ichimliklar','Oziq-ovqat va ichimlik'),(3,'Maishiy kimyo','Nooziq-ovqat');
+CREATE TABLE fakt(oy_key INTEGER, dokon_key INTEGER, kat_key INTEGER, summa INTEGER);
+INSERT INTO fakt VALUES (202601,1,1,385),(202601,1,2,195),(202601,1,3,150),(202601,2,1,287),(202601,2,2,106),(202601,2,3,97),(202601,3,1,207),(202601,3,2,87),(202601,3,3,75),(202602,1,1,365),(202602,1,2,183),(202602,1,3,137),(202602,2,1,271),(202602,2,2,109),(202602,2,3,81),(202602,3,1,195),(202602,3,2,79),(202602,3,3,62),(202603,1,1,443),(202603,1,2,255),(202603,1,3,182),(202603,2,1,330),(202603,2,2,149),(202603,2,3,119),(202603,3,1,228),(202603,3,2,122),(202603,3,3,81),(202604,1,1,418),(202604,1,2,276),(202604,1,3,147),(202604,2,1,311),(202604,2,2,152),(202604,2,3,95),(202604,3,1,224),(202604,3,2,124),(202604,3,3,73),(202605,1,1,467),(202605,1,2,356),(202605,1,3,161),(202605,2,1,338),(202605,2,2,208),(202605,2,3,95),(202605,3,1,242),(202605,3,2,170),(202605,3,3,72),(202606,1,1,497),(202606,1,2,440),(202606,1,3,159),(202606,2,1,370),(202606,2,2,255),(202606,2,3,104),(202606,3,1,256),(202606,3,2,206),(202606,3,3,69);
+CREATE VIEW kub_v AS SELECT o.oy, o.chorak, o.yil, d.shahar, d.mintaqa, k.kategoriya, k.bolim, f.summa FROM fakt f JOIN dim_oy o ON o.oy_key = f.oy_key JOIN dim_dokon d ON d.dokon_key = f.dokon_key JOIN dim_kat k ON k.kat_key = f.kat_key;
+    </script>
+    <script type="text/plain" class="kod">
+SELECT mintaqa, bolim, chorak, SUM(summa) AS tushum, 0 AS gid FROM kub_v GROUP BY mintaqa, bolim, chorak
+UNION ALL
+SELECT mintaqa, bolim, 'JAMI', SUM(summa), 1 FROM kub_v GROUP BY mintaqa, bolim
+-- qolgan 6 ta guruhlash to‘plamini qo‘shing
+ORDER BY gid, mintaqa, bolim, chorak;
+    </script>
+    <script type="text/plain" class="yechim">
+SELECT mintaqa, bolim, chorak, SUM(summa) AS tushum, 0 AS gid FROM kub_v GROUP BY mintaqa, bolim, chorak
+UNION ALL
+SELECT mintaqa, bolim, 'JAMI', SUM(summa), 1 FROM kub_v GROUP BY mintaqa, bolim
+UNION ALL
+SELECT mintaqa, 'JAMI', chorak, SUM(summa), 2 FROM kub_v GROUP BY mintaqa, chorak
+UNION ALL
+SELECT 'JAMI', bolim, chorak, SUM(summa), 4 FROM kub_v GROUP BY bolim, chorak
+UNION ALL
+SELECT mintaqa, 'JAMI', 'JAMI', SUM(summa), 3 FROM kub_v GROUP BY mintaqa
+UNION ALL
+SELECT 'JAMI', bolim, 'JAMI', SUM(summa), 5 FROM kub_v GROUP BY bolim
+UNION ALL
+SELECT 'JAMI', 'JAMI', chorak, SUM(summa), 6 FROM kub_v GROUP BY chorak
+UNION ALL
+SELECT 'JAMI', 'JAMI', 'JAMI', SUM(summa), 7 FROM kub_v
+ORDER BY gid, mintaqa, bolim, chorak;
+    </script></div>
+    <p><b>Mulohaza:</b> sakkizta so‘rov ma’lumotni sakkiz marta o‘qiydi. Haqiqiy OLAP dvigatellari kichik kuboidlarni kattaroqlaridan hisoblaydi (masalan, (mintaqa) ni (mintaqa, bolim) dan) — bu g‘oya 8-ma’ruzadagi kub panjarasi va BUC algoritmining asosi.</p>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Kub = barcha kuboidlar; n o‘lchov → 2ⁿ kuboid (ierarxiya bilan Π(Lᵢ + 1)).</li>
+    <li>Slice — bitta qiymat; dice — to‘plamlar; roll-up/drill-down — ierarxiya bo‘ylab; pivot — o‘qlar.</li>
+    <li>ROLLUP/CUBE yo‘q bo‘lsa: GROUP BY + UNION ALL + 'JAMI' + daraja (gid) ustuni.</li>
+    <li>Oyna funksiyalari: SUM() OVER (PARTITION BY) — ulush; RANK() — reyting; LAG() — o‘sish.</li>
+    <li>Tez-tez so‘raladigan kuboid — agregat jadval (moddiylashtirish) + uni yangilash rejasi.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-grafik:</span><b>Power BI / Excel</b>PivotTable’dagi har bir sudrab-tashlash — slice, dice, roll-up yoki pivot; ortida xuddi shunday GROUP BY so‘rovlari.</div>
+    <div><span class="e">:ik-savat:</span><b>Chakana tarmoqlar</b>«Hudud × kategoriya × hafta» kubi zaxira va aksiyalarni rejalashtirishning asosi.</div>
+    <div><span class="e">:ik-bino:</span><b>Davlat statistikasi</b>Viloyat × tarmoq × chorak kesimidagi YaIM jadvallari — klassik OLAP kub.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"«Faqat 2026-yil mart oyi» filtri qaysi OLAP amali?","o":["Slice","Dice","Roll-up","Pivot"],"a":0,"e":"Bitta o‘lchov (vaqt) bitta qiymatga mahkamlandi."},
+   {"q":"Oylik hisobotdan choraklik hisobotga o‘tish?","o":["Roll-up","Drill-down","Slice","Dice"],"a":0,"e":"Vaqt ierarxiyasida yuqoriga ko‘tarilish."},
+   {"q":"ROLLUP(mintaqa, shahar) nechta guruhlash darajasini beradi?","o":["3: (mintaqa, shahar), (mintaqa), ()","4: barcha kombinatsiyalar","2","1"],"a":0,"e":"ROLLUP ierarxik: o‘ngdan bittalab olib tashlaydi. CUBE esa 4 ta kombinatsiya beradi."},
+   {"q":"Har bir shaharning chorak ichidagi ulushini qaysi ifoda hisoblaydi?","o":["<code>SUM(summa) / SUM(SUM(summa)) OVER (PARTITION BY chorak)</code>","<code>SUM(summa) / COUNT(*)</code>","<code>RANK() OVER (ORDER BY summa)</code>","<code>LAG(summa) OVER (ORDER BY chorak)</code>"],"a":0,"e":"Maxraj — oyna funksiyasi orqali shu chorak bo‘yicha jami."},
+   {"q":"Agregat (moddiylashtirilgan) kuboidning asosiy kamchiligi?","o":["Fakt yangilanganda uni ham yangilash kerak va xotira oladi","So‘rovlarni sekinlashtiradi","Noto‘g‘ri natija beradi","Faqat bitta o‘lchovli bo‘ladi"],"a":0,"e":"Tezlik evaziga xotira va yangilash xarajati."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Ma’lumotlar kubi, kuboid va kub panjarasi nima?</summary><p>Kub — ko‘rsatkichlarning o‘lchovlar kombinatsiyalari bo‘yicha agregatlari to‘plami. Kuboid — o‘lchovlarning bitta qism to‘plami bo‘yicha guruhlash. Panjara — kuboidlarning «batafsildan umumiyga» tartiblangan grafi: asosiy kuboiddan apex kuboidgacha.</p></details>
+    <details class="qa"><summary>Beshta asosiy OLAP amalini SQL misollari bilan tushuntiring.</summary><p>Slice — <code>WHERE oy = '2026-03'</code>; dice — <code>WHERE shahar IN (…) AND chorak = 'Q2'</code>; roll-up — <code>GROUP BY chorak</code> (oy o‘rniga) yoki ROLLUP; drill-down — <code>GROUP BY chorak, oy</code>; pivot — <code>SUM(CASE WHEN … THEN summa END)</code>.</p></details>
+    <details class="qa"><summary>ROLLUP, CUBE va GROUPING SETS farqi nimada?</summary><p>ROLLUP(a, b, c) — ierarxik prefikslar: (a,b,c), (a,b), (a), (); CUBE — barcha 2ⁿ kombinatsiya; GROUPING SETS — aniq sanab berilgan to‘plamlar. Ularning barchasini UNION ALL bilan emulyatsiya qilish mumkin.</p></details>
+    <details class="qa"><summary>GROUPING_ID nima uchun kerak?</summary><p>Natija qatorining qaysi kuboiddan kelganini (qaysi o‘lchovlar jamlanganini) ko‘rsatadi. Haqiqiy NULL qiymat va «jami» NULL’ini farqlash, tartiblash va filtrlash uchun ishlatiladi.</p></details>
+    <details class="qa"><summary>Additiv bo‘lmagan ko‘rsatkichlarni roll-up qilishda qanday muammo bor?</summary><p>O‘rtacha yoki noyob sonlarni qo‘shib bo‘lmaydi. O‘rtacha uchun SUM va COUNT alohida saqlanib, har darajada qayta bo‘linadi; COUNT(DISTINCT) esa har bir darajada qaytadan hisoblanadi (yoki taxminiy algoritmlar — HyperLogLog).</p></details>
+    <details class="qa"><summary>Oyna funksiyalari GROUP BY dan nimasi bilan farq qiladi?</summary><p>GROUP BY qatorlarni bittaga «siqadi», oyna funksiyasi esa har bir qatorni saqlab, uning yoniga guruh (oyna) bo‘yicha hisoblangan qiymatni qo‘yadi: ulush, reyting, jamlanma summa, oldingi qiymat.</p></details>
+    <details class="qa"><summary>Qaysi kuboidlarni moddiylashtirish kerakligini qanday hal qilinadi?</summary><p>So‘rovlar chastotasi, kuboid hajmi va undan boshqa kuboidlarni hisoblash foydasiga qarab (greedy tanlash), iceberg sharti (faqat chegaradan yuqori agregatlar) va xotira cheklovini hisobga olib.</p></details>
+    <details class="qa"><summary>MOLAP, ROLAP va HOLAP farqi nimada?</summary><p>MOLAP — agregatlar maxsus ko‘p o‘lchovli massivlarda (tez, lekin hajm cheklangan); ROLAP — relyatsion jadvallar va SQL (bugun biz qilganimiz; katta hajmga mos); HOLAP — gibrid: agregatlar MOLAP’da, detallar ROLAP’da.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«OLAP kublari va ular orqali ko‘p o‘lchamli tahlil qilish.»</b> (5 soat). 6-amaliyotda qurgan yulduzsimon sxemangiz (yoki variantingizdagi ma’lumot) asosida: (1) kamida 3 o‘lchovli kubni va har bir o‘lchov ierarxiyasini tavsiflang, kuboidlar sonini hisoblang; (2) beshta OLAP amalining har biri uchun biznes savoli va SQL so‘rovini yozing; (3) ROLLUP yoki CUBE emulyatsiyasini va kamida ikkita oyna funksiyali hisobotni bajaring; (4) natijalarni Excel PivotTable yoki Power BI’da takrorlab, skrinshot qo‘shing.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Korzinka: do‘kon (shahar → viloyat) × mahsulot (kategoriya → bo‘lim) × vaqt (kun → oy → chorak).",
+   "Uzum Market: sotuvchi hududi × kategoriya × hafta; ko‘rsatkichlar — tushum va buyurtmalar soni.",
+   "Payme: merchant turi × karta turi (Humo/Uzcard) × soat → kun; ko‘rsatkich — aylanma va tranzaksiyalar.",
+   "Toshkent metrosi: bekat (liniya) × to‘lov turi × soat → kun turi (ish/dam olish).",
+   "hh.uz: shahar × soha × oy; ko‘rsatkichlar — vakansiyalar soni va median maosh (noadditivlikka e’tibor!).",
+   "Universitet: fakultet (guruh) × fan × semestr; ko‘rsatkichlar — o‘rtacha ball (SUM/COUNT orqali) va qarzdorlar.",
+   "Poliklinika: bo‘lim × tashxis guruhi × oy; ko‘rsatkich — qabullar soni.",
+   "Yandex Go: tuman × tarif × soat; ko‘rsatkichlar — safarlar va daromad.",
+   "Makro ombori: ombor × yetkazib beruvchi × hafta; ko‘rsatkich — kirim (qoldiq yarim additiv ekanini hisobga oling).",
+   "Telekom: hudud × tarif × oy; ko‘rsatkichlar — trafik (GB) va daromad.",
+   "my.gov.uz: viloyat × xizmat turi × oy; ko‘rsatkichlar — arizalar va o‘rtacha ko‘rib chiqish muddati.",
+   "Mehmonxona: mamlakat × xona turi × oy; ko‘rsatkichlar — tunashlar va daromad, to‘lganlik foizi."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Kub, ierarxiyalar va kuboidlar soni to‘g‘ri tavsiflangan</td><td>1</td></tr>
+    <tr><td>5 ta OLAP amali: biznes savoli + to‘g‘ri SQL</td><td>2</td></tr>
+    <tr><td>ROLLUP/CUBE emulyatsiyasi va 2 ta oyna funksiyali hisobot</td><td>1</td></tr>
+    <tr><td>BI vositasida (Excel/Power BI) takrorlangan natija</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Kub</b>Yulduz ustidagi barcha kuboidlar; n o‘lchov → 2ⁿ, ierarxiya bilan Π(Lᵢ + 1).</div>
+    <div><b>Besh amal</b>Slice, dice, roll-up, drill-down, pivot — har biri SQL’da aniq «tutqich»ga ega.</div>
+    <div><b>Semantik qatlam</b>Denormallashgan VIEW analitiklar ishini soddalashtiradi.</div>
+    <div><b>ROLLUP/CUBE</b>SQLite’da UNION ALL + 'JAMI' + gid bilan emulyatsiya.</div>
+    <div><b>Oyna funksiyalari</b>Ulush, reyting, jamlanma va o‘sish — qatorlarni yo‘qotmasdan.</div>
+    <div><b>Additivlik</b>Roll-up faqat additiv ko‘rsatkichlarda to‘g‘ridan-to‘g‘ri ishlaydi.</div>
+    <div><b>Moddiylashtirish</b>Tez-tez kerak kuboid — agregat jadval; tanlash va yangilash — keyingi mavzular.</div>
+  </div>
+</section>

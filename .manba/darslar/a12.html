@@ -1,0 +1,569 @@
+<!--meta
+{
+  "lead": "Model qurish — ishning yarmi. Qolgan yarmi — u <b>qanchalik yaxshi</b> ekanini halol o‘lchash. Bugun Olx.uz kvartira narxlari uchun chiziqli va polinomial regressiya, Payme firibgarligi uchun logistik regressiya quramiz; MAE, RMSE, R², chalkashlik matritsasi, precision/recall/F1, ROC-AUC va kross-validatsiyani qo‘lda hisoblab, sklearn bilan tekshiramiz.",
+  "goals": [
+    "regressiya modelini (chiziqli, polinomial) qurib, MAE, RMSE, R² bilan baholay olasiz",
+    "chiziqli regressiya koeffitsientlarini eng kichik kvadratlar formulasidan hisoblay olasiz",
+    "chalkashlik matritsasidan accuracy, precision, recall, F1 ni hisoblab, qaysi biri muhimligini vaziyatga qarab tanlay olasiz",
+    "chegara (threshold) o‘zgarishining precision/recall ga ta’sirini va ROC-AUC ma’nosini tushuntira olasiz",
+    "k-fold kross-validatsiya bilan model va giperparametrni halol tanlay olasiz",
+    "underfitting va overfitting’ni o‘quv/test xatolari egri chizig‘ida aniqlay olasiz"
+  ],
+  "z": "Halol o‘lcha — keyin ishon",
+  "pyto": "Modelni hech qachon o‘zi o‘rgangan ma’lumotda baholamang — bu imtihon savollarini oldindan berib, keyin «a’lo» qo‘yishga o‘xshaydi. Test to‘plami — qulflangan seyf: faqat oxirida bir marta ochiladi."
+}
+-->
+<div class="hook"><b class="q">Firibgarlikni 99% aniqlik bilan topadigan model — zo‘rmi?</b><p>Tasavvur qiling: Payme’dagi 10 000 tranzaksiyadan atigi 50 tasi firibgarlik. Hamma narsaga «oddiy» deydigan model ham <b>99.5%</b> accuracy oladi — va birorta firibgarni ushlamaydi! Model sifatini bitta raqam bilan baholash xavfli. Bugun qaysi vaziyatda qaysi metrikaga ishonish kerakligini o‘rganamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"MAE / RMSE","d":"Regressiya xatolari: MAE = Σ|y − ŷ|/n (o‘rtacha mutlaq xato), RMSE = √(Σ(y − ŷ)²/n) — katta xatolarni qattiqroq jazolaydi."},
+   {"t":"R² (determinatsiya koeffitsienti)","d":"R² = 1 − Σ(y − ŷ)² / Σ(y − ȳ)². Model dispersiyaning qancha qismini tushuntiradi. 1 — ideal, 0 — o‘rtacha qiymat darajasida, manfiy — undan ham yomon."},
+   {"t":"Chalkashlik matritsasi","d":"TP, FP, FN, TN — to‘g‘ri/noto‘g‘ri musbat va manfiy bashoratlar jadvali. Barcha tasniflash metrikalari shundan olinadi."},
+   {"t":"Precision / Recall","d":"Precision = TP/(TP+FP): «firibgar» deganlarimizdan qanchasi rost. Recall = TP/(TP+FN): haqiqiy firibgarlarning qanchasini topdik."},
+   {"t":"F1","d":"Precision va recall ning garmonik o‘rtachasi: 2PR/(P+R). Ikkalasidan biri past bo‘lsa, F1 ham past."},
+   {"t":"ROC-AUC","d":"ROC — barcha chegaralar uchun (FPR, TPR) egri chizig‘i. AUC — uning ostidagi yuza: tasodifiy musbat namunaning bahosi tasodifiy manfiynikidan yuqori bo‘lish ehtimoli."},
+   {"t":"Kross-validatsiya (k-fold)","d":"Ma’lumot k qismga bo‘linadi; har qism navbat bilan test, qolganlari o‘quv. k ta natijaning o‘rtachasi — barqarorroq baho."},
+   {"t":"Overfitting / underfitting","d":"Overfitting — o‘quvda xato kichik, testda katta (model yod olgan). Underfitting — ikkalasida ham katta (model juda sodda)."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">Regressiya (son bashorat qilinadi)</h4>
+      <p>Chiziqli: <code>ŷ = a + b·x</code>; eng kichik kvadratlar: <code>b = Σ(x−x̄)(y−ȳ) / Σ(x−x̄)²</code>, <code>a = ȳ − b·x̄</code>. Polinomial: <code>ŷ = w₀ + w₁x + … + w_d·x^d</code> — bu ham chiziqli model, faqat belgilari x, x², …, x^d.</p>
+      <p>Metrikalar: MAE, MSE, RMSE, MAPE, R².</p></div>
+    <div class="card"><h4 style="margin-top:0">Tasniflash (sinf bashorat qilinadi)</h4>
+      <p>Logistik regressiya: <code>p = σ(w·x + b) = 1/(1 + e^−(w·x+b))</code>, sinf = <code>p ≥ t</code>. Chegara t sukut bo‘yicha 0.5, lekin biznes talabiga qarab o‘zgartiriladi.</p>
+      <p>Metrikalar: accuracy, precision, recall, F1, ROC-AUC, log-loss.</p></div>
+  </div>
+  <div class="table-wrap"><div class="cap">12.1-jadval. Chalkashlik matritsasi va undan olinadigan metrikalar</div>
+  <table><thead><tr><th></th><th>Bashorat: firibgar (1)</th><th>Bashorat: oddiy (0)</th><th>Metrika</th></tr></thead><tbody>
+    <tr><td><b>Haqiqatda firibgar (1)</b></td><td>TP</td><td>FN (o‘tkazib yuborilgan)</td><td>Recall = TP/(TP+FN)</td></tr>
+    <tr><td><b>Haqiqatda oddiy (0)</b></td><td>FP (yolg‘on signal)</td><td>TN</td><td>FPR = FP/(FP+TN)</td></tr>
+    <tr><td><b>Metrika</b></td><td>Precision = TP/(TP+FP)</td><td></td><td>Accuracy = (TP+TN)/N</td></tr>
+  </tbody></table></div>
+  <div class="hayot">
+    <div><span class="e">:ik-qalqon:</span><b>Firibgarlik (Payme)</b>Firibgarni o‘tkazib yuborish qimmat → <b>recall</b> muhim, lekin juda ko‘p blok mijozni haydaydi.</div>
+    <div><span class="e">:ik-xat:</span><b>Spam filtri</b>Muhim xatni spamga tashlash qimmat → <b>precision</b> muhim.</div>
+    <div><span class="e">:ik-yurak:</span><b>Tibbiy skrining</b>Kasalni o‘tkazib yubormaslik → yuqori recall, keyin aniqlovchi tahlil.</div>
+  </div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"R² manfiy bo‘lishi mumkin.","a":true,"e":"Agar model o‘rtacha qiymatni bashorat qilishdan ham yomon bo‘lsa (odatda test to‘plamida)."},
+   {"s":"Chegarani 0.5 dan 0.3 ga tushirsak, recall odatda oshadi.","a":true,"e":"Ko‘proq obyekt «musbat» deb belgilanadi: FN kamayadi, FP ko‘payadi (precision tushishi mumkin)."},
+   {"s":"AUC = 0.5 — ideal tasniflagich.","a":false,"e":"0.5 — tasodifiy tanga darajasi, 1.0 — ideal."},
+   {"s":"Polinom darajasini oshirish o‘quv xatosini odatda kamaytiradi.","a":true,"e":"Ko‘proq parametr — o‘quv nuqtalariga yaqinroq egri. Test xatosi esa ma’lum darajadan keyin o‘sadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Bashorat va baholash" data-sub="12.1-mavzu">
+  <h2>Bashoratlash modellarini yaratish va model aniqligini baholash</h2>
+  <p class="lead-p">Beshta namunaviy topshiriq: (1) chiziqli regressiya qo‘lda va sklearn’da; (2) polinom darajasi simulyatori — overfitting’ni ko‘rish; (3) logistik regressiya va classification_report; (4) chegara va ROC simulyatori; (5) kross-validatsiya bilan model tanlash.</p>
+
+  <h3>Namunaviy topshiriq 1. Olx.uz: kvartira narxi maydonga qanday bog‘liq?</h3>
+  <ol class="steps">
+    <li><div class="st-title">Ma’lumot</div><p>Toshkentdagi 10 ta e’lon: maydon (m²) va narx (ming $). Bu — o‘quv maqsadidagi sun’iy, lekin real tartibdagi raqamlar.</p></li>
+    <li><div class="st-title">Koeffitsientlar</div><p><code>b</code> — har qo‘shimcha 1 m² narxni qanchaga oshiradi; <code>a</code> — kesishish (bu yerda iqtisodiy ma’noga ega emas: 0 m² kvartira bo‘lmaydi).</p></li>
+    <li><div class="st-title">Baholash</div><p>MAE va RMSE — ming dollarda, ya’ni tushunarli birlikda. R² — birliksiz ulush.</p></li>
+    <li><div class="st-title">sklearn bilan tekshirish</div><p><code>LinearRegression().fit(X, y)</code> → <code>intercept_</code>, <code>coef_</code> qo‘lda hisoblangan a, b ga teng chiqishi kerak.</p></li>
+  </ol>
+  <div class="w-py" data-title="Namuna 1: eng kichik kvadratlar" data-trace data-desc="Qadamma-qadam kuzating: b, a, keyin metrikalar.">
+  <script type="text/plain" class="kod">
+x = [42, 55, 60, 68, 75, 82, 90, 104, 115, 130]   # m²
+y = [48, 60, 63, 75, 79, 92, 96, 118, 125, 146]   # ming $
+n = len(x)
+mx, my = sum(x) / n, sum(y) / n
+b = sum((xi - mx) * (yi - my) for xi, yi in zip(x, y)) / sum((xi - mx) ** 2 for xi in x)
+a = my - b * mx
+p = [a + b * xi for xi in x]
+mae = sum(abs(yi - pi) for yi, pi in zip(y, p)) / n
+rmse = (sum((yi - pi) ** 2 for yi, pi in zip(y, p)) / n) ** 0.5
+r2 = 1 - sum((yi - pi) ** 2 for yi, pi in zip(y, p)) / sum((yi - my) ** 2 for yi in y)
+print(f"narx = {a:.2f} + {b:.3f} * maydon")
+print(f"MAE = {mae:.2f}, RMSE = {rmse:.2f}, R2 = {r2:.3f}")
+print("70 m² kvartira taxminan:", round(a + b * 70, 1), "ming $")
+  </script></div>
+
+  <h3>Namunaviy topshiriq 2. Polinom darajasi: underfitting ↔ overfitting</h3>
+  <p>Quyidagi simulyatorda 12 ta o‘quv (sariq) va 12 ta test (moviy) nuqta bir xil yashirin qonuniyatdan va shovqindan olingan. Polinom darajasini 1 dan 11 gacha o‘zgartiring va ikki xatoni kuzating. Egri chiziq qaysi darajada eng «halol»?</p>
+  <div class="card" id="a12-poly">
+    <style>
+      #a12-poly canvas{width:100%;max-width:640px;height:auto;display:block;border-radius:12px;background:var(--code-bg)}
+      #a12-poly .a12-top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:8px}
+      #a12-poly input[type=range]{width:200px;accent-color:var(--accent)}
+      #a12-poly .a12-v{font:700 1.3rem var(--f-mono);color:var(--accent)}
+      #a12-poly .a12-m{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+      #a12-poly .a12-m div{background:var(--surface-2);border-radius:10px;padding:8px;text-align:center}
+      #a12-poly .a12-m b{display:block;font:700 1.2rem var(--f-mono)}
+      #a12-poly .a12-m small{color:var(--muted)}
+      #a12-poly .a12-z{margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--surface-2)}
+    </style>
+    <h4 style="margin-top:0">:ik-osish: Polinom darajasi va xatolar</h4>
+    <div class="a12-top"><span>daraja d =</span><span class="a12-v">1</span><input type="range" min="1" max="11" value="1" aria-label="daraja"><button class="btn sm a12-new" type="button">Yangi shovqin</button></div>
+    <canvas width="640" height="300" aria-label="Polinomial regressiya"></canvas>
+    <canvas class="a12-c2" width="640" height="150" aria-label="Xato egri chiziqlari"></canvas>
+    <div class="a12-m"><div><b class="a12-tr" style="color:#F5B83D">—</b><small>o‘quv RMSE</small></div><div><b class="a12-te" style="color:#4FD1C5">—</b><small>test RMSE</small></div><div><b class="a12-st">—</b><small>tashxis</small></div></div>
+    <div class="a12-z">Pastki grafik: barcha darajalar uchun o‘quv (sariq) va test (moviy) RMSE. Klassik «U» shakli ko‘rinyaptimi?</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a12-poly'); if(!w) return;
+    var cv=w.querySelector('canvas'), cx=cv.getContext('2d'), c2=w.querySelector('.a12-c2'), x2=c2.getContext('2d'), sl=w.querySelector('input[type=range]');
+    var seed=11, TR=[], TE=[];
+    function rnd(){ seed=(seed*16807)%2147483647; return (seed-1)/2147483646; }
+    function g(){ return (rnd()+rnd()+rnd()+rnd()-2)*0.9; }
+    function f(x){ return 0.6*Math.sin(2.6*x)+0.35*x; }
+    function gen(){ TR=[];TE=[]; for(var i=0;i<12;i++){ var x=-1+2*(i+rnd()*.8)/12; TR.push([x,f(x)+g()*.25]); x=-1+2*(i+rnd()*.8)/12; TE.push([x,f(x)+g()*.25]); } }
+    function fit(P,d){ var m=d+1, A=[], i,j,k;
+      for(i=0;i<m;i++){ A.push([]); for(j=0;j<=m;j++) A[i].push(0); }
+      P.forEach(function(p){ var pw=[]; for(i=0;i<m;i++) pw.push(Math.pow(p[0],i)); for(i=0;i<m;i++){ for(j=0;j<m;j++) A[i][j]+=pw[i]*pw[j]; A[i][m]+=pw[i]*p[1]; } });
+      for(i=0;i<m;i++) A[i][i]+=1e-9;
+      for(i=0;i<m;i++){ var mx=i; for(k=i+1;k<m;k++) if(Math.abs(A[k][i])>Math.abs(A[mx][i])) mx=k; var t=A[i];A[i]=A[mx];A[mx]=t;
+        for(k=i+1;k<m;k++){ var c=A[k][i]/A[i][i]; for(j=i;j<=m;j++) A[k][j]-=c*A[i][j]; } }
+      var wv=new Array(m); for(i=m-1;i>=0;i--){ var s=A[i][m]; for(j=i+1;j<m;j++) s-=A[i][j]*wv[j]; wv[i]=s/A[i][i]; } return wv; }
+    function ev(wv,x){ var s=0; for(var i=wv.length-1;i>=0;i--) s=s*x+wv[i]; return s; }
+    function rmse(wv,P){ var s=0; P.forEach(function(p){ var e=ev(wv,p[0])-p[1]; s+=e*e; }); return Math.sqrt(s/P.length); }
+    var W=640,H=300; function X(x){return 20+(x+1)/2*(W-40);} function Y(y){return H/2-y*H/2.6;}
+    function draw(){
+      var d=+sl.value; w.querySelector('.a12-v').textContent=d; var wv=fit(TR,d);
+      cx.clearRect(0,0,W,H); cx.strokeStyle='rgba(255,255,255,.1)'; cx.beginPath(); cx.moveTo(0,Y(0)); cx.lineTo(W,Y(0)); cx.stroke();
+      cx.strokeStyle='rgba(244,238,226,.25)'; cx.setLineDash([4,4]); cx.beginPath(); for(var t=-1;t<=1.001;t+=.01){ var yy=Y(f(t)); if(t===-1) cx.moveTo(X(t),yy); else cx.lineTo(X(t),yy);} cx.stroke(); cx.setLineDash([]);
+      cx.strokeStyle='#F5B83D'; cx.lineWidth=2.5; cx.beginPath(); for(t=-1;t<=1.001;t+=.005){ var v=Math.max(-3,Math.min(3,ev(wv,t))); if(t===-1) cx.moveTo(X(t),Y(v)); else cx.lineTo(X(t),Y(v)); } cx.stroke(); cx.lineWidth=1;
+      TR.forEach(function(p){ cx.fillStyle='#F5B83D'; cx.beginPath(); cx.arc(X(p[0]),Y(p[1]),5,0,7); cx.fill(); });
+      TE.forEach(function(p){ cx.strokeStyle='#4FD1C5'; cx.lineWidth=2; cx.beginPath(); cx.arc(X(p[0]),Y(p[1]),5,0,7); cx.stroke(); cx.lineWidth=1; });
+      var tr=rmse(wv,TR), te=rmse(wv,TE);
+      w.querySelector('.a12-tr').textContent=tr.toFixed(3); w.querySelector('.a12-te').textContent=te.toFixed(3);
+      w.querySelector('.a12-st').textContent= d<=2&&te>.2?'underfitting':(te>tr*2.2&&d>=6?'overfitting':'muvozanat');
+      var R=[]; for(var k=1;k<=11;k++){ var ww=fit(TR,k); R.push([rmse(ww,TR),Math.min(1.2,rmse(ww,TE))]); }
+      x2.clearRect(0,0,640,150); var mx=1.2;
+      [[0,'#F5B83D'],[1,'#4FD1C5']].forEach(function(s){ x2.strokeStyle=s[1]; x2.lineWidth=2; x2.beginPath(); R.forEach(function(r,i){ var px=30+i*55, py=135-r[s[0]]/mx*120; if(!i) x2.moveTo(px,py); else x2.lineTo(px,py); }); x2.stroke();
+        R.forEach(function(r,i){ x2.fillStyle=s[1]; x2.beginPath(); x2.arc(30+i*55,135-r[s[0]]/mx*120,i+1===d?6:3,0,7); x2.fill(); }); });
+      x2.fillStyle='#8C836F'; x2.font='11px JetBrains Mono, monospace'; for(k=1;k<=11;k++) x2.fillText(k,27+(k-1)*55,148);
+    }
+    sl.addEventListener('input',draw); w.querySelector('.a12-new').addEventListener('click',function(){ seed=Math.floor(Math.random()*1e6)+1; gen(); draw(); });
+    gen(); draw();
+  })();
+  </script>
+  <div class="callout note"><span class="ct">Kuzating</span><p>d = 1 — to‘g‘ri chiziq «to‘lqin»ni ushlay olmaydi: ikkala xato ham katta (underfitting). d = 3–5 atrofida test xatosi minimal. d = 9–11 da egri chiziq har bir sariq nuqtadan o‘tishga urinib, ular orasida «aqldan ozadi»: o‘quv xatosi deyarli nol, test xatosi esa keskin oshadi (overfitting). Shuning uchun darajani o‘quv xatosi bo‘yicha emas, <b>validatsiya</b> xatosi bo‘yicha tanlaymiz.</p></div>
+
+  <h3>Namunaviy topshiriq 3. Logistik regressiya: Payme firibgarligi</h3>
+  <p><b>Shart:</b> 200 ta tranzaksiya (sintetik): summa (mln so‘m), soat (0–23), yangi qurilmadanmi (0/1). Logistik regressiya o‘qitib, test to‘plamida chalkashlik matritsasi, <code>classification_report</code> va ROC-AUC ni chiqaring.</p>
+  <div class="w-py" data-title="Namuna 3: LogisticRegression" data-desc="sklearn yuklanadi (birinchi marta sekin). class_weight='balanced' qo‘shib, recall qanday o‘zgarishini kuzating.">
+  <script type="text/plain" class="kod">
+import numpy as np
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+from sklearn.metrics import confusion_matrix, classification_report, roc_auc_score
+rng = np.random.default_rng(7)
+n = 200
+summa = rng.gamma(2.0, 0.6, n)                 # mln so‘m
+soat = rng.integers(0, 24, n)
+yangi = rng.integers(0, 2, n)
+z = -4.2 + 0.9 * summa + 1.4 * ((soat < 6) | (soat > 22)) + 1.6 * yangi
+y = (rng.random(n) < 1 / (1 + np.exp(-z))).astype(int)
+X = np.column_stack([summa, soat, yangi])
+Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.3, random_state=0, stratify=y)
+m = make_pipeline(StandardScaler(), LogisticRegression()).fit(Xtr, ytr)
+p = m.predict_proba(Xte)[:, 1]
+print("Firibgarlar ulushi:", y.mean().round(2))
+print(confusion_matrix(yte, (p >= 0.5).astype(int)))
+print(classification_report(yte, (p >= 0.5).astype(int), digits=3, zero_division=0))
+print("ROC-AUC:", round(roc_auc_score(yte, p), 3))
+  </script></div>
+
+  <h3>Namunaviy topshiriq 4. Chegara va ROC simulyatori</h3>
+  <p>20 ta tranzaksiya modeldan «firibgarlik ehtimoli» oldi (qizil — haqiqiy firibgarlik, sariq — oddiy). Chegarani suring: chalkashlik matritsasi, metrikalar va ROC egri chizig‘idagi nuqta birga o‘zgaradi. Recall = 1 bo‘lishi uchun chegara qayerda bo‘lishi kerak? Precision o‘shanda qancha?</p>
+  <div class="card" id="a12-roc">
+    <style>
+      #a12-roc .a12-g{display:grid;grid-template-columns:1.25fr 1fr;gap:14px}
+      @media (max-width:700px){#a12-roc .a12-g{grid-template-columns:1fr}}
+      #a12-roc input[type=range]{width:100%;accent-color:var(--accent)}
+      #a12-roc .a12-bar{position:relative;height:56px;background:var(--surface-2);border-radius:10px;margin:8px 0}
+      #a12-roc .a12-bar span{position:absolute;top:10px;width:10px;height:36px;border-radius:4px;transform:translateX(-5px)}
+      #a12-roc .a12-line{position:absolute;top:0;bottom:0;width:2px;background:#4FD1C5}
+      #a12-roc table{font-family:var(--f-mono);text-align:center}
+      #a12-roc .a12-met{font:600 .92rem/1.7 var(--f-mono)}
+      #a12-roc svg{width:100%;height:auto;display:block;background:var(--code-bg);border-radius:12px}
+    </style>
+    <h4 style="margin-top:0">:ik-tarozi: Chegara, chalkashlik matritsasi va ROC</h4>
+    <div>chegara t = <b class="a12-t" style="font-family:var(--f-mono);color:var(--accent)">0.50</b></div>
+    <input type="range" min="0" max="1" step="0.01" value="0.5" aria-label="chegara">
+    <div class="a12-bar"></div>
+    <div class="a12-g">
+      <div><div class="table-wrap"><table><thead><tr><th></th><th>bashorat 1</th><th>bashorat 0</th></tr></thead><tbody>
+        <tr><th>haqiqat 1</th><td class="a12-tp"></td><td class="a12-fn"></td></tr>
+        <tr><th>haqiqat 0</th><td class="a12-fp"></td><td class="a12-tn"></td></tr></tbody></table></div>
+        <div class="a12-met"></div></div>
+      <svg viewBox="0 0 260 260" role="img" aria-label="ROC egri chizig‘i"></svg>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a12-roc'); if(!w) return;
+    var S=[.95,.91,.88,.84,.80,.76,.71,.66,.62,.58,.53,.47,.42,.38,.33,.27,.21,.16,.12,.05], Y=[1,1,0,1,1,0,1,0,0,1,0,0,1,0,0,0,0,0,0,0];
+    var sl=w.querySelector('input'), bar=w.querySelector('.a12-bar'), svg=w.querySelector('svg');
+    var P=Y.filter(function(y){return y;}).length, N=Y.length-P;
+    function cm(t){ var r={tp:0,fp:0,fn:0,tn:0}; S.forEach(function(s,i){ var p=s>=t; if(p&&Y[i]) r.tp++; else if(p) r.fp++; else if(Y[i]) r.fn++; else r.tn++; }); return r; }
+    var roc=[[0,0]]; var th=S.slice().sort(function(a,b){return b-a;}); th.forEach(function(t){ var c=cm(t); roc.push([c.fp/N,c.tp/P]); }); roc.push([1,1]);
+    var auc=0; for(var i=1;i<roc.length;i++) auc+=(roc[i][0]-roc[i-1][0])*(roc[i][1]+roc[i-1][1])/2;
+    function draw(){
+      var t=+sl.value, c=cm(t); w.querySelector('.a12-t').textContent=t.toFixed(2);
+      bar.innerHTML=S.map(function(s,i){ return '<span style="left:'+(s*100)+'%;background:'+(Y[i]?'#FB7185':'#F5B83D')+';opacity:'+(s>=t?1:.35)+'"></span>'; }).join('')+'<div class="a12-line" style="left:'+(t*100)+'%"></div>';
+      ['tp','fn','fp','tn'].forEach(function(k){ w.querySelector('.a12-'+k).textContent=c[k]; });
+      var pr=c.tp+c.fp?c.tp/(c.tp+c.fp):0, rc=c.tp/P, f1=pr+rc?2*pr*rc/(pr+rc):0, acc=(c.tp+c.tn)/S.length;
+      w.querySelector('.a12-met').innerHTML='accuracy = '+acc.toFixed(2)+'<br>precision = '+pr.toFixed(2)+'<br>recall (TPR) = '+rc.toFixed(2)+'<br>F1 = '+f1.toFixed(2)+'<br>FPR = '+(c.fp/N).toFixed(2)+'<br>AUC = '+auc.toFixed(3);
+      var h='<line x1="20" y1="240" x2="240" y2="20" stroke="rgba(255,255,255,.2)" stroke-dasharray="4 4"/>';
+      h+='<polyline fill="none" stroke="#4FD1C5" stroke-width="2.5" points="'+roc.map(function(p){return (20+p[0]*220)+','+(240-p[1]*220);}).join(' ')+'"/>';
+      h+='<circle cx="'+(20+c.fp/N*220)+'" cy="'+(240-rc*220)+'" r="7" fill="#F5B83D"/>';
+      h+='<text x="130" y="256" fill="#8C836F" font-size="11" text-anchor="middle" font-family="JetBrains Mono,monospace">FPR</text><text x="8" y="130" fill="#8C836F" font-size="11" font-family="JetBrains Mono,monospace" transform="rotate(-90 8 130)" text-anchor="middle">TPR</text>';
+      svg.innerHTML=h;
+    }
+    sl.addEventListener('input',draw); draw();
+  })();
+  </script>
+
+  <h3>Namunaviy topshiriq 5. Kross-validatsiya bilan model tanlash</h3>
+  <ol class="steps">
+    <li><div class="st-title">Uch to‘plam</div><p>O‘quv — model parametrlari uchun, validatsiya — giperparametr (daraja, k, max_depth) tanlash uchun, test — yakuniy baho uchun. Kross-validatsiya o‘quv+validatsiyani aylanma qilib, ma’lumotni tejaydi.</p></li>
+    <li><div class="st-title">cross_val_score</div><p>Har bir nomzod model uchun 5-fold CV o‘rtacha balli. Regressiyada sklearn «kattaroq — yaxshiroq» qoidasi uchun <code>neg_root_mean_squared_error</code> qaytaradi — ishorasini almashtiring.</p></li>
+    <li><div class="st-title">Yakuniy baho</div><p>Eng yaxshi daraja tanlangach, model butun o‘quv qismida qayta o‘qitiladi va test to‘plamida <b>bir marta</b> baholanadi.</p></li>
+  </ol>
+  <div class="w-py" data-title="Namuna 5: polinom darajasini CV bilan tanlash" data-desc="sklearn yuklanadi. Qaysi daraja tanlanadi? Test RMSE bilan solishtiring.">
+  <script type="text/plain" class="kod">
+import numpy as np
+from sklearn.model_selection import cross_val_score, train_test_split, KFold
+from sklearn.preprocessing import PolynomialFeatures, StandardScaler
+from sklearn.linear_model import LinearRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.metrics import mean_squared_error
+rng = np.random.default_rng(3)
+x = rng.uniform(-1, 1, 60)
+y = 0.6 * np.sin(2.6 * x) + 0.35 * x + rng.normal(0, 0.15, 60)
+X = x.reshape(-1, 1)
+Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.25, random_state=0)
+cv = KFold(5, shuffle=True, random_state=0)
+natija = {}
+for d in range(1, 11):
+    m = make_pipeline(PolynomialFeatures(d), StandardScaler(), LinearRegression())
+    natija[d] = -cross_val_score(m, Xtr, ytr, cv=cv, scoring="neg_root_mean_squared_error").mean()
+    print(f"d={d:2d}  CV RMSE = {natija[d]:.3f}")
+best = min(natija, key=natija.get)
+m = make_pipeline(PolynomialFeatures(best), StandardScaler(), LinearRegression()).fit(Xtr, ytr)
+print("Tanlangan daraja:", best, "| test RMSE:", round(mean_squared_error(yte, m.predict(Xte)) ** 0.5, 3))
+  </script></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Muvozanatsiz sinflar","task":"<p>1000 tranzaksiyadan 10 tasi firibgarlik. Model hammasiga «0» deydi.</p>","predict":{"q":"accuracy va recall?","o":["0.99 va 0","0.01 va 1","0.99 va 0.99","0.5 va 0.5"],"a":0},"result":"accuracy = <b>0.99</b>, recall = <b>0</b>","why":"990 ta TN to‘g‘ri, lekin 10 ta firibgarning birortasi topilmadi.","more":"Shunday masalalarda precision/recall, F1, PR-AUC yoki ROC-AUC qarang va baseline bilan solishtiring."},
+   {"t":"RMSE va MAE","task":"<p>Xatolar: 1, 1, 1, 1, 6.</p>","predict":{"q":"MAE va RMSE?","o":["MAE = 2, RMSE ≈ 2.83","MAE = 2, RMSE = 2","MAE ≈ 2.83, RMSE = 2","Ikkalasi 10"],"a":0},"result":"MAE = 10/5 = <b>2</b>; RMSE = √(40/5) ≈ <b>2.83</b>","why":"RMSE kvadratlar tufayli bitta katta xatoni kuchliroq «sezadi».","more":"Har doim RMSE ≥ MAE. Ular farqi katta bo‘lsa — kam, lekin yirik xatolar bor."},
+   {"t":"Test to‘plamidan tanlash","task":"<p>Talaba 20 ta modelni test to‘plamida sinab, eng yaxshisini «test aniqligi 0.93» deb hisobotga yozdi.</p>","predict":{"q":"Bu baho qanday?","o":["Haddan tashqari optimistik","Aniq va halol","Pessimistik","Farqi yo‘q"],"a":0},"result":"<b>Optimistik</b> (yuqoriga siljigan)","why":"Test to‘plami model tanlashda ishlatildi — u endi «validatsiya»ga aylandi. Tasodifan yaxshi chiqqan model tanlangan.","more":"Tanlov — CV/validatsiyada, test — faqat oxirida bir marta."},
+   {"t":"F1","task":"<p>precision = 1.0, recall = 0.1.</p>","predict":{"q":"F1 = ?","o":["≈ 0.18","0.55","1.0","0.1"],"a":0},"result":"F1 = 2·1·0.1/1.1 ≈ <b>0.18</b>","why":"Garmonik o‘rtacha kichik qiymatga yaqin turadi — bitta yaxshi metrika ikkinchisini «yashira olmaydi».","more":"Oddiy o‘rtacha 0.55 bo‘lardi — chalg‘ituvchi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq: 7 tasi kutubxonasiz Python, 1 tasi SQL (bashoratlar jadvali omborda). <code>input()</code> taklifsiz, kasrlar <code>round(..., 3)</code>.</p>
+
+  <div class="w-py" data-title="1. Regressiya metrikalari" data-desc="1-qatorda haqiqiy qiymatlar, 2-qatorda bashoratlar. Chiqaring: «MAE: …», «RMSE: …», «R2: …» (round 3)." data-stdin="3 5 7 9\n2.5 5 8 8">
+  <script type="text/plain" class="kod">
+y = list(map(float, input().split()))
+p = list(map(float, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in": "3 5 7 9\n2.5 5 8 8", "out": "MAE: 0.625\nRMSE: 0.75\nR2: 0.887"}, {"in": "10 20 30\n10 20 30", "out": "MAE: 0.0\nRMSE: 0.0\nR2: 1.0", "nom": "ideal"}, {"in": "1 2 3 4\n2.5 2.5 2.5 2.5", "out": "MAE: 1.0\nRMSE: 1.118\nR2: 0.0", "nom": "o‘rtacha bashorat: R2 = 0"}, {"in": "1 2 3\n3 2 1", "out": "MAE: 1.333\nRMSE: 1.633\nR2: -3.0", "nom": "manfiy R2"}]</script>
+  <script type="text/plain" class="yechim">
+y = list(map(float, input().split()))
+p = list(map(float, input().split()))
+n = len(y)
+my = sum(y) / n
+mae = sum(abs(a - b) for a, b in zip(y, p)) / n
+sse = sum((a - b) ** 2 for a, b in zip(y, p))
+rmse = (sse / n) ** 0.5
+r2 = 1 - sse / sum((a - my) ** 2 for a in y)
+print("MAE:", round(mae, 3))
+print("RMSE:", round(rmse, 3))
+print("R2:", round(r2, 3))
+  </script></div>
+
+  <div class="w-py" data-title="2. Chiziqli regressiya (EKK)" data-desc="1-qatorda x, 2-qatorda y, 3-qatorda yangi x0. Eng kichik kvadratlar bilan a va b ni toping. Chiqaring: «a = …», «b = …», «y(x0) = …» (round 3)." data-stdin="42 55 60 68 75\n48 60 63 75 79\n70">
+  <script type="text/plain" class="kod">
+x = list(map(float, input().split()))
+y = list(map(float, input().split()))
+x0 = float(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in": "42 55 60 68 75\n48 60 63 75 79\n70", "out": "a = 6.599\nb = 0.973\ny(x0) = 74.734"}, {"in": "1 2 3 4\n3 5 7 9\n10", "out": "a = 1.0\nb = 2.0\ny(x0) = 21.0", "nom": "aniq chiziq"}, {"in": "0 1 2 3 4\n1 1 2 2 4\n5", "out": "a = 0.6\nb = 0.7\ny(x0) = 4.1"}, {"in": "5 7 9\n10 10 10\n100", "out": "a = 10.0\nb = 0.0\ny(x0) = 10.0", "nom": "gorizontal"}]</script>
+  <script type="text/plain" class="yechim">
+x = list(map(float, input().split()))
+y = list(map(float, input().split()))
+x0 = float(input())
+n = len(x)
+mx, my = sum(x) / n, sum(y) / n
+b = sum((a - mx) * (c - my) for a, c in zip(x, y)) / sum((a - mx) ** 2 for a in x)
+a = my - b * mx
+print("a =", round(a, 3))
+print("b =", round(b, 3))
+print("y(x0) =", round(a + b * x0, 3))
+  </script></div>
+
+  <div class="w-py" data-title="3. Chalkashlik matritsasi va metrikalar" data-desc="1-qatorda haqiqiy sinflar (0/1), 2-qatorda bashoratlar. Chiqaring: «TP=… FP=… FN=… TN=…», so‘ng «Accuracy: …», «Precision: …», «Recall: …», «F1: …» (round 3). Maxraj 0 bo‘lsa metrika 0." data-stdin="1 0 1 1 0 0 1 0\n1 0 0 1 1 0 1 0">
+  <script type="text/plain" class="kod">
+y = list(map(int, input().split()))
+p = list(map(int, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in": "1 0 1 1 0 0 1 0\n1 0 0 1 1 0 1 0", "out": "TP=3 FP=1 FN=1 TN=3\nAccuracy: 0.75\nPrecision: 0.75\nRecall: 0.75\nF1: 0.75"}, {"in": "0 0 0 0 1\n0 0 0 0 0", "out": "TP=0 FP=0 FN=1 TN=4\nAccuracy: 0.8\nPrecision: 0.0\nRecall: 0.0\nF1: 0.0", "nom": "hammasi 0 bashorat"}, {"in": "1 1 0 0\n1 1 0 0", "out": "TP=2 FP=0 FN=0 TN=2\nAccuracy: 1.0\nPrecision: 1.0\nRecall: 1.0\nF1: 1.0", "nom": "ideal"}, {"in": "1 0 0 1 0 1 0 0 0 1\n1 1 0 0 0 1 1 0 0 1", "out": "TP=3 FP=2 FN=1 TN=4\nAccuracy: 0.7\nPrecision: 0.6\nRecall: 0.75\nF1: 0.667"}]</script>
+  <script type="text/plain" class="yechim">
+y = list(map(int, input().split()))
+p = list(map(int, input().split()))
+TP = sum(1 for a, b in zip(y, p) if a == 1 and b == 1)
+FP = sum(1 for a, b in zip(y, p) if a == 0 and b == 1)
+FN = sum(1 for a, b in zip(y, p) if a == 1 and b == 0)
+TN = sum(1 for a, b in zip(y, p) if a == 0 and b == 0)
+pr = TP / (TP + FP) if TP + FP else 0.0
+rc = TP / (TP + FN) if TP + FN else 0.0
+f1 = 2 * pr * rc / (pr + rc) if pr + rc else 0.0
+print(f"TP={TP} FP={FP} FN={FN} TN={TN}")
+print("Accuracy:", round((TP + TN) / len(y), 3))
+print("Precision:", round(pr, 3))
+print("Recall:", round(rc, 3))
+print("F1:", round(f1, 3))
+  </script></div>
+
+  <div class="w-py" data-title="4. Chegara bo‘yicha precision va recall" data-desc="1-qatorda ehtimollar, 2-qatorda haqiqiy sinflar, 3-qatorda chegara t. p ≥ t bo‘lsa — 1. Chiqaring: «Precision: …» va «Recall: …» (round 3, maxraj 0 bo‘lsa 0)." data-stdin="0.95 0.91 0.88 0.84 0.80 0.76 0.71 0.66 0.62 0.58\n1 1 0 1 1 0 1 0 0 1\n0.7">
+  <script type="text/plain" class="kod">
+s = list(map(float, input().split()))
+y = list(map(int, input().split()))
+t = float(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in": "0.95 0.91 0.88 0.84 0.80 0.76 0.71 0.66 0.62 0.58\n1 1 0 1 1 0 1 0 0 1\n0.7", "out": "Precision: 0.714\nRecall: 0.833"}, {"in": "0.95 0.91 0.88 0.84 0.80 0.76 0.71 0.66 0.62 0.58\n1 1 0 1 1 0 1 0 0 1\n0.5", "out": "Precision: 0.6\nRecall: 1.0", "nom": "past chegara"}, {"in": "0.95 0.91 0.88 0.84 0.80 0.76 0.71 0.66 0.62 0.58\n1 1 0 1 1 0 1 0 0 1\n0.9", "out": "Precision: 1.0\nRecall: 0.333", "nom": "yuqori chegara"}, {"in": "0.2 0.3\n1 0\n0.99", "out": "Precision: 0.0\nRecall: 0.0", "nom": "hech kim musbat emas"}]</script>
+  <script type="text/plain" class="yechim">
+s = list(map(float, input().split()))
+y = list(map(int, input().split()))
+t = float(input())
+p = [1 if v >= t else 0 for v in s]
+TP = sum(1 for a, b in zip(y, p) if a and b)
+FP = sum(1 for a, b in zip(y, p) if not a and b)
+FN = sum(1 for a, b in zip(y, p) if a and not b)
+print("Precision:", round(TP / (TP + FP), 3) if TP + FP else 0.0)
+print("Recall:", round(TP / (TP + FN), 3) if TP + FN else 0.0)
+  </script></div>
+
+  <div class="w-py" data-title="5. AUC juftliklar orqali" data-desc="1-qatorda ehtimollar, 2-qatorda sinflar. AUC = (musbat, manfiy) juftliklardan musbatning bahosi katta bo‘lganlari ulushi; teng baholar 0.5 hisoblanadi. round(..., 3)." data-stdin="0.9 0.8 0.7 0.6 0.55 0.4\n1 1 0 1 0 0">
+  <script type="text/plain" class="kod">
+s = list(map(float, input().split()))
+y = list(map(int, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in": "0.9 0.8 0.7 0.6 0.55 0.4\n1 1 0 1 0 0", "out": "0.889"}, {"in": "0.9 0.8 0.3 0.1\n1 1 0 0", "out": "1.0", "nom": "ideal"}, {"in": "0.1 0.2 0.8 0.9\n1 1 0 0", "out": "0.0", "nom": "teskari"}, {"in": "0.5 0.5 0.5 0.5\n1 0 1 0", "out": "0.5", "nom": "hammasi teng"}, {"in": "0.95 0.91 0.88 0.84 0.80 0.76 0.71 0.66 0.62 0.58 0.53 0.47 0.42 0.38 0.33 0.27 0.21 0.16 0.12 0.05\n1 1 0 1 1 0 1 0 0 1 0 0 1 0 0 0 0 0 0 0", "out": "0.846", "nom": "simulyator ma’lumotlari"}]</script>
+  <script type="text/plain" class="yechim">
+s = list(map(float, input().split()))
+y = list(map(int, input().split()))
+pos = [a for a, b in zip(s, y) if b == 1]
+neg = [a for a, b in zip(s, y) if b == 0]
+ball = 0
+for a in pos:
+    for b in neg:
+        ball += 1 if a > b else 0.5 if a == b else 0
+print(round(ball / (len(pos) * len(neg)), 3))
+  </script></div>
+
+  <div class="w-py" data-title="6. K-fold bo‘laklari" data-desc="Bitta qatorda n va k. Indekslar 0..n−1 aralashtirilmasdan k qismga bo‘linadi (sklearn KFold kabi: birinchi n % k ta qism bittadan ko‘p). Har qism uchun: «1-qism: test 0..3 (4 ta)» — test indekslari oralig‘i va soni." data-stdin="10 3">
+  <script type="text/plain" class="kod">
+n, k = map(int, input().split())
+  </script>
+  <script type="application/json" class="testlar">[{"in": "10 3", "out": "1-qism: test 0..3 (4 ta)\n2-qism: test 4..6 (3 ta)\n3-qism: test 7..9 (3 ta)"}, {"in": "12 4", "out": "1-qism: test 0..2 (3 ta)\n2-qism: test 3..5 (3 ta)\n3-qism: test 6..8 (3 ta)\n4-qism: test 9..11 (3 ta)"}, {"in": "7 5", "out": "1-qism: test 0..1 (2 ta)\n2-qism: test 2..3 (2 ta)\n3-qism: test 4..4 (1 ta)\n4-qism: test 5..5 (1 ta)\n5-qism: test 6..6 (1 ta)"}, {"in": "5 5", "out": "1-qism: test 0..0 (1 ta)\n2-qism: test 1..1 (1 ta)\n3-qism: test 2..2 (1 ta)\n4-qism: test 3..3 (1 ta)\n5-qism: test 4..4 (1 ta)", "nom": "leave-one-out"}]</script>
+  <script type="text/plain" class="yechim">
+n, k = map(int, input().split())
+start = 0
+for i in range(k):
+    size = n // k + (1 if i < n % k else 0)
+    print(f"{i + 1}-qism: test {start}..{start + size - 1} ({size} ta)")
+    start += size
+  </script></div>
+
+  <div class="w-py" data-title="7. Log-loss" data-desc="1-qatorda haqiqiy sinflar (0/1), 2-qatorda bashorat ehtimollari. Log-loss = −(1/n)Σ[y·ln p + (1−y)·ln(1−p)]. Ehtimollarni [1e-15, 1 − 1e-15] oralig‘iga qisib (clip) hisoblang. round(..., 4)." data-stdin="1 0 1 0\n0.9 0.1 0.8 0.3">
+  <script type="text/plain" class="kod">
+from math import log
+y = list(map(int, input().split()))
+p = list(map(float, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in": "1 0 1 0\n0.9 0.1 0.8 0.3", "out": "0.1976"}, {"in": "1 0\n0.5 0.5", "out": "0.6931", "nom": "tanga"}, {"in": "1\n0", "out": "34.5388", "nom": "clip kerak"}, {"in": "0 0 1\n0.2 0.6 0.7", "out": "0.4987"}]</script>
+  <script type="text/plain" class="yechim">
+from math import log
+y = list(map(int, input().split()))
+p = list(map(float, input().split()))
+e = 1e-15
+s = 0
+for a, b in zip(y, p):
+    b = min(max(b, e), 1 - e)
+    s += a * log(b) + (1 - a) * log(1 - b)
+print(round(-s / len(y), 4))
+  </script></div>
+
+  <div class="w-sql" data-title="8. Ombor ichida: modelni oy bo‘yicha baholash" data-desc="bashorat jadvali: id, oy, haqiqiy (0/1), ehtimol. Chegara 0.5. Har bir oy uchun: oy, tp, fp, fn, precision va recall (ROUND(..., 2); bu ma’lumotda maxrajlar 0 bo‘lmaydi). Oy bo‘yicha saralang." data-rows="12">
+  <script type="text/plain" class="baza">
+CREATE TABLE bashorat (id INTEGER PRIMARY KEY, oy TEXT, haqiqiy INTEGER, ehtimol REAL);
+INSERT INTO bashorat (oy, haqiqiy, ehtimol) VALUES
+('2026-09',1,0.91),('2026-09',0,0.62),('2026-09',1,0.45),('2026-09',0,0.12),('2026-09',1,0.77),('2026-09',0,0.30),
+('2026-10',1,0.88),('2026-10',0,0.55),('2026-10',0,0.71),('2026-10',1,0.67),('2026-10',0,0.08),('2026-10',1,0.35),
+('2026-11',1,0.95),('2026-11',1,0.82),('2026-11',0,0.20),('2026-11',0,0.41),('2026-11',1,0.58),('2026-11',0,0.66);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT oy,
+       SUM(CASE WHEN haqiqiy = 1 AND ehtimol >= 0.5 THEN 1 ELSE 0 END) AS tp
+FROM bashorat
+GROUP BY oy;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT oy, tp, fp, fn,
+       ROUND(1.0 * tp / (tp + fp), 2) AS precision,
+       ROUND(1.0 * tp / (tp + fn), 2) AS recall
+FROM (
+  SELECT oy,
+         SUM(CASE WHEN haqiqiy = 1 AND ehtimol >= 0.5 THEN 1 ELSE 0 END) AS tp,
+         SUM(CASE WHEN haqiqiy = 0 AND ehtimol >= 0.5 THEN 1 ELSE 0 END) AS fp,
+         SUM(CASE WHEN haqiqiy = 1 AND ehtimol < 0.5 THEN 1 ELSE 0 END) AS fn
+  FROM bashorat
+  GROUP BY oy
+)
+ORDER BY oy;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>O‘quv to‘plamida baholash</td><td>Optimistik, yolg‘on yuqori natija</td><td>Alohida test yoki kross-validatsiya</td></tr>
+    <tr><td>Scaler/kodlovchini split’dan oldin fit qilish</td><td>Ma’lumot sizishi (leakage)</td><td>Pipeline ichida, faqat o‘quvda fit</td></tr>
+    <tr><td>Muvozanatsiz sinflarda faqat accuracy</td><td>«Hammasi 0» model ham a’lo ko‘rinadi</td><td>Precision/recall/F1, PR-AUC; stratify bilan split</td></tr>
+    <tr><td>Vaqt qatorini tasodifiy aralashtirib bo‘lish</td><td>Kelajak ma’lumoti o‘tmishni «bashorat qiladi»</td><td>Vaqt bo‘yicha bo‘lish (TimeSeriesSplit)</td></tr>
+    <tr><td>Precision va recall formulalarini almashtirish</td><td>Noto‘g‘ri biznes xulosa</td><td>Precision — bashorat ustuni bo‘yicha, recall — haqiqat qatori bo‘yicha</td></tr>
+    <tr><td>Modelni baseline’siz baholash</td><td>«R² = 0.6 yaxshimi?» savoliga javob yo‘q</td><td>O‘rtacha / ko‘pchilik sinf / oldingi qiymat baseline’i bilan solishtirish</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: metrikalar hisoboti" data-desc="1-qatorda haqiqiy sinflar, 2-qatorda bashoratlar. Dastur «P=… R=… F1=…» (round 3) chiqarishi kerak. 2 ta xato bor." data-stdin="1 0 1 1 0 0 1 0\n1 1 0 1 1 0 1 0">
+  <script type="text/plain" class="kod">
+y = list(map(int, input().split()))
+p = list(map(int, input().split()))
+TP = sum(1 for a, b in zip(y, p) if a == 1 and b == 1)
+FP = sum(1 for a, b in zip(y, p) if a == 0 and b == 1)
+FN = sum(1 for a, b in zip(y, p) if a == 1 and b == 0)
+P = TP / (TP + FN)
+R = TP / (TP + FP)
+F1 = (P + R) / 2
+print(f"P={round(P, 3)} R={round(R, 3)} F1={round(F1, 3)}")
+  </script>
+  <script type="application/json" class="testlar">[{"in": "1 0 1 1 0 0 1 0\n1 1 0 1 1 0 1 0", "out": "P=0.6 R=0.75 F1=0.667"}, {"in": "1 1 1 0\n1 0 0 0", "out": "P=1.0 R=0.333 F1=0.5"}, {"in": "1 0 0 0\n1 1 1 0", "out": "P=0.333 R=1.0 F1=0.5"}]</script>
+  <script type="text/plain" class="yechim">
+y = list(map(int, input().split()))
+p = list(map(int, input().split()))
+TP = sum(1 for a, b in zip(y, p) if a == 1 and b == 1)
+FP = sum(1 for a, b in zip(y, p) if a == 0 and b == 1)
+FN = sum(1 for a, b in zip(y, p) if a == 1 and b == 0)
+P = TP / (TP + FP)
+R = TP / (TP + FN)
+F1 = 2 * P * R / (P + R)
+print(f"P={round(P, 3)} R={round(R, 3)} F1={round(F1, 3)}")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: kross-validatsiya bilan k ni tanlash</h3>
+    <p>Toshkent metrosining bir bekatida 20 ta kuzatuv: soat (6–23) va yo‘lovchilar soni (ming). <b>K-NN regressiya</b> (bashorat — k ta eng yaqin soatdagi qiymatlar o‘rtachasi; teng masofada — ro‘yxatda oldingisi) uchun eng yaxshi k ni <b>5-fold kross-validatsiya</b> bilan tanlang: qismlar aralashtirilmaydi, ketma-ket 4 tadan. Kiritiladi: sinab ko‘riladigan eng katta k (Kmax). Har bir k = 1..Kmax uchun <code>k=3: RMSE=1.234</code> (5 ta qism bo‘yicha RMSE larning o‘rtachasi, round 3), oxirida <code>Eng yaxshi k: …</code> (teng bo‘lsa kichigi). <span class="xp">+70 XP</span></p>
+    <div class="w-py" data-title="CV bilan K-NN regressiya" data-stdin="6" data-rows="16">
+    <script type="text/plain" class="kod">
+D = [(7, 9.1), (13, 6.0), (18, 10.2), (9, 7.8), (21, 4.1), (8, 11.5), (15, 5.9), (6, 3.2), (19, 8.8), (11, 5.5),
+     (17, 9.0), (22, 2.9), (10, 6.2), (14, 6.4), (20, 6.1), (12, 6.6), (16, 7.1), (23, 1.8), (8, 10.9), (18, 11.0)]
+Kmax = int(input())
+    </script>
+    <script type="application/json" class="testlar">[{"in": "6", "out": "k=1: RMSE=1.745\nk=2: RMSE=1.38\nk=3: RMSE=1.636\nk=4: RMSE=1.954\nk=5: RMSE=2.324\nk=6: RMSE=2.472\nEng yaxshi k: 2"}, {"in": "3", "out": "k=1: RMSE=1.745\nk=2: RMSE=1.38\nk=3: RMSE=1.636\nEng yaxshi k: 2"}, {"in": "10", "out": "k=1: RMSE=1.745\nk=2: RMSE=1.38\nk=3: RMSE=1.636\nk=4: RMSE=1.954\nk=5: RMSE=2.324\nk=6: RMSE=2.472\nk=7: RMSE=2.563\nk=8: RMSE=2.66\nk=9: RMSE=2.665\nk=10: RMSE=2.748\nEng yaxshi k: 2"}, {"in": "1", "out": "k=1: RMSE=1.745\nEng yaxshi k: 1"}]</script>
+    <script type="text/plain" class="yechim">
+D = [(7, 9.1), (13, 6.0), (18, 10.2), (9, 7.8), (21, 4.1), (8, 11.5), (15, 5.9), (6, 3.2), (19, 8.8), (11, 5.5),
+     (17, 9.0), (22, 2.9), (10, 6.2), (14, 6.4), (20, 6.1), (12, 6.6), (16, 7.1), (23, 1.8), (8, 10.9), (18, 11.0)]
+Kmax = int(input())
+def bashorat(train, x, k):
+    nb = sorted(((abs(t[0] - x), i, t[1]) for i, t in enumerate(train)))[:k]
+    return sum(v for _, _, v in nb) / len(nb)
+nat = {}
+for k in range(1, Kmax + 1):
+    rm = []
+    for f in range(5):
+        test = D[f * 4:(f + 1) * 4]
+        train = D[:f * 4] + D[(f + 1) * 4:]
+        e = [(bashorat(train, x, k) - y) ** 2 for x, y in test]
+        rm.append((sum(e) / len(e)) ** 0.5)
+    nat[k] = sum(rm) / 5
+    print(f"k={k}: RMSE={round(nat[k], 3)}")
+print("Eng yaxshi k:", min(nat, key=lambda k: (round(nat[k], 12), k)))
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"TP = 30, FP = 10, FN = 20. Precision va recall?","o":["0.75 va 0.6","0.6 va 0.75","0.75 va 0.75","0.5 va 0.6"],"a":0,"e":"P = 30/40 = 0.75, R = 30/50 = 0.6."},
+   {"q":"Saraton skriningida qaysi metrika birinchi navbatda muhim?","o":["Recall","Precision","Accuracy","R²"],"a":0,"e":"Kasalni o‘tkazib yuborish (FN) eng qimmat xato."},
+   {"q":"5-fold CV da model necha marta o‘qitiladi?","o":["5","1","4","10"],"a":0,"e":"Har qism bir marta test bo‘ladi — 5 ta o‘qitish."},
+   {"q":"O‘quv RMSE = 0.01, test RMSE = 2.5. Tashxis?","o":["Overfitting","Underfitting","Ideal model","Ma’lumot sizishi yo‘q"],"a":0,"e":"Model o‘quv nuqtalarini yod olgan, umumlashtirmaydi."},
+   {"q":"ROC-AUC = 0.82 ning ma’nosi?","o":["Tasodifiy musbat namunaning bahosi tasodifiy manfiynikidan 82% hollarda yuqori","Accuracy 82%","Precision 82%","82% namuna to‘g‘ri tasniflangan"],"a":0,"e":"AUC — reyting sifati, chegaraga bog‘liq emas."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>MAE, RMSE va R² ning farqi va qachon qaysi biri ishlatiladi?</summary><p>MAE — o‘rtacha mutlaq xato, outlier’larga chidamli va tushunarli. RMSE — katta xatolarni kuchliroq jazolaydi. R² — birliksiz, model tushuntirgan dispersiya ulushi; turli masalalarni solishtirishda qulay.</p></details>
+    <details class="qa"><summary>Chiziqli regressiya koeffitsientlari qanday hisoblanadi?</summary><p>Eng kichik kvadratlar usuli: b = Σ(x−x̄)(y−ȳ)/Σ(x−x̄)², a = ȳ − b·x̄; ko‘p o‘lchovda w = (XᵀX)⁻¹Xᵀy.</p></details>
+    <details class="qa"><summary>Polinomial regressiya nima uchun «chiziqli model» hisoblanadi?</summary><p>U parametrlarga nisbatan chiziqli: ŷ = Σ wᵢ·xⁱ. Belgilar (x, x², …) chiziqli emas, lekin og‘irliklar chiziqli kiradi — EKK bilan yechiladi.</p></details>
+    <details class="qa"><summary>Precision va recall o‘rtasidagi murosani tushuntiring.</summary><p>Chegarani pasaytirsak ko‘proq obyekt musbat deb topiladi: recall oshadi, lekin FP ko‘payib precision tushadi. Chegarani biznes xarajatlari (FN va FP narxi) asosida tanlash kerak.</p></details>
+    <details class="qa"><summary>ROC egri chizig‘i qanday quriladi va AUC nimani bildiradi?</summary><p>Barcha chegaralar uchun (FPR, TPR) nuqtalari tutashtiriladi. AUC — egri ostidagi yuza: tasodifiy musbat namuna tasodifiy manfiydan yuqori baholanish ehtimoli; 0.5 — tasodifiy, 1 — ideal.</p></details>
+    <details class="qa"><summary>Kross-validatsiya qanday ishlaydi va nima uchun kerak?</summary><p>Ma’lumot k qismga bo‘linadi, har qism navbat bilan test, qolganlari o‘quv. Natijalar o‘rtachasi va dispersiyasi bitta tasodifiy bo‘linishdan ishonchliroq; giperparametrlarni test to‘plamini «sarf qilmasdan» tanlash imkonini beradi.</p></details>
+    <details class="qa"><summary>Overfitting va underfitting’ni qanday aniqlaysiz?</summary><p>Overfitting: o‘quv xatosi kichik, validatsiya xatosi katta. Underfitting: ikkalasi ham katta. Model murakkabligi bo‘yicha o‘quv/validatsiya egri chiziqlari (validation curve) bunda yordam beradi.</p></details>
+    <details class="qa"><summary>Logistik regressiya qanday qilib ehtimol beradi?</summary><p>Chiziqli kombinatsiya z = w·x + b sigmoid funksiyadan o‘tkaziladi: p = 1/(1+e⁻ᶻ) ∈ (0, 1). Parametrlar log-loss’ni minimallashtirish orqali topiladi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Neural tarmoqlar va ularning data miningdagi roli.Regression tahlilining data miningda qo‘llash va model ishlab chiqish.»</b> (5 soat). Variantingiz bo‘yicha: (1) chiziqli va polinomial regressiya modellarini quring, darajani 5-fold CV bilan tanlang; (2) xuddi shu masalani <code>sklearn.neural_network.MLPRegressor</code> (yoki tasniflash bo‘lsa <code>MLPClassifier</code>) bilan yeching — yashirin qatlamlar soni va hajmini 2–3 variantda sinang; (3) barcha modellarni MAE, RMSE, R² (tasniflashda — precision, recall, F1, ROC-AUC) bo‘yicha bitta jadvalda solishtiring; (4) neyron tarmoq qachon foydali va qachon ortiqcha ekanini xulosa qiling.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Olx.uz: kvartira narxini maydon, xonalar soni, qavat va tuman bo‘yicha bashorat qilish.",
+   "Toshkent metrosi: bekatdagi yo‘lovchilar sonini soat va hafta kuni bo‘yicha bashorat qilish.",
+   "Korzinka: kunlik savdo hajmini harorat, bayram va hafta kuni bo‘yicha bashorat qilish.",
+   "Payme: tranzaksiya firibgarligini tasniflash (precision/recall muvozanati).",
+   "Talabalar: yakuniy ballni oraliq nazoratlar va davomat bo‘yicha bashorat qilish.",
+   "Avtomobil: ikkilamchi bozor narxini yili, probegi va markasi bo‘yicha (Avtoelon.uz uslubida).",
+   "Energetika: xonadonning oylik elektr iste’molini maydon va oila a’zolari soni bo‘yicha.",
+   "Uzum: buyurtma yetkazilish vaqtini masofa, og‘irlik va soat bo‘yicha bashorat qilish.",
+   "Telekom: abonent churn ehtimolini tasniflash (logistik regressiya va MLP).",
+   "Qishloq xo‘jaligi: hosildorlikni yog‘in, harorat va o‘g‘it miqdori bo‘yicha bashorat qilish.",
+   "hh.uz: vakansiya maoshini tajriba, shahar va ko‘nikmalar soni bo‘yicha bashorat qilish.",
+   "Sog‘liqni saqlash (sun’iy): bemorning qayta yotqizilish ehtimolini tasniflash."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Ma’lumotlar tayyorlangan, train/test bo‘linishi to‘g‘ri (leakage yo‘q)</td><td>1</td></tr>
+    <tr><td>Chiziqli va polinomial modellar, daraja CV bilan tanlangan</td><td>1.5</td></tr>
+    <tr><td>MLP modeli va uning 2–3 konfiguratsiyasi</td><td>1</td></tr>
+    <tr><td>Metrikalar jadvali, baseline bilan solishtirish va xulosa</td><td>1.5</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Regressiya metrikalari</b>MAE — tushunarli, RMSE — katta xatoga qattiq, R² — tushuntirilgan dispersiya ulushi.</div>
+    <div><b>EKK</b>b = cov(x,y)/var(x), a = ȳ − b·x̄; polinom — belgilarni kengaytirilgan chiziqli model.</div>
+    <div><b>Chalkashlik matritsasi</b>TP, FP, FN, TN — barcha tasniflash metrikalarining manbasi.</div>
+    <div><b>Precision ↔ recall</b>Chegara murosani boshqaradi; tanlov — xato narxiga qarab.</div>
+    <div><b>AUC</b>Chegaraga bog‘liq bo‘lmagan reyting sifati: 0.5 tasodif, 1 ideal.</div>
+    <div><b>Halol baho</b>Test — faqat oxirida; tanlov — kross-validatsiyada; preprocessing — pipeline ichida.</div>
+    <div><b>U-egri</b>Murakkablik oshsa o‘quv xatosi tushadi, test xatosi avval tushib, keyin oshadi.</div>
+  </div>
+</section>

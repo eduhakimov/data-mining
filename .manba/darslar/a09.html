@@ -1,0 +1,579 @@
+<!--meta
+{
+  "lead": "«O‘xshash» degani nima — raqamlarda? Bugun Uzum savatlari, hh.uz nomzodlari, talabalar baholari va Toshkent ob-havosi misolida <b>masofa va o‘xshashlik o‘lchovlari</b>ni (Evklid, Manxetten, kosinus, Jaccard) va <b>korrelyatsiya</b>ni (Pirson, Spirmen, χ²) qo‘lda hisoblaymiz, keyin numpy, pandas va sklearn bilan tekshiramiz. Yakunda o‘xshashlik asosida kichik <b>tavsiya tizimi</b> quramiz.",
+  "goals": [
+    "ma’lumot turiga qarab mos o‘xshashlik/masofa o‘lchovini (Evklid, Manxetten, Chebishev, kosinus, Jaccard) tanlay va hisoblay olasiz",
+    "masofa hisoblashdan oldin normallashtirish nima uchun shartligini misolda isbotlay olasiz",
+    "Pirson va Spirmen korrelyatsiya koeffitsientlarini formuladan va kutubxonadan hisoblab, farqini tushuntira olasiz",
+    "nominal atributlar bog‘liqligini χ² (xi-kvadrat) mezoni bilan tekshira olasiz",
+    "korrelyatsiya matritsasini issiqlik xaritasi (heatmap) ko‘rinishida o‘qiy va izohlay olasiz",
+    "kovariatsiya va r² ni SQL agregatlari bilan to‘g‘ridan-to‘g‘ri ombor ichida hisoblay olasiz"
+  ],
+  "z": "O‘xshashlik — o‘lchanadigan narsa",
+  "pyto": "Masofa hisoblashdan oldin doim so‘rang: <b>ustunlar bir xil masshtabdami?</b> So‘mdagi maosh va yildagi tajriba bir formulaga tushsa, maosh hamma narsani «bosib ketadi»."
+}
+-->
+<div class="hook"><b class="q">Uzum sizga qanday qilib aynan kerakli quloqchinni tavsiya qiladi?</b><p>Siz bilan <b>o‘xshash</b> xaridorlar nimalarni olganiga qaraydi. Muzqaymoq savdosi nega issiq kunlarda oshadi-yu, choy savdosi kamayadi? Chunki ular harorat bilan <b>korrelyatsiyada</b>. Ikkala savolning ham javobi bitta: o‘xshashlik va bog‘liqlikni <b>son bilan</b> o‘lchash. Bugungi amaliyot — shu sonlarni qazib olish.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Masofa (distance)","d":"Ikki obyekt qanchalik farqli ekanini ko‘rsatuvchi son: d(x,x)=0, d(x,y)=d(y,x), uchburchak tengsizligi bajariladi. Kichik masofa — katta o‘xshashlik."},
+   {"t":"Minkovski masofasi","d":"d = (Σ|xᵢ−yᵢ|ᵖ)^(1/p). p=1 — Manxetten, p=2 — Evklid, p→∞ — Chebishev (eng katta farq)."},
+   {"t":"Kosinus o‘xshashlik","d":"cos θ = (x·y)/(|x|·|y|). Vektorlar uzunligiga emas, yo‘nalishiga qaraydi — matnlar va reytinglar uchun qulay."},
+   {"t":"Jaccard koeffitsienti","d":"J(A,B) = |A∩B| / |A∪B|. To‘plamlar (savatlar, teglar) o‘xshashligi; ikkalasida yo‘q elementlar hisobga olinmaydi."},
+   {"t":"Pirson korrelyatsiyasi (r)","d":"Ikki son o‘zgaruvchi orasidagi chiziqli bog‘lanish kuchi: −1 ≤ r ≤ 1. r = cov(X,Y)/(σₓσᵧ)."},
+   {"t":"Spirmen korrelyatsiyasi (ρ)","d":"Qiymatlar o‘rniga ularning ranglari (tartib raqamlari) bo‘yicha Pirson. Monoton (chiziqli bo‘lmagan ham) bog‘lanish va chetga chiqqan qiymatlarga chidamli."},
+   {"t":"χ² (xi-kvadrat) mezoni","d":"Nominal atributlar bog‘liqligini tekshiradi: χ² = Σ(O−E)²/E. 2×2 jadvalda 3.841 dan katta bo‘lsa — 0.05 darajada bog‘liq."},
+   {"t":"Korrelyatsiya matritsasi","d":"Barcha ustunlar juftliklari uchun r qiymatlari jadvali; ko‘pincha rangli issiqlik xaritasi (heatmap) bilan ko‘rsatiladi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <div class="table-wrap"><div class="cap">9.1-jadval. Ma’lumot turi → mos o‘lchov</div>
+  <table><thead><tr><th>Ma’lumot</th><th>O‘lchov</th><th>Formula</th><th>Hayotiy misol</th></tr></thead><tbody>
+    <tr><td>Sonli, bir xil masshtab</td><td>Evklid</td><td><code>√Σ(xᵢ−yᵢ)²</code></td><td>Ikki talabaning 5 ta fandan baholari</td></tr>
+    <tr><td>Sonli, «shahar ko‘chalari»</td><td>Manxetten</td><td><code>Σ|xᵢ−yᵢ|</code></td><td>Toshkent ko‘chalari bo‘ylab taksi masofasi</td></tr>
+    <tr><td>Sonli, eng yomon holat</td><td>Chebishev</td><td><code>max|xᵢ−yᵢ|</code></td><td>Sifat nazorati: eng katta og‘ish</td></tr>
+    <tr><td>Siyrak vektor (matn, reyting)</td><td>Kosinus</td><td><code>x·y / (|x||y|)</code></td><td>Ikki vakansiya matni, ikki xaridorning reytinglari</td></tr>
+    <tr><td>To‘plam / asimmetrik binar</td><td>Jaccard</td><td><code>|A∩B| / |A∪B|</code></td><td>Ikki Uzum savati</td></tr>
+    <tr><td>Simmetrik binar</td><td>SMC</td><td><code>(mos kelganlar) / (hammasi)</code></td><td>Anketadagi «ha/yo‘q» javoblar</td></tr>
+    <tr><td>Ikki sonli ustun bog‘liqligi</td><td>Pirson / Spirmen</td><td><code>cov/(σₓσᵧ)</code></td><td>Harorat ↔ muzqaymoq savdosi</td></tr>
+    <tr><td>Ikki nominal ustun bog‘liqligi</td><td>χ²</td><td><code>Σ(O−E)²/E</code></td><td>Premium obuna ↔ tez yetkazish tanlovi</td></tr>
+  </tbody></table></div>
+  <pre class="code"><span class="code-cap">Pirson korrelyatsiyasi</span>        Σ (xᵢ − x̄)(yᵢ − ȳ)
+r = ─────────────────────────────────          Spirmen (takroriy ranglar yo‘q):  ρ = 1 − 6·Σdᵢ² / (n(n² − 1))
+     √Σ(xᵢ − x̄)²  ·  √Σ(yᵢ − ȳ)²                dᵢ — i-obyektning X va Y dagi ranglari farqi</pre>
+  <div class="callout warn"><span class="ct">Diqqat</span><p><b>Korrelyatsiya ≠ sababiyat.</b> Muzqaymoq savdosi va suvga cho‘kish holatlari yozda birga oshadi, lekin biri ikkinchisiga sabab emas — ikkalasining umumiy sababi bor: issiq havo (yashirin o‘zgaruvchi). Shuningdek, <code>r ≈ 0</code> «bog‘lanish yo‘q» degani emas: parabola shaklidagi kuchli bog‘lanishda ham r nolga yaqin bo‘ladi.</p></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Kosinus o‘xshashlik 1 bo‘lsa, vektorlar albatta teng.","a":false,"e":"Faqat yo‘nalishi bir xil: (1,2) va (10,20) uchun ham cos = 1."},
+   {"s":"r = −0.9 — kuchli bog‘lanish.","a":true,"e":"Ishora yo‘nalishni, modul kuchni bildiradi. −0.9 — kuchli teskari bog‘lanish."},
+   {"s":"Jaccard koeffitsientida ikkala savatda ham yo‘q mahsulotlar hisobga olinadi.","a":false,"e":"Aynan shu jihati bilan u SMC dan farq qiladi: 0–0 mosliklar e’tiborsiz qoldiriladi."},
+   {"s":"Spirmen ρ bitta katta chetga chiqqan qiymatga Pirson r dan kamroq sezgir.","a":true,"e":"Rang usuli eng katta qiymatni ham shunchaki «n-o‘rin» qiladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="O‘xshashlik va korrelyatsiya" data-sub="9.1-mavzu">
+  <h2>Ma’lumotlar o‘xshashligini aniqlash va korrelyatsion tahlilni amalga oshirish</h2>
+  <p class="lead-p">Beshta namunaviy topshiriq: masofalar va normallashtirish, matnlar kosinus o‘xshashligi, korrelyatsiya maydoni (simulyator), korrelyatsiya matritsasi va heatmap, nominal ma’lumotlar uchun χ².</p>
+
+  <h3>Namunaviy topshiriq 1. hh.uz: qaysi nomzod vakansiyaga «yaqinroq»?</h3>
+  <p><b>Shart:</b> Vakansiya talabi: 7 yil tajriba, 8.5 mln so‘m maosh kutish. To‘rt nomzoddan eng yaqinini Evklid masofasi bo‘yicha toping — avval xom qiymatlarda, keyin min-max normallashtirilgan qiymatlarda.</p>
+  <ol class="steps">
+    <li><div class="st-title">Xom masofa</div><p><code>d = √((tajriba₁−tajriba₂)² + (maosh₁−maosh₂)²)</code>. Maosh millionlarda, tajriba birlarda — farq <b>milliardlab</b> marta. Natija faqat maoshga qarab chiqadi.</p></li>
+    <li><div class="st-title">Min-max normallashtirish</div><p><code>x' = (x − min)/(max − min)</code> — har bir ustun [0, 1] oralig‘iga keladi. So‘rov (vakansiya) ham <b>xuddi o‘sha min va max</b> bilan o‘zgartiriladi.</p></li>
+    <li><div class="st-title">Qayta hisoblang</div><p>Endi har ikki atribut teng «ovozga» ega. Eng yaqin nomzod o‘zgaradi — bu normallashtirish shunchaki «go‘zallik» emasligining isboti.</p></li>
+  </ol>
+  <div class="w-py" data-title="Namuna 1: masshtab effekti" data-trace data-desc="Kodni qadamma-qadam kuzating: xom va normallangan masofalar qanday farq qiladi?">
+  <script type="text/plain" class="kod">
+nomzod = {"Aziz": (1, 9_000_000), "Dilnoza": (6, 7_000_000),
+          "Bekzod": (3, 12_000_000), "Madina": (8, 10_500_000)}
+q = (7, 8_500_000)
+def evklid(a, b):
+    return sum((x - y) ** 2 for x, y in zip(a, b)) ** 0.5
+xom = min(nomzod, key=lambda n: evklid(nomzod[n], q))
+print("Xom masofa bo‘yicha:", xom)
+mn = [min(v[i] for v in nomzod.values()) for i in range(2)]
+mx = [max(v[i] for v in nomzod.values()) for i in range(2)]
+def norm(v):
+    return tuple((v[i] - mn[i]) / (mx[i] - mn[i]) for i in range(2))
+yaqin = min(nomzod, key=lambda n: evklid(norm(nomzod[n]), norm(q)))
+print("Normallangan masofa bo‘yicha:", yaqin)
+  </script></div>
+  <div class="w-py" data-title="Namuna 1b: sklearn — masofalar matritsasi" data-desc="Uch xil metrika bilan 4 talaba o‘rtasidagi masofalar matritsasi (baholar 5 ta fandan, bir xil masshtab).">
+  <script type="text/plain" class="kod">
+import numpy as np
+from sklearn.metrics import pairwise_distances
+ism = ["Ali", "Vali", "Gulnoza", "Sardor"]
+X = np.array([[86, 72, 90, 65, 78],
+              [84, 70, 88, 70, 80],
+              [55, 95, 60, 92, 58],
+              [60, 90, 62, 88, 61]])
+for m in ["euclidean", "manhattan", "chebyshev", "cosine"]:
+    D = pairwise_distances(X, metric=m)
+    print(m)
+    print(np.round(D, 3))
+  </script></div>
+
+  <h3>Namunaviy topshiriq 2. Matnlar o‘xshashligi: vakansiya va rezyume</h3>
+  <p><b>Shart:</b> hh.uz’dagi ikki vakansiya va bitta rezyume matnini «so‘zlar xaltasi» (bag of words) vektoriga aylantirib, kosinus o‘xshashlikni hisoblang. Bu — matnli ma’lumotlarni qazib olishning (text mining) birinchi g‘ishti.</p>
+  <ol class="steps">
+    <li><div class="st-title">Lug‘at</div><p>Barcha matnlardagi turli so‘zlar — vektor o‘lchovlari. Har bir matn — har bir so‘z necha marta uchraganini ko‘rsatuvchi vektor.</p></li>
+    <li><div class="st-title">Kosinus</div><p><code>cos = (a·b)/(|a|·|b|)</code>. Uzun matn qisqasidan ko‘proq so‘zga ega, lekin kosinus yo‘nalishga qaraydi — uzunlik ta’siri yo‘qoladi.</p></li>
+    <li><div class="st-title">Kutubxona bilan tekshiring</div><p><code>CountVectorizer</code> + <code>cosine_similarity</code> xuddi shu natijani beradi.</p></li>
+  </ol>
+  <div class="w-py" data-title="Namuna 2: kosinus o‘xshashlik" data-desc="sklearn yuklanishi biroz vaqt oladi. Rezyume qaysi vakansiyaga mosroq?">
+  <script type="text/plain" class="kod">
+import numpy as np
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+matnlar = [
+    "python sql pandas tahlil ma’lumotlar ombori",          # vakansiya A: data analyst
+    "java spring mikroservis backend sql",                    # vakansiya B: backend
+    "python pandas sklearn tahlil vizualizatsiya sql",        # rezyume
+]
+cv = CountVectorizer(token_pattern=r"[^ ]+")
+X = cv.fit_transform(matnlar)
+print("Lug‘at:", list(cv.get_feature_names_out()))
+S = cosine_similarity(X)
+print("Rezyume ~ A:", round(S[2, 0], 3))
+print("Rezyume ~ B:", round(S[2, 1], 3))
+# qo‘lda tekshiruv
+a, r = X[0].toarray()[0], X[2].toarray()[0]
+print("Qo‘lda:", round(a @ r / (np.linalg.norm(a) * np.linalg.norm(r)), 3))
+  </script></div>
+
+  <h3>Namunaviy topshiriq 3. Korrelyatsiya maydoni — simulyator</h3>
+  <p>Maydonga bosib nuqta qo‘shing yoki tayyor to‘plamni tanlang. Pirson r, Spirmen ρ, r² va regressiya chizig‘i darhol qayta hisoblanadi. Uchta tajriba qiling: (1) «Chiziqli» to‘plamga bitta uzoq nuqta qo‘shing; (2) «Parabola»da r va ρ ni solishtiring; (3) «Monoton» to‘plamda nega ρ = 1, lekin r &lt; 1?</p>
+  <div class="card" id="a09-sc">
+    <style>
+      #a09-sc canvas{width:100%;max-width:640px;height:auto;display:block;background:var(--code-bg);border-radius:12px;cursor:crosshair;touch-action:manipulation}
+      #a09-sc .a09-bar{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+      #a09-sc .a09-m{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+      #a09-sc .a09-m div{background:var(--surface-2);border-radius:10px;padding:8px;text-align:center}
+      #a09-sc .a09-m b{display:block;font:700 1.3rem var(--f-mono);color:var(--accent)}
+      #a09-sc .a09-m small{color:var(--muted)}
+      #a09-sc .a09-izoh{margin-top:8px;padding:8px 12px;border-left:3px solid var(--accent-2);background:var(--surface-2);border-radius:8px}
+      @media (max-width:640px){#a09-sc .a09-m{grid-template-columns:1fr 1fr}}
+    </style>
+    <h4 style="margin-top:0">:ik-grafik: Korrelyatsiya maydoni</h4>
+    <div class="a09-bar">
+      <button class="btn sm" type="button" data-p="lin">Chiziqli</button>
+      <button class="btn sm" type="button" data-p="neg">Teskari</button>
+      <button class="btn sm" type="button" data-p="rnd">Tasodifiy</button>
+      <button class="btn sm" type="button" data-p="par">Parabola</button>
+      <button class="btn sm" type="button" data-p="mon">Monoton (eksponenta)</button>
+      <button class="btn sm" type="button" data-p="out">Uzoq nuqta (outlier)</button>
+      <button class="btn sm" type="button" data-p="clr">Tozalash</button>
+    </div>
+    <canvas width="640" height="340" aria-label="Nuqtalar maydoni"></canvas>
+    <div class="a09-m"><div><b class="a09-r">—</b><small>Pirson r</small></div><div><b class="a09-rho">—</b><small>Spirmen ρ</small></div><div><b class="a09-r2">—</b><small>r² (izohlangan dispersiya)</small></div><div><b class="a09-n">0</b><small>nuqtalar</small></div></div>
+    <div class="a09-izoh">Maydonga bosing yoki to‘plam tanlang.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a09-sc'); if(!w) return;
+    var cv=w.querySelector('canvas'), cx=cv.getContext('2d'), P=[], W=640, H=340, M=30;
+    function X(x){return M+x/10*(W-2*M);} function Y(y){return H-M-y/10*(H-2*M);}
+    function seed(s){return function(){s=(s*16807)%2147483647;return (s-1)/2147483646;};}
+    function preset(p){
+      var r=seed(7); P=[];
+      if(p==='lin'){for(var i=0;i<25;i++){var x=r()*9+.5;P.push([x,Math.min(9.8,Math.max(.2,.8*x+1+(r()-.5)*2))]);}}
+      if(p==='neg'){for(i=0;i<25;i++){x=r()*9+.5;P.push([x,Math.min(9.8,Math.max(.2,9-.8*x+(r()-.5)*2))]);}}
+      if(p==='rnd'){for(i=0;i<25;i++)P.push([r()*9.5+.25,r()*9.5+.25]);}
+      if(p==='par'){for(i=0;i<25;i++){x=i/24*9+.5;P.push([x,Math.max(.2,9-.42*(x-5)*(x-5)+(r()-.5)*.8)]);}}
+      if(p==='mon'){for(i=0;i<20;i++){x=i/19*9+.5;P.push([x,.25*Math.exp(x*.38)]);}}
+      if(p==='out'){preset('lin');P.push([9.5,0.4]);return;}
+    }
+    function ranks(a){var idx=a.map(function(v,i){return [v,i];}).sort(function(p,q){return p[0]-q[0];}),r=new Array(a.length),i=0;
+      while(i<idx.length){var j=i;while(j+1<idx.length&&idx[j+1][0]===idx[i][0])j++;var av=(i+j)/2+1;for(var k=i;k<=j;k++)r[idx[k][1]]=av;i=j+1;}return r;}
+    function pear(a,b){var n=a.length,ma=0,mb=0,i;for(i=0;i<n;i++){ma+=a[i];mb+=b[i];}ma/=n;mb/=n;var s=0,sa=0,sb=0;
+      for(i=0;i<n;i++){s+=(a[i]-ma)*(b[i]-mb);sa+=(a[i]-ma)*(a[i]-ma);sb+=(b[i]-mb)*(b[i]-mb);}return (sa&&sb)?s/Math.sqrt(sa*sb):NaN;}
+    function draw(){
+      cx.clearRect(0,0,W,H); cx.strokeStyle='rgba(255,255,255,.12)'; cx.lineWidth=1;
+      for(var g=0;g<=10;g+=2){cx.beginPath();cx.moveTo(X(g),Y(0));cx.lineTo(X(g),Y(10));cx.stroke();cx.beginPath();cx.moveTo(X(0),Y(g));cx.lineTo(X(10),Y(g));cx.stroke();}
+      var n=P.length, xs=P.map(function(p){return p[0];}), ys=P.map(function(p){return p[1];});
+      if(n>=3){var r=pear(xs,ys), rho=pear(ranks(xs),ranks(ys));
+        var mx=xs.reduce(function(a,b){return a+b;})/n, my=ys.reduce(function(a,b){return a+b;})/n, sxy=0,sxx=0;
+        for(var i=0;i<n;i++){sxy+=(xs[i]-mx)*(ys[i]-my);sxx+=(xs[i]-mx)*(xs[i]-mx);}
+        if(sxx){var b=sxy/sxx,a=my-b*mx;cx.strokeStyle='#4FD1C5';cx.lineWidth=2;cx.beginPath();cx.moveTo(X(0),Y(a));cx.lineTo(X(10),Y(a+b*10));cx.stroke();}
+        w.querySelector('.a09-r').textContent=isNaN(r)?'—':r.toFixed(3); w.querySelector('.a09-rho').textContent=isNaN(rho)?'—':rho.toFixed(3); w.querySelector('.a09-r2').textContent=isNaN(r)?'—':(r*r).toFixed(3);
+        var t, ar=Math.abs(r);
+        t=isNaN(r)?'Hamma nuqtalar bitta vertikal yoki gorizontal chiziqda — r aniqlanmagan.':(ar>=.7?'Kuchli':ar>=.4?'O‘rtacha':ar>=.2?'Kuchsiz':'Deyarli yo‘q')+' chiziqli bog‘lanish ('+(r>0?'to‘g‘ri':'teskari')+').';
+        if(!isNaN(r)&&Math.abs(rho)-ar>.15) t+=' ρ r dan sezilarli katta: bog‘lanish monoton, lekin chiziqli emas yoki chetga chiqqan nuqta r ni buzmoqda.';
+        if(!isNaN(r)&&ar<.3&&n>=10) t+=' Diqqat: r kichik bo‘lsa ham nuqtalar shakliga qarang — chiziqli bo‘lmagan bog‘lanish bo‘lishi mumkin.';
+        w.querySelector('.a09-izoh').textContent=t;
+      } else { ['.a09-r','.a09-rho','.a09-r2'].forEach(function(s){w.querySelector(s).textContent='—';}); w.querySelector('.a09-izoh').textContent='Kamida 3 ta nuqta kerak.'; }
+      w.querySelector('.a09-n').textContent=n;
+      P.forEach(function(p,i){cx.fillStyle=(i===P.length-1&&P.length>25)?'#FB7185':'#F5B83D';cx.beginPath();cx.arc(X(p[0]),Y(p[1]),5,0,7);cx.fill();});
+    }
+    cv.addEventListener('click',function(e){var b=cv.getBoundingClientRect(),x=(e.clientX-b.left)*W/b.width,y=(e.clientY-b.top)*H/b.height;
+      var vx=(x-M)/(W-2*M)*10, vy=(H-M-y)/(H-2*M)*10; if(vx<0||vx>10||vy<0||vy>10) return; P.push([vx,vy]); draw();});
+    w.querySelectorAll('[data-p]').forEach(function(btn){btn.addEventListener('click',function(){preset(btn.dataset.p);draw();});});
+    preset('lin'); draw();
+  })();
+  </script>
+
+  <h3>Namunaviy topshiriq 4. Korrelyatsiya matritsasi: Toshkent ob-havosi va savdo</h3>
+  <p><b>Shart:</b> 10 kunlik ma’lumot: harorat, muzqaymoq va issiq choy savdosi, yog‘in, metro yo‘lovchilari. Barcha juftliklar uchun r va ρ ni hisoblang, eng kuchli bog‘lanishlarni toping. Quyidagi heatmap’da katakni bosing — o‘sha juftlikning izohi chiqadi.</p>
+  <div class="w-py" data-title="Namuna 4: pandas .corr()" data-desc="pandas birinchi marta sekin yuklanadi. method='spearman' bilan ham ishga tushiring.">
+  <script type="text/plain" class="kod">
+import numpy as np
+import pandas as pd
+df = pd.DataFrame({
+    "harorat":   [-2, 3, 8, 14, 19, 24, 29, 34, 37, 31],
+    "muzqaymoq": [1.2, 1.5, 2.1, 3.0, 4.2, 5.9, 7.4, 9.1, 9.8, 8.0],
+    "choy":      [9.5, 8.8, 7.9, 6.5, 5.6, 4.1, 3.5, 2.9, 2.6, 3.1],
+    "yogin_mm":  [3, 0, 12, 5, 0, 8, 0, 1, 0, 4],
+    "metro_ming":[610, 640, 600, 655, 650, 630, 660, 645, 650, 640],
+})
+C = df.corr(method="pearson").round(2)
+print(C)
+# eng kuchli juftliklar (diagonal va takrorlarsiz)
+juft = C.where(np.triu(np.ones(C.shape, dtype=bool), k=1)).stack()
+print(juft.abs().sort_values(ascending=False).head(3))
+  </script></div>
+  <div class="card" id="a09-hm">
+    <style>
+      #a09-hm svg{width:100%;max-width:560px;height:auto;display:block}
+      #a09-hm .a09-hi{margin-top:8px;min-height:2.6em;padding:8px 12px;border-radius:10px;background:var(--surface-2)}
+      #a09-hm rect.c{cursor:pointer}
+    </style>
+    <h4 style="margin-top:0">:ik-qidiruv: Korrelyatsiya heatmap’i</h4>
+    <div class="a09-bar" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px"><button class="btn sm primary" type="button" data-m="p">Pirson</button><button class="btn sm" type="button" data-m="s">Spirmen</button></div>
+    <svg viewBox="0 0 560 345" role="img" aria-label="Korrelyatsiya issiqlik xaritasi"></svg>
+    <div class="a09-hi">Katakni bosing.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a09-hm'); if(!w) return;
+    var N=['harorat','muzqaymoq','choy','yogin_mm','metro_ming'];
+    var D=[[-2,3,8,14,19,24,29,34,37,31],[1.2,1.5,2.1,3.0,4.2,5.9,7.4,9.1,9.8,8.0],[9.5,8.8,7.9,6.5,5.6,4.1,3.5,2.9,2.6,3.1],[3,0,12,5,0,8,0,1,0,4],[610,640,600,655,650,630,660,645,650,640]];
+    var svg=w.querySelector('svg'), hi=w.querySelector('.a09-hi'), mode='p';
+    function ranks(a){var idx=a.map(function(v,i){return [v,i];}).sort(function(p,q){return p[0]-q[0];}),r=[],i=0;while(i<idx.length){var j=i;while(j+1<idx.length&&idx[j+1][0]===idx[i][0])j++;for(var k=i;k<=j;k++)r[idx[k][1]]=(i+j)/2+1;i=j+1;}return r;}
+    function pear(a,b){var n=a.length,ma=0,mb=0,i;for(i=0;i<n;i++){ma+=a[i];mb+=b[i];}ma/=n;mb/=n;var s=0,sa=0,sb=0;for(i=0;i<n;i++){s+=(a[i]-ma)*(b[i]-mb);sa+=(a[i]-ma)*(a[i]-ma);sb+=(b[i]-mb)*(b[i]-mb);}return s/Math.sqrt(sa*sb);}
+    function col(r){var t=Math.abs(r);return r>=0?'rgba(245,184,61,'+(.12+.85*t)+')':'rgba(79,209,197,'+(.12+.85*t)+')';}
+    function draw(){
+      var h='', cs=80, ox=120, oy=20;
+      N.forEach(function(n,i){h+='<text x="'+(ox-8)+'" y="'+(oy+i*cs*0.75+34)+'" fill="#C8BEA8" font-size="12" text-anchor="end" font-family="JetBrains Mono,monospace">'+n+'</text>';
+        h+='<text x="'+(ox+i*cs+cs/2)+'" y="'+(oy+N.length*cs*0.75+18)+'" fill="#C8BEA8" font-size="11" text-anchor="middle" font-family="JetBrains Mono,monospace">'+n+'</text>';});
+      for(var i=0;i<N.length;i++)for(var j=0;j<N.length;j++){
+        var a=mode==='p'?D[i]:ranks(D[i]), b=mode==='p'?D[j]:ranks(D[j]), r=i===j?1:pear(a,b);
+        h+='<rect class="c" data-i="'+i+'" data-j="'+j+'" data-r="'+r.toFixed(3)+'" x="'+(ox+j*cs+2)+'" y="'+(oy+i*cs*0.75+2)+'" width="'+(cs-4)+'" height="'+(cs*0.75-4)+'" rx="6" fill="'+col(r)+'"/>';
+        h+='<text x="'+(ox+j*cs+cs/2)+'" y="'+(oy+i*cs*0.75+35)+'" fill="#F4EEE2" font-size="13" text-anchor="middle" font-family="JetBrains Mono,monospace" pointer-events="none">'+r.toFixed(2)+'</text>';
+      }
+      svg.innerHTML=h;
+      svg.querySelectorAll('rect.c').forEach(function(el){el.addEventListener('click',function(){
+        var i=+el.dataset.i,j=+el.dataset.j,r=+el.dataset.r,a=Math.abs(r);
+        if(i===j){hi.textContent=N[i]+' o‘zi bilan: r = 1 (diagonal har doim 1).';return;}
+        hi.textContent=N[i]+' ↔ '+N[j]+': '+(mode==='p'?'r':'ρ')+' = '+r.toFixed(3)+' — '+(a>=.7?'kuchli':a>=.4?'o‘rtacha':a>=.2?'kuchsiz':'deyarli yo‘q')+' '+(r>0?'to‘g‘ri':'teskari')+' bog‘lanish. '+((i<3&&j<3)?'Issiq kun — muzqaymoq ko‘p, choy kam: umumiy omil harorat.':'Kichik tanlamada (n = 10) bunday qiymatlar tasodifan ham chiqishi mumkin — p-qiymatni tekshiring.');
+      });});
+    }
+    w.querySelectorAll('[data-m]').forEach(function(b){b.addEventListener('click',function(){mode=b.dataset.m;w.querySelectorAll('[data-m]').forEach(function(x){x.classList.toggle('primary',x===b);});draw();hi.textContent='Katakni bosing.';});});
+    draw();
+  })();
+  </script>
+
+  <h3>Namunaviy topshiriq 5. Nominal atributlar: χ² mezoni</h3>
+  <p><b>Shart:</b> Uzum 1500 xaridorni o‘rgandi: «Premium obunasi bormi?» va «Bir kunlik yetkazib berishni tanladimi?». Bu ikki belgi bog‘liqmi? Sonli korrelyatsiya bu yerda ishlamaydi — kategoriyalar uchun χ² qo‘llanadi.</p>
+  <div class="table-wrap"><div class="cap">9.2-jadval. Kuzatilgan chastotalar (O) va kutilgan chastotalar (E) qavsda</div>
+  <table><thead><tr><th></th><th>Tez yetkazish</th><th>Oddiy yetkazish</th><th>Jami</th></tr></thead><tbody>
+    <tr><td><b>Premium bor</b></td><td>250 (90)</td><td>200 (360)</td><td>450</td></tr>
+    <tr><td><b>Premium yo‘q</b></td><td>50 (210)</td><td>1000 (840)</td><td>1050</td></tr>
+    <tr><td><b>Jami</b></td><td>300</td><td>1200</td><td>1500</td></tr>
+  </tbody></table></div>
+  <ol class="steps">
+    <li><div class="st-title">Kutilgan chastota</div><p><code>E = (qator jami × ustun jami) / umumiy jami</code>: masalan, 450 · 300 / 1500 = 90. Bu — belgilar bog‘liq <b>bo‘lmaganda</b> kutiladigan son.</p></li>
+    <li><div class="st-title">Statistika</div><p><code>χ² = Σ (O − E)² / E</code> = 284.44 + 71.11 + 121.90 + 30.48 ≈ <b>507.94</b>.</p></li>
+    <li><div class="st-title">Qaror</div><p>Erkinlik darajasi (2−1)(2−1) = 1; 0.05 darajadagi kritik qiymat 3.841. 507.94 ≫ 3.841 → belgilar <b>bog‘liq</b>: Premium obunachilar tez yetkazishni ko‘proq tanlaydi.</p></li>
+  </ol>
+  <div class="w-py" data-title="Namuna 5: χ² numpy bilan" data-desc="Jadvalni o‘zgartirib ko‘ring: masalan, [[150,300],[150,900]].">
+  <script type="text/plain" class="kod">
+import numpy as np
+O = np.array([[250, 200],
+              [50, 1000]])
+E = O.sum(axis=1, keepdims=True) * O.sum(axis=0, keepdims=True) / O.sum()
+chi2 = ((O - E) ** 2 / E).sum()
+print("Kutilgan:\n", E)
+print("chi2 =", round(chi2, 2), "| bog‘liq" if chi2 > 3.841 else "| bog‘liq emas")
+  </script></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Kosinus va masshtab","task":"<p>a = (1, 2, 3), b = (10, 20, 30). Kosinus o‘xshashlik va Evklid masofasi?</p>","predict":{"q":"Qaysi juftlik to‘g‘ri?","o":["cos = 1, Evklid katta (≈33.7)","cos = 0.1, Evklid = 0","cos = 1, Evklid = 0","cos = 0, Evklid = 1"],"a":0},"result":"cos = 1, d ≈ 33.67","why":"Yo‘nalish bir xil (b = 10a), lekin uchlari uzoq.","more":"Matnlarda kosinus afzal: uzun va qisqa hujjat bir mavzuda bo‘lsa, cos yuqori chiqadi."},
+   {"t":"Parabola","task":"<p>x = −2, −1, 0, 1, 2; y = x². Pirson r = ?</p>","predict":{"q":"r qiymati?","o":["0","1","−1","0.5"],"a":0},"result":"<b>r = 0</b>","why":"Bog‘lanish to‘liq (y aniq x ga bog‘liq), lekin chiziqli emas va simmetrik: musbat va manfiy hissalar o‘zaro yo‘qoladi.","more":"Doim sochilish grafigiga qarang (Anskomb kvarteti)."},
+   {"t":"Jaccard","task":"<p>Savat A = {non, sut, tuxum}, B = {sut, tuxum, choy, shakar}.</p>","predict":{"q":"J(A, B) = ?","o":["2/5 = 0.4","2/3","2/4 = 0.5","2/7"],"a":0},"result":"<b>0.4</b>","why":"Kesishma {sut, tuxum} — 2 ta; birlashma {non, sut, tuxum, choy, shakar} — 5 ta.","more":"Bu raqam keyingi darsda assotsiatsiya qoidalari bilan bevosita bog‘lanadi."},
+   {"t":"Outlier ta’siri","task":"<p>Harorat ↔ muzqaymoq ma’lumotida (r ≈ 0.98) eng issiq kundagi savdo 9.8 o‘rniga xato bilan <b>98</b> deb kiritildi. Tartib (ranglar) o‘zgarmadi — u baribir eng katta qiymat.</p>","predict":{"q":"Nima bo‘ladi?","o":["r sezilarli tushadi, ρ umuman o‘zgarmaydi","r va ρ o‘zgarmaydi","ρ keskin kamayadi, r o‘zgarmaydi","Ikkalasi 1 ga teng bo‘ladi"],"a":0},"result":"r ≈ 0.98 dan ≈ 0.53 gacha tushadi, ρ esa o‘zgarishsiz (1.0)","why":"Pirson kvadratlarga tayanadi — bitta ulkan og‘ish yig‘indini «tortib ketadi». Spirmen uchun 98 ham, 9.8 ham shunchaki «eng katta qiymat» (10-rang).","more":"Lekin outlier tartibni ham buzsa (simulyatordagi «Uzoq nuqta» — x bo‘yicha eng katta, y bo‘yicha eng kichik), ρ ham sezilarli tushadi. Tekshirib ko‘ring!"}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq: 7 tasi Python (kutubxonasiz — formulalarni o‘zingiz yozasiz), 1 tasi SQL. <code>input()</code> taklifsiz. Kasr sonlarni shartda ko‘rsatilganidek <code>round()</code> qiling.</p>
+
+  <div class="w-py" data-title="1. Uch xil masofa" data-desc="Ikki qatorda bir xil uzunlikdagi ikki vektor (sonlar bo‘sh joy bilan). Chiqaring: «Evklid: …», «Manxetten: …», «Chebishev: …» — har biri round(..., 3)." data-stdin="1 2 3\n4 6 3">
+  <script type="text/plain" class="kod">
+a = list(map(float, input().split()))
+b = list(map(float, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in": "1 2 3\n4 6 3", "out": "Evklid: 5.0\nManxetten: 7.0\nChebishev: 4.0"}, {"in": "86 72 90 65 78\n84 70 88 70 80", "out": "Evklid: 6.403\nManxetten: 13.0\nChebishev: 5.0"}, {"in": "0 0\n0 0", "out": "Evklid: 0.0\nManxetten: 0.0\nChebishev: 0.0", "nom": "bir xil nuqta"}, {"in": "1.5 -2\n-1 2", "out": "Evklid: 4.717\nManxetten: 6.5\nChebishev: 4.0"}]</script>
+  <script type="text/plain" class="yechim">
+a = list(map(float, input().split()))
+b = list(map(float, input().split()))
+f = [abs(x - y) for x, y in zip(a, b)]
+print("Evklid:", round(sum(t * t for t in f) ** 0.5, 3))
+print("Manxetten:", round(sum(f), 3))
+print("Chebishev:", round(max(f), 3))
+  </script></div>
+
+  <div class="w-py" data-title="2. Ikki savat: Jaccard" data-desc="Ikki qatorda ikki Uzum savatidagi mahsulotlar (so‘zlar, takrorlanishi mumkin). To‘plam sifatida qarang. Chiqaring: «Umumiy: k», «Jaccard: J» (round(..., 3))." data-stdin="non sut tuxum\nsut tuxum choy shakar">
+  <script type="text/plain" class="kod">
+A = input().split()
+B = input().split()
+  </script>
+  <script type="application/json" class="testlar">[{"in": "non sut tuxum\nsut tuxum choy shakar", "out": "Umumiy: 2\nJaccard: 0.4"}, {"in": "olma olma nok\nnok olma", "out": "Umumiy: 2\nJaccard: 1.0", "nom": "takrorlar"}, {"in": "kitob\nqalam", "out": "Umumiy: 0\nJaccard: 0.0", "nom": "umumiy yo‘q"}, {"in": "a b c d e f\nf g h", "out": "Umumiy: 1\nJaccard: 0.125"}]</script>
+  <script type="text/plain" class="yechim">
+A = set(input().split())
+B = set(input().split())
+print("Umumiy:", len(A & B))
+print("Jaccard:", round(len(A & B) / len(A | B), 3))
+  </script></div>
+
+  <div class="w-py" data-title="3. Matnlar kosinusi" data-desc="Ikki qatorda ikki matn (kichik harfli so‘zlar). So‘zlar xaltasi vektorlarini tuzib (har so‘z necha marta uchraydi), kosinus o‘xshashlikni round(..., 3) bilan chiqaring." data-stdin="olma nok olma\nolma uzum">
+  <script type="text/plain" class="kod">
+t1 = input().split()
+t2 = input().split()
+  </script>
+  <script type="application/json" class="testlar">[{"in": "olma nok olma\nolma uzum", "out": "0.632"}, {"in": "python sql pandas tahlil\npython pandas sklearn tahlil sql", "out": "0.894"}, {"in": "java spring\npython pandas", "out": "0.0", "nom": "umumiy so‘z yo‘q"}, {"in": "sql sql\nsql", "out": "1.0", "nom": "bir xil yo‘nalish"}]</script>
+  <script type="text/plain" class="yechim">
+t1 = input().split()
+t2 = input().split()
+lugat = sorted(set(t1) | set(t2))
+a = [t1.count(s) for s in lugat]
+b = [t2.count(s) for s in lugat]
+dot = sum(x * y for x, y in zip(a, b))
+na = sum(x * x for x in a) ** 0.5
+nb = sum(y * y for y in b) ** 0.5
+print(round(dot / (na * nb), 3))
+  </script></div>
+
+  <div class="w-py" data-title="4. Pirson r qo‘lda" data-desc="Ikki qatorda X va Y (bir xil uzunlik). Pirson korrelyatsiya koeffitsientini formuladan hisoblab, round(..., 4) bilan chiqaring. statistics/numpy ishlatmang." data-stdin="-2 3 8 14 19 24 29 34 37 31\n1.2 1.5 2.1 3.0 4.2 5.9 7.4 9.1 9.8 8.0">
+  <script type="text/plain" class="kod">
+X = list(map(float, input().split()))
+Y = list(map(float, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in": "-2 3 8 14 19 24 29 34 37 31\n1.2 1.5 2.1 3.0 4.2 5.9 7.4 9.1 9.8 8.0", "out": "0.9813", "nom": "harorat ~ muzqaymoq"}, {"in": "1 2 3 4 5\n2 4 6 8 10", "out": "1.0"}, {"in": "1 2 3 4 5\n10 8 6 4 2", "out": "-1.0"}, {"in": "-2 -1 0 1 2\n4 1 0 1 4", "out": "0.0", "nom": "parabola"}]</script>
+  <script type="text/plain" class="yechim">
+X = list(map(float, input().split()))
+Y = list(map(float, input().split()))
+n = len(X)
+mx, my = sum(X) / n, sum(Y) / n
+s = sum((x - mx) * (y - my) for x, y in zip(X, Y))
+sx = sum((x - mx) ** 2 for x in X) ** 0.5
+sy = sum((y - my) ** 2 for y in Y) ** 0.5
+print(round(s / (sx * sy), 4))
+  </script></div>
+
+  <div class="w-py" data-title="5. Spirmen ρ" data-desc="Ikki qatorda X va Y (takroriy qiymatlar yo‘q). Ranglarni toping (eng kichigi — 1) va ρ = 1 − 6Σd² / (n(n²−1)) ni round(..., 4) bilan chiqaring." data-stdin="85 60 72 90 55\n40 25 30 45 35">
+  <script type="text/plain" class="kod">
+X = list(map(float, input().split()))
+Y = list(map(float, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in": "85 60 72 90 55\n40 25 30 45 35", "out": "0.7"}, {"in": "1 2 3 4 5 6\n1 4 9 16 25 36", "out": "1.0", "nom": "monoton (kvadrat)"}, {"in": "1 2 3 4\n40 30 20 10", "out": "-1.0"}, {"in": "10 20 30 40 50\n3 1 4 5 2", "out": "0.2"}]</script>
+  <script type="text/plain" class="yechim">
+X = list(map(float, input().split()))
+Y = list(map(float, input().split()))
+def rang(v):
+    t = sorted(v)
+    return [t.index(x) + 1 for x in v]
+rx, ry = rang(X), rang(Y)
+n = len(X)
+d2 = sum((a - b) ** 2 for a, b in zip(rx, ry))
+print(round(1 - 6 * d2 / (n * (n * n - 1)), 4))
+  </script></div>
+
+  <div class="w-py" data-title="6. Normallashtirib eng yaqin nomzod" data-desc="Nomzodlar kodda berilgan (tajriba yil, maosh so‘m). Kiritiladi: vakansiya tajribasi va maoshi (2 qator). Chiqaring: «Xom: ISM» (Evklid xom qiymatlarda) va «Normallangan: ISM» (min-max nomzodlar bo‘yicha, vakansiya ham shu min/max bilan)." data-stdin="7\n8500000">
+  <script type="text/plain" class="kod">
+nomzod = {"Aziz": (1, 9000000), "Dilnoza": (6, 7000000),
+          "Bekzod": (3, 12000000), "Madina": (8, 10500000)}
+tajriba = int(input())
+maosh = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in": "7\n8500000", "out": "Xom: Aziz\nNormallangan: Dilnoza"}, {"in": "2\n11500000", "out": "Xom: Bekzod\nNormallangan: Bekzod"}, {"in": "3\n10000000", "out": "Xom: Madina\nNormallangan: Aziz"}, {"in": "8\n7200000", "out": "Xom: Dilnoza\nNormallangan: Dilnoza"}]</script>
+  <script type="text/plain" class="yechim">
+nomzod = {"Aziz": (1, 9000000), "Dilnoza": (6, 7000000),
+          "Bekzod": (3, 12000000), "Madina": (8, 10500000)}
+tajriba = int(input())
+maosh = int(input())
+q = (tajriba, maosh)
+def d(a, b):
+    return sum((x - y) ** 2 for x, y in zip(a, b)) ** 0.5
+print("Xom:", min(nomzod, key=lambda n: d(nomzod[n], q)))
+mn = [min(v[i] for v in nomzod.values()) for i in range(2)]
+mx = [max(v[i] for v in nomzod.values()) for i in range(2)]
+def nr(v):
+    return [(v[i] - mn[i]) / (mx[i] - mn[i]) for i in range(2)]
+print("Normallangan:", min(nomzod, key=lambda n: d(nr(nomzod[n]), nr(q))))
+  </script></div>
+
+  <div class="w-py" data-title="7. χ² mezoni (2×2)" data-desc="Bitta qatorda 2×2 jadval: a b c d (1-qator: a b, 2-qator: c d). χ² ni round(..., 2) bilan chiqaring, keyingi qatorda: χ² &gt; 3.841 bo‘lsa «Bog‘liq», aks holda «Bog‘liq emas»." data-stdin="250 200 50 1000">
+  <script type="text/plain" class="kod">
+a, b, c, d = map(int, input().split())
+  </script>
+  <script type="application/json" class="testlar">[{"in": "250 200 50 1000", "out": "507.94\nBog‘liq", "nom": "Premium ~ tez yetkazish"}, {"in": "30 70 60 140", "out": "0.0\nBog‘liq emas", "nom": "mustaqil"}, {"in": "40 60 55 45", "out": "4.51\nBog‘liq"}, {"in": "12 8 5 15", "out": "5.01\nBog‘liq"}]</script>
+  <script type="text/plain" class="yechim">
+a, b, c, d = map(int, input().split())
+O = [[a, b], [c, d]]
+n = a + b + c + d
+q = [a + b, c + d]
+u = [a + c, b + d]
+chi2 = 0
+for i in range(2):
+    for j in range(2):
+        E = q[i] * u[j] / n
+        chi2 += (O[i][j] - E) ** 2 / E
+print(round(chi2, 2))
+print("Bog‘liq" if chi2 > 3.841 else "Bog‘liq emas")
+  </script></div>
+
+  <div class="w-sql" data-title="8. Ombor ichida kovariatsiya va r²" data-desc="reklama jadvali: hafta, reklama (mln so‘m), savdo (mln so‘m). Bitta qatorda chiqaring: kov — populyatsion kovariatsiya AVG(x·y) − AVG(x)·AVG(y), r2 — kov² / (Dx·Dy), bunda Dx = AVG(x²) − AVG(x)². Ikkalasini ROUND(..., 4)." data-rows="8">
+  <script type="text/plain" class="baza">
+CREATE TABLE reklama (hafta INTEGER PRIMARY KEY, reklama REAL, savdo REAL);
+INSERT INTO reklama VALUES (1,2,30),(2,3,34),(3,5,41),(4,4,38),(5,6,47),(6,8,52),(7,7,50),(8,9,58),(9,10,57),(10,12,66);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT AVG(reklama * savdo) - AVG(reklama) * AVG(savdo) AS kov
+FROM reklama;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT ROUND(AVG(reklama * savdo) - AVG(reklama) * AVG(savdo), 4) AS kov,
+       ROUND((AVG(reklama * savdo) - AVG(reklama) * AVG(savdo)) * (AVG(reklama * savdo) - AVG(reklama) * AVG(savdo))
+             / ((AVG(reklama * reklama) - AVG(reklama) * AVG(reklama)) * (AVG(savdo * savdo) - AVG(savdo) * AVG(savdo))), 4) AS r2
+FROM reklama;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Turli masshtabli ustunlarda Evklid</td><td>Katta birlikdagi ustun hammasini hal qiladi</td><td>Avval min-max yoki z-score normallashtirish</td></tr>
+    <tr><td>So‘rov nuqtasini boshqa min/max bilan normallashtirish</td><td>Masofalar solishtirib bo‘lmaydigan bo‘ladi</td><td>O‘quv to‘plamdagi parametrlar bilan</td></tr>
+    <tr><td>Savatlar uchun SMC yoki Evklid</td><td>«Ikkalasi ham olmagan» minglab mahsulot o‘xshashlikni sun’iy oshiradi</td><td>Jaccard (asimmetrik binar)</td></tr>
+    <tr><td>r ≈ 0 → «bog‘lanish yo‘q» xulosasi</td><td>Chiziqli bo‘lmagan bog‘lanish yo‘qotiladi</td><td>Sochilish grafigi + Spirmen yoki o‘zaro axborot</td></tr>
+    <tr><td>Korrelyatsiyadan sababiyat xulosasi</td><td>Noto‘g‘ri biznes qaror</td><td>Yashirin omillarni tekshirish, A/B tajriba</td></tr>
+    <tr><td>Kovariatsiyada n va n−1 ni aralashtirish</td><td>r 1 dan katta yoki noto‘g‘ri chiqadi</td><td>Surat va maxrajda bir xil normallash (r da ular qisqaradi)</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: Pirson hisoblagich" data-desc="Ikki qatorda X va Y. Dastur Pirson r ni round(..., 4) bilan chiqarishi kerak. 2 ta xato bor." data-stdin="1 2 3 4\n2 4 5 9">
+  <script type="text/plain" class="kod">
+X = list(map(int, input().split()))
+Y = list(map(int, input().split()))
+n = len(X)
+mx, my = sum(X) // n, sum(Y) // n
+s = sum((x - mx) * (y - my) for x, y in zip(X, Y))
+sx = sum((x - mx) ** 2 for x in X)
+sy = sum((y - my) ** 2 for y in Y)
+print(round(s / (sx * sy), 4))
+  </script>
+  <script type="application/json" class="testlar">[{"in": "1 2 3 4\n2 4 5 9", "out": "0.9648"}, {"in": "1 2 3 4 5\n2 4 6 8 10", "out": "1.0"}, {"in": "1 2 3\n3 2 1", "out": "-1.0"}, {"in": "1 2 3 4 5\n5 1 4 2 3", "out": "-0.3"}]</script>
+  <script type="text/plain" class="yechim">
+X = list(map(int, input().split()))
+Y = list(map(int, input().split()))
+n = len(X)
+mx, my = sum(X) / n, sum(Y) / n
+s = sum((x - mx) * (y - my) for x, y in zip(X, Y))
+sx = sum((x - mx) ** 2 for x in X)
+sy = sum((y - my) ** 2 for y in Y)
+print(round(s / (sx * sy) ** 0.5, 4))
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: «Sizga o‘xshaganlar buni ham olishdi»</h3>
+    <p>Uzum’dagi 6 xaridorning 6 mahsulotga qo‘ygan baholari (0 — baho qo‘ymagan) kodda berilgan. Kiritiladi: xaridor ismi. Unga <b>kosinus o‘xshashlik</b> bo‘yicha eng yaqin boshqa xaridorni toping va chiqaring: <code>O‘xshash: ISM (0.xxx)</code> (round 3). Keyingi qatorda: o‘sha qo‘shni ≥ 4 baho qo‘ygan, lekin bizning xaridor baho qo‘ymagan mahsulotlar — qo‘shnining bahosi kamayishi, teng bo‘lsa nomi bo‘yicha: <code>Tavsiya: a, b</code>. Bunday mahsulot bo‘lmasa — <code>Tavsiya: yo‘q</code>. <span class="xp">+60 XP</span></p>
+    <p><b>Maslahat:</b> avval kosinus funksiyasini yozing, keyin <code>max(..., key=...)</code> bilan o‘zidan boshqa xaridorlar orasidan qo‘shni tanlang. Bu — foydalanuvchiga asoslangan hamkorlikdagi filtrlash (user-based collaborative filtering) ning yadrosi.</p>
+    <div class="w-py" data-title="Tavsiya tizimi" data-stdin="Ali" data-rows="16">
+    <script type="text/plain" class="kod">
+M = ["quloqchin", "powerbank", "g‘ilof", "smart-soat", "kolonka", "sichqoncha"]
+R = {
+    "Ali":    [5, 4, 0, 0, 1, 0],
+    "Vali":   [4, 5, 5, 0, 0, 1],
+    "Gulnoza":[0, 0, 4, 5, 0, 5],
+    "Sardor": [5, 5, 0, 4, 2, 0],
+    "Madina": [1, 0, 5, 4, 0, 5],
+    "Jasur":  [0, 1, 0, 5, 4, 4],
+}
+kim = input()
+    </script>
+    <script type="application/json" class="testlar">[{"in": "Ali", "out": "O‘xshash: Sardor (0.867)\nTavsiya: smart-soat"}, {"in": "Gulnoza", "out": "O‘xshash: Madina (0.977)\nTavsiya: yo‘q"}, {"in": "Vali", "out": "O‘xshash: Ali (0.754)\nTavsiya: yo‘q"}, {"in": "Jasur", "out": "O‘xshash: Gulnoza (0.727)\nTavsiya: g‘ilof"}, {"in": "Sardor", "out": "O‘xshash: Ali (0.867)\nTavsiya: yo‘q"}]</script>
+    <script type="text/plain" class="yechim">
+M = ["quloqchin", "powerbank", "g‘ilof", "smart-soat", "kolonka", "sichqoncha"]
+R = {
+    "Ali":    [5, 4, 0, 0, 1, 0],
+    "Vali":   [4, 5, 5, 0, 0, 1],
+    "Gulnoza":[0, 0, 4, 5, 0, 5],
+    "Sardor": [5, 5, 0, 4, 2, 0],
+    "Madina": [1, 0, 5, 4, 0, 5],
+    "Jasur":  [0, 1, 0, 5, 4, 4],
+}
+kim = input()
+def cos(a, b):
+    dot = sum(x * y for x, y in zip(a, b))
+    return dot / (sum(x * x for x in a) ** 0.5 * sum(y * y for y in b) ** 0.5)
+qoshni = max((u for u in R if u != kim), key=lambda u: cos(R[kim], R[u]))
+print(f"O‘xshash: {qoshni} ({round(cos(R[kim], R[qoshni]), 3)})")
+t = [i for i in range(len(M)) if R[qoshni][i] >= 4 and R[kim][i] == 0]
+t.sort(key=lambda i: (-R[qoshni][i], M[i]))
+print("Tavsiya:", ", ".join(M[i] for i in t) if t else "yo‘q")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Ikki hujjat bir mavzuda, lekin biri 10 marta uzun. Qaysi o‘lchov ularni o‘xshash deb topadi?","o":["Kosinus o‘xshashlik","Evklid masofasi","Manxetten masofasi","Chebishev masofasi"],"a":0,"e":"Kosinus vektor uzunligiga emas, yo‘nalishiga qaraydi."},
+   {"q":"Minkovski masofasida p = 1 qaysi masofani beradi?","o":["Manxetten","Evklid","Chebishev","Kosinus"],"a":0,"e":"p=1 — modullar yig‘indisi, p=2 — Evklid, p→∞ — Chebishev."},
+   {"q":"y = eˣ bog‘lanishi uchun qaysi gap to‘g‘ri?","o":["ρ = 1, r &lt; 1","r = 1, ρ &lt; 1","r = ρ = 0","r = −1"],"a":0,"e":"Bog‘lanish qat’iy monoton (ranglar to‘liq mos), lekin chiziqli emas."},
+   {"q":"Ikki nominal belgi (masalan, viloyat va to‘lov usuli) bog‘liqligi qanday tekshiriladi?","o":["χ² mezoni","Pirson r","Evklid masofasi","Kosinus"],"a":0,"e":"Kategoriyali ma’lumotlarda kontingentlik jadvali va χ² qo‘llanadi."},
+   {"q":"Korrelyatsiya matritsasining diagonali har doim nimaga teng?","o":["1","0","−1","n"],"a":0,"e":"Har bir o‘zgaruvchi o‘zi bilan to‘liq korrelyatsiyada."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Masofa funksiyasi qanday xossalarga ega bo‘lishi kerak?</summary><p>Manfiy emaslik, d(x,y)=0 faqat x=y bo‘lganda, simmetriya d(x,y)=d(y,x) va uchburchak tengsizligi d(x,z) ≤ d(x,y)+d(y,z).</p></details>
+    <details class="qa"><summary>Evklid, Manxetten va Chebishev masofalari qanday bog‘langan?</summary><p>Ularning barchasi Minkovski masofasining xususiy holi: p=2, p=1 va p→∞.</p></details>
+    <details class="qa"><summary>Nega masofa hisoblashdan oldin normallashtirish kerak?</summary><p>Aks holda katta birlikdagi (so‘m, metr) atribut masofaga hal qiluvchi hissa qo‘shadi, kichik birlikdagilar (yil, ball) e’tiborsiz qoladi.</p></details>
+    <details class="qa"><summary>Jaccard va SMC farqi nimada? Qachon qaysi biri?</summary><p>SMC barcha mosliklarni (1–1 va 0–0) hisoblaydi, Jaccard 0–0 mosliklarni tashlaydi. Asimmetrik binar ma’lumotda (savat, kasallik belgilari) Jaccard, simmetrikda (jins, ha/yo‘q anketa) SMC.</p></details>
+    <details class="qa"><summary>Kosinus o‘xshashlik qayerda qo‘llanadi?</summary><p>Matnlar (TF, TF-IDF vektorlari), tavsiya tizimlari (reyting vektorlari), embedding’lar — ya’ni siyrak va uzunligi muhim bo‘lmagan vektorlarda.</p></details>
+    <details class="qa"><summary>Pirson va Spirmen koeffitsientlarining farqi?</summary><p>Pirson qiymatlar bo‘yicha chiziqli bog‘lanishni o‘lchaydi va chetga chiqqan qiymatlarga sezgir. Spirmen ranglar bo‘yicha monoton bog‘lanishni o‘lchaydi va chidamliroq.</p></details>
+    <details class="qa"><summary>χ² statistikasi qanday hisoblanadi va qanday talqin qilinadi?</summary><p>Har bir katak uchun kutilgan chastota E = qator jami × ustun jami / umumiy jami; χ² = Σ(O−E)²/E. Erkinlik darajasi (r−1)(c−1) dagi kritik qiymatdan katta bo‘lsa, mustaqillik gipotezasi rad etiladi.</p></details>
+    <details class="qa"><summary>«Korrelyatsiya sababiyat emas» degan qoidani misol bilan tushuntiring.</summary><p>Yozda muzqaymoq savdosi va konditsioner sotuvi birga oshadi, lekin biri ikkinchisiga sabab emas — umumiy sabab harorat. Sababiyatni aniqlash uchun tajriba yoki maxsus usullar kerak.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Data miningda text mining usullari. Web mining: veb ma’lumotlarni izlash va tahlil qilish.»</b> (5 soat). Variantingiz bo‘yicha 15–30 ta qisqa matn (sharhlar, vakansiyalar, yangiliklar sarlavhalari) to‘plang yoki o‘zingiz tuzing; ularni so‘zlar xaltasi va TF-IDF vektorlariga aylantiring; kosinus o‘xshashlik matritsasini hisoblang; eng o‘xshash 3 juftlikni va har bir matn uchun «eng yaqin qo‘shni»ni toping. Qo‘shimcha: matnlardan chiqarilgan son belgilar (uzunlik, baho) orasida korrelyatsiya matritsasi tuzing.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Uzum Market’dagi smartfon sharhlari: o‘xshash sharhlarni guruhlash va baho ↔ sharh uzunligi korrelyatsiyasi.",
+   "hh.uz’dagi IT vakansiyalar: rezyumega eng mos 3 vakansiyani kosinus bo‘yicha topish.",
+   "Kun.uz va Gazeta.uz yangiliklar sarlavhalari: bir voqea haqidagi sarlavhalarni Jaccard va kosinus bilan topish.",
+   "my.gov.uz xizmatlari tavsiflari: foydalanuvchi so‘roviga eng yaqin xizmatni topish (qidiruv tizimi prototipi).",
+   "Universitet fanlari annotatsiyalari: o‘xshash fanlar juftliklari va takrorlanuvchi mavzularni aniqlash.",
+   "Telegram kanal postlari: postlar o‘xshashligi va ko‘rishlar ↔ post uzunligi (Spirmen).",
+   "Korzinka mahsulot nomlari: bir xil mahsulotning turli yozilishini (dublikatlarni) Jaccard bilan topish.",
+   "Restoran sharhlari (Yandex Xaritalar): ijobiy/salbiy so‘zlar lug‘ati va baho ↔ so‘zlar soni korrelyatsiyasi.",
+   "Olx.uz e’lonlari: narx ↔ maydon ↔ xonalar soni korrelyatsiya matritsasi va o‘xshash e’lonlar.",
+   "Ilmiy maqola annotatsiyalari (magistrlik mavzungiz bo‘yicha): eng yaqin 5 maqolani topish.",
+   "Mobil ilova sharhlari (Payme, Click): χ² bilan «platforma (Android/iOS) ↔ shikoyat turi» bog‘liqligi.",
+   "Veb-sayt sahifalari matni (o‘zingiz tanlagan 15 sahifa): sahifalar o‘xshashlik grafi va ichki havolalar tahlili."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Matnlar to‘plami tayyorlangan, tozalangan (kichik harf, tinish belgilar, to‘xtash so‘zlari)</td><td>1</td></tr>
+    <tr><td>BoW/TF-IDF vektorlari va kosinus matritsasi to‘g‘ri hisoblangan</td><td>2</td></tr>
+    <tr><td>Eng o‘xshash juftliklar va qo‘shnilar izohlangan (nega o‘xshash?)</td><td>1</td></tr>
+    <tr><td>Korrelyatsiya yoki χ² tahlili va vizualizatsiya (heatmap)</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Turga mos o‘lchov</b>Sonli — Evklid/Manxetten, matn va reyting — kosinus, savat — Jaccard, nominal — χ².</div>
+    <div><b>Masshtab</b>Masofadan oldin normallashtirish; so‘rov ham o‘sha parametrlar bilan.</div>
+    <div><b>Minkovski oilasi</b>p=1 Manxetten, p=2 Evklid, p→∞ Chebishev.</div>
+    <div><b>Pirson vs Spirmen</b>r — chiziqli va outlier’ga sezgir; ρ — monoton va chidamli.</div>
+    <div><b>r ≈ 0 ≠ bog‘lanish yo‘q</b>Har doim sochilish grafigiga qarang.</div>
+    <div><b>Sababiyat emas</b>Korrelyatsiya yashirin omil tufayli bo‘lishi mumkin.</div>
+    <div><b>Omborda ham</b>Kovariatsiya va r² ni SQL AVG agregatlari bilan to‘g‘ridan-to‘g‘ri hisoblash mumkin.</div>
+    <div><b>O‘xshashlik → tavsiya</b>Kosinus bo‘yicha qo‘shni topish — tavsiya tizimining yadrosi.</div>
+  </div>
+</section>

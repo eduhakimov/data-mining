@@ -1,0 +1,713 @@
+<!--meta
+{
+  "lead": "Korzinka Navro‘z va yangi yil oldidan qancha guruch, yog‘ va shirinlik buyurtma qilishi kerak? Toshkent metrosi dushanba ertalab nechta poyezd chiqarsin? Bu savollarning barchasi bitta turdagi ma’lumotga tayanadi — <b>vaqt qatori</b>ga. Bu darsda qatorni trend, mavsumiylik va tasodifiy qismlarga ajratishni, ARIMA, Prophet va LSTM modellarining g‘oyasi va formulalarini, prognozni to‘g‘ri baholash va vaqt o‘qida chiroyli hamda halol vizuallashtirishni o‘rganasiz. Dekompozitsiya, SARIMA va prognoz simulyatorlari shu sahifaning o‘zida ishlaydi.",
+  "goals": [
+    "vaqt qatorini trend, mavsumiy, siklik va tasodifiy komponentlarga ajratib, additiv va multiplikativ modelni tanlay olasiz",
+    "statsionarlik, avtokorrelyatsiya (ACF) va farqlash tushunchalarini qo‘llab, qatorni modellashga tayyorlay olasiz",
+    "naive, mavsumiy naive va Holt–Winters bazaviy prognozlarini qurib, murakkab modellarni ular bilan solishtira olasiz",
+    "ARIMA(p,d,q) va SARIMA modellarining tuzilishini, Box–Jenkins metodologiyasini va statsmodels’da qurishni tushuntira olasiz",
+    "Prophet (trend + Fourier mavsumiylik + bayramlar) va LSTM g‘oyalarini formulalari bilan izohlab, qachon qaysi biri mosligini asoslay olasiz",
+    "MAE, RMSE, MAPE va vaqt bo‘yicha kross-validatsiya bilan prognoz sifatini baholay olasiz",
+    "natijalarni mavsumiy grafik, issiqlik xaritasi va ishonch oralig‘i «yelpig‘ichi» bilan vizuallashtira olasiz"
+  ],
+  "z": "Kelajak — o‘tmish naqshida",
+  "pyto": "Vaqt qatori — konning qatlamlari: eng pastda sekin o‘sgan trend, ustida har yili qaytadigan mavsumiy to‘lqinlar, eng ustida tasodifiy changlar. Prognozdan oldin har doim qatlamlarni ajrating va <b>eng oddiy bazaviy prognoz</b>ni yengib bo‘lmasa, murakkab modelga ishonmang."
+}
+-->
+<div class="hook"><b class="q">Nega «o‘tgan oydagidek» prognozi ba’zan eng aqlli neyron tarmoqdan yaxshi chiqadi?</b><p>Makro’ning oylik savdosi grafigiga qarang: yil sayin o‘sib boradi (trend), har dekabrda keskin cho‘qqi beradi (mavsumiylik) va oyma-oy biroz «titraydi» (shovqin). Agar qator shu uch qatlamdan iborat bo‘lsa, ularni to‘g‘ri ajratgan oddiy model ham kuchli prognoz beradi. Xalqaro M4 prognoz musobaqasi (2018) ham shuni ko‘rsatdi: sof mashinali o‘qitish usullari klassik statistik usullar kombinatsiyasidan ortda qolgan, g‘olib esa eksponensial silliqlash va rekurrent tarmoq gibridi bo‘lgan. Bugun shu qatlamlar bilan ishlashni o‘rganamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval atamaning ma’nosini o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Vaqt qatori (time series)","d":"Teng vaqt oraliqlarida (soat, kun, oy) o‘lchangan kuzatuvlar ketma-ketligi: <code>y<sub>1</sub>, y<sub>2</sub>, …, y<sub>T</sub></code>. Tartibni buzib bo‘lmaydi."},
+   {"t":"Trend","d":"Qatorning uzoq muddatli o‘sishi yoki kamayishi: aholi o‘sishi, inflyatsiya, bozor kengayishi."},
+   {"t":"Mavsumiylik (seasonality)","d":"Qat’iy davr <code>m</code> bilan takrorlanuvchi naqsh: kun ichida (m = 24 soat), haftada (m = 7 kun), yilda (m = 12 oy)."},
+   {"t":"Tasodifiy komponent (qoldiq)","d":"Trend va mavsumiylik olib tashlangandan keyin qolgan, oldindan aytib bo‘lmaydigan qism. Yaxshi modelda u «oq shovqin»ga o‘xshaydi."},
+   {"t":"Additiv / multiplikativ model","d":"<code>y = T + S + R</code> — mavsumiy tebranish amplitudasi doimiy; <code>y = T · S · R</code> — amplituda daraja bilan birga o‘sadi. Logarifm multiplikativni additivga aylantiradi."},
+   {"t":"Statsionarlik","d":"O‘rtacha, dispersiya va avtokovariatsiya vaqtga bog‘liq emas. ARIMA statsionar (yoki farqlash bilan statsionarga keltirilgan) qatorni talab qiladi."},
+   {"t":"ACF","d":"Avtokorrelyatsiya funksiyasi: <code>r<sub>k</sub></code> — qatorning k qadam oldingi o‘zi bilan korrelyatsiyasi. Mavsumiy qatorda k = m da cho‘qqi bo‘ladi."},
+   {"t":"Farqlash (differencing)","d":"<code>y′<sub>t</sub> = y<sub>t</sub> − y<sub>t−1</sub></code> (trendni yo‘qotadi) yoki <code>y<sub>t</sub> − y<sub>t−m</sub></code> (mavsumiylikni yo‘qotadi). ARIMA dagi «I» harfi."},
+   {"t":"ARIMA(p, d, q)","d":"AvtoRegressiya (p ta oldingi qiymat) + d marta farqlash + Moving Average (q ta oldingi xato). Mavsumiy kengaytmasi — SARIMA(p,d,q)(P,D,Q)<sub>m</sub>."},
+   {"t":"MAPE","d":"O‘rtacha absolyut foiz xatosi: <code>(100%/n)·Σ|y − ŷ|/|y|</code>. Tushunarli, lekin y nolga yaqin bo‘lganda yaroqsiz."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Trend va mavsumiylik" data-sub="13.1-mavzu">
+  <h2>Trend, mavsumiylik, tasodifiy komponentlar</h2>
+  <p class="lead-p">Vaqt qatorining boshqa jadvallardan farqi — <b>tartib ma’noga ega</b>. Qatorlarni aralashtirib yuborsangiz, eng muhim ma’lumot — «nima nimadan keyin keldi» — yo‘qoladi. Shuning uchun tahlil qatorni tashkil etuvchi qatlamlarni ajratishdan boshlanadi.</p>
+
+  <div class="table-wrap"><div class="cap">13.1-jadval. Vaqt qatori komponentlari</div>
+  <table><thead><tr><th>Komponent</th><th>Ta’rif</th><th>O‘zbekistondan misol</th></tr></thead><tbody>
+    <tr><td>Trend <code>T<sub>t</sub></code></td><td>uzoq muddatli yo‘nalish</td><td>onlayn to‘lovlar sonining yildan-yilga o‘sishi; narxlar darajasining inflyatsiya bilan oshishi</td></tr>
+    <tr><td>Mavsumiylik <code>S<sub>t</sub></code></td><td>qat’iy davrli takror (kalendarga bog‘liq)</td><td>dekabrda savdo cho‘qqisi, yozda konditsioner savdosi, metroda ertalab 8:00 va kechqurun 18:00 tig‘izligi</td></tr>
+    <tr><td>Siklik komponent <code>C<sub>t</sub></code></td><td>davri qat’iy bo‘lmagan uzoq to‘lqinlar</td><td>qurilish bozoridagi bir necha yillik iqtisodiy sikllar</td></tr>
+    <tr><td>Kalendar / bayram effekti</td><td>aniq sanalarga bog‘liq sakrashlar; ba’zilari har yili siljiydi</td><td>Navro‘z (21-mart, qat’iy), Ramazon va Qurbon hayiti (hijriy kalendar — har yili taxminan 11 kun ertaroqqa siljiydi)</td></tr>
+    <tr><td>Tasodifiy qoldiq <code>R<sub>t</sub></code></td><td>tushuntirilmagan shovqin</td><td>ob-havo, tasodifiy aksiya, texnik uzilish</td></tr>
+  </tbody></table></div>
+
+  <div class="grid c2">
+    <div class="callout def"><span class="ct">Additiv model</span><p><code>y<sub>t</sub> = T<sub>t</sub> + S<sub>t</sub> + R<sub>t</sub></code><br>Mavsumiy tebranish amplitudasi trend darajasiga bog‘liq emas: har dekabrda savdo taxminan <b>+6 mlrd so‘m</b> ga oshadi.</p></div>
+    <div class="callout def"><span class="ct">Multiplikativ model</span><p><code>y<sub>t</sub> = T<sub>t</sub> · S<sub>t</sub> · R<sub>t</sub></code><br>Tebranish daraja bilan proporsional: har dekabrda savdo <b>+12%</b>. Logarifmlansa: <code>log y = log T + log S + log R</code> — additivga keladi.</p></div>
+  </div>
+
+  <h3>Klassik dekompozitsiya algoritmi</h3>
+  <ol class="steps">
+    <li><span class="st-title">Trend: markazlashgan sirpanuvchi o‘rtacha</span> m juft bo‘lsa (m = 12), «2×12-MA» ishlatiladi: og‘irliklar <code>[½, 1, 1, …, 1, ½] / 12</code> (13 ta). Natijada qator boshi va oxiridagi 6 tadan qiymat uchun trend yo‘q.</li>
+    <li><span class="st-title">Trenddan tozalash</span> additivda <code>y − T</code>, multiplikativda <code>y / T</code>.</li>
+    <li><span class="st-title">Mavsumiy indekslar</span> har bir oy (fasl) uchun trendsiz qiymatlar o‘rtachasi olinadi va yig‘indisi 0 ga (multiplikativda o‘rtachasi 1 ga) normallanadi.</li>
+    <li><span class="st-title">Qoldiq</span> <code>R = y − T − S</code>. Qoldiqda naqsh qolsa — model nimanidir «ko‘rmagan».</li>
+  </ol>
+  <p>Zamonaviy alternativa — <b>STL</b> (Seasonal-Trend decomposition using LOESS, Cleveland va boshq., 1990): mavsumiylikning vaqt bilan sekin o‘zgarishiga ruxsat beradi va outlierlarga chidamli.</p>
+
+  <h3>Statsionarlik va avtokorrelyatsiya</h3>
+  <p>Qator <b>statsionar</b> (keng ma’noda) bo‘lsa, uning o‘rtachasi <code>E[y<sub>t</sub>] = μ</code>, dispersiyasi va <code>Cov(y<sub>t</sub>, y<sub>t+k</sub>)</code> faqat k ga bog‘liq, t ga emas. Trendli yoki mavsumiy qator statsionar emas. Bog‘liqlikni o‘lchash vositasi — avtokorrelyatsiya:</p>
+  <div class="callout tip"><span class="ct">ACF formulasi</span><p><code>r<sub>k</sub> = Σ<sub>t=k+1..T</sub> (y<sub>t</sub> − ȳ)(y<sub>t−k</sub> − ȳ) / Σ<sub>t=1..T</sub> (y<sub>t</sub> − ȳ)²</code><br>Oq shovqin uchun <code>r<sub>k</sub></code> taxminan <code>±1.96/√T</code> chegarasida qoladi. Trendli qatorda ACF juda sekin so‘nadi, mavsumiyda k = m, 2m, … da cho‘qqilar beradi. Statsionarlik formal ravishda kengaytirilgan Dikki–Fuller (ADF) yoki KPSS testlari bilan tekshiriladi.</p></div>
+
+  <h3>Simulyator: vaqt qatori konstruktori</h3>
+  <p>Slayderlar bilan qatorni o‘zingiz «yasang». Yuqori panelda — qator (sariq) va m uzunlikdagi markazlashgan sirpanuvchi o‘rtacha (feruza) — u mavsumiylikni «yutib», trendni ajratadi. O‘rtadagi panellar — haqiqiy mavsumiy va tasodifiy komponentlar, pastda — ACF. ACF rejimini «1-tartibli farq» va «mavsumiy farq»ga almashtirib, trend va mavsumiylik ACF’da qanday iz qoldirishini ko‘ring.</p>
+  <div class="card" id="m13-komp">
+    <style>
+      #m13-komp .m13-ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 18px;margin-bottom:10px;font-size:.9rem}
+      #m13-komp input[type=range]{accent-color:var(--accent);width:100%}
+      #m13-komp select{background:var(--surface-2);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:4px 6px;font:inherit}
+      #m13-komp canvas{width:100%;max-width:680px;height:auto;display:block;border-radius:12px;border:1px solid var(--line-2);background:#0E0B07}
+      #m13-komp .m13-msg{font:.86rem/1.5 var(--f-mono);padding:8px 12px;border-left:3px solid var(--accent-2);background:var(--surface);min-height:40px;white-space:pre-wrap;border-radius:0 8px 8px 0;margin-top:10px}
+    </style>
+    <div class="m13-ctl">
+      <label>Trend qiyaligi: <b class="m13-bv">0.30</b><input type="range" class="m13-b" min="-0.5" max="1.5" step="0.05" value="0.3"></label>
+      <label>Mavsumiy amplituda: <b class="m13-av">8</b><input type="range" class="m13-a" min="0" max="20" step="1" value="8"></label>
+      <label>Davr m: <b class="m13-mv">12</b><input type="range" class="m13-m" min="4" max="24" step="1" value="12"></label>
+      <label>Shovqin σ: <b class="m13-sv">2.0</b><input type="range" class="m13-s" min="0" max="8" step="0.5" value="2"></label>
+      <label>Model: <select class="m13-mod"><option value="add">additiv: T + S + R</option><option value="mul">multiplikativ: T · S · R</option></select></label>
+      <label>ACF: <select class="m13-acf"><option value="0">asl qator</option><option value="1">1-tartibli farq</option><option value="m">mavsumiy farq (lag m)</option></select></label>
+    </div>
+    <canvas width="680" height="420"></canvas>
+    <div class="m13-msg"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m13-komp'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var cv=q('canvas'),cx=cv.getContext('2d'),W=680,n=144;
+    function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;var t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+    var R=rng(5),E=[];for(var i=0;i<n;i++){var u=1-R(),v=R();E.push(Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v));}
+    function panel(y0,h,arr,col,lbl,mn,mx,arr2,col2){
+      cx.strokeStyle='rgba(255,255,255,.12)';cx.strokeRect(40,y0,W-50,h);cx.fillStyle='#C8BEA8';cx.font='11px JetBrains Mono, monospace';cx.fillText(lbl,46,y0+13);
+      if(mx-mn<1e-9){mx=mn+1;}
+      function Y(v){return y0+h-4-(v-mn)/(mx-mn)*(h-18);}
+      if(mn<0&&mx>0){cx.strokeStyle='rgba(255,255,255,.18)';cx.beginPath();cx.moveTo(40,Y(0));cx.lineTo(W-10,Y(0));cx.stroke();}
+      [[arr,col],[arr2,col2]].forEach(function(p){if(!p[0])return;cx.strokeStyle=p[1];cx.lineWidth=p[0]===arr?1.6:2.2;cx.beginPath();var st=false;p[0].forEach(function(v,i){if(v===null||isNaN(v)){st=false;return;}var x=42+i*(W-54)/(n-1);if(!st){cx.moveTo(x,Y(v));st=true;}else cx.lineTo(x,Y(v));});cx.stroke();});cx.lineWidth=1;
+    }
+    function acf(y,K){var N=y.length,m=y.reduce(function(a,b){return a+b;},0)/N,d=0,r=[];y.forEach(function(v){d+=(v-m)*(v-m);});for(var k=1;k<=K;k++){var s=0;for(var t=k;t<N;t++)s+=(y[t]-m)*(y[t-k]-m);r.push(s/d);}return r;}
+    function draw(){
+      var b=+q('.m13-b').value,A=+q('.m13-a').value,m=+q('.m13-m').value,sg=+q('.m13-s').value,mul=q('.m13-mod').value==='mul';
+      q('.m13-bv').textContent=b.toFixed(2);q('.m13-av').textContent=A;q('.m13-mv').textContent=m;q('.m13-sv').textContent=sg.toFixed(1);
+      var T=[],S=[],Rr=[],Y=[];
+      for(var t=0;t<n;t++){var tr=50+b*t,s=Math.sin(2*Math.PI*t/m),e=E[t]*sg;T.push(tr);
+        if(mul){var sf=1+(A/50)*s,rf=1+e/50;S.push(tr*(sf-1));Rr.push(tr*sf*(rf-1));Y.push(tr*sf*rf);}else{S.push(A*s);Rr.push(e);Y.push(tr+A*s+e);}}
+      var MA=Y.map(function(){return null;}),h=Math.floor(m/2);
+      for(var t=h;t<n-h;t++){var s=0,wsum=0;for(var j=-h;j<=h;j++){var wt=(m%2===0&&Math.abs(j)===h)?0.5:1;s+=wt*Y[t+j];wsum+=wt;}MA[t]=s/wsum;}
+      cx.fillStyle='#0E0B07';cx.fillRect(0,0,W,420);
+      var mn=Math.min.apply(null,Y),mx=Math.max.apply(null,Y);
+      panel(8,150,Y,'#F5B83D','qator y(t)  ·  feruza: '+(m%2===0?'2×':'')+m+'-MA (trend bahosi)',mn,mx,MA,'#4FD1C5');
+      var sm=Math.max(1,Math.max.apply(null,S.map(Math.abs)));panel(166,62,S,'#60A5FA','mavsumiy komponent S(t)',-sm,sm);
+      var rm=Math.max(1,Math.max.apply(null,Rr.map(Math.abs)));panel(236,62,Rr,'#C084FC','tasodifiy komponent R(t)',-rm,rm);
+      var mode=q('.m13-acf').value,z=Y.slice();if(mode==='1')z=Y.slice(1).map(function(v,i){return v-Y[i];});else if(mode==='m')z=Y.slice(m).map(function(v,i){return v-Y[i];});
+      var K=36,r=acf(z,K),y0=306,hh=108;cx.strokeStyle='rgba(255,255,255,.12)';cx.strokeRect(40,y0,W-50,hh);cx.fillStyle='#C8BEA8';cx.fillText('ACF ('+(mode==='0'?'asl qator':(mode==='1'?'y(t) − y(t−1)':'y(t) − y(t−'+m+')'))+'), lag 1…36',46,y0+13);
+      var mid=y0+hh/2+6,sc=(hh-24)/2,cb=1.96/Math.sqrt(z.length);
+      cx.fillStyle='rgba(96,165,250,.13)';cx.fillRect(42,mid-cb*sc,W-54,2*cb*sc);
+      r.forEach(function(v,k){var x=46+k*(W-62)/K;cx.fillStyle=((k+1)%m===0)?'#F5B83D':'#4FD1C5';cx.fillRect(x,v>0?mid-v*sc:mid,Math.max(3,(W-62)/K-4),Math.abs(v)*sc);});
+      cx.strokeStyle='rgba(255,255,255,.25)';cx.beginPath();cx.moveTo(42,mid);cx.lineTo(W-10,mid);cx.stroke();
+      var slow=r[0]>0.8&&r[5]>0.5,peak=r[m-1]!==undefined&&r[m-1]>cb&&r[m-1]>r[Math.max(0,m-3)];
+      q('.m13-msg').textContent=(mode==='0'?(slow?'ACF juda sekin so‘nmoqda → qatorda kuchli trend bor, u statsionar emas. 1-tartibli farqni sinab ko‘ring.':(peak?'Sariq ustunlar (lag = '+m+', '+(2*m)+', …) ko‘tarilgan → mavsumiylik bor.':'Aniq tuzilma ko‘rinmayapti: shovqin ustun.')):
+        (mode==='1'?(peak?'Trend yo‘qoldi, lekin lag '+m+' dagi cho‘qqi qoldi → mavsumiy farqlash (D = 1) ham kerak.':'1-tartibli farqdan keyin ACF tezda chegara ichiga tushdi.'):'Mavsumiy farqdan keyin lag m dagi cho‘qqi '+(Math.abs(r[m-1])<cb*1.5?'deyarli yo‘qoldi':'kamaydi')+'. Qolgan avtokorrelyatsiya ARIMA ning AR/MA qismlari bilan modellanadi.'))+
+        (mul?'\nMultiplikativ: tebranish amplitudasi trend bilan birga o‘sayotganini yuqori panelda ko‘ring.':'');
+    }
+    w.querySelectorAll('input,select').forEach(function(el){el.addEventListener('input',draw);el.addEventListener('change',draw);});
+    draw();
+  })();
+  </script>
+
+  <p>Endi klassik dekompozitsiyani numpy’da qo‘lda bajaramiz. Ma’lumot — supermarketlar tarmog‘ining 2022–2025-yillardagi oylik savdosi (mlrd so‘m, o‘quv maqsadida sintez qilingan). 2×12-MA og‘irliklari <code>np.convolve</code> bilan qo‘llanadi.</p>
+  <div class="w-py" data-title="Klassik additiv dekompozitsiya (numpy)" data-desc="Mavsumiy indekslardan qaysi oy eng kuchli? Qoldiqning standart chetlanishi shovqin darajasini ko‘rsatadi.">
+  <script type="text/plain" class="kod">
+import numpy as np
+y = np.array([36.5, 36.8, 43.5, 41.6, 42.0, 41.2, 42.1, 45.8, 45.4, 43.9, 46.9, 52.9,
+              43.8, 43.1, 50.9, 50.1, 48.5, 48.8, 47.8, 50.9, 51.5, 51.4, 52.7, 60.0,
+              51.0, 50.9, 56.1, 56.3, 56.8, 56.5, 55.3, 58.7, 59.4, 58.2, 61.7, 66.4,
+              58.1, 58.9, 64.8, 63.8, 64.1, 63.7, 62.7, 66.4, 68.5, 64.8, 68.8, 74.3])
+oylar = ["Yan", "Fev", "Mar", "Apr", "May", "Iyun", "Iyul", "Avg", "Sen", "Okt", "Noy", "Dek"]
+m, n = 12, len(y)
+
+w = np.r_[0.5, np.ones(11), 0.5] / 12                 # 2x12-MA og‘irliklari
+trend = np.full(n, np.nan)
+trend[6:n - 6] = np.convolve(y, w, mode="valid")
+
+trendsiz = y - trend
+S = np.array([np.nanmean(trendsiz[i::m]) for i in range(m)])
+S -= S.mean()                                          # yig‘indi 0 bo‘lsin
+mavsumiy = np.tile(S, n // m)
+qoldiq = y - trend - mavsumiy
+
+print("Mavsumiy indekslar (mlrd so‘m):")
+for o, s in zip(oylar, S):
+    print(f"  {o:5s} {s:+6.2f} " + ("+" * int(max(s, 0) * 3) if s > 0 else "-" * int(-s * 3)))
+print("Trend o‘sishi oyiga ≈", round(np.nanmean(np.diff(trend)), 3), "mlrd so‘m")
+print("Qoldiq std:", round(np.nanstd(qoldiq), 3))
+  </script></div>
+
+  <h3>Ombordagi vaqt omili: SQL bilan mavsumiy tahlil</h3>
+  <p>Ma’lumotlar omborida vaqt — eng muhim o‘lchov (<code>dim_sana</code>: kun, hafta, oy, chorak, yil, bayram belgisi). Yildan-yilga o‘sish (YoY) mavsumiylikni avtomatik «chiqarib tashlaydi»: dekabrni dekabr bilan solishtiradi. Boshlang‘ich so‘rov 3 oylik sirpanuvchi o‘rtachani hisoblaydi — ishga tushirib ko‘ring, keyin topshiriqni bajaring.</p>
+  <div class="w-sql" data-title="YoY o‘sish: LAG(…, 12)" data-desc="Topshiriq: savdo_oy jadvalidan faqat 2025-yil oylari uchun yil, oy, summa va yoy_foiz (o‘tgan yilning shu oyiga nisbatan o‘sish, %, 1 xona aniqlikda) ustunlarini chiqaring; oy bo‘yicha tartiblang. Maslahat: LAG(summa, 12) OVER (ORDER BY yil, oy) ni ichki so‘rovda hisoblang.">
+  <script type="text/plain" class="baza">
+CREATE TABLE savdo_oy(yil INTEGER, oy INTEGER, summa REAL);
+INSERT INTO savdo_oy VALUES
+(2024,1,51.0),(2024,2,50.9),(2024,3,56.1),(2024,4,56.3),(2024,5,56.8),(2024,6,56.5),
+(2024,7,55.3),(2024,8,58.7),(2024,9,59.4),(2024,10,58.2),(2024,11,61.7),(2024,12,66.4),
+(2025,1,58.1),(2025,2,58.9),(2025,3,64.8),(2025,4,63.8),(2025,5,64.1),(2025,6,63.7),
+(2025,7,62.7),(2025,8,66.4),(2025,9,68.5),(2025,10,64.8),(2025,11,68.8),(2025,12,74.3);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT yil, oy, summa,
+       ROUND(AVG(summa) OVER (ORDER BY yil, oy ROWS BETWEEN 2 PRECEDING AND CURRENT ROW), 2) AS ort_3oy
+FROM savdo_oy
+ORDER BY yil, oy;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT yil, oy, summa, yoy_foiz
+FROM (
+  SELECT yil, oy, summa,
+         ROUND(100.0 * (summa - LAG(summa, 12) OVER (ORDER BY yil, oy))
+               / LAG(summa, 12) OVER (ORDER BY yil, oy), 1) AS yoy_foiz
+  FROM savdo_oy
+)
+WHERE yil = 2025
+ORDER BY oy;
+  </script></div>
+
+  <div class="w-tf" data-title="Tez tekshiruv: 13.1-mavzu"><script type="application/json">
+  [{"s":"Multiplikativ modelda mavsumiy tebranish amplitudasi trend darajasi bilan birga o‘sadi.","a":true,"e":"Mavsumiy omil foiz ko‘rinishida ta’sir qiladi: daraja ikki baravar bo‘lsa, tebranish ham ikki baravar."},
+   {"s":"Trendli qator statsionar hisoblanadi.","a":false,"e":"O‘rtacha vaqtga bog‘liq — statsionarlik buziladi. Farqlash yordam beradi."},
+   {"s":"12 oylik mavsumiylikda ACF ning 12-lagida cho‘qqi kutiladi.","a":true,"e":"Qator o‘zining 12 oy oldingi qiymatiga o‘xshaydi."},
+   {"s":"Ramazon hayiti har yili grigorian kalendarining bir xil sanasiga to‘g‘ri keladi.","a":false,"e":"Hijriy kalendar qisqaroq, shuning uchun bayram har yili taxminan 11 kun ertaroqqa siljiydi — oddiy 12 oylik mavsumiylik buni ushlamaydi, alohida bayram belgisi kerak."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="ARIMA, Prophet, LSTM" data-sub="13.2-mavzu">
+  <h2>ARIMA, Prophet, LSTM asosida prognozlash</h2>
+  <p class="lead-p">Uchta model — uchta yondashuv: <b>ARIMA</b> qatorni o‘zining o‘tmishi va xatolari orqali tushuntiradi, <b>Prophet</b> uni trend, Fourier to‘lqinlari va bayramlar yig‘indisi deb qaraydi, <b>LSTM</b> esa naqshni neyron tarmoq xotirasida o‘zi o‘rganadi. Lekin hammasidan oldin — bazaviy prognozlar.</p>
+
+  <h3>0. Bazaviy prognozlar va eksponensial silliqlash</h3>
+  <div class="table-wrap"><div class="cap">13.2-jadval. Bazaviy (benchmark) prognozlar — har qanday modeldan oldin</div>
+  <table><thead><tr><th>Usul</th><th>Prognoz <code>ŷ<sub>T+h</sub></code></th><th>Qachon yaxshi</th></tr></thead><tbody>
+    <tr><td>Naive</td><td><code>y<sub>T</sub></code></td><td>tasodifiy daydish (valyuta kursi, aksiya narxi)</td></tr>
+    <tr><td>Mavsumiy naive</td><td><code>y<sub>T+h−m·k</sub></code> — o‘tgan mavsumning shu davri</td><td>kuchli mavsumiylik, trend sust</td></tr>
+    <tr><td>Drift</td><td><code>y<sub>T</sub> + h·(y<sub>T</sub> − y<sub>1</sub>)/(T − 1)</code></td><td>barqaror chiziqli trend</td></tr>
+    <tr><td>Oddiy eksponensial silliqlash (SES)</td><td><code>ℓ<sub>t</sub> = α y<sub>t</sub> + (1 − α) ℓ<sub>t−1</sub></code>, <code>ŷ = ℓ<sub>T</sub></code></td><td>trendsiz, mavsumsiz daraja</td></tr>
+    <tr><td>Holt (trend bilan)</td><td><code>ℓ<sub>t</sub> = α y<sub>t</sub> + (1−α)(ℓ<sub>t−1</sub> + b<sub>t−1</sub>)</code>, <code>b<sub>t</sub> = β(ℓ<sub>t</sub> − ℓ<sub>t−1</sub>) + (1−β) b<sub>t−1</sub></code></td><td>trendli qator</td></tr>
+    <tr><td>Holt–Winters (additiv)</td><td>yuqoridagiga mavsumiy tenglama: <code>s<sub>t</sub> = γ(y<sub>t</sub> − ℓ<sub>t</sub>) + (1−γ) s<sub>t−m</sub></code>; <code>ŷ = ℓ<sub>T</sub> + h b<sub>T</sub> + s<sub>T+h−m</sub></code></td><td>trend + mavsumiylik</td></tr>
+  </tbody></table></div>
+
+  <h3>1. ARIMA: qator o‘zini o‘zi tushuntiradi</h3>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">AR</div><h4>AvtoRegressiya, p</h4><p><code>y<sub>t</sub> = c + φ<sub>1</sub>y<sub>t−1</sub> + … + φ<sub>p</sub>y<sub>t−p</sub> + ε<sub>t</sub></code> — bugungi qiymat oldingi p ta qiymatning chiziqli kombinatsiyasi.</p></div>
+    <div class="feature"><div class="ic">I</div><h4>Integratsiya, d</h4><p>Qator d marta farqlanadi: <code>y′<sub>t</sub> = y<sub>t</sub> − y<sub>t−1</sub></code>. Odatda d = 0, 1 yoki 2 — statsionarlikka erishish uchun.</p></div>
+    <div class="feature"><div class="ic">MA</div><h4>Sirpanuvchi o‘rtacha, q</h4><p><code>y<sub>t</sub> = μ + ε<sub>t</sub> + θ<sub>1</sub>ε<sub>t−1</sub> + … + θ<sub>q</sub>ε<sub>t−q</sub></code> — oldingi «kutilmagan zarbalar» ta’siri.</p></div>
+  </div>
+  <div class="callout def"><span class="ct">ARIMA(p, d, q) va SARIMA</span><p>Lag operatori <code>B y<sub>t</sub> = y<sub>t−1</sub></code> bilan: <code>(1 − φ<sub>1</sub>B − … − φ<sub>p</sub>B<sup>p</sup>)(1 − B)<sup>d</sup> y<sub>t</sub> = c + (1 + θ<sub>1</sub>B + … + θ<sub>q</sub>B<sup>q</sup>) ε<sub>t</sub></code>.<br><b>SARIMA(p,d,q)(P,D,Q)<sub>m</sub></b> bunga mavsumiy qismlar qo‘shadi: <code>(1 − B<sup>m</sup>)<sup>D</sup></code> mavsumiy farqlash, mavsumiy AR va MA ko‘phadlari <code>Φ(B<sup>m</sup>)</code>, <code>Θ(B<sup>m</sup>)</code>. Masalan, oylik savdo uchun SARIMA(1,0,0)(0,1,0)<sub>12</sub>: «o‘tgan yilning shu oyidan farq + shu farqning AR(1) dinamikasi».</p></div>
+
+  <h3>Box–Jenkins metodologiyasi (1970)</h3>
+  <ol class="steps">
+    <li><span class="st-title">Identifikatsiya</span> grafik, ACF/PACF, ADF testi → d va D ni tanlash; farqlangan qatorning ACF/PACF ko‘rinishidan p, q nomzodlari.</li>
+    <li><span class="st-title">Baholash</span> parametrlar maksimal haqiqatga o‘xshashlik (MLE) usuli bilan baholanadi; nomzodlar AIC = 2k − 2 ln L (yoki BIC) bo‘yicha solishtiriladi.</li>
+    <li><span class="st-title">Diagnostika</span> qoldiqlar oq shovqinmi? Ljung–Box testi, qoldiqlar ACF’i, taqsimoti.</li>
+    <li><span class="st-title">Prognoz</span> nuqtaviy prognoz va ishonch oralig‘i; vaqt bo‘yicha test to‘plamida baholash.</li>
+  </ol>
+  <div class="table-wrap"><div class="cap">13.3-jadval. ACF/PACF bo‘yicha tartibni tanlash</div>
+  <table><thead><tr><th>Model</th><th>ACF</th><th>PACF</th></tr></thead><tbody>
+    <tr><td>AR(p)</td><td>asta-sekin (eksponensial yoki to‘lqinsimon) so‘nadi</td><td>p-lagdan keyin keskin uziladi</td></tr>
+    <tr><td>MA(q)</td><td>q-lagdan keyin keskin uziladi</td><td>asta-sekin so‘nadi</td></tr>
+    <tr><td>ARMA(p, q)</td><td>asta-sekin so‘nadi</td><td>asta-sekin so‘nadi</td></tr>
+    <tr><td>Farqlash kerak</td><td>juda sekin, deyarli chiziqli so‘nadi</td><td>1-lagda ~1 ga yaqin</td></tr>
+  </tbody></table></div>
+
+  <p>ARIMA’ning «yuragi» oddiy chiziqli regressiya ekanini ko‘rish uchun mavsumiy farqlangan qatorga AR(2) modelini <b>eng kichik kvadratlar</b> bilan o‘zimiz moslaymiz va 2025-yilni (12 oy) prognoz qilamiz. Taqqoslash uchun bazaviy prognozlar ham hisoblanadi.</p>
+  <div class="w-py" data-title="SARIMA g‘oyasi: mavsumiy farq + AR(p), numpy’da" data-desc="p ni 1 yoki 3 ga o‘zgartiring. Nega mavsumiy naive naive’dan ham yomon chiqdi? (Ishora: trend.)">
+  <script type="text/plain" class="kod">
+import numpy as np
+y = np.array([36.5, 36.8, 43.5, 41.6, 42.0, 41.2, 42.1, 45.8, 45.4, 43.9, 46.9, 52.9,
+              43.8, 43.1, 50.9, 50.1, 48.5, 48.8, 47.8, 50.9, 51.5, 51.4, 52.7, 60.0,
+              51.0, 50.9, 56.1, 56.3, 56.8, 56.5, 55.3, 58.7, 59.4, 58.2, 61.7, 66.4,
+              58.1, 58.9, 64.8, 63.8, 64.1, 63.7, 62.7, 66.4, 68.5, 64.8, 68.8, 74.3])
+train, test = y[:36], y[36:]                # 2022–2024 o‘qitish, 2025 test
+m, p, h = 12, 2, 12
+
+def mae(a, b):  return np.mean(np.abs(a - b))
+def mape(a, b): return np.mean(np.abs((a - b) / a)) * 100
+
+# 1) mavsumiy farq: d_t = y_t - y_(t-12)  -> trend + mavsumiylik «yo‘qoladi»
+d = train[m:] - train[:-m]
+# 2) AR(p): d_t = c + phi1*d_(t-1) + ... + phip*d_(t-p)
+X = np.column_stack([np.ones(len(d) - p)] + [d[p - i - 1:len(d) - i - 1] for i in range(p)])
+coef = np.linalg.lstsq(X, d[p:], rcond=None)[0]
+print("c, phi:", np.round(coef, 3).tolist())
+# 3) rekursiv prognoz va farqni «qaytarish» (integratsiya)
+dd, tarix, prog = list(d), list(train), []
+for k in range(h):
+    nd = coef[0] + sum(coef[j + 1] * dd[-j - 1] for j in range(p))
+    dd.append(nd)
+    tarix.append(tarix[-m] + nd)
+    prog.append(tarix[-1])
+prog = np.array(prog)
+
+natijalar = {
+    "Naive":            np.repeat(train[-1], h),
+    "Mavsumiy naive":   train[-m:],
+    "Mavs. naive+drift": train[-m:] + (train[-m:].mean() - train[-2*m:-m].mean()),
+    f"SAR({p}) numpy":  prog,
+}
+print(f"{'Model':20s}  MAE   MAPE%")
+for nom, f in natijalar.items():
+    print(f"{nom:20s} {mae(test, f):5.2f} {mape(test, f):6.1f}")
+  </script></div>
+
+  <p>Amalda ARIMA <code>statsmodels</code> kutubxonasida quriladi: parametrlar MLE bilan baholanadi, AIC va ishonch oraliqlari avtomatik chiqadi. Quyidagi kod uchta SARIMA nomzodini AIC bo‘yicha solishtiradi va Holt–Winters bilan taqqoslaydi. <b>Diqqat:</b> statsmodels birinchi marta yuklanishi 20–60 soniya oladi.</p>
+  <div class="w-py" data-title="statsmodels: SARIMA va Holt–Winters" data-desc="order va seasonal_order ni o‘zgartiring. AIC kichik bo‘lgan model test MAE’da ham yaxshimi?">
+  <script type="text/plain" class="kod">
+import numpy as np
+import warnings
+from statsmodels.tsa.statespace.sarimax import SARIMAX
+from statsmodels.tsa.holtwinters import ExponentialSmoothing
+from statsmodels.tsa.stattools import adfuller
+warnings.simplefilter("ignore")
+
+y = np.array([36.5, 36.8, 43.5, 41.6, 42.0, 41.2, 42.1, 45.8, 45.4, 43.9, 46.9, 52.9,
+              43.8, 43.1, 50.9, 50.1, 48.5, 48.8, 47.8, 50.9, 51.5, 51.4, 52.7, 60.0,
+              51.0, 50.9, 56.1, 56.3, 56.8, 56.5, 55.3, 58.7, 59.4, 58.2, 61.7, 66.4,
+              58.1, 58.9, 64.8, 63.8, 64.1, 63.7, 62.7, 66.4, 68.5, 64.8, 68.8, 74.3])
+train, test = y[:36], y[36:]
+
+print("ADF p-qiymati: asl qator =", round(adfuller(train)[1], 3),
+      "| mavsumiy farq =", round(adfuller(train[12:] - train[:-12])[1], 3))
+for order in [(1, 0, 0), (0, 0, 1), (1, 0, 1)]:
+    model = SARIMAX(train, order=order, seasonal_order=(0, 1, 0, 12), trend="c").fit(disp=False)
+    f = model.get_forecast(12)
+    mae = np.abs(test - f.predicted_mean).mean()
+    print(f"SARIMA{order}(0,1,0)12  AIC = {model.aic:6.1f}   test MAE = {mae:.2f}")
+
+oraliq = f.conf_int(alpha=0.05)
+print("2025-yil yanvar–mart, 95% oraliq:", np.round(oraliq[:3], 1).tolist())
+hw = ExponentialSmoothing(train, trend="add", seasonal="add", seasonal_periods=12).fit()
+print("Holt–Winters test MAE =", round(np.abs(test - hw.forecast(12)).mean(), 2))
+  </script></div>
+
+  <h3>2. Prophet: trend + to‘lqinlar + bayramlar</h3>
+  <p>Meta (Facebook) jamoasi tomonidan 2017-yilda e’lon qilingan <b>Prophet</b> (Taylor va Letham) qatorni egri chiziqqa moslash (curve fitting) masalasi sifatida qaraydi:</p>
+  <div class="callout def"><span class="ct">Prophet modeli</span><p><code>y(t) = g(t) + s(t) + h(t) + ε<sub>t</sub></code><br><b>g(t)</b> — bo‘lakli chiziqli (yoki to‘yinuvchi logistik) trend; burilish nuqtalari (changepoints) avtomatik tanlanadi.<br><b>s(t)</b> — Fourier qatori: <code>s(t) = Σ<sub>n=1..N</sub> [a<sub>n</sub> cos(2πnt/P) + b<sub>n</sub> sin(2πnt/P)]</code>, yillik (P = 365.25) va haftalik (P = 7) mavsumlar.<br><b>h(t)</b> — bayramlar va maxsus kunlar: foydalanuvchi bergan sanalar ro‘yxati va ularning oldi-keyingi kunlari oynasi.</p></div>
+  <p>Prophet’ning O‘zbekiston uchun kuchli tomoni — <b>siljiydigan bayramlar</b>: Ramazon va Qurbon hayiti sanalarini ro‘yxat sifatida berish mumkin, model ularning ta’sirini alohida baholaydi. Kamchiligi — qisqa muddatli avtokorrelyatsiyani (AR dinamikasini) yaxshi ushlamaydi; ko‘p tadqiqotlarda u yaxshi sozlangan ARIMA yoki ETS’dan har doim ham yaxshi chiqmaydi.</p>
+  <pre class="code"><span class="code-cap">Prophet (kompyuteringizda: pip install prophet)</span><span class="tk">from</span> prophet <span class="tk">import</span> Prophet
+<span class="tk">import</span> pandas <span class="tk">as</span> pd
+hayit = pd.DataFrame({<span class="ts">"holiday"</span>: <span class="ts">"ramazon_hayiti"</span>,
+                      <span class="ts">"ds"</span>: pd.to_datetime([<span class="ts">"2024-04-10"</span>, <span class="ts">"2025-03-30"</span>, <span class="ts">"2026-03-20"</span>]),
+                      <span class="ts">"lower_window"</span>: -<span class="tn">3</span>, <span class="ts">"upper_window"</span>: <span class="tn">1</span>})
+m = Prophet(holidays=hayit, yearly_seasonality=<span class="tn">10</span>, weekly_seasonality=<span class="tb">True</span>)
+m.fit(df)                                   <span class="tc"># df ustunlari: ds (sana), y (qiymat)</span>
+kelajak = m.make_future_dataframe(periods=<span class="tn">90</span>)
+prognoz = m.predict(kelajak)                <span class="tc"># yhat, yhat_lower, yhat_upper</span></pre>
+  <p>Prophet brauzerda ishlamaydi, lekin uning yadrosini — chiziqli trend + Fourier mavsumiylik regressiyasini — numpy’da qurish mumkin. N (Fourier juftliklari soni) mavsumiy naqshning «egiluvchanligi»ni boshqaradi:</p>
+  <div class="w-py" data-title="Prophet yadrosi: trend + Fourier regressiya" data-desc="K ni 1, 3, 5 qilib solishtiring. K = 6 da 12 oylik naqshning barcha erkinlik darajalari qamrab olinadi.">
+  <script type="text/plain" class="kod">
+import numpy as np
+y = np.array([36.5, 36.8, 43.5, 41.6, 42.0, 41.2, 42.1, 45.8, 45.4, 43.9, 46.9, 52.9,
+              43.8, 43.1, 50.9, 50.1, 48.5, 48.8, 47.8, 50.9, 51.5, 51.4, 52.7, 60.0,
+              51.0, 50.9, 56.1, 56.3, 56.8, 56.5, 55.3, 58.7, 59.4, 58.2, 61.7, 66.4,
+              58.1, 58.9, 64.8, 63.8, 64.1, 63.7, 62.7, 66.4, 68.5, 64.8, 68.8, 74.3])
+t = np.arange(len(y), dtype=float)
+P = 12                                        # yillik davr (oylarda)
+
+def belgilar(t, K):
+    cols = [np.ones_like(t), t]               # g(t) = k + b*t
+    for n in range(1, K + 1):                 # s(t) = sum a_n cos + b_n sin
+        cols += [np.cos(2 * np.pi * n * t / P), np.sin(2 * np.pi * n * t / P)]
+    return np.column_stack(cols)
+
+for K in (1, 3, 5):
+    beta = np.linalg.lstsq(belgilar(t[:36], K), y[:36], rcond=None)[0]
+    f = belgilar(t[36:], K) @ beta
+    print(f"K = {K}: trend = {beta[1]:.3f} mlrd/oy,  test MAE = {np.abs(y[36:] - f).mean():.2f},"
+          f"  MAPE = {np.mean(np.abs((y[36:] - f) / y[36:])) * 100:.1f}%")
+  </script></div>
+
+  <h3>3. LSTM: xotirali neyron tarmoq</h3>
+  <p>Oddiy rekurrent tarmoqlar (RNN) uzun ketma-ketliklarda gradientning so‘nishi (vanishing gradient) muammosiga uchraydi. Hochreiter va Schmidhuber (1997) taklif qilgan <b>LSTM</b> (Long Short-Term Memory) uzun muddatli xotira — <b>hujayra holati</b> <code>C<sub>t</sub></code> va uni boshqaruvchi uchta «darvoza»dan iborat:</p>
+  <div class="callout def"><span class="ct">LSTM hujayrasi tenglamalari</span><p>
+  <code>f<sub>t</sub> = σ(W<sub>f</sub>[h<sub>t−1</sub>, x<sub>t</sub>] + b<sub>f</sub>)</code> — unutish darvozasi (eski xotiraning qancha qismi qoladi)<br>
+  <code>i<sub>t</sub> = σ(W<sub>i</sub>[h<sub>t−1</sub>, x<sub>t</sub>] + b<sub>i</sub>)</code>, <code>C̃<sub>t</sub> = tanh(W<sub>C</sub>[h<sub>t−1</sub>, x<sub>t</sub>] + b<sub>C</sub>)</code> — kirish darvozasi va yangi nomzod<br>
+  <code>C<sub>t</sub> = f<sub>t</sub> ⊙ C<sub>t−1</sub> + i<sub>t</sub> ⊙ C̃<sub>t</sub></code> — xotirani yangilash (qo‘shish orqali — gradient yaxshi o‘tadi)<br>
+  <code>o<sub>t</sub> = σ(W<sub>o</sub>[h<sub>t−1</sub>, x<sub>t</sub>] + b<sub>o</sub>)</code>, <code>h<sub>t</sub> = o<sub>t</sub> ⊙ tanh(C<sub>t</sub>)</code> — chiqish darvozasi va yashirin holat</p></div>
+  <p>Vaqt qatorini LSTM’ga berish uchun u <b>nazoratli o‘qitish</b> masalasiga aylantiriladi: oxirgi L ta qiymatlik «oyna» → keyingi qiymat. Quyidagi kod oyna jadvalini quradi va bitta LSTM hujayrasidan bitta oyna o‘tishini (tasodifiy og‘irliklar bilan) ko‘rsatadi — o‘qitish emas, faqat ichki mexanizm.</p>
+  <div class="w-py" data-title="LSTM: oynalash va bitta hujayra ichida" data-desc="L ni 6 ga o‘zgartiring: X matritsa o‘lchami qanday o‘zgaradi? Hujayra holati C qanday «yig‘ilib» borishini kuzating.">
+  <script type="text/plain" class="kod">
+import numpy as np
+y = np.array([36.5, 36.8, 43.5, 41.6, 42.0, 41.2, 42.1, 45.8, 45.4, 43.9, 46.9, 52.9,
+              43.8, 43.1, 50.9, 50.1, 48.5, 48.8, 47.8, 50.9, 51.5, 51.4, 52.7, 60.0])
+L = 12                                            # lookback oynasi
+z = (y - y.mean()) / y.std()                      # neyron tarmoq uchun masshtablash
+X = np.lib.stride_tricks.sliding_window_view(z[:-1], L)   # (namunalar, L)
+t = z[L:]                                         # har oynadan keyingi qiymat
+print("X shakli:", X.shape, " maqsad shakli:", t.shape)
+
+rng = np.random.default_rng(0)
+H = 4                                             # yashirin holat o‘lchami
+sig = lambda v: 1 / (1 + np.exp(-v))
+Wf, Wi, Wc, Wo = (rng.normal(0, 0.5, (H, H + 1)) for _ in range(4))
+h, C = np.zeros(H), np.zeros(H)
+for k, x in enumerate(X[0]):                      # birinchi oyna bo‘ylab qadamlar
+    v = np.r_[h, x]                               # [h_(t-1), x_t]
+    f, i = sig(Wf @ v), sig(Wi @ v)
+    C = f * C + i * np.tanh(Wc @ v)               # xotira yangilanadi
+    h = sig(Wo @ v) * np.tanh(C)
+    if k in (0, 5, 11):
+        print(f"qadam {k:2d}: f={f.mean():.2f} i={i.mean():.2f}  C={np.round(C, 2)}")
+print("Oxirgi h (Dense qatlamga beriladi):", np.round(h, 3))
+  </script></div>
+  <pre class="code"><span class="code-cap">Keras’da LSTM prognoz modeli (kompyuteringizda)</span><span class="tk">from</span> tensorflow <span class="tk">import</span> keras
+model = keras.Sequential([
+    keras.layers.Input(shape=(L, <span class="tn">1</span>)),       <span class="tc"># L qadam, 1 belgi</span>
+    keras.layers.LSTM(<span class="tn">32</span>),
+    keras.layers.Dense(<span class="tn">1</span>)])
+model.compile(optimizer=<span class="ts">"adam"</span>, loss=<span class="ts">"mse"</span>)
+model.fit(X[..., <span class="tb">None</span>], t, epochs=<span class="tn">200</span>, validation_split=<span class="tn">0.2</span>, verbose=<span class="tn">0</span>)</pre>
+
+  <h3>Prognozni to‘g‘ri baholash</h3>
+  <div class="table-wrap"><div class="cap">13.4-jadval. Prognoz aniqligi o‘lchovlari</div>
+  <table><thead><tr><th>Ko‘rsatkich</th><th>Formula</th><th>Izoh</th></tr></thead><tbody>
+    <tr><td>MAE</td><td><code>(1/n) Σ |y − ŷ|</code></td><td>qator birligida, tushunarli; medianani bashorat qilishni rag‘batlantiradi</td></tr>
+    <tr><td>RMSE</td><td><code>√((1/n) Σ (y − ŷ)²)</code></td><td>katta xatolarni qattiqroq jazolaydi</td></tr>
+    <tr><td>MAPE</td><td><code>(100%/n) Σ |y − ŷ| / |y|</code></td><td>foizda; y ≈ 0 da yaroqsiz, ortiqcha prognozni (ŷ &gt; y) qattiqroq, kam prognozni yengilroq jazolaydi</td></tr>
+    <tr><td>sMAPE</td><td><code>(100%/n) Σ 2|y − ŷ| / (|y| + |ŷ|)</code></td><td>MAPE’ning simmetrik varianti (M4 musobaqasida ishlatilgan)</td></tr>
+    <tr><td>MASE</td><td>MAE / (o‘qitishdagi mavsumiy naive MAE)</td><td>1 dan kichik — bazaviy prognozdan yaxshi; qatorlararo solishtirish mumkin</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">Vaqt bo‘yicha kross-validatsiya</span><p>Oddiy k-fold aralashtirish vaqt qatorida <b>kelajakni o‘tmishga sizdiradi</b>. To‘g‘ri usul — <b>sirpanuvchi boshlang‘ich nuqta</b> (rolling origin, walk-forward): 1–24 oyda o‘qitib 25-oyni, 1–25 da o‘qitib 26-oyni bashorat qilish va hokazo. scikit-learn’da <code>TimeSeriesSplit</code> shu g‘oyani amalga oshiradi.</p></div>
+
+  <div class="table-wrap"><div class="cap">13.5-jadval. ARIMA, Prophet va LSTM: qachon qaysi biri?</div>
+  <table><thead><tr><th>Mezon</th><th>ARIMA / SARIMA</th><th>Prophet</th><th>LSTM</th></tr></thead><tbody>
+    <tr><td>Ma’lumot hajmi</td><td>kichik (o‘nlab–yuzlab nuqta)</td><td>o‘rtacha, kunlik ma’lumot (1+ yil)</td><td>katta: ko‘p qatorlar yoki uzun tarix</td></tr>
+    <tr><td>Mavsumiylik</td><td>bitta davr (SARIMA); bir nechta — qiyin</td><td>bir nechta (yil + hafta) oson</td><td>har qanday — ma’lumotdan o‘rganadi</td></tr>
+    <tr><td>Bayramlar, tashqi omillar</td><td>ARIMAX / SARIMAX regressorlari</td><td>bayramlar ro‘yxati, qo‘shimcha regressorlar</td><td>qo‘shimcha kirish belgilari sifatida</td></tr>
+    <tr><td>Talqin qilish</td><td>yuqori (koeffitsientlar)</td><td>yuqori (komponentlar grafigi)</td><td>past («qora quti»)</td></tr>
+    <tr><td>Ishonch oralig‘i</td><td>nazariy, tayyor</td><td>simulyatsiya orqali</td><td>alohida usul kerak (kvantil yo‘qotish, ansambl)</td></tr>
+    <tr><td>Tipik masala</td><td>oylik savdo, makroiqtisodiy ko‘rsatkichlar</td><td>veb-trafik, kunlik buyurtmalar</td><td>sensorlar, minglab mahsulotlar talabi, energiya iste’moli</td></tr>
+  </tbody></table></div>
+
+  <div class="w-quiz" data-title="13.2-mavzu: modelni tanlang"><script type="application/json">
+  [{"q":"Farqlangan qatorning PACF’i 2-lagdan keyin keskin uziladi, ACF’i esa asta-sekin so‘nadi. Qaysi model nomzodi?","o":["AR(2)","MA(2)","MA(1)","Oq shovqin"],"a":0,"e":"PACF ning uzilishi AR tartibini ko‘rsatadi."},
+   {"q":"ARIMA(1,1,1) dagi o‘rtadagi «1» nimani bildiradi?","o":["Qator bir marta farqlanadi","Bitta mavsumiy davr","Bitta tashqi regressor","Prognoz ufqi 1"],"a":0,"e":"d — farqlash tartibi."},
+   {"q":"Yillik va haftalik mavsumiylik hamda Ramazon hayiti ta’siri bor kunlik buyurtmalar qatori. Tez va talqin qilinadigan boshlang‘ich model?","o":["Prophet (bayramlar ro‘yxati bilan)","Naive","Oddiy AR(1)","K-means"],"a":0,"e":"Bir nechta mavsumiylik va siljiydigan bayramlar Prophet’ning kuchli tomoni."},
+   {"q":"LSTM’da qaysi darvoza eski xotiraning qancha qismi saqlanishini boshqaradi?","o":["Unutish darvozasi f<sub>t</sub>","Chiqish darvozasi o<sub>t</sub>","Kirish darvozasi i<sub>t</sub>","Yashirin holat h<sub>t</sub>"],"a":0,"e":"C<sub>t</sub> = f<sub>t</sub> ⊙ C<sub>t−1</sub> + i<sub>t</sub> ⊙ C̃<sub>t</sub>."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Vaqt o‘qida vizualizatsiya" data-sub="13.3-mavzu">
+  <h2>Tahlil natijalarini vaqt o‘qi bo‘yicha vizualizatsiya qilish</h2>
+  <p class="lead-p">Rahbariyat prognoz modelining AIC’ini emas, grafigini ko‘radi. Yaxshi grafik naqshni bir qarashda ko‘rsatadi; yomon grafik esa — noto‘g‘ri masshtab, kesilgan o‘q yoki ishonch oralig‘isiz «aniq» chiziq — noto‘g‘ri qarorga olib keladi.</p>
+
+  <div class="table-wrap"><div class="cap">13.6-jadval. Vaqt qatorlari uchun asosiy grafiklar</div>
+  <table><thead><tr><th>Grafik</th><th>Nimani ko‘rsatadi</th><th>Maslahat</th></tr></thead><tbody>
+    <tr><td>Chiziqli grafik (time plot)</td><td>umumiy dinamika, trend, uzilishlar, outlierlar</td><td>muhim hodisalarni izoh bilan belgilang (aksiya, karantin, narx o‘zgarishi)</td></tr>
+    <tr><td>Mavsumiy grafik (seasonal plot)</td><td>har yil alohida chiziq, x o‘qi — oylar</td><td>yildan-yilga mavsumiy naqsh barqarorligini ko‘rsatadi</td></tr>
+    <tr><td>Mavsumiy kichik qatorlar (subseries)</td><td>har oy uchun yillar bo‘yicha mini-grafik va o‘rtacha</td><td>qaysi oyda o‘sish tezroq ekanini ko‘rsatadi</td></tr>
+    <tr><td>Issiqlik xaritasi (heatmap / kalendar)</td><td>yil × oy yoki hafta × kun jadvali rang bilan</td><td>kunlik ma’lumotda hafta kunlari va bayramlar effektini ko‘rsatadi</td></tr>
+    <tr><td>Sirpanuvchi o‘rtacha va std</td><td>daraja va o‘zgaruvchanlik dinamikasi</td><td>statsionarlikni ko‘z bilan tekshirish</td></tr>
+    <tr><td>ACF / PACF va lag grafigi</td><td>avtokorrelyatsiya tuzilmasi</td><td>model tartibini tanlash va qoldiqlarni tekshirish</td></tr>
+    <tr><td>Dekompozitsiya grafigi</td><td>T, S, R alohida panellarda</td><td>panellar uchun alohida, lekin halol masshtab</td></tr>
+    <tr><td>Prognoz «yelpig‘ichi» (fan chart)</td><td>nuqtaviy prognoz + 80% va 95% ishonch oraliqlari</td><td>noaniqlik ufq bilan o‘sishini doim ko‘rsating</td></tr>
+  </tbody></table></div>
+
+  <div class="grid c2">
+    <div class="callout tip"><span class="ct">Halol vizualizatsiya qoidalari</span><p>Bitta o‘lchov birligidagi qatorlar uchun bitta o‘q; ikki o‘qli grafiklardan ehtiyot bo‘ling (istalgan «korrelyatsiya»ni chizib berish mumkin). Foizli o‘sishni ko‘rsatish uchun logarifmik shkala. Grafik nisbati: Cleveland tavsiyasiga ko‘ra, chiziqlarning o‘rtacha qiyaligi taxminan 45° atrofida bo‘lganda o‘zgarishlar eng yaxshi ko‘rinadi.</p></div>
+    <div class="callout bad"><span class="ct">Keng tarqalgan manipulyatsiyalar</span><p>Y o‘qini noldan boshlamay, 2% o‘sishni «portlash» qilib ko‘rsatish (ustunli grafikda ayniqsa xavfli); qulay davrni tanlab kesib olish (cherry-picking); prognozni oraliqsiz chizib, uni aniq faktdek ko‘rsatish; turli davrdagi ma’lumotni bir chiziqda ulash.</p></div>
+  </div>
+
+  <h3>Simulyator: prognoz «yelpig‘ichi»</h3>
+  <p>2022–2024-yillar savdosi (sariq) bo‘yicha 2025-yil prognozi (feruza) quriladi va haqiqiy 2025-yil qiymatlari (oq punktir) bilan solishtiriladi. Usulni va ufqni o‘zgartiring: ishonch oralig‘i ufq bilan qanday kengayadi, qaysi usul haqiqiy qiymatlarni oraliq ichida ushlab qoladi?</p>
+  <div class="card" id="m13-prog">
+    <style>
+      #m13-prog .m13-ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:10px;font-size:.92rem}
+      #m13-prog select{background:var(--surface-2);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:4px 6px;font:inherit}
+      #m13-prog input[type=range]{accent-color:var(--accent-2);vertical-align:middle;width:140px}
+      #m13-prog canvas{width:100%;max-width:680px;height:auto;display:block;border-radius:12px;border:1px solid var(--line-2);background:#0E0B07}
+      #m13-prog table{width:100%;border-collapse:collapse;margin-top:10px;font:.84rem var(--f-mono)}
+      #m13-prog td,#m13-prog th{border:1px solid var(--line);padding:4px 8px;text-align:left}
+      #m13-prog tr.on td{background:rgba(79,209,197,.15);color:var(--text)}
+      #m13-prog .m13-msg{font:.86rem/1.5 var(--f-mono);padding:8px 12px;border-left:3px solid var(--accent);background:var(--surface);white-space:pre-wrap;border-radius:0 8px 8px 0;margin-top:10px}
+    </style>
+    <div class="m13-ctl">
+      <label>Usul: <select class="m13-u"><option value="0">Naive</option><option value="1">Mavsumiy naive</option><option value="2">Drift</option><option value="3">Mavsumiy naive + drift</option><option value="4" selected>Holt–Winters (additiv)</option></select></label>
+      <label>Ufq h = <b class="m13-hv">12</b> oy <input type="range" class="m13-h" min="1" max="12" value="12"></label>
+      <label><input type="checkbox" class="m13-ci" checked> 80% va 95% oraliqlar</label>
+    </div>
+    <canvas width="680" height="300"></canvas>
+    <div class="m13-msg"></div>
+    <table><thead><tr><th>Usul (h = 12)</th><th>MAE</th><th>MAPE, %</th><th>95% oraliqqa tushgan</th></tr></thead><tbody class="m13-tb"></tbody></table>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m13-prog'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var Y=[36.5,36.8,43.5,41.6,42.0,41.2,42.1,45.8,45.4,43.9,46.9,52.9,43.8,43.1,50.9,50.1,48.5,48.8,47.8,50.9,51.5,51.4,52.7,60.0,51.0,50.9,56.1,56.3,56.8,56.5,55.3,58.7,59.4,58.2,61.7,66.4,58.1,58.9,64.8,63.8,64.1,63.7,62.7,66.4,68.5,64.8,68.8,74.3];
+    var TR=Y.slice(0,36),TE=Y.slice(36),T=36,m=12,cv=q('canvas'),cx=cv.getContext('2d'),W=680,H=300;
+    var NOM=['Naive','Mavsumiy naive','Drift','Mavsumiy naive + drift','Holt–Winters (additiv)'];
+    function sd(a){var mu=a.reduce(function(x,y){return x+y;},0)/a.length,v=0;a.forEach(function(x){v+=(x-mu)*(x-mu);});return Math.sqrt(v/(a.length-1));}
+    var d1=TR.slice(1).map(function(v,i){return v-TR[i];}),ds=TR.slice(m).map(function(v,i){return v-TR[i];}),s1=sd(d1),ss=sd(ds);
+    function mean(a){return a.reduce(function(x,y){return x+y;},0)/a.length;}
+    function hw(){var a=.3,b=.1,g=.3,Tt=(mean(TR.slice(m,2*m))-mean(TR.slice(0,m)))/m,L=mean(TR.slice(0,m))+(m-1)/2*Tt,S=[],err=[];
+      for(var i=0;i<m;i++)S.push(TR[i]-(mean(TR.slice(0,m))+(i-(m-1)/2)*Tt));
+      for(var t=m;t<T;t++){var f=L+Tt+S[t-m];err.push(TR[t]-f);var Lo=L;L=a*(TR[t]-S[t-m])+(1-a)*(L+Tt);Tt=b*(L-Lo)+(1-b)*Tt;S.push(g*(TR[t]-L)+(1-g)*S[t-m]);}
+      var F=[];for(var h=1;h<=12;h++)F.push(L+h*Tt+S[T-m+(h-1)%m]);return {f:F,s:sd(err)};}
+    var HW=hw();
+    function fc(u){var F=[],B=[];for(var h=1;h<=12;h++){var f,s;
+      if(u===0){f=TR[T-1];s=s1*Math.sqrt(h);}
+      else if(u===1){f=TR[T-m+(h-1)%m];s=ss*Math.sqrt(Math.floor((h-1)/m)+1);}
+      else if(u===2){f=TR[T-1]+h*(TR[T-1]-TR[0])/(T-1);s=s1*Math.sqrt(h*(1+h/(T-1)));}
+      else if(u===3){f=TR[T-m+(h-1)%m]+(mean(TR.slice(T-m))-mean(TR.slice(T-2*m,T-m)));s=ss*Math.sqrt(1+1/m);}
+      else{f=HW.f[h-1];s=HW.s*Math.sqrt(1+(h-1)*0.15);}
+      F.push(f);B.push(s);}return {F:F,B:B};}
+    function metr(F,B,h){var ae=0,pe=0,inn=0;for(var i=0;i<h;i++){var e=Math.abs(TE[i]-F[i]);ae+=e;pe+=e/TE[i];if(e<=1.96*B[i])inn++;}return [ae/h,pe/h*100,inn];}
+    var tb='';for(var u=0;u<5;u++){var r=fc(u),mm=metr(r.F,r.B,12);tb+='<tr data-u="'+u+'"><td>'+NOM[u]+'</td><td>'+mm[0].toFixed(2)+'</td><td>'+mm[1].toFixed(1)+'</td><td>'+mm[2]+' / 12</td></tr>';}
+    q('.m13-tb').innerHTML=tb;
+    function X(i){return 46+i*(W-60)/47;} function Yp(v){return H-26-(v-30)/(82-30)*(H-46);}
+    function draw(){
+      var u=+q('.m13-u').value,h=+q('.m13-h').value,ci=q('.m13-ci').checked,r=fc(u);q('.m13-hv').textContent=h;
+      cx.fillStyle='#0E0B07';cx.fillRect(0,0,W,H);cx.font='11px JetBrains Mono, monospace';
+      for(var v=30;v<=80;v+=10){cx.strokeStyle='rgba(255,255,255,.07)';cx.beginPath();cx.moveTo(44,Yp(v));cx.lineTo(W-10,Yp(v));cx.stroke();cx.fillStyle='#8C836F';cx.fillText(v,14,Yp(v)+4);}
+      for(var yy=0;yy<4;yy++){cx.fillStyle='#8C836F';cx.fillText(2022+yy,X(yy*12)+2,H-8);cx.strokeStyle='rgba(255,255,255,.12)';cx.beginPath();cx.moveTo(X(yy*12),14);cx.lineTo(X(yy*12),H-24);cx.stroke();}
+      if(ci){[[1.96,'rgba(79,209,197,.13)'],[1.28,'rgba(79,209,197,.22)']].forEach(function(p){cx.fillStyle=p[1];cx.beginPath();cx.moveTo(X(35),Yp(TR[35]));
+        for(var i=0;i<h;i++)cx.lineTo(X(36+i),Yp(r.F[i]+p[0]*r.B[i]));for(var i=h-1;i>=0;i--)cx.lineTo(X(36+i),Yp(r.F[i]-p[0]*r.B[i]));cx.closePath();cx.fill();});}
+      cx.strokeStyle='#F5B83D';cx.lineWidth=2;cx.beginPath();TR.forEach(function(v,i){if(i)cx.lineTo(X(i),Yp(v));else cx.moveTo(X(i),Yp(v));});cx.stroke();
+      cx.strokeStyle='#F4EEE2';cx.setLineDash([4,4]);cx.lineWidth=1.5;cx.beginPath();cx.moveTo(X(35),Yp(TR[35]));TE.forEach(function(v,i){cx.lineTo(X(36+i),Yp(v));});cx.stroke();cx.setLineDash([]);
+      cx.strokeStyle='#4FD1C5';cx.lineWidth=2.4;cx.beginPath();cx.moveTo(X(35),Yp(TR[35]));for(var i=0;i<h;i++)cx.lineTo(X(36+i),Yp(r.F[i]));cx.stroke();cx.lineWidth=1;
+      for(var i=0;i<h;i++){cx.beginPath();cx.arc(X(36+i),Yp(r.F[i]),2.6,0,7);cx.fillStyle='#4FD1C5';cx.fill();}
+      cx.fillStyle='#C8BEA8';cx.fillText('mlrd so‘m · sariq: o‘qitish · oq punktir: haqiqiy 2025 · feruza: prognoz',48,12);
+      var mm=metr(r.F,r.B,h);
+      q('.m13-msg').textContent=NOM[u]+', h = '+h+': MAE = '+mm[0].toFixed(2)+' mlrd so‘m, MAPE = '+mm[1].toFixed(1)+'%. 95% oraliqqa tushdi: '+mm[2]+' / '+h+'.\n'+
+        (u===0?'Naive dekabr cho‘qqisini butun yilga «cho‘zib» yubordi — mavsumiylikni bilmaydi.':u===1?'Mavsumiy naive naqshni to‘g‘ri takrorlaydi, lekin bir yillik o‘sishni (trend) yo‘qotadi.':u===2?'Drift trendni oladi, lekin naive kabi mavsumiylikni ko‘rmaydi.':u===3?'Oddiy, ammo kuchli: mavsumiy naqsh + yillik o‘sish. Murakkab modellar shu bazani yengishi shart.':'Holt–Winters daraja, trend va mavsumiylikni eksponensial silliqlash bilan yangilaydi.');
+      w.querySelectorAll('tbody tr').forEach(function(tr){tr.classList.toggle('on',+tr.getAttribute('data-u')===u);});
+    }
+    w.querySelectorAll('select,input').forEach(function(el){el.addEventListener('input',draw);el.addEventListener('change',draw);});
+    draw();
+  })();
+  </script>
+
+  <p>Grafik kutubxonasiz ham ko‘p narsani ko‘rish mumkin. Quyidagi kod pandas bilan <b>yil × oy</b> jadvalini (pivot), matnli issiqlik xaritasini, oy profilini (yil o‘rtachasiga nisbatan %) va 12 oylik sirpanuvchi statistikani chiqaradi — bular Power BI yoki Tableau’dagi mavsumiy grafiklarning «xom» ko‘rinishi.</p>
+  <div class="w-py" data-title="pandas: pivot, issiqlik xaritasi va oy profili" data-desc="Issiqlik xaritasida qaysi oylar har yili eng «to‘q»? Oy profilining yillar bo‘yicha barqarorligi qanday?">
+  <script type="text/plain" class="kod">
+import warnings
+warnings.filterwarnings("ignore")
+import numpy as np
+import pandas as pd
+
+y = [36.5, 36.8, 43.5, 41.6, 42.0, 41.2, 42.1, 45.8, 45.4, 43.9, 46.9, 52.9,
+     43.8, 43.1, 50.9, 50.1, 48.5, 48.8, 47.8, 50.9, 51.5, 51.4, 52.7, 60.0,
+     51.0, 50.9, 56.1, 56.3, 56.8, 56.5, 55.3, 58.7, 59.4, 58.2, 61.7, 66.4,
+     58.1, 58.9, 64.8, 63.8, 64.1, 63.7, 62.7, 66.4, 68.5, 64.8, 68.8, 74.3]
+df = pd.DataFrame({"sana": pd.date_range("2022-01-01", periods=48, freq="MS"), "savdo": y})
+df["yil"], df["oy"] = df.sana.dt.year, df.sana.dt.month
+
+jad = df.pivot(index="yil", columns="oy", values="savdo")
+belgi = " .:-=+*#%@"
+mn, mx = df.savdo.min(), df.savdo.max()
+print("Issiqlik xaritasi (yil x oy), to‘qroq = ko‘proq savdo:")
+print("      " + " ".join(f"{o:>2d}" for o in range(1, 13)))
+for yil, qator in jad.iterrows():
+    print(yil, " ".join(" " + belgi[min(9, int((v - mn) / (mx - mn) * 10))] for v in qator))
+
+print("\nOy profili: yil o‘rtachasiga nisbatan, %")
+print((jad.div(jad.mean(axis=1), axis=0) * 100).round(0).astype(int).to_string())
+
+df["ort_12"] = df.savdo.rolling(12).mean()
+df["std_12"] = df.savdo.rolling(12).std()
+print("\nSirpanuvchi 12 oylik o‘rtacha va std (oxirgi 4 oy):")
+print(df.tail(4)[["sana", "savdo", "ort_12", "std_12"]].round(2).to_string(index=False))
+  </script></div>
+
+  <div class="w-match" data-title="Savol va grafik turi"><script type="application/json">
+  [["Har yili dekabr cho‘qqisi bir xil darajadami?","mavsumiy grafik (yillar ustma-ust)"],["Hafta kunlari va bayramlar kunlik savdoga qanday ta’sir qiladi?","kalendar issiqlik xaritasi"],["Prognoz qanchalik noaniq?","yelpig‘ich grafik (80% va 95% oraliqlar)"],["Qator statsionarmi?","sirpanuvchi o‘rtacha va std grafigi, ACF"],["Model qoldiqlarida naqsh qoldimi?","qoldiqlar ACF’i va vaqt grafigi"],["Trend va mavsumiylik ulushi qanday?","dekompozitsiya panellari"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘ri yo‘l</th></tr></thead><tbody>
+    <tr><td>Train/test’ni tasodifiy aralashtirib bo‘lish</td><td>kelajak ma’lumoti o‘qitishga sizadi, aniqlik sun’iy yuqori</td><td>vaqt bo‘yicha bo‘lish, rolling origin, <code>TimeSeriesSplit</code></td></tr>
+    <tr><td>Bazaviy prognozsiz «murakkab model yaxshi ishladi» deyish</td><td>LSTM mavsumiy naive’dan yomon bo‘lishi mumkin</td><td>har doim naive, mavsumiy naive, ETS bilan solishtiring (MASE)</td></tr>
+    <tr><td>Trendli qatorga to‘g‘ridan-to‘g‘ri ARMA</td><td>soxta regressiya, noto‘g‘ri prognoz</td><td>ADF/KPSS, grafik, ACF → farqlash</td></tr>
+    <tr><td>Haddan ortiq farqlash (d = 2 o‘rniga 1 yetarli)</td><td>dispersiya oshadi, MA ildizlari muammosi</td><td>farqlangan qator ACF’ini tekshirib, minimal d tanlash</td></tr>
+    <tr><td>MAPE’ni nolga yaqin qiymatli qatorlarda ishlatish</td><td>cheksiz yoki ulkan foizlar</td><td>MAE, RMSE, sMAPE yoki MASE</td></tr>
+    <tr><td>Siljiydigan bayramlarni e’tiborsiz qoldirish</td><td>Ramazon oyi har yili boshqa oyga tushadi — 12 oylik mavsumiylik uni «surkab» yuboradi</td><td>bayram belgisi (dummy) yoki Prophet holidays</td></tr>
+    <tr><td>Prognozni oraliqsiz taqdim etish</td><td>qaror qabul qiluvchi noaniqlikni ko‘rmaydi</td><td>80% va 95% oraliqlar, ssenariylar</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Komponentlar: trend, mavsumiylik (qat’iy davr m), sikl, bayram effekti, qoldiq; additiv yoki multiplikativ (log bilan additivga).</li>
+    <li>Dekompozitsiya: 2×m-MA → trendsiz → mavsumiy indekslar → qoldiq; zamonaviysi — STL.</li>
+    <li>Statsionarlik + ACF; trend → 1-tartibli farq, mavsumiylik → mavsumiy farq.</li>
+    <li>Bazaviy prognozlar (naive, mavsumiy naive, drift, ETS) — majburiy taqqoslash nuqtasi.</li>
+    <li>ARIMA(p,d,q)/SARIMA — Box–Jenkins; Prophet = trend + Fourier + bayramlar; LSTM = darvozali xotira, oynalash.</li>
+    <li>Baholash: MAE, RMSE, MAPE, MASE, vaqt bo‘yicha kross-validatsiya; vizual: mavsumiy grafik, heatmap, yelpig‘ich.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-savat:</span><b>Chakana savdo</b>Korzinka va Makro: mahsulot talabini haftalik prognoz qilib, ombor zaxirasini va yetkazib berishni rejalash.</div>
+    <div><span class="e">:ik-avtobus:</span><b>Transport</b>Toshkent metrosi: soatlik yo‘lovchi oqimi (kunlik va haftalik mavsumiylik) bo‘yicha poyezdlar oralig‘ini belgilash.</div>
+    <div><span class="e">:ik-tez:</span><b>Energetika</b>Elektr iste’molini qish sovuqlari va yozgi issiqni hisobga olib prognoz qilish — tarmoq yuklamasini muvozanatlash.</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"Mavsumiy naive prognozi har doim naive prognozidan yaxshi.","a":false,"e":"Kuchli trend bo‘lsa, mavsumiy naive bir yillik o‘sishni yo‘qotadi va yomonroq chiqishi mumkin (darsdagi misolda shunday bo‘ldi)."},
+   {"s":"ARIMA modelidagi «I» qator necha marta farqlanishini bildiradi.","a":true,"e":"d parametri — Integrated."},
+   {"s":"Vaqt qatorida oddiy k-fold kross-validatsiya xavfsiz.","a":false,"e":"Aralashtirish kelajakni o‘tmishga sizdiradi. Rolling origin ishlatiladi."},
+   {"s":"Prophet modelida mavsumiylik Fourier qatori bilan ifodalanadi.","a":true,"e":"s(t) = Σ [a<sub>n</sub> cos(2πnt/P) + b<sub>n</sub> sin(2πnt/P)]."},
+   {"s":"Ishonch oralig‘i odatda prognoz ufqi oshgani sari torayadi.","a":false,"e":"Noaniqlik to‘planadi — oraliq kengayadi («yelpig‘ich»)."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Kod topshiriqlari" data-sub="Amaliyot">
+  <h2>Kod topshiriqlari</h2>
+  <p class="lead-p">Prognozlashning asosiy «g‘ishtlari»ni toza Python’da yozing va <b>Tekshirish</b> tugmasini bosing.</p>
+  <div class="w-py" data-title="1. Mavsumiy farqlash" data-desc="1-qatorda lag m, 2-qatorda butun sonlar. y(t) − y(t−m) farqlarini bitta qatorda probel bilan chiqaring. Sonlar m tadan ko‘p bo‘lmasa — «Ma’lumot yetarli emas»." data-stdin="4\n10 12 15 11 13 16 18 14">
+  <script type="text/plain" class="kod">
+m = int(input())
+y = list(map(int, input().split()))
+# davom ettiring
+  </script>
+  <script type="application/json" class="testlar">[{"in":"4\n10 12 15 11 13 16 18 14","out":"3 4 3 3","nom":"choraklik, m = 4"},{"in":"1\n5 7 6","out":"2 -1","nom":"oddiy farq, m = 1"},{"in":"3\n1 2","out":"Ma’lumot yetarli emas"}]</script>
+  <script type="text/plain" class="yechim">
+m = int(input())
+y = list(map(int, input().split()))
+if len(y) <= m:
+    print("Ma’lumot yetarli emas")
+else:
+    print(*[y[t] - y[t - m] for t in range(m, len(y))])
+  </script></div>
+
+  <div class="w-py" data-title="2. Oddiy eksponensial silliqlash (SES)" data-desc="1-qatorda α (0 < α ≤ 1), 2-qatorda qator qiymatlari. ℓ1 = y1, keyin ℓt = α·yt + (1 − α)·ℓt−1. Keyingi davr prognozini «Prognoz: X.XX» ko‘rinishida chiqaring." data-stdin="0.5\n10 20 30">
+  <script type="text/plain" class="kod">
+alfa = float(input())
+y = list(map(float, input().split()))
+# davom ettiring
+  </script>
+  <script type="application/json" class="testlar">[{"in":"0.5\n10 20 30","out":"Prognoz: 22.50"},{"in":"1\n4 8 6","out":"Prognoz: 6.00","nom":"α = 1 → naive"},{"in":"0.2\n100 100 100 160","out":"Prognoz: 112.00","nom":"sakrashga sekin reaksiya"}]</script>
+  <script type="text/plain" class="yechim">
+alfa = float(input())
+y = list(map(float, input().split()))
+l = y[0]
+for v in y[1:]:
+    l = alfa * v + (1 - alfa) * l
+print(f"Prognoz: {l:.2f}")
+  </script></div>
+
+  <div class="boss">
+    <h3>Boss level: bazaviy prognozlar jangi</h3>
+    <p>1-qatorda mavsum davri m, 2-qatorda o‘qitish qatori, 3-qatorda test qatori. Naive (<code>ŷ = oxirgi qiymat</code>) va mavsumiy naive (<code>ŷ<sub>h</sub> = o‘qitishning oxirgi m ta qiymatidan (h−1) mod m -chisi</code>) uchun test MAE’ni 2 xona aniqlikda chiqaring va g‘olibni ayting: <code>naive</code>, <code>mavsumiy naive</code> yoki <code>teng</code>. <span class="xp">+40 XP</span></p>
+    <div class="w-py" data-title="3. Naive va mavsumiy naive" data-stdin="4\n10 20 30 40 12 22 32 42\n14 24 34">
+    <script type="text/plain" class="kod">
+m = int(input())
+train = list(map(float, input().split()))
+test = list(map(float, input().split()))
+# Naive MAE: ...
+# Mavsumiy naive MAE: ...
+# G‘olib: ...
+    </script>
+    <script type="application/json" class="testlar">[{"in":"4\n10 20 30 40 12 22 32 42\n14 24 34","out":"Naive MAE: 18.00\nMavsumiy naive MAE: 2.00\nG‘olib: mavsumiy naive","nom":"kuchli mavsumiylik"},{"in":"2\n5 6 7 8\n9 10","out":"Naive MAE: 1.50\nMavsumiy naive MAE: 2.00\nG‘olib: naive","nom":"trend ustun"},{"in":"1\n3 5\n4 6","out":"Naive MAE: 1.00\nMavsumiy naive MAE: 1.00\nG‘olib: teng","nom":"m = 1"}]</script>
+    <script type="text/plain" class="yechim">
+m = int(input())
+train = list(map(float, input().split()))
+test = list(map(float, input().split()))
+n = len(test)
+naive = [train[-1]] * n
+mavs = [train[-m:][(h - 1) % m] for h in range(1, n + 1)]
+mae1 = sum(abs(a - b) for a, b in zip(test, naive)) / n
+mae2 = sum(abs(a - b) for a, b in zip(test, mavs)) / n
+print(f"Naive MAE: {mae1:.2f}")
+print(f"Mavsumiy naive MAE: {mae2:.2f}")
+if abs(mae1 - mae2) < 1e-9:
+    print("G‘olib: teng")
+elif mae1 < mae2:
+    print("G‘olib: naive")
+else:
+    print("G‘olib: mavsumiy naive")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="13-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"Mavsumiy tebranish amplitudasi savdo darajasi bilan birga o‘sib bormoqda. Qaysi model mos?","o":["Multiplikativ (yoki log + additiv)","Additiv","Faqat trend","Oq shovqin"],"a":0,"e":"Amplituda darajaga proporsional — multiplikativ tuzilma."},
+   {"q":"Oylik qator uchun klassik dekompozitsiyada trend qanday hisoblanadi?","o":["2×12 markazlashgan sirpanuvchi o‘rtacha bilan","Oxirgi qiymat bilan","Mavsumiy indekslar yig‘indisi bilan","ACF bilan"],"a":0,"e":"Juft m uchun [½, 1, …, 1, ½]/12 og‘irliklar."},
+   {"q":"ACF juda sekin, deyarli chiziqli so‘nmoqda. Bu nimani bildiradi?","o":["Qator statsionar emas — farqlash kerak","Qator oq shovqin","MA(1) model","Mavsumiylik yo‘q"],"a":0,"e":"Trend yoki birlik ildiz belgisi."},
+   {"q":"SARIMA(1,0,0)(0,1,0)<sub>12</sub> modelida D = 1 nimani anglatadi?","o":["Bir marta 12 lagli mavsumiy farqlash","Bir marta oddiy farqlash","Bitta mavsumiy AR hadi","12 ta MA hadi"],"a":0,"e":"(1 − B<sup>12</sup>) y<sub>t</sub> = y<sub>t</sub> − y<sub>t−12</sub>."},
+   {"q":"Box–Jenkins metodologiyasidagi diagnostika bosqichida nima tekshiriladi?","o":["Qoldiqlar oq shovqinga o‘xshashmi (masalan, Ljung–Box testi)","Ma’lumot omborga yuklanganmi","Prognoz ufqi","Klasterlar soni"],"a":0,"e":"Qoldiqda tuzilma qolsa — model yetarli emas."},
+   {"q":"Prophet modelida h(t) nimani ifodalaydi?","o":["Bayramlar va maxsus kunlar ta’sirini","Yashirin holatni","Farqlash tartibini","Xatolar dispersiyasini"],"a":0,"e":"y(t) = g(t) + s(t) + h(t) + ε."},
+   {"q":"LSTM uchun vaqt qatori qanday tayyorlanadi?","o":["Oynalash: oxirgi L qiymat → keyingi qiymat (nazoratli juftliklar)","Qatorni tasodifiy aralashtirish","Faqat mavsumiy indekslarni berish","Qatorni klasterlash"],"a":0,"e":"Sliding window bilan (namuna, L, belgi) shaklidagi tenzor quriladi."},
+   {"q":"Qaysi ko‘rsatkich 1 dan kichik bo‘lsa, model mavsumiy naive’dan yaxshi ekanini bildiradi?","o":["MASE","MAPE","RMSE","R²"],"a":0,"e":"MASE = MAE / bazaviy (mavsumiy naive) MAE."},
+   {"q":"Vaqt qatori modelini baholashda qaysi usul to‘g‘ri?","o":["Rolling origin (walk-forward) validatsiya","Tasodifiy 10-fold","Faqat o‘qitish to‘plamidagi xato","Leave-one-out tasodifiy tartibda"],"a":0,"e":"O‘qitish har doim test davridan oldin bo‘lishi kerak."},
+   {"q":"Prognoz grafigida ishonch oraliqlarini ko‘rsatishning asosiy sababi?","o":["Noaniqlik ufq bilan o‘sishini va qaror xavfini ko‘rsatish","Grafikni chiroyli qilish","Y o‘qini noldan boshlash","Trendni yashirish"],"a":0,"e":"Yelpig‘ich grafik — halol vizualizatsiyaning majburiy qismi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Vaqt qatorining asosiy komponentlarini misollar bilan ayting.</summary><p>Trend (onlayn to‘lovlar o‘sishi), mavsumiylik (dekabr cho‘qqisi, ertalabki metro tig‘izligi), siklik komponent (bir necha yillik iqtisodiy to‘lqinlar), bayram effekti (Navro‘z, hayitlar), tasodifiy qoldiq.</p></details>
+    <details class="qa"><summary>Additiv va multiplikativ modellar qachon ishlatiladi?</summary><p>Additiv — mavsumiy tebranish amplitudasi doimiy; multiplikativ — amplituda daraja bilan proporsional o‘sadi. Logarifm multiplikativ modelni additivga aylantiradi.</p></details>
+    <details class="qa"><summary>Klassik dekompozitsiya qadamlarini tushuntiring.</summary><p>2×m markazlashgan sirpanuvchi o‘rtacha bilan trend; qatorni trenddan tozalash; har fasl uchun o‘rtacha olib, normallangan mavsumiy indekslar; qoldiq = y − T − S.</p></details>
+    <details class="qa"><summary>Statsionarlik nima va uni qanday tekshirish mumkin?</summary><p>O‘rtacha, dispersiya va avtokovariatsiya vaqtga bog‘liq emas. Tekshiruv: grafik, sirpanuvchi o‘rtacha/std, ACF ko‘rinishi, ADF va KPSS testlari.</p></details>
+    <details class="qa"><summary>ARIMA(p,d,q) parametrlari nimani bildiradi va ular qanday tanlanadi?</summary><p>p — AR tartibi, d — farqlash soni, q — MA tartibi. d — statsionarlikka yetguncha farqlash; p va q — ACF/PACF ko‘rinishi va AIC/BIC bo‘yicha nomzodlarni solishtirish orqali.</p></details>
+    <details class="qa"><summary>Prophet modelining tarkibiy qismlari qanday?</summary><p>g(t) — burilish nuqtali bo‘lakli chiziqli yoki logistik trend, s(t) — Fourier qatori orqali yillik/haftalik mavsumiylik, h(t) — bayramlar ta’siri, ε — shovqin.</p></details>
+    <details class="qa"><summary>LSTM hujayrasidagi darvozalar vazifasini tushuntiring.</summary><p>Unutish darvozasi eski xotiraning saqlanadigan qismini, kirish darvozasi yangi ma’lumot qancha qo‘shilishini, chiqish darvozasi hujayra holatidan qancha qismi yashirin holatga o‘tishini boshqaradi.</p></details>
+    <details class="qa"><summary>Nima uchun prognoz modelini bazaviy prognozlar bilan solishtirish shart?</summary><p>Murakkab model oddiy naive yoki mavsumiy naive’dan yomon bo‘lishi mumkin; MASE kabi ko‘rsatkichlar aynan shu taqqoslashga asoslanadi.</p></details>
+    <details class="qa"><summary>MAE, RMSE va MAPE ning farqlari va kamchiliklari qanday?</summary><p>MAE — o‘rtacha absolyut xato (birlikda); RMSE — katta xatolarni ko‘proq jazolaydi; MAPE — foizli, tushunarli, lekin nolga yaqin qiymatlarda yaroqsiz va asimmetrik.</p></details>
+    <details class="qa"><summary>Vaqt qatori natijalarini vizuallashtirishda qanday qoidalarga amal qilish kerak?</summary><p>Mos grafik turi (mavsumiy grafik, heatmap, yelpig‘ich), halol masshtab, muhim hodisalarni izohlash, prognozni ishonch oraliqlari bilan ko‘rsatish, ikki o‘qli grafiklardan ehtiyot bo‘lish.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi (5 soat): <b>«Data warehousingda vaqt omilining ahamiyati. Data mining tushunchasi va asosiy maqsadlarini tahlil qilish.»</b> Ushbu ma’ruza mavzuning vaqt omili qismini amaliy jihatdan qamraydi.</p>
+  <ol class="num-list">
+    <li>Ma’lumotlar omboridagi vaqt o‘lchovi (<code>dim_sana</code>) jadvalini loyihalang: kamida 10 ta atribut (kun, hafta kuni, oy, chorak, yil, bayram belgisi, ish kuni belgisi, hijriy oy va h.k.) va ular qaysi tahlilda kerakligini izohlang.</li>
+    <li>Variantingizdagi qator uchun 3–4 yillik oylik (yoki 8–12 haftalik kunlik) ma’lumot tuzing; dekompozitsiya, ACF va YoY o‘sish (SQL LAG yoki pandas) tahlilini bajaring.</li>
+    <li>Kamida uchta bazaviy prognoz va bitta model (SARIMA, Holt–Winters yoki Fourier regressiya) qurib, vaqt bo‘yicha test qismida MAE va MAPE bilan solishtiring; natijani yelpig‘ich grafik yoki jadval bilan taqdim eting.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Korzinka filialining kunlik savdosi: haftalik mavsumiylik va Navro‘z effekti.","Toshkent metrosi bekatining soatlik yo‘lovchi oqimi: kunlik va haftalik mavsumiylik.","Uzum Market kategoriyasi (elektronika) oylik buyurtmalari: 11.11 va yangi yil aksiyalari.","Payme orqali kommunal to‘lovlar soni: oy boshidagi va oxiridagi cho‘qqilar.","Andijon viloyati oylik elektr energiyasi iste’moli: qish va yoz mavsumiyligi.","hh.uz’dagi IT vakansiyalar soni: oylik trend va yozgi pasayish.","Universitet kutubxonasiga kunlik tashriflar: sessiya va ta’til davrlari.","Makro’da shirinliklar savdosi: Ramazon va Qurbon hayiti (siljiydigan bayramlar) effekti.","Humo kartalari bo‘yicha haftalik tranzaksiyalar soni: maosh kunlari effekti.","my.gov.uz’ga kunlik murojaatlar: ish kuni va dam olish kuni farqi.","Toshkent shahri havo sifati (PM2.5) kunlik ko‘rsatkichi: qishki isitish mavsumi.","Mobil operator tarmog‘ining soatlik internet trafigi: kechki cho‘qqi va dam olish kunlari."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Vaqt o‘lchovi jadvali loyihalangan va atributlar asoslangan</td><td>1</td></tr>
+    <tr><td>Dekompozitsiya va ACF tahlili to‘g‘ri bajarilgan, xulosalar yozilgan</td><td>1</td></tr>
+    <tr><td>Bazaviy prognozlar va kamida bitta model qurilgan</td><td>1</td></tr>
+    <tr><td>Baholash vaqt bo‘yicha bo‘linishda, MAE/MAPE bilan</td><td>1</td></tr>
+    <tr><td>Natijalar halol vizuallashtirilgan (oraliqlar, izohlar)</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Komponentlar</b>Trend, mavsumiylik, sikl, bayram effekti, qoldiq; additiv yoki multiplikativ.</div>
+    <div><b>Dekompozitsiya</b>2×m-MA, mavsumiy indekslar, qoldiq; STL — moslashuvchan alternativa.</div>
+    <div><b>Statsionarlik</b>ACF, ADF/KPSS; trendga 1-tartibli, mavsumiylikka mavsumiy farqlash.</div>
+    <div><b>Bazaviy prognozlar</b>Naive, mavsumiy naive, drift, Holt–Winters — majburiy taqqoslash.</div>
+    <div><b>ARIMA / SARIMA</b>AR + I + MA; Box–Jenkins: identifikatsiya, baholash, diagnostika, prognoz.</div>
+    <div><b>Prophet</b>g(t) + s(t) + h(t): trend, Fourier mavsumiylik, siljiydigan bayramlar.</div>
+    <div><b>LSTM</b>Darvozali xotira; oynalash; katta ma’lumotda kuchli, kichigida bazadan yutqazishi mumkin.</div>
+    <div><b>Baholash va vizual</b>MAE, RMSE, MAPE, MASE, rolling origin; mavsumiy grafik, heatmap, yelpig‘ich.</div>
+  </div>
+</section>

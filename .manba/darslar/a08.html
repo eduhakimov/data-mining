@@ -1,0 +1,629 @@
+<!--meta
+{
+  "lead": "8-ma’ruzada kub hajmini kamaytirish, apex kuboid, BUC va iceberg g‘oyalarini nazariy ko‘rdingiz. Bugun ularni qo‘lda «qazib» ko‘ramiz: brauzerdagi SQLite’da <b>200 000 qatorli</b> buyurtmalar jadvalini yaratamiz, oldindan hisoblangan svod jadvallar (materializatsiya) va indekslar qanchalik ish beradi — tekshiramiz, keyin Python’da <b>bo‘laklab hisoblash</b>, <b>MapReduce</b> va <b>iceberg kub</b>ni o‘zimiz yozamiz.",
+  "goals": [
+    "ROLLUP/CUBE yo‘q SQLite’da to‘liq kub va qism-yig‘indilarni UNION ALL bilan qura olasiz",
+    "iceberg shartini (HAVING COUNT(*) ≥ min_sup) qo‘llab, kub hajmini keskin kamaytira olasiz",
+    "svod jadvallarni oldindan hisoblab saqlash (materializatsiya) va indeks foydasini EXPLAIN QUERY PLAN orqali isbotlay olasiz",
+    "katta massivni bo‘laklab (chunk) va MapReduce sxemasida to‘g‘ri agregatlay olasiz",
+    "kuboidlar sonini (2ⁿ va Π(Lᵢ+1)) hisoblab, BUC algoritmining kesish (pruning) mantiqini tushuntira olasiz",
+    "numpy vektorlashtirish va ixcham ma’lumot turlari bilan xotira va vaqtni tejay olasiz"
+  ],
+  "z": "Hammasini emas — keraklisini hisobla",
+  "pyto": "Katta ma’lumotda oltin qoida: <b>bir marta hisobla — ko‘p marta o‘qi</b>. Har bir hisobotda xom jadvalni boshidan «qazish» — shaxtani har kuni qaytadan qazishga o‘xshaydi."
+}
+-->
+<div class="hook"><b class="q">Nega Uzum’ning «bugungi savdo» paneli bir soniyada ochiladi, sizning 200 ming qatorli jadvalingizdagi so‘rov esa «o‘ylanib qoladi»?</b><p>Chunki u panel har safar milliardlab buyurtmani qaytadan qo‘shib chiqmaydi. Kerakli yig‘indilar oldindan hisoblab qo‘yilgan, faqat «muhim» kataklar saqlangan, ma’lumot bo‘laklarga bo‘lib, parallel qayta ishlangan. Bugun shu uch hiyla — <b>materializatsiya</b>, <b>iceberg</b> va <b>bo‘laklab hisoblash</b> — bilan qo‘l bilan ishlaymiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Kuboid (cuboid)","d":"Kubning bitta «guruhlash darajasi»: o‘lchovlar to‘plamining bitta qism-to‘plami bo‘yicha GROUP BY. 3 o‘lchovda 2³ = 8 ta kuboid bor."},
+   {"t":"Apex kuboid","d":"Eng yuqori, umuman guruhlanmagan kuboid — butun jadval bitta katakka yig‘iladi (ALL, ALL, ALL). SQL’da: GROUP BY’siz SELECT SUM(...)."},
+   {"t":"Bazaviy kuboid (base cuboid)","d":"Barcha o‘lchovlar bo‘yicha guruhlangan eng quyi kuboid: GROUP BY filial, toifa, oy."},
+   {"t":"Iceberg kub","d":"Faqat sharti bajarilgan kataklarni (masalan, COUNT(*) ≥ min_sup) saqlaydigan qisman kub. «Aysbergning suv ustidagi qismi»."},
+   {"t":"BUC (Bottom-Up Computation)","d":"Iceberg kubni hisoblash algoritmi: ma’lumotni o‘lchov bo‘yicha bo‘laklaydi, min_sup dan kichik bo‘lakni darhol tashlaydi — uning barcha «avlodlari» ham hisoblanmaydi."},
+   {"t":"Materializatsiya","d":"Agregat natijani oldindan hisoblab, alohida jadvalga saqlash (svod jadval, materialized view). Full / partial / none variantlari bor."},
+   {"t":"Bo‘lak (chunk)","d":"Katta ma’lumotning xotiraga sig‘adigan qismi. Bo‘laklarda qisman natija (yig‘indi, son) hisoblanib, keyin birlashtiriladi."},
+   {"t":"MapReduce","d":"Katta hisoblash sxemasi: Map — har bir yozuvdan (kalit, qiymat) juftligi; Shuffle — kalit bo‘yicha guruhlash; Reduce — har guruhni agregatlash."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>Ma’lumotlar kubi bilan ishlashda hamma narsa bitta savolga borib taqaladi: <b>nimani oldindan hisoblaymiz, nimani so‘rov paytida?</b> Quyidagi formulalar shu qarorning «narxini» ko‘rsatadi.</p>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">2ⁿ</div><h4>Kuboidlar soni</h4><p>n ta o‘lchov, ierarxiyasiz: <code>T = 2ⁿ</code>. 10 o‘lchov — 1024 ta GROUP BY.</p></div>
+    <div class="feature"><div class="ic">Π</div><h4>Ierarxiya bilan</h4><p>i-o‘lchovda Lᵢ daraja (kun → oy → yil): <code>T = Π (Lᵢ + 1)</code>. «+1» — ALL darajasi.</p></div>
+    <div class="feature"><div class="ic">≥</div><h4>Iceberg sharti</h4><p>Katak saqlanadi, agar <code>COUNT(*) ≥ min_sup</code> (yoki SUM ≥ chegara). Qolganlari tashlanadi.</p></div>
+  </div>
+  <div class="table-wrap"><div class="cap">8.1-jadval. Katta ma’lumotni tezlashtirish usullari — qaysi biri nimani tejaydi</div>
+  <table><thead><tr><th>Usul</th><th>G‘oya</th><th>Nimani tejaydi</th><th>Narxi</th></tr></thead><tbody>
+    <tr><td>Materializatsiya (svod jadval)</td><td>GROUP BY natijasini oldindan saqlash</td><td>So‘rov vaqti</td><td>Disk + yangilash (refresh) mehnati</td></tr>
+    <tr><td>Iceberg kub</td><td>Kam uchraydigan kataklarni saqlamaslik</td><td>Xotira, hisoblash</td><td>Kichik guruhlar haqida ma’lumot yo‘qoladi</td></tr>
+    <tr><td>Indeks</td><td>Qidirishni SCAN dan SEARCH ga aylantirish</td><td>Filtr/JOIN vaqti</td><td>Yozish sekinlashadi, joy oladi</td></tr>
+    <tr><td>Bo‘laklash (chunking)</td><td>Ma’lumotni qismlarda o‘qish</td><td>Operativ xotira</td><td>Agregatni to‘g‘ri birlashtirish kerak</td></tr>
+    <tr><td>MapReduce / parallel</td><td>Bo‘laklarni ko‘p mashinada hisoblash</td><td>Umumiy vaqt</td><td>Tarmoq, «shuffle» xarajati</td></tr>
+    <tr><td>Vektorlashtirish (numpy)</td><td>Python sikli o‘rniga C darajadagi amal</td><td>CPU vaqti</td><td>Butun massiv xotirada bo‘lishi kerak</td></tr>
+    <tr><td>Ixcham tur, kategoriya</td><td>int64 → int32, matn → category</td><td>Xotira (2–10 marta)</td><td>Qiymatlar diapazoniga e’tibor</td></tr>
+  </tbody></table></div>
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Taqsimlanadigan (distributive) agregat</strong> — bo‘laklar natijasidan umumiy natijani to‘g‘ridan-to‘g‘ri olish mumkin bo‘lgan funksiya: <code>SUM</code>, <code>COUNT</code>, <code>MIN</code>, <code>MAX</code>. <strong>Algebraik</strong> — bir nechta taqsimlanadigan agregatdan hisoblanadi: <code>AVG = SUM / COUNT</code>. <strong>Yaxlit (holistic)</strong> — bo‘laklardan aniq hisoblab bo‘lmaydi: <code>MEDIAN</code>, <code>MODE</code>. Kub hisoblash va bo‘laklash aynan shu tasnifga tayanadi.</p></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"4 ta o‘lchovli kubda (ierarxiyasiz) 16 ta kuboid bor.","a":true,"e":"2⁴ = 16, apex va bazaviy kuboid ham shu songa kiradi."},
+   {"s":"O‘rtacha qiymatni bo‘laklar o‘rtachalarining o‘rtachasi sifatida har doim aniq hisoblash mumkin.","a":false,"e":"Faqat bo‘laklar teng bo‘lsa. To‘g‘ri yo‘l — har bo‘lakdan (SUM, COUNT) juftligini olib, oxirida SUM/COUNT."},
+   {"s":"Median — yaxlit (holistic) agregat.","a":true,"e":"Bo‘laklar medianlaridan umumiy medianani aniq chiqarib bo‘lmaydi."},
+   {"s":"Iceberg kubda min_sup ni oshirsak, saqlanadigan kataklar soni ko‘payadi.","a":false,"e":"Aksincha: shart qattiqlashadi, kamroq katak «suv ustida» qoladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Katta hajm bilan ishlash" data-sub="8.1-mavzu">
+  <h2>Katta hajmdagi ma’lumotlarni qayta ishlash va samarali hisoblash</h2>
+  <p class="lead-p">To‘rtta namunaviy topshiriq: (1) 200 000 qatorli jadvalni generatsiya qilib, materializatsiya va indeksni sinaymiz; (2) ROLLUP/CUBE’ni UNION ALL bilan quramiz va iceberg filtrini qo‘llaymiz; (3) BUC simulyatorida kesish (pruning) qanday ishlashini ko‘ramiz; (4) Python’da bo‘laklab hisoblash, MapReduce va numpy vektorlashtirish.</p>
+
+  <h3>Namunaviy topshiriq 1. 200 000 buyurtma: xom jadval vs svod jadval</h3>
+  <p><b>Shart:</b> Uzum Market’ning soddalashtirilgan buyurtmalar jadvalini (viloyat, toifa, oy, summa) rekursiv CTE bilan sun’iy generatsiya qiling. So‘ng «viloyat × oy» svodini (a) har safar xom jadvaldan, (b) bir marta hisoblab saqlangan jadvaldan oling va so‘rov rejalarini solishtiring.</p>
+  <ol class="steps">
+    <li><div class="st-title">Ma’lumotni generatsiya qiling</div><p><code>WITH RECURSIVE g(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM g WHERE i &lt; 200000)</code> — 1 dan 200 000 gacha sonlar «ishlab chiqaradi». Har bir <code>i</code> dan qoldiqli va butun bo‘lish (<code>%</code>, <code>/</code>) bilan viloyat, toifa, oy va summa yasaladi — tasodifiy emas, lekin yetarlicha «aralash».</p></li>
+    <li><div class="st-title">Svod jadvalni materializatsiya qiling</div><p><code>CREATE TABLE svod_vil_oy AS SELECT viloyat, oy, SUM(summa) AS jami, COUNT(*) AS soni FROM buyurtma GROUP BY viloyat, oy;</code> — 200 000 qator 14 × 12 = 168 qatorga «siqildi».</p></li>
+    <li><div class="st-title">Indeks qo‘shing</div><p>Svodga <code>(viloyat, oy)</code> indeksi qo‘shilsa, bitta viloyatni qidirish <b>SCAN</b> (to‘liq o‘qish) emas, <b>SEARCH</b> (indeks bo‘yicha sakrash) bo‘ladi.</p></li>
+    <li><div class="st-title">Rejani isbotlang</div><p><code>EXPLAIN QUERY PLAN</code> so‘rovni bajarmaydi, balki SQLite uni <b>qanday</b> bajarishini ko‘rsatadi. Oxirgi qatorni o‘zgartirib, xom jadval va svod uchun rejani solishtiring.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna 1: 200 000 qator, svod va indeks" data-desc="Bajaring (birinchi marta 1–3 soniya). Keyin oxirgi so‘rovni izohdan chiqarilgan boshqa variantlar bilan almashtirib ko‘ring." data-rows="24">
+  <script type="text/plain" class="kod">
+CREATE TABLE buyurtma (id INTEGER PRIMARY KEY, viloyat INTEGER, toifa INTEGER, oy INTEGER, summa INTEGER);
+WITH RECURSIVE g(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM g WHERE i < 200000)
+INSERT INTO buyurtma
+SELECT i, i % 14 + 1, (i / 14) % 9 + 1, (i / 126) % 12 + 1, 20000 + (i * 7919) % 480000
+FROM g;
+
+-- materializatsiya: 200 000 qator -> 168 qator
+CREATE TABLE svod_vil_oy AS
+SELECT viloyat, oy, SUM(summa) AS jami, COUNT(*) AS soni
+FROM buyurtma GROUP BY viloyat, oy;
+CREATE INDEX ix_svod ON svod_vil_oy (viloyat, oy);
+
+-- 1) svoddan o‘qish (tez):
+SELECT oy, jami, soni FROM svod_vil_oy WHERE viloyat = 3 ORDER BY oy;
+-- 2) xom jadvaldan har safar hisoblash (sekin) - izohdan chiqaring:
+-- SELECT oy, SUM(summa) AS jami, COUNT(*) AS soni FROM buyurtma WHERE viloyat = 3 GROUP BY oy ORDER BY oy;
+-- 3) rejalarni solishtiring:
+-- EXPLAIN QUERY PLAN SELECT jami FROM svod_vil_oy WHERE viloyat = 3;
+-- EXPLAIN QUERY PLAN SELECT SUM(summa) FROM buyurtma WHERE viloyat = 3 GROUP BY oy;
+  </script></div>
+  <div class="callout info"><span class="ct">Nima ko‘rinadi?</span><p>1- va 2-so‘rov <b>bir xil</b> natija beradi — svod to‘g‘ri hisoblanganining isboti. 3-bandda svod uchun reja <code>SEARCH svod_vil_oy USING INDEX ix_svod (viloyat=?)</code>, xom jadval uchun esa <code>SCAN buyurtma</code> va <code>USE TEMP B-TREE FOR GROUP BY</code> chiqadi: 200 000 qatorni o‘qish + vaqtinchalik saralash. Haqiqiy omborlarda (ClickHouse, BigQuery, Snowflake) xuddi shu g‘oya «materialized view» va «aggregate projection» deb ataladi.</p></div>
+
+  <h3>Namunaviy topshiriq 2. ROLLUP va CUBE’ni qo‘lda qurish + iceberg</h3>
+  <p><b>Shart:</b> Korzinka’ning uch filiali (Chilonzor, Yunusobod, Andijon) bo‘yicha 17 ta sotuv yozuvi berilgan. <code>GROUP BY ROLLUP(filial, toifa)</code> natijasini SQLite’da hosil qiling (SQLite’da ROLLUP yo‘q!), so‘ng iceberg shartini qo‘llang.</p>
+  <ol class="steps">
+    <li><div class="st-title">ROLLUP = 3 ta GROUP BY</div><p><code>ROLLUP(filial, toifa)</code> — (filial, toifa), (filial), () guruhlashlari. Har birini alohida SELECT qilib, <code>UNION ALL</code> bilan ulaymiz. Guruhlanmagan ustun o‘rniga <code>'JAMI'</code> yoziladi.</p></li>
+    <li><div class="st-title">CUBE = 2ⁿ ta GROUP BY</div><p><code>CUBE(filial, toifa)</code> ga yana (toifa) qo‘shiladi: jami 4 ta SELECT. 3 o‘lchovda — 8 ta. Ana shu sabab o‘lchov ko‘paysa, kub «portlaydi».</p></li>
+    <li><div class="st-title">Iceberg filtr</div><p>Har bir SELECT’ga <code>HAVING COUNT(*) &gt;= 3</code> qo‘shilsa, faqat kamida 3 ta sotuvga ega kataklar qoladi. Bu — iceberg kubning eng sodda SQL ko‘rinishi.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna 2: ROLLUP UNION ALL bilan" data-desc="Bajaring. So‘ng har bir SELECT oxiriga HAVING COUNT(*) &gt;= 3 qo‘shib, qaysi kataklar «suv ostiga tushishini» kuzating." data-rows="16">
+  <script type="text/plain" class="baza">
+CREATE TABLE sotuvlar (id INTEGER PRIMARY KEY, filial TEXT, toifa TEXT, oy INTEGER, summa INTEGER);
+INSERT INTO sotuvlar VALUES
+(1,'Chilonzor','Sut',1,120),(2,'Chilonzor','Non',1,80),(3,'Chilonzor','Meva',2,150),(4,'Chilonzor','Sut',2,110),
+(5,'Chilonzor','Non',3,90),(6,'Yunusobod','Sut',1,200),(7,'Yunusobod','Meva',1,170),(8,'Yunusobod','Meva',2,160),
+(9,'Yunusobod','Non',3,70),(10,'Yunusobod','Sut',3,210),(11,'Andijon','Sut',1,60),(12,'Andijon','Non',2,50),
+(13,'Andijon','Meva',3,40),(14,'Andijon','Sut',2,65),(15,'Chilonzor','Meva',3,140),(16,'Yunusobod','Non',2,75),
+(17,'Yunusobod','Sut',2,190);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT filial, toifa, COUNT(*) AS n, SUM(summa) AS jami
+FROM sotuvlar GROUP BY filial, toifa
+UNION ALL
+SELECT filial, 'JAMI', COUNT(*), SUM(summa)
+FROM sotuvlar GROUP BY filial
+UNION ALL
+SELECT 'JAMI', 'JAMI', COUNT(*), SUM(summa)
+FROM sotuvlar
+ORDER BY 1, 2;
+  </script></div>
+  <div class="callout tip"><span class="ct">Maslahat</span><p>PostgreSQL, SQL Server, Oracle va ClickHouse’da bu bitta qator: <code>GROUP BY ROLLUP(filial, toifa)</code> yoki <code>GROUP BY CUBE(filial, toifa)</code>, «JAMI» o‘rnida esa <code>NULL</code> chiqadi va uni <code>GROUPING(filial)</code> funksiyasi bilan ajratish mumkin. UNION ALL usuli esa istalgan SQL dvigatelida ishlaydi va kub mohiyatini ochiq ko‘rsatadi.</p></div>
+
+  <h3>Namunaviy topshiriq 3. BUC simulyatori: aysbergning suv ustidagi qismi</h3>
+  <p>Quyidagi simulyator yuqoridagi 17 ta sotuv bo‘yicha 3 o‘lchovli kubning <b>panjarasini (lattice)</b> chizadi. <code>min_sup</code> ni o‘zgartiring: har bir kuboidda nechta katak iceberg shartidan o‘tishini, naiv usul nechta katakni hisoblashini va BUC nechtasini ko‘rib chiqib, qolganini <b>kesib tashlashini</b> kuzating.</p>
+  <div class="card" id="a08-buc">
+    <style>
+      #a08-buc .a08-top{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+      #a08-buc input[type=range]{width:220px;accent-color:var(--accent)}
+      #a08-buc .a08-ms{font:700 1.5rem var(--f-mono);color:var(--accent)}
+      #a08-buc svg{width:100%;height:auto;display:block;margin-top:8px}
+      #a08-buc .a08-st{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+      #a08-buc .a08-st div{background:var(--surface-2);border-radius:12px;padding:10px;text-align:center}
+      #a08-buc .a08-st b{display:block;font:700 1.4rem var(--f-mono)}
+      #a08-buc .a08-st small{color:var(--muted)}
+      #a08-buc .a08-log{margin-top:10px;max-height:190px;overflow:auto;font:.82rem/1.55 var(--f-mono);background:var(--code-bg);color:#C8D3F5;border-radius:12px;padding:10px 12px}
+      #a08-buc .a08-log .y{color:#34D399}#a08-buc .a08-log .n{color:#FB7185}
+      @media (max-width:640px){#a08-buc .a08-st{grid-template-columns:1fr}}
+    </style>
+    <h4 style="margin-top:0">:ik-kubik: Iceberg kub va BUC kesishi</h4>
+    <div class="a08-top"><span>min_sup =</span><span class="a08-ms">2</span><input type="range" min="1" max="7" value="2" aria-label="min_sup">
+      <label><input type="checkbox" class="a08-sum"> COUNT o‘rniga SUM(summa) ≥ min_sup × 100</label></div>
+    <svg viewBox="0 0 640 300" role="img" aria-label="3 o‘lchovli kub panjarasi"></svg>
+    <div class="a08-st"><div><b class="a08-nv">0</b><small>naiv usul hisoblagan kataklar</small></div><div><b class="a08-bv">0</b><small>BUC ko‘rib chiqqan bo‘laklar</small></div><div><b class="a08-ic">0</b><small>iceberg kataklar (saqlanadi)</small></div></div>
+    <div class="a08-log"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a08-buc'); if(!w) return;
+    var R=[['Chilonzor','Sut',1,120],['Chilonzor','Non',1,80],['Chilonzor','Meva',2,150],['Chilonzor','Sut',2,110],['Chilonzor','Non',3,90],['Yunusobod','Sut',1,200],['Yunusobod','Meva',1,170],['Yunusobod','Meva',2,160],['Yunusobod','Non',3,70],['Yunusobod','Sut',3,210],['Andijon','Sut',1,60],['Andijon','Non',2,50],['Andijon','Meva',3,40],['Andijon','Sut',2,65],['Chilonzor','Meva',3,140],['Yunusobod','Non',2,75],['Yunusobod','Sut',2,190]];
+    var D=['filial','toifa','oy'], sl=w.querySelector('input[type=range]'), cb=w.querySelector('.a08-sum'), svg=w.querySelector('svg');
+    var cub=[[],[0],[1],[2],[0,1],[0,2],[1,2],[0,1,2]];
+    var pos=[[320,30],[150,110],[320,110],[490,110],[150,190],[320,190],[490,190],[320,270]];
+    var edges=[[0,1],[0,2],[0,3],[1,4],[1,5],[2,4],[2,6],[3,5],[3,6],[4,7],[5,7],[6,7]];
+    function ok(part,ms){ if(cb.checked){ var s=0; part.forEach(function(r){s+=r[3];}); return s>=ms*100; } return part.length>=ms; }
+    function nom(c){ return c.length? c.map(function(i){return D[i];}).join(','):'ALL (apex)'; }
+    function calc(){
+      var ms=+sl.value; w.querySelector('.a08-ms').textContent=ms;
+      var naive=0, per=cub.map(function(){return 0;}), tot=cub.map(function(){return 0;});
+      cub.forEach(function(c,ci){ var g={}; R.forEach(function(r){ var k=c.map(function(i){return r[i];}).join('|'); (g[k]=g[k]||[]).push(r); });
+        Object.keys(g).forEach(function(k){ naive++; tot[ci]++; if(ok(g[k],ms)) per[ci]++; }); });
+      var visited=0, log=[], ice=0;
+      function buc(rows, start, pref){
+        for(var d=start; d<3; d++){
+          var g={}; rows.forEach(function(r){ (g[r[d]]=g[r[d]]||[]).push(r); });
+          Object.keys(g).sort().forEach(function(v){
+            visited++; var p=pref.concat([[d,v]]), good=ok(g[v],ms);
+            var lab=p.map(function(x){return D[x[0]]+'='+x[1];}).join(', ');
+            if(log.length<60) log.push('<span class="'+(good?'y':'n')+'">'+(good?'✓ ':'✕ ')+lab+' ('+g[v].length+' ta)'+(good?'':' → avlodlari kesildi')+'</span>');
+            if(good){ ice++; buc(g[v], d+1, p); }
+          });
+        }
+      }
+      visited=1; var apexOk=ok(R,ms); if(apexOk){ ice=1; buc(R,0,[]); log.unshift('<span class="y">✓ ALL ('+R.length+' ta)</span>'); } else log.unshift('<span class="n">✕ ALL — hatto apex ham o‘tmadi</span>');
+      var h='';
+      edges.forEach(function(e){ var a=pos[e[0]], b=pos[e[1]]; h+='<line x1="'+a[0]+'" y1="'+(a[1]+16)+'" x2="'+b[0]+'" y2="'+(b[1]-16)+'" stroke="rgba(255,255,255,.22)" stroke-width="1.5"/>'; });
+      cub.forEach(function(c,ci){ var p=pos[ci], f=per[ci]/Math.max(1,tot[ci]);
+        var col=per[ci]===0?'#FB7185':(f===1?'#34D399':'#F5B83D');
+        h+='<rect x="'+(p[0]-78)+'" y="'+(p[1]-18)+'" width="156" height="36" rx="10" fill="rgba(20,17,12,.9)" stroke="'+col+'" stroke-width="2"/>';
+        h+='<text x="'+p[0]+'" y="'+(p[1]-2)+'" fill="#F4EEE2" font-size="12" text-anchor="middle" font-family="JetBrains Mono,monospace">'+nom(c)+'</text>';
+        h+='<text x="'+p[0]+'" y="'+(p[1]+13)+'" fill="'+col+'" font-size="11" text-anchor="middle" font-family="JetBrains Mono,monospace">'+per[ci]+' / '+tot[ci]+' katak</text>'; });
+      svg.innerHTML=h;
+      w.querySelector('.a08-nv').textContent=naive; w.querySelector('.a08-bv').textContent=visited; w.querySelector('.a08-ic').textContent=ice;
+      w.querySelector('.a08-log').innerHTML=log.join('<br>')+(log.length>=60?'<br>…':'');
+    }
+    sl.addEventListener('input',calc); cb.addEventListener('change',calc); calc();
+  })();
+  </script>
+  <div class="callout note"><span class="ct">Kuzating</span><p>min_sup = 1 da BUC ham, naiv usul ham barcha kataklarni ko‘radi — kesish yo‘q. min_sup = 4–5 da BUC «filial=Andijon» kabi kichik bo‘lakni bir marta ko‘radi va uning barcha avlodlarini (Andijon × toifa, Andijon × oy, …) <b>umuman hisoblamaydi</b>. Bu — <b>apriori xossasi</b>ning kubdagi ko‘rinishi: agar umumiyroq katak shartdan o‘tmasa, undan aniqroq katak ham o‘tmaydi (COUNT kamayadi). 10-amaliyotda xuddi shu xossani Apriori algoritmida ko‘rasiz.</p></div>
+  <div class="card" id="a08-calc">
+    <style>
+      #a08-calc .a08-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0}
+      #a08-calc input{width:70px;padding:6px 8px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font-family:var(--f-mono)}
+      #a08-calc .a08-out{font:600 .95rem/1.7 var(--f-mono);background:var(--surface-2);border-radius:12px;padding:10px 14px;margin-top:8px}
+    </style>
+    <h4 style="margin-top:0">:ik-kalkulyator: Kub «portlashi» kalkulyatori</h4>
+    <p style="margin:.2rem 0">Har bir o‘lchov uchun: <b>kardinallik</b> (turli qiymatlar soni) va <b>ierarxiya darajalari</b> soni.</p>
+    <div class="a08-dims"></div>
+    <div class="a08-row"><button class="btn sm a08-add" type="button">+ o‘lchov</button><button class="btn sm a08-del" type="button">− o‘lchov</button></div>
+    <div class="a08-out"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a08-calc'); if(!w) return;
+    var dims=[['Viloyat',14,1],['Toifa',9,2],['Sana',365,3]], box=w.querySelector('.a08-dims'), out=w.querySelector('.a08-out');
+    function fmt(x){ return x>=1e15? x.toExponential(2) : Math.round(x).toLocaleString('ru-RU'); }
+    function draw(){
+      box.innerHTML=dims.map(function(d,i){ return '<div class="a08-row"><b style="min-width:90px">'+d[0]+'</b> kardinallik <input type="number" min="1" value="'+d[1]+'" data-i="'+i+'" data-k="1"> darajalar <input type="number" min="1" max="6" value="'+d[2]+'" data-i="'+i+'" data-k="2"></div>'; }).join('');
+      box.querySelectorAll('input').forEach(function(inp){ inp.addEventListener('input',function(){ dims[+inp.dataset.i][+inp.dataset.k]=Math.max(1,+inp.value||1); calc(); }); });
+      calc();
+    }
+    function calc(){
+      var n=dims.length, t1=Math.pow(2,n), t2=1, cells=1;
+      dims.forEach(function(d){ t2*=(d[2]+1); cells*=(d[1]+1); });
+      out.innerHTML='O‘lchovlar: '+n+'<br>Kuboidlar (ierarxiyasiz) 2<sup>n</sup> = <b>'+fmt(t1)+'</b><br>Kuboidlar (ierarxiya bilan) Π(L<sub>i</sub>+1) = <b>'+fmt(t2)+'</b><br>Bazaviy + barcha agregat kataklarning yuqori chegarasi Π(c<sub>i</sub>+1) = <b>'+fmt(cells)+'</b>'+(cells>1e7?'<br><span style="color:var(--bad)">To‘liq materializatsiya amalda imkonsiz — iceberg yoki qisman materializatsiya kerak.</span>':'');
+    }
+    w.querySelector('.a08-add').addEventListener('click',function(){ if(dims.length<12){ dims.push(['O‘lchov '+(dims.length+1),20,1]); draw(); } });
+    w.querySelector('.a08-del').addEventListener('click',function(){ if(dims.length>1){ dims.pop(); draw(); } });
+    draw();
+  })();
+  </script>
+
+  <h3>Namunaviy topshiriq 4. Python: bo‘laklab hisoblash, MapReduce va vektorlashtirish</h3>
+  <p><b>Shart:</b> Payme tranzaksiyalari fayli operativ xotiraga sig‘maydi deb faraz qiling. O‘rtacha to‘lovni bo‘laklab hisoblang, so‘ng xuddi shu ishni numpy bilan vektorlashtirib, vaqt va xotirani solishtiring.</p>
+  <ol class="steps">
+    <li><div class="st-title">Generator bilan o‘qish</div><p>Butun ro‘yxatni yaratmasdan, <code>yield</code> bilan bo‘laklarni birma-bir beramiz — xotirada faqat bitta bo‘lak turadi.</p></li>
+    <li><div class="st-title">Qisman natija — (SUM, COUNT)</div><p>Har bo‘lakdan ikkita son olinadi. O‘rtacha — <b>algebraik</b> agregat: oxirida <code>umumiy_sum / umumiy_son</code>.</p></li>
+    <li><div class="st-title">Vektorlashtirish</div><p><code>np.sum(massiv)</code> C tilida yozilgan siklda ishlaydi va Python <code>for</code> siklidan o‘nlab marta tez.</p></li>
+    <li><div class="st-title">Ixcham tur</div><p>Summalar 2 milliarddan kichik bo‘lsa, <code>int64</code> (8 bayt) o‘rniga <code>int32</code> (4 bayt) yetadi — xotira ikki baravar tejaladi.</p></li>
+  </ol>
+  <div class="w-py" data-title="Namuna 4a: bo‘laklab o‘rtacha" data-desc="Bo‘lak hajmini o‘zgartiring (1000, 7, 333 333) — natija o‘zgarmasligi kerak.">
+  <script type="text/plain" class="kod">
+def tranzaksiyalar(n):
+    # "fayl"dan qator-qator o‘qishning o‘rnini bosuvchi generator
+    for i in range(1, n + 1):
+        yield 5000 + (i * 7919) % 995000   # to‘lov summasi, so‘m
+
+def bolaklar(manba, hajm):
+    bolak = []
+    for x in manba:
+        bolak.append(x)
+        if len(bolak) == hajm:
+            yield bolak
+            bolak = []
+    if bolak:
+        yield bolak          # oxirgi, to‘liq bo‘lmagan bo‘lak ham unutilmasin!
+
+S = N = k = 0
+for b in bolaklar(tranzaksiyalar(1_000_000), 100_000):
+    S += sum(b); N += len(b); k += 1
+print("Bo‘laklar soni:", k)
+print("Tranzaksiyalar:", N)
+print("O‘rtacha to‘lov:", round(S / N, 2), "so‘m")
+  </script></div>
+  <div class="w-py" data-tez data-title="Namuna 4b: numpy — vaqt va xotira" data-desc="Birinchi ishga tushirishda numpy yuklanadi. Python sikli va numpy vaqtini solishtiring.">
+  <script type="text/plain" class="kod">
+import numpy as np, time
+rng = np.random.default_rng(42)
+summa = rng.integers(5_000, 1_000_000, size=1_000_000)   # 1 mln Payme to‘lovi
+
+t = time.perf_counter()
+s = 0
+for x in summa.tolist():
+    s += x
+t_py = time.perf_counter() - t
+
+t = time.perf_counter()
+s2 = int(summa.sum())
+t_np = time.perf_counter() - t
+
+print("Natijalar bir xilmi:", s == s2)
+print(f"Python sikli: {t_py*1000:.1f} ms, numpy: {t_np*1000:.2f} ms")
+print("dtype:", summa.dtype, "| xotira:", summa.nbytes // 1024, "KB")
+kichik = summa.astype(np.int32)
+print("int32 ga o‘tkazilgach:", kichik.nbytes // 1024, "KB, yig‘indi o‘zgardimi:", int(kichik.sum(dtype=np.int64)) != s2)
+  </script></div>
+  <div class="w-py" data-title="Namuna 4c: MapReduce sxemasi" data-desc="my.gov.uz qidiruv so‘rovlari logi. Map, Shuffle, Reduce bosqichlarini alohida ko‘ring." data-trace>
+  <script type="text/plain" class="kod">
+log = ["pasport", "soliq", "pasport", "nikoh", "soliq", "pasport", "pensiya"]
+# MAP: har bir yozuv -> (kalit, 1)
+juftlar = [(soz, 1) for soz in log]
+# SHUFFLE: bir xil kalitlarni bitta "savatga"
+savat = {}
+for k, v in juftlar:
+    savat.setdefault(k, []).append(v)
+# REDUCE: har savatni yig‘ish
+natija = {k: sum(v) for k, v in savat.items()}
+for k in sorted(natija, key=lambda x: (-natija[x], x)):
+    print(k, natija[k])
+  </script></div>
+  <div class="w-py" data-title="Namuna 4d: pandas — category turi" data-desc="pandas birinchi marta sekin yuklanadi. Matnli ustunni category ga o‘tkazish xotirani necha marta kamaytiradi?">
+  <script type="text/plain" class="kod">
+import numpy as np
+import pandas as pd
+vil = ["Toshkent sh.", "Andijon", "Farg‘ona", "Namangan", "Samarqand", "Buxoro", "Xorazm"]
+n = 100_000
+df = pd.DataFrame({
+    "viloyat": [vil[i % 7] for i in range(n)],
+    "summa": np.arange(n, dtype=np.int64) % 500_000 + 10_000,
+})
+oldin = df.memory_usage(deep=True).sum()
+df["viloyat"] = df["viloyat"].astype("category")
+df["summa"] = pd.to_numeric(df["summa"], downcast="integer")
+keyin = df.memory_usage(deep=True).sum()
+print(f"Oldin: {oldin/1024:.0f} KB, keyin: {keyin/1024:.0f} KB, tejash: {oldin/keyin:.1f} marta")
+print(df.groupby("viloyat", observed=True)["summa"].agg(["count", "sum"]).head(3))
+  </script></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"CUBE hajmi","task":"<p>Jadvalda 5 ta o‘lchov bor, ierarxiya yo‘q. <code>GROUP BY CUBE(a,b,c,d,e)</code> nechta guruhlashni hisoblaydi?</p>","predict":{"q":"Nechta?","o":["5","10","32","120"],"a":2},"result":"<b>32</b> ta guruhlash (kuboid)","why":"Har bir o‘lchov guruhlashda bor yoki yo‘q: 2⁵ = 32, shulardan biri — apex (), biri — bazaviy (a,b,c,d,e).","more":"Ierarxiya bilan: masalan, sana o‘lchovi kun-oy-yil (3 daraja) bo‘lsa, uning hissasi 2 emas, 4 bo‘ladi."},
+   {"t":"Bo‘laklar o‘rtachasi","task":"<p>Ma’lumot: [10, 20, 30]. Bo‘lak hajmi 2. Bo‘laklar o‘rtachalari: 15 va 30. Ularning o‘rtachasi = ?</p>","predict":{"q":"To‘g‘ri umumiy o‘rtachaga tengmi?","o":["Ha, 20","Yo‘q: 22.5 chiqadi, to‘g‘risi 20","Yo‘q: 15","Ha, 22.5"],"a":1},"result":"(15 + 30) / 2 = <b>22.5</b>, haqiqiy o‘rtacha — <b>20</b>","why":"Oxirgi bo‘lakda 1 ta element, lekin uning o‘rtachasi 2 elementli bo‘lak bilan teng vazn oldi.","more":"Har doim (SUM, COUNT) juftligini birlashtiring."},
+   {"t":"Iceberg va apriori xossasi","task":"<p>(filial=Andijon) katagida 4 ta sotuv. min_sup = 5. (filial=Andijon, toifa=Sut) katagi iceberg’ga kiradimi?</p>","predict":{"q":"Javob?","o":["Albatta kirmaydi","Kirishi mumkin","Albatta kiradi","Toifaga bog‘liq"],"a":0},"result":"<b>Kirmaydi</b> — uni hisoblash ham shart emas","why":"Aniqroq katak umumiyroq katakning qism-to‘plami: COUNT(Andijon, Sut) ≤ COUNT(Andijon) = 4 &lt; 5.","more":"BUC aynan shunga tayanib, butun shoxni kesib tashlaydi. Lekin AVG ≥ chegara kabi shartlar uchun bu xossa ishlamaydi!"},
+   {"t":"Indeks va GROUP BY","task":"<p><code>EXPLAIN QUERY PLAN SELECT SUM(summa) FROM buyurtma WHERE viloyat = 3;</code> — buyurtma jadvalida viloyat bo‘yicha indeks yo‘q.</p>","predict":{"q":"Rejada nima bo‘ladi?","o":["SEARCH ... USING INDEX","SCAN buyurtma","Hech narsa","Xato"],"a":1},"result":"<code>SCAN buyurtma</code>","why":"Indeks bo‘lmasa, SQLite 200 000 qatorning hammasini o‘qib, filtrlaydi.","more":"<code>CREATE INDEX ix_v ON buyurtma(viloyat, summa);</code> dan keyin reja <code>SEARCH ... USING COVERING INDEX</code> ga o‘zgaradi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq: 4 tasi SQL (17 ta Korzinka sotuvi bazasida), 4 tasi Python. Ustun nomlarini aynan shartdagidek yozing. Python topshiriqlarida <code>input()</code> taklifsiz.</p>
+
+  <div class="w-sql" data-title="1. Filiallar reytingi" data-desc="Har bir filial uchun: filial, jami (SUM(summa)), soni (COUNT(*)). Jami kamayishi bo‘yicha saralang." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE sotuvlar (id INTEGER PRIMARY KEY, filial TEXT, toifa TEXT, oy INTEGER, summa INTEGER);
+INSERT INTO sotuvlar VALUES
+(1,'Chilonzor','Sut',1,120),(2,'Chilonzor','Non',1,80),(3,'Chilonzor','Meva',2,150),(4,'Chilonzor','Sut',2,110),
+(5,'Chilonzor','Non',3,90),(6,'Yunusobod','Sut',1,200),(7,'Yunusobod','Meva',1,170),(8,'Yunusobod','Meva',2,160),
+(9,'Yunusobod','Non',3,70),(10,'Yunusobod','Sut',3,210),(11,'Andijon','Sut',1,60),(12,'Andijon','Non',2,50),
+(13,'Andijon','Meva',3,40),(14,'Andijon','Sut',2,65),(15,'Chilonzor','Meva',3,140),(16,'Yunusobod','Non',2,75),
+(17,'Yunusobod','Sut',2,190);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT filial
+FROM sotuvlar;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT filial, SUM(summa) AS jami, COUNT(*) AS soni
+FROM sotuvlar
+GROUP BY filial
+ORDER BY jami DESC;
+  </script></div>
+
+  <div class="w-sql" data-title="2. ROLLUP(oy, toifa)" data-desc="ROLLUP(oy, toifa) natijasini UNION ALL bilan hosil qiling: ustunlar oy, toifa, jami. Oy bo‘yicha qism-yig‘indida toifa = 'JAMI', umumiy yig‘indida oy = 'JAMI' va toifa = 'JAMI'. Tartib muhim emas." data-rows="9">
+  <script type="text/plain" class="baza">
+CREATE TABLE sotuvlar (id INTEGER PRIMARY KEY, filial TEXT, toifa TEXT, oy INTEGER, summa INTEGER);
+INSERT INTO sotuvlar VALUES
+(1,'Chilonzor','Sut',1,120),(2,'Chilonzor','Non',1,80),(3,'Chilonzor','Meva',2,150),(4,'Chilonzor','Sut',2,110),
+(5,'Chilonzor','Non',3,90),(6,'Yunusobod','Sut',1,200),(7,'Yunusobod','Meva',1,170),(8,'Yunusobod','Meva',2,160),
+(9,'Yunusobod','Non',3,70),(10,'Yunusobod','Sut',3,210),(11,'Andijon','Sut',1,60),(12,'Andijon','Non',2,50),
+(13,'Andijon','Meva',3,40),(14,'Andijon','Sut',2,65),(15,'Chilonzor','Meva',3,140),(16,'Yunusobod','Non',2,75),
+(17,'Yunusobod','Sut',2,190);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT oy, toifa, SUM(summa) AS jami
+FROM sotuvlar GROUP BY oy, toifa
+-- UNION ALL ...
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT oy, toifa, SUM(summa) AS jami
+FROM sotuvlar GROUP BY oy, toifa
+UNION ALL
+SELECT oy, 'JAMI', SUM(summa)
+FROM sotuvlar GROUP BY oy
+UNION ALL
+SELECT 'JAMI', 'JAMI', SUM(summa)
+FROM sotuvlar;
+  </script></div>
+
+  <div class="w-sql" data-title="3. Iceberg katak" data-desc="(filial, toifa) bo‘yicha guruhlang va faqat kamida 2 ta sotuvga ega kataklarni qoldiring (min_sup = 2). Ustunlar: filial, toifa, n (soni), jami. Tartib muhim emas." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE sotuvlar (id INTEGER PRIMARY KEY, filial TEXT, toifa TEXT, oy INTEGER, summa INTEGER);
+INSERT INTO sotuvlar VALUES
+(1,'Chilonzor','Sut',1,120),(2,'Chilonzor','Non',1,80),(3,'Chilonzor','Meva',2,150),(4,'Chilonzor','Sut',2,110),
+(5,'Chilonzor','Non',3,90),(6,'Yunusobod','Sut',1,200),(7,'Yunusobod','Meva',1,170),(8,'Yunusobod','Meva',2,160),
+(9,'Yunusobod','Non',3,70),(10,'Yunusobod','Sut',3,210),(11,'Andijon','Sut',1,60),(12,'Andijon','Non',2,50),
+(13,'Andijon','Meva',3,40),(14,'Andijon','Sut',2,65),(15,'Chilonzor','Meva',3,140),(16,'Yunusobod','Non',2,75),
+(17,'Yunusobod','Sut',2,190);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT filial, toifa, COUNT(*) AS n, SUM(summa) AS jami
+FROM sotuvlar
+GROUP BY filial, toifa;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT filial, toifa, COUNT(*) AS n, SUM(summa) AS jami
+FROM sotuvlar
+GROUP BY filial, toifa
+HAVING COUNT(*) >= 2;
+  </script></div>
+
+  <div class="w-sql" data-title="4. Svod jadvalni materializatsiya qilish" data-desc="oylik_svod jadvalini yarating: oy, toifa, jami (SUM(summa)), soni (COUNT(*)) — har bir (oy, toifa) jufti uchun bitta qator. So‘ng unga (oy, toifa) bo‘yicha ix_oylik indeksini qo‘shing." data-rows="7" data-tekshir="SELECT oy, toifa, jami, soni, (SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = 'ix_oylik') AS indeks FROM oylik_svod ORDER BY oy, toifa">
+  <script type="text/plain" class="baza">
+CREATE TABLE sotuvlar (id INTEGER PRIMARY KEY, filial TEXT, toifa TEXT, oy INTEGER, summa INTEGER);
+INSERT INTO sotuvlar VALUES
+(1,'Chilonzor','Sut',1,120),(2,'Chilonzor','Non',1,80),(3,'Chilonzor','Meva',2,150),(4,'Chilonzor','Sut',2,110),
+(5,'Chilonzor','Non',3,90),(6,'Yunusobod','Sut',1,200),(7,'Yunusobod','Meva',1,170),(8,'Yunusobod','Meva',2,160),
+(9,'Yunusobod','Non',3,70),(10,'Yunusobod','Sut',3,210),(11,'Andijon','Sut',1,60),(12,'Andijon','Non',2,50),
+(13,'Andijon','Meva',3,40),(14,'Andijon','Sut',2,65),(15,'Chilonzor','Meva',3,140),(16,'Yunusobod','Non',2,75),
+(17,'Yunusobod','Sut',2,190);
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TABLE oylik_svod AS
+SELECT ...
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE oylik_svod AS
+SELECT oy, toifa, SUM(summa) AS jami, COUNT(*) AS soni
+FROM sotuvlar
+GROUP BY oy, toifa;
+CREATE INDEX ix_oylik ON oylik_svod (oy, toifa);
+  </script></div>
+
+  <div class="w-sql" data-title="5. Filial ulushi (oyna funksiyasi)" data-desc="Har bir filial uchun: filial, jami va ulush — filial jamisining umumiy savdodagi foizi, 1 xonagacha yaxlitlangan (ROUND(..., 1)). Maslahat: SUM(SUM(summa)) OVER (). Ulush kamayishi bo‘yicha saralang." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE sotuvlar (id INTEGER PRIMARY KEY, filial TEXT, toifa TEXT, oy INTEGER, summa INTEGER);
+INSERT INTO sotuvlar VALUES
+(1,'Chilonzor','Sut',1,120),(2,'Chilonzor','Non',1,80),(3,'Chilonzor','Meva',2,150),(4,'Chilonzor','Sut',2,110),
+(5,'Chilonzor','Non',3,90),(6,'Yunusobod','Sut',1,200),(7,'Yunusobod','Meva',1,170),(8,'Yunusobod','Meva',2,160),
+(9,'Yunusobod','Non',3,70),(10,'Yunusobod','Sut',3,210),(11,'Andijon','Sut',1,60),(12,'Andijon','Non',2,50),
+(13,'Andijon','Meva',3,40),(14,'Andijon','Sut',2,65),(15,'Chilonzor','Meva',3,140),(16,'Yunusobod','Non',2,75),
+(17,'Yunusobod','Sut',2,190);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT filial, SUM(summa) AS jami
+FROM sotuvlar
+GROUP BY filial;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT filial, SUM(summa) AS jami,
+       ROUND(100.0 * SUM(summa) / SUM(SUM(summa)) OVER (), 1) AS ulush
+FROM sotuvlar
+GROUP BY filial
+ORDER BY ulush DESC;
+  </script></div>
+
+  <div class="w-py" data-title="6. Bo‘laklab o‘rtacha" data-desc="1-qatorda butun sonlar (bo‘sh joy bilan), 2-qatorda bo‘lak hajmi k. Ro‘yxatni k tadan bo‘laklarga bo‘lib, har bo‘lakdan faqat (yig‘indi, soni) oling. Chiqaring: «Bo‘laklar: B» va «O‘rtacha: X» (round(..., 2))." data-stdin="10 20 30 40 50\n2">
+  <script type="text/plain" class="kod">
+sonlar = list(map(int, input().split()))
+k = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"10 20 30 40 50\n2","out":"Bo‘laklar: 3\nO‘rtacha: 30.0"},{"in":"5 7 9 1\n3","out":"Bo‘laklar: 2\nO‘rtacha: 5.5"},{"in":"100 1 1 1\n3","out":"Bo‘laklar: 2\nO‘rtacha: 25.75","nom":"teng bo‘lmagan bo‘laklar"},{"in":"1 2 3 4 5 6 7\n7","out":"Bo‘laklar: 1\nO‘rtacha: 4.0"}]</script>
+  <script type="text/plain" class="yechim">
+sonlar = list(map(int, input().split()))
+k = int(input())
+S = N = B = 0
+for i in range(0, len(sonlar), k):
+    bolak = sonlar[i:i + k]
+    S += sum(bolak)
+    N += len(bolak)
+    B += 1
+print("Bo‘laklar:", B)
+print("O‘rtacha:", round(S / N, 2))
+  </script></div>
+
+  <div class="w-py" data-title="7. MapReduce: top-3 so‘rov" data-desc="Bitta qatorda kichik harfli so‘zlar (qidiruv so‘rovlari). Map → Shuffle → Reduce sxemasida sanang va eng ko‘p uchragan 3 tasini «so‘z: soni» ko‘rinishida chiqaring: soni kamayishi, teng bo‘lsa — alifbo bo‘yicha." data-stdin="non sut non meva sut non choy">
+  <script type="text/plain" class="kod">
+sozlar = input().split()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"non sut non meva sut non choy","out":"non: 3\nsut: 2\nchoy: 1"},{"in":"iphone samsung iphone xiaomi samsung iphone","out":"iphone: 3\nsamsung: 2\nxiaomi: 1"},{"in":"d c b a","out":"a: 1\nb: 1\nc: 1","nom":"hammasi teng"},{"in":"pasport pasport","out":"pasport: 2","nom":"faqat 1 ta so‘z"}]</script>
+  <script type="text/plain" class="yechim">
+sozlar = input().split()
+juftlar = [(s, 1) for s in sozlar]             # Map
+savat = {}
+for k, v in juftlar:                           # Shuffle
+    savat.setdefault(k, []).append(v)
+natija = {k: sum(v) for k, v in savat.items()}  # Reduce
+for k in sorted(natija, key=lambda x: (-natija[x], x))[:3]:
+    print(f"{k}: {natija[k]}")
+  </script></div>
+
+  <div class="w-py" data-title="8. Kuboidlar soni" data-desc="Bitta qatorda har bir o‘lchovning ierarxiya darajalari soni Lᵢ (masalan, «2 3 1»). Chiqaring: «Ierarxiyasiz: 2ⁿ qiymati» va «Ierarxiya bilan: Π(Lᵢ+1) qiymati»." data-stdin="2 3 1">
+  <script type="text/plain" class="kod">
+L = list(map(int, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in":"2 3 1","out":"Ierarxiyasiz: 8\nIerarxiya bilan: 24"},{"in":"1 1 1","out":"Ierarxiyasiz: 8\nIerarxiya bilan: 8"},{"in":"4 2","out":"Ierarxiyasiz: 4\nIerarxiya bilan: 15"},{"in":"1 1 1 1 1 1 1 1 1 1","out":"Ierarxiyasiz: 1024\nIerarxiya bilan: 1024"}]</script>
+  <script type="text/plain" class="yechim">
+L = list(map(int, input().split()))
+T = 1
+for x in L:
+    T *= x + 1
+print("Ierarxiyasiz:", 2 ** len(L))
+print("Ierarxiya bilan:", T)
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Bo‘laklar o‘rtachalarining o‘rtachasi</td><td>Oxirgi (kichik) bo‘lak noto‘g‘ri vazn oladi</td><td>(SUM, COUNT) juftligini birlashtirish</td></tr>
+    <tr><td>Oxirgi to‘liq bo‘lmagan bo‘lakni unutish</td><td>Ma’lumotning bir qismi «yo‘qoladi»</td><td>Sikldan keyin <code>if bolak: yield bolak</code></td></tr>
+    <tr><td>Bo‘laklar medianlaridan median olish</td><td>Taxminiy (noto‘g‘ri) natija</td><td>Median — yaxlit agregat; aniq hisob uchun saralash yoki taxminiy algoritm (t-digest)</td></tr>
+    <tr><td>UNION ALL qismlarida ustunlar soni/tartibi har xil</td><td>Xato yoki «surilgan» ustunlar</td><td>Har bir SELECT’da bir xil ustunlar, guruhlanmagani o‘rnida <code>'JAMI'</code></td></tr>
+    <tr><td><code>WHERE COUNT(*) &gt;= 3</code></td><td>«misuse of aggregate» xatosi</td><td>Agregat shart — <code>HAVING</code> da</td></tr>
+    <tr><td>Svod jadvalni yaratib, yangilamaslik</td><td>Eskirgan raqamlar hisobotda</td><td>ETL oxirida refresh (yoki inkremental yangilash)</td></tr>
+    <tr><td>AVG ≥ chegara shartiga BUC kesishini qo‘llash</td><td>Ba’zi to‘g‘ri kataklar yo‘qoladi</td><td>Kesish faqat <b>anti-monoton</b> shartlarda (COUNT ≥, SUM ≥ musbat qiymatlarda)</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: Click to‘lovlari o‘rtachasi" data-desc="1-qatorda summalar, 2-qatorda bo‘lak hajmi. Dastur umumiy o‘rtachani round(..., 2) bilan chiqarishi kerak. Kodda 2 ta mantiqiy xato bor." data-stdin="10 20 30\n2">
+  <script type="text/plain" class="kod">
+sonlar = list(map(int, input().split()))
+k = int(input())
+ortachalar = []
+for i in range(0, len(sonlar) - 1, k):
+    bolak = sonlar[i:i + k]
+    ortachalar.append(sum(bolak) / len(bolak))
+print(round(sum(ortachalar) / len(ortachalar), 2))
+  </script>
+  <script type="application/json" class="testlar">[{"in":"10 20 30\n2","out":"20.0"},{"in":"1 2 3 4 5\n2","out":"3.0"},{"in":"100 1 1 1\n3","out":"25.75"},{"in":"7\n1","out":"7.0","nom":"bitta element"}]</script>
+  <script type="text/plain" class="yechim">
+sonlar = list(map(int, input().split()))
+k = int(input())
+S = N = 0
+for i in range(0, len(sonlar), k):
+    bolak = sonlar[i:i + k]
+    S += sum(bolak)
+    N += len(bolak)
+print(round(S / N, 2))
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: o‘z iceberg kubingiz</h3>
+    <p>17 ta sotuv (filial, toifa, oy) kodda berilgan. Kiritiladi: <code>min_sup</code>. 3 o‘lchovli kubning 8 ta kuboidi uchun shu tartibda chiqaring: <code>ALL</code>, <code>filial</code>, <code>toifa</code>, <code>oy</code>, <code>filial,toifa</code>, <code>filial,oy</code>, <code>toifa,oy</code>, <code>filial,toifa,oy</code> — har birida COUNT ≥ min_sup bo‘lgan kataklar soni, format: <code>filial,toifa: 7</code>. Oxirida <code>Jami: N</code>. <span class="xp">+60 XP</span></p>
+    <p><b>Maslahat:</b> <code>itertools.combinations(range(3), r)</code> r = 0, 1, 2, 3 uchun kuboidlarni aynan kerakli tartibda beradi. Har kuboid uchun lug‘atda kalit — o‘lchov qiymatlari korteji. Qo‘shimcha (ixtiyoriy): BUC kesishini qo‘shing va nechta bo‘lak tekshirilganini sanang.</p>
+    <div class="w-py" data-title="Iceberg kub" data-stdin="3" data-rows="16">
+    <script type="text/plain" class="kod">
+from itertools import combinations
+R = [("Chilonzor","Sut",1),("Chilonzor","Non",1),("Chilonzor","Meva",2),("Chilonzor","Sut",2),
+     ("Chilonzor","Non",3),("Yunusobod","Sut",1),("Yunusobod","Meva",1),("Yunusobod","Meva",2),
+     ("Yunusobod","Non",3),("Yunusobod","Sut",3),("Andijon","Sut",1),("Andijon","Non",2),
+     ("Andijon","Meva",3),("Andijon","Sut",2),("Chilonzor","Meva",3),("Yunusobod","Non",2),
+     ("Yunusobod","Sut",2)]
+D = ["filial", "toifa", "oy"]
+min_sup = int(input())
+# kubni hisoblang
+    </script>
+    <script type="application/json" class="testlar">[{"in":"3","out":"ALL: 1\nfilial: 3\ntoifa: 3\noy: 3\nfilial,toifa: 1\nfilial,oy: 1\ntoifa,oy: 2\nfilial,toifa,oy: 0\nJami: 14"},{"in":"1","out":"ALL: 1\nfilial: 3\ntoifa: 3\noy: 3\nfilial,toifa: 9\nfilial,oy: 9\ntoifa,oy: 9\nfilial,toifa,oy: 17\nJami: 54","nom":"to‘liq kub"},{"in":"2","out":"ALL: 1\nfilial: 3\ntoifa: 3\noy: 3\nfilial,toifa: 7\nfilial,oy: 7\ntoifa,oy: 6\nfilial,toifa,oy: 0\nJami: 30"},{"in":"6","out":"ALL: 1\nfilial: 2\ntoifa: 1\noy: 1\nfilial,toifa: 0\nfilial,oy: 0\ntoifa,oy: 0\nfilial,toifa,oy: 0\nJami: 5"},{"in":"18","out":"ALL: 0\nfilial: 0\ntoifa: 0\noy: 0\nfilial,toifa: 0\nfilial,oy: 0\ntoifa,oy: 0\nfilial,toifa,oy: 0\nJami: 0","nom":"min_sup jadvaldan katta"}]</script>
+    <script type="text/plain" class="yechim">
+from itertools import combinations
+R = [("Chilonzor","Sut",1),("Chilonzor","Non",1),("Chilonzor","Meva",2),("Chilonzor","Sut",2),
+     ("Chilonzor","Non",3),("Yunusobod","Sut",1),("Yunusobod","Meva",1),("Yunusobod","Meva",2),
+     ("Yunusobod","Non",3),("Yunusobod","Sut",3),("Andijon","Sut",1),("Andijon","Non",2),
+     ("Andijon","Meva",3),("Andijon","Sut",2),("Chilonzor","Meva",3),("Yunusobod","Non",2),
+     ("Yunusobod","Sut",2)]
+D = ["filial", "toifa", "oy"]
+min_sup = int(input())
+jami = 0
+for r in range(4):
+    for kub in combinations(range(3), r):
+        sanoq = {}
+        for q in R:
+            kalit = tuple(q[i] for i in kub)
+            sanoq[kalit] = sanoq.get(kalit, 0) + 1
+        k = sum(1 for v in sanoq.values() if v >= min_sup)
+        nom = ",".join(D[i] for i in kub) if kub else "ALL"
+        print(f"{nom}: {k}")
+        jami += k
+print("Jami:", jami)
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"3 ta o‘lchov: sana (kun → oy → yil), mahsulot (mahsulot → toifa), filial (ierarxiyasiz). Kuboidlar soni?","o":["(3+1)(2+1)(1+1) = 24","2³ = 8","3 × 2 × 1 = 6","3 + 2 + 1 = 6"],"a":0,"e":"Har o‘lchov uchun Lᵢ daraja + ALL: 4 · 3 · 2 = 24."},
+   {"q":"Quyidagilardan qaysi biri taqsimlanadigan (distributive) agregat?","o":["SUM","AVG","MEDIAN","MODE"],"a":0,"e":"SUM bo‘laklar SUM laridan to‘g‘ridan-to‘g‘ri olinadi. AVG — algebraik, MEDIAN/MODE — yaxlit."},
+   {"q":"SQLite’da <code>GROUP BY ROLLUP(a, b)</code> o‘rniga nima yoziladi?","o":["(a,b), (a), () guruhlashlarining UNION ALL i","Faqat GROUP BY a, b","GROUP BY a UNION GROUP BY b","WINDOW funksiyasi bilan PARTITION BY a"],"a":0,"e":"ROLLUP — ierarxik qism-yig‘indilar: n+1 ta guruhlash."},
+   {"q":"BUC algoritmi qaysi xossa tufayli butun shoxlarni hisoblamaydi?","o":["COUNT ≥ min_sup shartining anti-monotonligi","Indekslar tufayli","Ma’lumot saralangani uchun","Apex kuboid kichikligi uchun"],"a":0,"e":"Umumiyroq katak shartdan o‘tmasa, undan aniqroq kataklar ham o‘tmaydi."},
+   {"q":"Svod jadval (materializatsiya) ning asosiy kamchiligi?","o":["Manba o‘zgarganda yangilash (refresh) kerak","So‘rovlar sekinlashadi","Indeks qo‘yib bo‘lmaydi","Faqat COUNT saqlanadi"],"a":0,"e":"Oldindan hisoblangan natija eskirishi mumkin — ETL jarayonida yangilanadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>n o‘lchovli kubda nechta kuboid bor? Ierarxiya bo‘lsa-chi?</summary><p>Ierarxiyasiz — 2ⁿ. Har bir o‘lchovda Lᵢ daraja bo‘lsa — Π(Lᵢ + 1), bu yerda «+1» — ALL (guruhlanmagan) darajasi.</p></details>
+    <details class="qa"><summary>Apex va bazaviy kuboid nima?</summary><p>Apex — eng umumiy kuboid, butun ma’lumot bitta katakda (GROUP BY’siz agregat). Bazaviy — barcha o‘lchovlar bo‘yicha guruhlangan eng aniq kuboid.</p></details>
+    <details class="qa"><summary>To‘liq, qisman va nol materializatsiyaning farqi?</summary><p>To‘liq — barcha kuboidlar oldindan hisoblanadi (tez, lekin juda katta). Nol — hech narsa saqlanmaydi (kichik, lekin sekin). Qisman — eng ko‘p so‘raladigan kuboidlar va iceberg kataklar saqlanadi: amaliyotda shu tanlanadi.</p></details>
+    <details class="qa"><summary>Iceberg kub nima va u SQL’da qanday ifodalanadi?</summary><p>Faqat shartni (masalan, COUNT ≥ min_sup) qanoatlantiruvchi kataklar saqlanadigan kub. SQL’da har bir GROUP BY ga <code>HAVING COUNT(*) &gt;= min_sup</code> qo‘shiladi.</p></details>
+    <details class="qa"><summary>BUC algoritmi qanday ishlaydi?</summary><p>Apex’dan boshlab ma’lumotni birinchi o‘lchov qiymatlari bo‘yicha bo‘laklaydi; har bir bo‘lak min_sup dan kichik bo‘lsa, tashlanadi va undan chuqurroq kombinatsiyalar hisoblanmaydi; aks holda katak chiqariladi va bo‘lak keyingi o‘lchovlar bo‘yicha rekursiv bo‘laklanadi.</p></details>
+    <details class="qa"><summary>Nega bo‘laklar o‘rtachalarining o‘rtachasi xato beradi?</summary><p>Bo‘laklar hajmi teng bo‘lmasa, har bir bo‘lak teng vazn oladi. To‘g‘risi — har bo‘lakdan (SUM, COUNT) olib, oxirida jami SUM / jami COUNT.</p></details>
+    <details class="qa"><summary>MapReduce bosqichlarini Uzum misolida tushuntiring.</summary><p>Map: har bir buyurtmadan (viloyat, summa) juftligi. Shuffle: bir xil viloyat juftliklari bitta reduser’ga yuboriladi. Reduce: har viloyat uchun summalar yig‘iladi. Bosqichlar ko‘p serverda parallel bajariladi.</p></details>
+    <details class="qa"><summary>EXPLAIN QUERY PLAN dagi SCAN va SEARCH farqi?</summary><p>SCAN — jadvalning barcha qatorlarini ketma-ket o‘qish. SEARCH — indeks yordamida faqat kerakli qatorlarga sakrash. COVERING INDEX — so‘rov uchun kerakli ustunlarning barchasi indeksda, jadvalga murojaat ham kerak emas.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Big Data va Data mining: muammolar va imkoniyatlar. Data warehouse va cloud computing integratsiyasini amalga oshirish.»</b> (5 soat). Variantingiz bo‘yicha: (1) kamida 100 000 qatorli sun’iy jadvalni SQLite’da generatsiya qiling; (2) 2–3 ta svod jadvalni materializatsiya qiling va <code>EXPLAIN QUERY PLAN</code> bilan foydasini ko‘rsating; (3) iceberg kubni SQL yoki Python’da hisoblang; (4) yechim bulut omborida (BigQuery, Snowflake, Yandex ClickHouse va h.k.) qanday joylashishini 1 sahifada tavsiflang (saqlash, hisoblash, narx).</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Uzum Market buyurtmalari: viloyat × toifa × oy; iceberg sharti COUNT ≥ 50.",
+   "Korzinka chek pozitsiyalari: filial × mahsulot guruhi × hafta kuni; SUM(summa) ≥ 1 mln so‘m.",
+   "Payme tranzaksiyalari: xizmat turi × soat × kun; har soat bo‘yicha svod jadval.",
+   "Click to‘lovlari: provayder × viloyat × oy; ROLLUP(viloyat, oy) ni UNION ALL bilan.",
+   "Humo karta operatsiyalari: bank × terminal turi × sana; 3 ta svod va ularning indekslari.",
+   "Toshkent metrosi turniketlari: bekat × soat × hafta kuni; tig‘iz soatlar iceberg’i (COUNT ≥ 1000).",
+   "my.gov.uz murojaatlari: xizmat × viloyat × oy; MapReduce bilan xizmatlar reytingi.",
+   "hh.uz vakansiyalari: soha × shahar × tajriba; CUBE(soha, shahar) ni UNION ALL bilan.",
+   "Universitet baholari: fakultet × fan × semestr; o‘rtacha ballni bo‘laklab hisoblash.",
+   "Makro savdosi: do‘kon × brend × oy; Python’da BUC kesishi bilan iceberg kub.",
+   "Yandex Go safarlari: tuman × soat × tarif; numpy bilan 1 mln safar ustida vektorlashtirish.",
+   "Elektr energiyasi hisoblagichlari (smart meter): tuman × soat × iste’molchi turi; int64 → int32 xotira tejamkorligi tahlili."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>100 000+ qatorli jadval generatsiyasi va 2–3 ta to‘g‘ri svod jadval</td><td>2</td></tr>
+    <tr><td>EXPLAIN QUERY PLAN bilan indeks/svod foydasining isboti</td><td>1</td></tr>
+    <tr><td>Iceberg kub (SQL yoki Python) to‘g‘ri hisoblangan, kuboidlar soni izohlangan</td><td>1</td></tr>
+    <tr><td>Bulut ombori integratsiyasi tavsifi (saqlash, hisoblash, narx, xavfsizlik)</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Kub portlaydi</b>Kuboidlar soni 2ⁿ yoki Π(Lᵢ+1) — o‘lchov qo‘shilgani sari ikki va undan ko‘p barobar.</div>
+    <div><b>Materializatsiya</b>Bir marta hisoblab saqlangan svod — yuzlab tez so‘rov. Narxi: joy va yangilash.</div>
+    <div><b>Iceberg</b>HAVING COUNT(*) ≥ min_sup — keraksiz kichik kataklarni tashlaydi.</div>
+    <div><b>BUC kesishi</b>Anti-monoton shartda umumiy katak o‘tmasa, uning barcha avlodlari kesiladi.</div>
+    <div><b>ROLLUP / CUBE</b>SQLite’da UNION ALL bilan; boshqa DBMS’larda bitta GROUP BY ROLLUP/CUBE.</div>
+    <div><b>Bo‘laklash</b>Taqsimlanadigan va algebraik agregatlar bo‘laklarda aniq hisoblanadi; median — yo‘q.</div>
+    <div><b>Vektor va tur</b>numpy sikldan o‘nlab marta tez; int32 va category xotirani bir necha marta tejaydi.</div>
+  </div>
+</section>

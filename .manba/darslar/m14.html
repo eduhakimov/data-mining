@@ -1,0 +1,779 @@
+<!--meta
+{
+  "lead": "Telegram guruhidagi qaysi talaba xabarni butun kursga eng tez yetkazadi? Payme’dagi P2P o‘tkazmalar ichida qaysi «doira» firibgarlar halqasi? Bunday savollarga jadval qatorlari emas, <b>bog‘lanishlar</b> javob beradi. Bu darsda ma’lumotni graf sifatida ko‘rishni, markazlik ko‘rsatkichlarini (daraja, yaqinlik, oraliq, PageRank) va klaster koeffitsientini hisoblashni, foydalanuvchi xulq-atvorini graf ustida modellashni (bog‘lanish bashorati, jamoalar, ta’sir tarqalishi) hamda tarmoq topologiyasi va ta’sirchanlik ko‘rsatkichlarini o‘rganasiz.",
+  "goals": [
+    "ma’lumotni graf ko‘rinishida ifodalab (qo‘shnilik ro‘yxati, matritsa, SQL qirralar jadvali), subgraf, ego-tarmoq va komponentlarni ajrata olasiz",
+    "daraja, yaqinlik, oraliq, xos vektor va PageRank markazliklarini formulasi bo‘yicha hisoblab, ularning ma’nosini farqlay olasiz",
+    "lokal va global klaster koeffitsientini hisoblab, triadik yopilish va gomofiliya hodisalarini tushuntira olasiz",
+    "bog‘lanish bashorati (Jaccard, Adamic–Adar), jamoalarni aniqlash (modularlik, label propagation, Louvain) usullarini qo‘llay olasiz",
+    "Mustaqil kaskad va chiziqli chegara modellarida ta’sir tarqalishini simulyatsiya qila olasiz",
+    "tasodifiy, kichik dunyo va masshtabsiz tarmoqlarni topologik ko‘rsatkichlar bilan farqlay olasiz",
+    "ta’sirchan foydalanuvchilarni (k-shell, PageRank, qamrov) aniqlash strategiyalarini taqqoslay olasiz"
+  ],
+  "z": "Kon tomirlari — bog‘lanishlarda",
+  "pyto": "Graf — shaxtaning tunnellar xaritasi: tugunlar — kameralar, qirralar — yo‘laklar. Eng muhim kamera har doim eng katta kamera emas, balki boshqa yo‘l bo‘lmagan joydagi <b>ko‘prik</b> kamera bo‘lishi mumkin. Simulyatorda buni o‘z ko‘zingiz bilan ko‘rasiz."
+}
+-->
+<div class="hook"><b class="q">Guruhdagi eng «muhim» odam — eng ko‘p do‘sti borimi?</b><p>Kursingizning Telegram chatini tasavvur qiling. Kimdir 30 kishi bilan yozishadi, lekin hammasi bitta guruh ichida. Boshqa birov atigi 3 kishini taniydi, lekin u ikki fakultet o‘rtasidagi yagona «ko‘prik». E’lonni ikkinchi fakultetga kim yetkazadi? Graf tahlili bunga raqam bilan javob beradi: birinchisining <b>darajasi</b> yuqori, ikkinchisining esa <b>oraliq markazligi</b>. Bugun shu ko‘rsatkichlarni hisoblashni va ular orqali foydalanuvchi xulqini modellashni o‘rganamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval atamaning ma’nosini o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Graf G = (V, E)","d":"Tugunlar (vertex, node) to‘plami V va ular orasidagi qirralar (edge, link) to‘plami E. Yo‘naltirilgan (obuna) yoki yo‘naltirilmagan (do‘stlik), vaznli yoki vaznsiz bo‘ladi."},
+   {"t":"Subgraf","d":"Grafning tugunlar va qirralar qism to‘plami. Induksiyalangan subgraf — tanlangan tugunlar va ular orasidagi <b>barcha</b> qirralar. Ego-tarmoq — tugun, uning qo‘shnilari va ular orasidagi qirralar."},
+   {"t":"Daraja markazligi","d":"<code>C<sub>D</sub>(v) = deg(v) / (n − 1)</code> — tugunning bevosita aloqalari ulushi. «Mashhurlik» o‘lchovi."},
+   {"t":"Yaqinlik markazligi (closeness)","d":"<code>C<sub>C</sub>(v) = (n − 1) / Σ<sub>u</sub> d(v, u)</code> — boshqalargacha o‘rtacha qisqa yo‘l qanchalik kichik bo‘lsa, shuncha katta. Ma’lumotni tez tarqatish qobiliyati."},
+   {"t":"Oraliq markazligi (betweenness)","d":"<code>C<sub>B</sub>(v) = Σ σ<sub>st</sub>(v) / σ<sub>st</sub></code> — boshqa juftliklar orasidagi eng qisqa yo‘llarning qancha qismi v orqali o‘tadi. «Ko‘prik» va vositachilar o‘lchovi."},
+   {"t":"PageRank","d":"<code>PR(v) = (1 − d)/n + d Σ<sub>u→v</sub> PR(u)/out(u)</code>, d ≈ 0.85. Muhim tugunlar havola bergan tugun muhim — rekursiv ta’rif (Brin va Page, 1998)."},
+   {"t":"Klaster koeffitsienti","d":"<code>C<sub>i</sub> = 2T<sub>i</sub> / (k<sub>i</sub>(k<sub>i</sub> − 1))</code> — tugun qo‘shnilarining o‘zaro bog‘langan ulushi (T<sub>i</sub> — uchburchaklar soni). «Do‘stimning do‘stlari bir-birini taniydimi?»"},
+   {"t":"Gomofiliya (homophily)","d":"O‘xshash odamlarning bir-biri bilan bog‘lanishga moyilligi: bir xil yosh, shahar, qiziqish. Graf orqali xulq bashoratining asosi."},
+   {"t":"Modularlik Q","d":"Jamoalarga bo‘linish sifati: jamoalar ichidagi qirralar ulushining tasodifiy graf kutilmasidan ortishi. 0.3–0.7 — sezilarli jamoaviy tuzilma."},
+   {"t":"Mustaqil kaskad (IC)","d":"Ta’sir tarqalish modeli: yangi faollashgan tugun har bir nofaol qo‘shnisini bir marta p ehtimol bilan faollashtirishga urinadi (Kempe, Kleinberg, Tardos, 2003)."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Markazlik va klasterlik" data-sub="14.1-mavzu">
+  <h2>Subgraf, markazlik, yaqinlik va klaster koeffitsienti</h2>
+  <p class="lead-p">Oldingi darslarda har bir obyekt — jadvalning mustaqil qatori edi. Grafda esa obyektning qiymati uning <b>kimlar bilan bog‘langani</b>da. Bu ma’lumot boshqa ustunlardan olinmaydi — u faqat tuzilmada yashaydi.</p>
+
+  <h3>Grafni ifodalash</h3>
+  <div class="table-wrap"><div class="cap">14.1-jadval. Grafni saqlash usullari</div>
+  <table><thead><tr><th>Usul</th><th>Ko‘rinishi</th><th>Xotira</th><th>Qachon qulay</th></tr></thead><tbody>
+    <tr><td>Qo‘shnilik matritsasi A</td><td><code>A<sub>ij</sub> = 1</code>, agar i–j qirra bo‘lsa</td><td><code>O(n²)</code></td><td>zich, kichik graflar; chiziqli algebra (xos vektor, spektral usullar)</td></tr>
+    <tr><td>Qo‘shnilik ro‘yxati</td><td><code>{"Aziz": {"Malika", "Bekzod"}, …}</code></td><td><code>O(n + m)</code></td><td>siyrak ijtimoiy graflar, BFS/DFS — amalda standart</td></tr>
+    <tr><td>Qirralar jadvali (SQL)</td><td><code>dost(a, b, vazn, sana)</code></td><td><code>O(m)</code></td><td>ma’lumotlar omborida saqlash, GROUP BY bilan statistikalar, rekursiv CTE</td></tr>
+    <tr><td>Graf ma’lumotlar bazasi</td><td>Neo4j (Cypher), Amazon Neptune</td><td>—</td><td>ko‘p bosqichli «do‘stning do‘sti» so‘rovlari, firibgarlik halqalari</td></tr>
+  </tbody></table></div>
+  <div class="callout def"><span class="ct">Asosiy tushunchalar</span><p><b>Zichlik:</b> <code>D = 2m / (n(n − 1))</code> — mumkin bo‘lgan qirralarning qancha qismi mavjud. Real ijtimoiy tarmoqlar juda siyrak (D ≈ 0).<br><b>Yo‘l, masofa</b> <code>d(u, v)</code> — eng qisqa yo‘ldagi qirralar soni; <b>diametr</b> — eng katta masofa.<br><b>Bog‘langan komponent</b> — ichida har qanday ikki tugun yo‘l bilan bog‘langan maksimal subgraf; real tarmoqlarda odatda bitta <b>gigant komponent</b> bo‘ladi.<br><b>Klika</b> — har ikki tuguni bog‘langan subgraf; <b>k-yadro (k-core)</b> — har bir tugunining darajasi ≥ k bo‘lgan maksimal subgraf.</p></div>
+
+  <h3>Markazlik ko‘rsatkichlari: «muhim» degani nima?</h3>
+  <div class="table-wrap"><div class="cap">14.2-jadval. Markazlik ko‘rsatkichlari</div>
+  <table><thead><tr><th>Ko‘rsatkich</th><th>Formula</th><th>Savol</th><th>Murakkablik</th></tr></thead><tbody>
+    <tr><td>Daraja (degree)</td><td><code>deg(v)/(n − 1)</code></td><td>Kimning bevosita aloqasi ko‘p?</td><td><code>O(m)</code></td></tr>
+    <tr><td>Yaqinlik (closeness)</td><td><code>(n − 1)/Σ d(v, u)</code></td><td>Kim hammaga tez yetib boradi?</td><td><code>O(n·m)</code> (har tugundan BFS)</td></tr>
+    <tr><td>Oraliq (betweenness)</td><td><code>Σ<sub>s≠v≠t</sub> σ<sub>st</sub>(v)/σ<sub>st</sub></code></td><td>Kim boshqalar orasida vositachi (ko‘prik)?</td><td><code>O(n·m)</code> — Brandes algoritmi (2001)</td></tr>
+    <tr><td>Xos vektor (eigenvector)</td><td><code>A x = λ<sub>max</sub> x</code></td><td>Kimning do‘stlari muhim?</td><td>darajali iteratsiya</td></tr>
+    <tr><td>PageRank</td><td><code>(1 − d)/n + d Σ PR(u)/out(u)</code></td><td>Yo‘naltirilgan grafda kim obro‘li? (havolalar, obunalar)</td><td>darajali iteratsiya</td></tr>
+  </tbody></table></div>
+
+  <h3>Simulyator: talabalar Telegram tarmog‘i</h3>
+  <p>14 talaba: chapda bir guruh, o‘ngda boshqa guruh, o‘rtada Timur. Ko‘rsatkich tugmalarini bosing — tugun o‘lchami va rangi shu ko‘rsatkichga moslashadi, o‘ngda reyting chiqadi. Tugunni bosing — uning barcha ko‘rsatkichlari va ego-tarmog‘i ko‘rinadi. <b>«Olib tashlash» rejimi</b>da tugunni tarmoqdan olib tashlang va tarmoq qanday parchalanishini kuzating (komponentlar, global samaradorlik).</p>
+  <div class="card" id="m14-graf">
+    <style>
+      #m14-graf .m14-top{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+      #m14-graf .m14-top .btn.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+      #m14-graf .m14-wrap{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(180px,1fr);gap:12px}
+      @media (max-width:700px){#m14-graf .m14-wrap{grid-template-columns:1fr}}
+      #m14-graf svg{width:100%;height:auto;display:block;border-radius:12px;border:1px solid var(--line-2);background:#0E0B07}
+      #m14-graf .m14-node{cursor:pointer}
+      #m14-graf .m14-side{font:.84rem/1.5 var(--f-mono);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+      #m14-graf .m14-side b{color:var(--accent)}
+      #m14-graf .m14-side ol{margin:6px 0 0 18px;padding:0}
+      #m14-graf .m14-msg{font:.86rem/1.5 var(--f-mono);padding:8px 12px;border-left:3px solid var(--accent-2);background:var(--surface);white-space:pre-wrap;border-radius:0 8px 8px 0;margin-top:10px;min-height:40px}
+    </style>
+    <div class="m14-top">
+      <button class="btn sm on" type="button" data-k="deg">Daraja</button>
+      <button class="btn sm" type="button" data-k="clo">Yaqinlik</button>
+      <button class="btn sm" type="button" data-k="bet">Oraliq</button>
+      <button class="btn sm" type="button" data-k="pr">PageRank</button>
+      <button class="btn sm" type="button" data-k="cc">Klaster koeff.</button>
+      <button class="btn sm" type="button" data-a="del">Olib tashlash rejimi: o‘chiq</button>
+      <button class="btn sm" type="button" data-a="reset">Tiklash</button>
+    </div>
+    <div class="m14-wrap">
+      <div class="m14-svg"></div>
+      <div class="m14-side"></div>
+    </div>
+    <div class="m14-msg">Tugunni bosing.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m14-graf'); if(!w) return;
+    var N=['Aziz','Malika','Bekzod','Dilnoza','Jasur','Nilufar','Timur','Sardor','Zarina','Otabek','Kamola','Rustam','Shahzod','Madina'];
+    var XY=[[80,90],[175,55],[160,170],[70,205],[245,240],[120,295],[330,190],[420,120],[490,55],[430,260],[540,165],[535,290],[615,225],[620,330]];
+    var E=[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3],[3,4],[3,5],[4,5],[2,4],[4,6],[6,7],[6,9],[7,8],[7,9],[8,9],[8,10],[9,10],[9,11],[10,11],[11,12],[10,12],[12,13],[11,13]];
+    var n=N.length,del={},metric='deg',sel=-1,delMode=false;
+    var NOM={deg:'Daraja markazligi',clo:'Yaqinlik markazligi',bet:'Oraliq markazligi',pr:'PageRank',cc:'Klaster koeffitsienti'};
+    function adj(){var A=[];for(var i=0;i<n;i++)A.push([]);E.forEach(function(e){if(del[e[0]]||del[e[1]])return;A[e[0]].push(e[1]);A[e[1]].push(e[0]);});return A;}
+    function bfs(A,s){var d=new Array(n).fill(-1),Q=[s];d[s]=0;while(Q.length){var u=Q.shift();A[u].forEach(function(v){if(d[v]<0){d[v]=d[u]+1;Q.push(v);}});}return d;}
+    function compute(){
+      var A=adj(),alive=[];for(var i=0;i<n;i++)if(!del[i])alive.push(i);var na=alive.length,M={deg:[],clo:[],bet:new Array(n).fill(0),pr:[],cc:[]};
+      alive.forEach(function(v){M.deg[v]=A[v].length/(na-1);var d=bfs(A,v),s=0,r=0;d.forEach(function(x,u){if(x>0&&!del[u]){s+=x;r++;}});M.clo[v]=s?(r/(na-1))*(r/s):0;
+        var k=A[v].length,T=0;for(var a=0;a<k;a++)for(var b=a+1;b<k;b++)if(A[A[v][a]].indexOf(A[v][b])>=0)T++;M.cc[v]=k<2?0:2*T/(k*(k-1));});
+      alive.forEach(function(s){var S=[],P={},sg=new Array(n).fill(0),d=new Array(n).fill(-1),Q=[s];sg[s]=1;d[s]=0;alive.forEach(function(v){P[v]=[];});
+        while(Q.length){var v=Q.shift();S.push(v);A[v].forEach(function(x){if(d[x]<0){d[x]=d[v]+1;Q.push(x);}if(d[x]===d[v]+1){sg[x]+=sg[v];P[x].push(v);}});}
+        var dl=new Array(n).fill(0);while(S.length){var x=S.pop();P[x].forEach(function(v){dl[v]+=sg[v]/sg[x]*(1+dl[x]);});if(x!==s)M.bet[x]+=dl[x];}});
+      alive.forEach(function(v){M.bet[v]=na>2?M.bet[v]/2/((na-1)*(na-2)/2):0;});
+      var pr={};alive.forEach(function(v){pr[v]=1/na;});
+      for(var it=0;it<100;it++){var nw={},dang=0;alive.forEach(function(v){if(!A[v].length)dang+=pr[v];});alive.forEach(function(v){var s=0;A[v].forEach(function(u){s+=pr[u]/A[u].length;});nw[v]=(1-.85)/na+.85*(s+dang/na);});pr=nw;}
+      alive.forEach(function(v){M.pr[v]=pr[v];});
+      var seen={},comp=0,eff=0,pairs=0;alive.forEach(function(v){if(seen[v])return;comp++;var d=bfs(A,v);d.forEach(function(x,u){if(x>=0)seen[u]=1;});});
+      alive.forEach(function(v){var d=bfs(A,v);alive.forEach(function(u){if(u!==v){pairs++;if(d[u]>0)eff+=1/d[u];}});});
+      M.comp=comp;M.eff=pairs?eff/pairs:0;M.alive=alive;M.A=A;return M;
+    }
+    var M=compute(),base=M.eff;
+    function col(t){var a=[245,184,61],b=[79,209,197];return 'rgb('+a.map(function(x,i){return Math.round(b[i]+(x-b[i])*t);}).join(',')+')';}
+    function draw(){
+      var vals=M.alive.map(function(v){return M[metric][v];}),mx=Math.max.apply(null,vals)||1,mn=Math.min.apply(null,vals);
+      var ego=sel>=0&&!del[sel]?M.A[sel].concat([sel]):[];
+      var h='<svg viewBox="0 0 680 360" role="img" aria-label="Talabalar tarmog‘i">';
+      E.forEach(function(e){var dd=del[e[0]]||del[e[1]],eg=ego.indexOf(e[0])>=0&&ego.indexOf(e[1])>=0;
+        h+='<line x1="'+XY[e[0]][0]+'" y1="'+XY[e[0]][1]+'" x2="'+XY[e[1]][0]+'" y2="'+XY[e[1]][1]+'" stroke="'+(dd?'rgba(251,113,133,.25)':(eg?'#F4EEE2':'rgba(200,190,168,.45)'))+'" stroke-width="'+(eg?2.6:1.6)+'"'+(dd?' stroke-dasharray="4 4"':'')+'/>';});
+      for(var i=0;i<n;i++){var x=XY[i][0],y=XY[i][1];
+        if(del[i]){h+='<g class="m14-node" data-i="'+i+'"><circle cx="'+x+'" cy="'+y+'" r="11" fill="#0E0B07" stroke="#FB7185" stroke-dasharray="3 3"/><text x="'+x+'" y="'+(y+28)+'" fill="#FB7185" font-size="12" text-anchor="middle" font-family="Work Sans, sans-serif">'+N[i]+'</text></g>';continue;}
+        var t=(M[metric][i]-mn)/((mx-mn)||1),r=9+t*15;
+        h+='<g class="m14-node" data-i="'+i+'"><circle cx="'+x+'" cy="'+y+'" r="'+r.toFixed(1)+'" fill="'+col(t)+'" stroke="'+(i===sel?'#F4EEE2':'#14110C')+'" stroke-width="'+(i===sel?3:1.5)+'"/><text x="'+x+'" y="'+(y+r+14)+'" fill="#F4EEE2" font-size="12" text-anchor="middle" font-family="Work Sans, sans-serif">'+N[i]+'</text></g>';}
+      h+='</svg>';w.querySelector('.m14-svg').innerHTML=h;
+      var rk=M.alive.slice().sort(function(a,b){return M[metric][b]-M[metric][a];}).slice(0,5);
+      w.querySelector('.m14-side').innerHTML='<b>'+NOM[metric]+'</b> — top 5:<ol>'+rk.map(function(v){return '<li>'+N[v]+': '+M[metric][v].toFixed(3)+'</li>';}).join('')+'</ol><p style="margin:8px 0 0">Komponentlar: <b>'+M.comp+'</b><br>Global samaradorlik: <b>'+M.eff.toFixed(3)+'</b>'+(base?' ('+(M.eff/base*100).toFixed(0)+'%)':'')+'</p>';
+      w.querySelectorAll('.m14-node').forEach(function(g){g.addEventListener('click',function(){click(+g.getAttribute('data-i'));});});
+    }
+    function click(i){
+      var msg=w.querySelector('.m14-msg');
+      if(delMode){del[i]=!del[i];sel=-1;M=compute();draw();
+        msg.textContent=(del[i]?N[i]+' tarmoqdan olib tashlandi.':N[i]+' qaytarildi.')+' Komponentlar: '+M.comp+', global samaradorlik: '+M.eff.toFixed(3)+' (boshlang‘ich '+base.toFixed(3)+').'+(M.comp>1&&del[i]?'\nTarmoq parchalandi! Bu tugun «ko‘prik» edi — uning oraliq markazligini eslang.':'');return;}
+      if(del[i])return;sel=i;draw();
+      msg.textContent=N[i]+': daraja = '+M.A[i].length+' (C_D = '+M.deg[i].toFixed(3)+'), yaqinlik = '+M.clo[i].toFixed(3)+', oraliq = '+M.bet[i].toFixed(3)+', PageRank = '+M.pr[i].toFixed(3)+', klaster koeff. = '+M.cc[i].toFixed(3)+'\nQo‘shnilari (ego-tarmoq): '+M.A[i].map(function(v){return N[v];}).join(', ');
+    }
+    w.addEventListener('click',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-k'),a=e.target.getAttribute&&e.target.getAttribute('data-a');
+      if(k){metric=k;w.querySelectorAll('[data-k]').forEach(function(b){b.classList.toggle('on',b===e.target);});draw();}
+      if(a==='del'){delMode=!delMode;e.target.textContent='Olib tashlash rejimi: '+(delMode?'yoniq':'o‘chiq');e.target.classList.toggle('on',delMode);w.querySelector('.m14-msg').textContent=delMode?'Endi bosilgan tugun tarmoqdan olib tashlanadi (yana bosilsa — qaytadi). Avval Timur’ni, keyin Dilnoza’ni sinab ko‘ring.':'Ko‘rish rejimi: tugunni bosing.';}
+      if(a==='reset'){del={};sel=-1;M=compute();draw();w.querySelector('.m14-msg').textContent='Tarmoq tiklandi.';}
+    });
+    draw();
+  })();
+  </script>
+  <p>Kuzatganingizdek, Timurning darajasi atigi 3, lekin <b>oraliq</b> va <b>yaqinlik</b> bo‘yicha u birinchi o‘rinda: ikki guruh orasidagi deyarli barcha eng qisqa yo‘llar u orqali o‘tadi. Uni olib tashlasangiz, tarmoq ikki bo‘lakka ajraladi. Granovetter (1973) bunday aloqalarni <b>«zaif bog‘lanishlar kuchi»</b> deb atagan: yangi ma’lumot (masalan, ish haqidagi xabar) ko‘pincha yaqin do‘stlardan emas, aynan boshqa davralarga olib boruvchi zaif bog‘lanishlardan keladi.</p>
+
+  <h3>Klaster koeffitsienti: «do‘stimning do‘stlari bir-birini taniydimi?»</h3>
+  <div class="grid c2">
+    <div class="callout def"><span class="ct">Lokal va global</span><p><b>Lokal:</b> <code>C<sub>i</sub> = 2T<sub>i</sub> / (k<sub>i</sub>(k<sub>i</sub> − 1))</code>, T<sub>i</sub> — i tugun qatnashgan uchburchaklar soni.<br><b>O‘rtacha klaster koeffitsienti:</b> <code>C̄ = (1/n) Σ C<sub>i</sub></code> (Watts–Strogatz ta’rifi).<br><b>Tranzitivlik (global):</b> <code>T = 3 × uchburchaklar / bog‘langan uchliklar</code>.<br>Ijtimoiy tarmoqlarda C tasodifiy grafdagidan ancha yuqori bo‘ladi — bu <b>triadik yopilish</b> natijasi.</p></div>
+    <figure class="fig" style="margin:0">
+      <svg viewBox="0 0 320 170" role="img" aria-label="Klaster koeffitsienti misoli">
+        <g stroke="#C8BEA8" stroke-width="2"><line x1="160" y1="90" x2="80" y2="40"/><line x1="160" y1="90" x2="240" y2="40"/><line x1="160" y1="90" x2="90" y2="150"/><line x1="160" y1="90" x2="230" y2="150"/></g>
+        <g stroke="#4FD1C5" stroke-width="3"><line x1="80" y1="40" x2="240" y2="40"/><line x1="240" y1="40" x2="230" y2="150"/></g>
+        <g stroke="#8C836F" stroke-width="1.5" stroke-dasharray="4 4"><line x1="80" y1="40" x2="90" y2="150"/><line x1="90" y1="150" x2="230" y2="150"/><line x1="80" y1="40" x2="230" y2="150"/><line x1="240" y1="40" x2="90" y2="150"/></g>
+        <circle cx="160" cy="90" r="14" fill="#F5B83D"/><g fill="#4FD1C5"><circle cx="80" cy="40" r="10"/><circle cx="240" cy="40" r="10"/><circle cx="90" cy="150" r="10"/><circle cx="230" cy="150" r="10"/></g>
+        <text x="160" y="95" text-anchor="middle" font-size="12" fill="#14110C" font-family="JetBrains Mono, monospace">i</text>
+        <text x="300" y="100" text-anchor="end" font-size="12" fill="#F4EEE2" font-family="JetBrains Mono, monospace">C = 2·2/(4·3) = 0.33</text>
+      </svg>
+      <figcaption><b>14.1-rasm.</b> k = 4 qo‘shni orasida mumkin bo‘lgan 6 qirradan 2 tasi bor (feruza).</figcaption>
+    </figure>
+  </div>
+
+  <p>Endi markazlik va klaster koeffitsientini toza Python lug‘atlari bilan hisoblaymiz — xuddi simulyatordagi tarmoq. BFS (kenglik bo‘yicha qidiruv) masofalarni beradi, PageRank esa darajali iteratsiya bilan topiladi.</p>
+  <div class="w-py" data-title="Markazliklar: toza Python va lug‘atlar" data-desc="Qirralar ro‘yxatiga (6, 2) ni qo‘shing (Timur–Bekzod): Timurning yaqinligi va Jasurning oraliq roli qanday o‘zgaradi?">
+  <script type="text/plain" class="kod">
+from collections import deque
+ismlar = ["Aziz", "Malika", "Bekzod", "Dilnoza", "Jasur", "Nilufar", "Timur",
+          "Sardor", "Zarina", "Otabek", "Kamola", "Rustam", "Shahzod", "Madina"]
+qirralar = [(0,1),(0,2),(0,3),(1,2),(1,3),(2,3),(3,4),(3,5),(4,5),(2,4),
+            (4,6),(6,7),(6,9),
+            (7,8),(7,9),(8,9),(8,10),(9,10),(9,11),(10,11),(11,12),(10,12),(12,13),(11,13)]
+n = len(ismlar)
+G = {v: set() for v in range(n)}               # qo‘shnilik ro‘yxati
+for u, v in qirralar:
+    G[u].add(v); G[v].add(u)
+
+def bfs(s):                                     # s dan barcha tugunlargacha masofa
+    d = {s: 0}; q = deque([s])
+    while q:
+        u = q.popleft()
+        for w in G[u]:
+            if w not in d:
+                d[w] = d[u] + 1; q.append(w)
+    return d
+
+def klaster(v):
+    k = len(G[v])
+    if k < 2:
+        return 0.0
+    T = sum(1 for a in G[v] for b in G[v] if a < b and b in G[a])
+    return 2 * T / (k * (k - 1))
+
+def pagerank(d=0.85, qadam=100):
+    pr = [1 / n] * n
+    for _ in range(qadam):
+        pr = [(1 - d) / n + d * sum(pr[u] / len(G[u]) for u in G[v]) for v in range(n)]
+    return pr
+
+PR = pagerank()
+print(f"{'Ism':8s} daraja  C_D    yaqinlik  klaster  PageRank")
+for v in range(n):
+    yaq = (n - 1) / sum(bfs(v).values())
+    print(f"{ismlar[v]:8s} {len(G[v]):5d}  {len(G[v])/(n-1):.3f}  {yaq:.3f}     {klaster(v):.3f}   {PR[v]:.3f}")
+m = len(qirralar)
+print("Zichlik:", round(2 * m / (n * (n - 1)), 3),
+      " | O‘rtacha klaster koeff.:", round(sum(klaster(v) for v in range(n)) / n, 3))
+  </script></div>
+
+  <p>Amalda bu hisoblar <code>networkx</code> kutubxonasida bir qatorda bajariladi. Quyida sotsiologiyadagi mashhur «Zachary karate klubi» tarmog‘i (34 a’zo, 1977) — u networkx ichida tayyor bor. Oraliq markazligi Brandes algoritmi bilan hisoblanadi.</p>
+  <div class="w-py" data-title="networkx: markazliklar va k-yadro" data-desc="Birinchi ishga tushirishda networkx va scipy yuklanadi. Uchala ko‘rsatkich bo‘yicha top-3 bir xilmi?">
+  <script type="text/plain" class="kod">
+import numpy as np
+import scipy
+import networkx as nx
+
+G = nx.karate_club_graph()
+print("Tugunlar:", G.number_of_nodes(), " qirralar:", G.number_of_edges(),
+      " zichlik:", round(nx.density(G), 3))
+ko = {
+    "daraja": nx.degree_centrality(G),
+    "yaqinlik": nx.closeness_centrality(G),
+    "oraliq": nx.betweenness_centrality(G),
+    "xos vektor": nx.eigenvector_centrality(G),
+    "PageRank": nx.pagerank(G, alpha=0.85),
+}
+for nom, c in ko.items():
+    top = sorted(c, key=c.get, reverse=True)[:3]
+    print(f"{nom:10s} top-3: {top}  qiymatlar: {[round(c[v], 3) for v in top]}")
+print("O‘rtacha klaster koeff.:", round(nx.average_clustering(G), 3),
+      " tranzitivlik:", round(nx.transitivity(G), 3))
+yadro = nx.core_number(G)
+print("Eng ichki k-yadro:", max(yadro.values()), "-> tugunlar:",
+      sorted(v for v, k in yadro.items() if k == max(yadro.values())))
+  </script></div>
+
+  <h3>Graf ma’lumotlar omborida: SQL bilan</h3>
+  <p>Ijtimoiy aloqalar omborda oddiy <b>qirralar fakt jadvali</b> sifatida saqlanadi. Daraja — <code>GROUP BY</code>, «do‘stning do‘sti» kabi ko‘p bosqichli so‘rovlar esa <b>rekursiv CTE</b> bilan yoziladi. Boshlang‘ich so‘rov har bir talabaning darajasini hisoblaydi — ishga tushiring, keyin topshiriqni bajaring.</p>
+  <div class="w-sql" data-title="Rekursiv CTE: 2 qadamgacha yetib boriladiganlar" data-desc="Topshiriq: «Aziz»dan 2 qadamgacha (masofa 1 yoki 2) yetib boriladigan barcha talabalarni va ularning eng kichik masofasini chiqaring (Aziz o‘zi kirmasin). Ustunlar: ism, masofa; masofa, keyin ism bo‘yicha tartiblang. Maslahat: avval qirralarni ikki yo‘nalishda yozing (UNION ALL), keyin WITH RECURSIVE.">
+  <script type="text/plain" class="baza">
+CREATE TABLE dost(a TEXT, b TEXT);
+INSERT INTO dost VALUES
+('Aziz','Malika'),('Aziz','Bekzod'),('Aziz','Dilnoza'),('Malika','Bekzod'),('Malika','Dilnoza'),('Bekzod','Dilnoza'),
+('Dilnoza','Jasur'),('Dilnoza','Nilufar'),('Jasur','Nilufar'),('Bekzod','Jasur'),('Jasur','Timur'),('Timur','Sardor'),
+('Timur','Otabek'),('Sardor','Zarina'),('Sardor','Otabek'),('Zarina','Otabek'),('Zarina','Kamola'),('Otabek','Kamola'),
+('Otabek','Rustam'),('Kamola','Rustam'),('Rustam','Shahzod'),('Kamola','Shahzod'),('Shahzod','Madina'),('Rustam','Madina');
+  </script>
+  <script type="text/plain" class="kod">
+-- Har bir talabaning darajasi (qirra ikki uchidan ham sanaladi)
+SELECT ism, COUNT(*) AS daraja
+FROM (SELECT a AS ism FROM dost UNION ALL SELECT b FROM dost)
+GROUP BY ism
+ORDER BY daraja DESC, ism;
+  </script>
+  <script type="text/plain" class="yechim">
+WITH RECURSIVE q(a, b) AS (
+  SELECT a, b FROM dost UNION ALL SELECT b, a FROM dost
+),
+yur(ism, masofa) AS (
+  SELECT 'Aziz', 0
+  UNION
+  SELECT q.b, yur.masofa + 1 FROM yur JOIN q ON q.a = yur.ism WHERE yur.masofa < 2
+)
+SELECT ism, MIN(masofa) AS masofa
+FROM yur
+WHERE ism <> 'Aziz'
+GROUP BY ism
+ORDER BY masofa, ism;
+  </script></div>
+
+  <div class="w-tf" data-title="Tez tekshiruv: 14.1-mavzu"><script type="application/json">
+  [{"s":"Darajasi eng katta tugun har doim oraliq markazligi bo‘yicha ham birinchi bo‘ladi.","a":false,"e":"Simulyatordagi Timur: daraja 3, lekin oraliq bo‘yicha birinchi. Ko‘rsatkichlar turli savollarga javob beradi."},
+   {"s":"Klaster koeffitsienti 1 ga teng bo‘lsa, tugunning barcha qo‘shnilari o‘zaro bog‘langan.","a":true,"e":"Ego-tarmoq klika bo‘ladi."},
+   {"s":"Siyrak ijtimoiy graflarni saqlash uchun qo‘shnilik matritsasi eng tejamkor usul.","a":false,"e":"Matritsa O(n²) joy oladi; siyrak graflar uchun qo‘shnilik ro‘yxati yoki qirralar jadvali O(n + m)."},
+   {"s":"PageRank’da tugunning ahamiyati unga havola bergan tugunlarning ahamiyatiga bog‘liq.","a":true,"e":"Rekursiv ta’rif: muhim sahifalar havola bergan sahifa muhim."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Xulq-atvorni modellash" data-sub="14.2-mavzu">
+  <h2>Foydalanuvchi xatti-harakatini ijtimoiy grafda modellashtirish</h2>
+  <p class="lead-p">Ijtimoiy grafda xulq «yuqumli»: do‘stlaringiz qaysi operatorga o‘tsa, siz ham o‘tishingiz ehtimoli oshadi; guruhdoshingiz ishlatgan ilovani siz ham o‘rnatasiz. Graf — bu xulqni modellashtirish uchun eng boy belgilar manbai.</p>
+
+  <h3>Ijtimoiy tarmoqlarning uchta «qonuni»</h3>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">1</div><h4>Gomofiliya</h4><p>«O‘xshash o‘xshashni topadi»: bir xil yosh, shahar, universitet, qiziqishdagilar ko‘proq bog‘lanadi. Shuning uchun qo‘shnilar belgilaridan tugun belgisini bashorat qilish mumkin.</p></div>
+    <div class="feature"><div class="ic">2</div><h4>Ijtimoiy ta’sir</h4><p>Bog‘langan odamlar vaqt o‘tishi bilan bir-biriga o‘xshab boradi: xarid, ilova, fikr tarqaladi. Gomofiliya va ta’sirni ajratish — tahlilning eng qiyin savollaridan biri.</p></div>
+    <div class="feature"><div class="ic">3</div><h4>Triadik yopilish</h4><p>Ikki umumiy do‘sti bor odamlar vaqt o‘tib o‘zaro tanishadi. Bu yuqori klaster koeffitsientini va «Siz bilishingiz mumkin» tavsiyalarini tushuntiradi.</p></div>
+  </div>
+
+  <h3>Bog‘lanish bashorati (link prediction)</h3>
+  <p>Savol: hozir bog‘lanmagan u va v tugunlar kelajakda bog‘lanadimi? Klassik yondashuv — har bir juftlikka <b>o‘xshashlik balli</b> berib, eng yuqorilarini tavsiya qilish (Liben-Nowell va Kleinberg, 2007 tahlili).</p>
+  <div class="table-wrap"><div class="cap">14.3-jadval. Bog‘lanish bashorati ballari (Γ(u) — u ning qo‘shnilari)</div>
+  <table><thead><tr><th>Ball</th><th>Formula</th><th>G‘oya</th></tr></thead><tbody>
+    <tr><td>Umumiy qo‘shnilar</td><td><code>|Γ(u) ∩ Γ(v)|</code></td><td>umumiy do‘stlar qancha ko‘p bo‘lsa, tanishish ehtimoli shuncha yuqori</td></tr>
+    <tr><td>Jaccard</td><td><code>|Γ(u) ∩ Γ(v)| / |Γ(u) ∪ Γ(v)|</code></td><td>umumiy do‘stlarni jami do‘stlarga nisbatan normallash</td></tr>
+    <tr><td>Adamic–Adar</td><td><code>Σ<sub>z ∈ Γ(u)∩Γ(v)</sub> 1 / log |Γ(z)|</code></td><td>kam do‘stli umumiy tanish kuchliroq signal (mashhur odam hammani taniydi)</td></tr>
+    <tr><td>Afzal biriktirish</td><td><code>|Γ(u)| · |Γ(v)|</code></td><td>mashhurlar mashhurlar bilan bog‘lanadi</td></tr>
+    <tr><td>Modelga asoslangan</td><td>tugun embeddinglari (node2vec), graf neyron tarmoqlari (GNN)</td><td>ballar belgilar sifatida tasniflash modeliga beriladi</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-title="«Siz bilishingiz mumkin»: Jaccard va Adamic–Adar" data-desc="Top tavsiyalar ro‘yxati qaysi ball bo‘yicha saralanganini o‘zgartiring (aa o‘rniga jac). Natija qanday o‘zgaradi?">
+  <script type="text/plain" class="kod">
+import math
+ismlar = ["Aziz", "Malika", "Bekzod", "Dilnoza", "Jasur", "Nilufar", "Timur",
+          "Sardor", "Zarina", "Otabek", "Kamola", "Rustam", "Shahzod", "Madina"]
+qirralar = [(0,1),(0,2),(0,3),(1,2),(1,3),(2,3),(3,4),(3,5),(4,5),(2,4),
+            (4,6),(6,7),(6,9),
+            (7,8),(7,9),(8,9),(8,10),(9,10),(9,11),(10,11),(11,12),(10,12),(12,13),(11,13)]
+n = len(ismlar)
+G = {v: set() for v in range(n)}
+for u, v in qirralar:
+    G[u].add(v); G[v].add(u)
+
+nomzod = []
+for u in range(n):
+    for v in range(u + 1, n):
+        if v in G[u]:
+            continue                          # allaqachon do‘st
+        umumiy = G[u] & G[v]
+        if not umumiy:
+            continue
+        jac = len(umumiy) / len(G[u] | G[v])
+        aa = sum(1 / math.log(len(G[z])) for z in umumiy)
+        nomzod.append({"juft": f"{ismlar[u]} - {ismlar[v]}", "cn": len(umumiy), "jac": jac, "aa": aa})
+
+nomzod.sort(key=lambda r: r["aa"], reverse=True)
+print(f"{'Juftlik':20s} umumiy  Jaccard  Adamic-Adar")
+for r in nomzod[:6]:
+    print(f"{r['juft']:20s} {r['cn']:5d}   {r['jac']:.3f}    {r['aa']:.3f}")
+  </script></div>
+
+  <h3>Jamoalarni aniqlash (community detection)</h3>
+  <p>Jamoa — ichida zich, tashqarisi bilan siyrak bog‘langan tugunlar guruhi: bir kursdagilar, bir mahalladagilar, firibgarlar halqasi. Bo‘linish sifatini <b>modularlik</b> o‘lchaydi (Newman va Girvan, 2004):</p>
+  <div class="callout def"><span class="ct">Modularlik</span><p><code>Q = (1/2m) Σ<sub>i,j</sub> [A<sub>ij</sub> − k<sub>i</sub>k<sub>j</sub>/(2m)] · δ(c<sub>i</sub>, c<sub>j</sub>)</code><br>A — qo‘shnilik matritsasi, k — darajalar, m — qirralar soni, δ = 1 agar i va j bir jamoada bo‘lsa. <code>k<sub>i</sub>k<sub>j</sub>/2m</code> — darajalar saqlangan tasodifiy grafda i–j qirrasi kutilmasi. Q ≈ 0 — tuzilma tasodifiy, 0.3–0.7 — aniq jamoalar.</p></div>
+  <div class="table-wrap"><div class="cap">14.4-jadval. Jamoalarni aniqlash algoritmlari</div>
+  <table><thead><tr><th>Algoritm</th><th>G‘oya</th><th>Murakkablik</th></tr></thead><tbody>
+    <tr><td>Girvan–Newman (2002)</td><td>oraliq markazligi eng katta qirrani ketma-ket olib tashlash</td><td><code>O(m²n)</code> — faqat kichik graflar</td></tr>
+    <tr><td>Label propagation (Raghavan va boshq., 2007)</td><td>har tugun qo‘shnilarida eng ko‘p uchragan yorliqni oladi, toki barqarorlashguncha</td><td>deyarli chiziqli, <code>O(m)</code> har iteratsiyada</td></tr>
+    <tr><td>Louvain (Blondel va boshq., 2008)</td><td>modularlikni ochko‘z (greedy) oshirish + jamoalarni super-tugunlarga yig‘ish</td><td>millionlab tugunlarga mos</td></tr>
+    <tr><td>Leiden (2019)</td><td>Louvain’ning yaxshilangan varianti — bog‘langan jamoalarni kafolatlaydi</td><td>Louvain darajasida</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-title="Label propagation va modularlik" data-desc="Tasodifiy tartib urug‘ini (Random(1)) o‘zgartiring: jamoalar o‘zgaradimi? Modularlik Q nimani ko‘rsatadi?">
+  <script type="text/plain" class="kod">
+import random
+ismlar = ["Aziz", "Malika", "Bekzod", "Dilnoza", "Jasur", "Nilufar", "Timur",
+          "Sardor", "Zarina", "Otabek", "Kamola", "Rustam", "Shahzod", "Madina"]
+qirralar = [(0,1),(0,2),(0,3),(1,2),(1,3),(2,3),(3,4),(3,5),(4,5),(2,4),
+            (4,6),(6,7),(6,9),
+            (7,8),(7,9),(8,9),(8,10),(9,10),(9,11),(10,11),(11,12),(10,12),(12,13),(11,13)]
+n, m = len(ismlar), len(qirralar)
+G = {v: set() for v in range(n)}
+for u, v in qirralar:
+    G[u].add(v); G[v].add(u)
+
+yorliq = {v: v for v in range(n)}               # boshida har kim o‘z jamoasi
+rng = random.Random(1)
+for qadam in range(1, 21):
+    tartib = list(range(n)); rng.shuffle(tartib)
+    ozgardi = 0
+    for v in tartib:
+        sanoq = {}
+        for u in G[v]:
+            sanoq[yorliq[u]] = sanoq.get(yorliq[u], 0) + 1
+        eng = max(sanoq.values())
+        yangi = min(l for l, c in sanoq.items() if c == eng)   # durangda kichigi
+        if yangi != yorliq[v]:
+            yorliq[v] = yangi; ozgardi += 1
+    print(f"qadam {qadam}: {ozgardi} ta tugun yorlig‘ini o‘zgartirdi")
+    if ozgardi == 0:
+        break
+
+jamoa = {}
+for v, l in yorliq.items():
+    jamoa.setdefault(l, []).append(ismlar[v])
+for i, a in enumerate(jamoa.values(), 1):
+    print(f"Jamoa {i}: {', '.join(a)}")
+
+Q = sum((1 if j in G[i] else 0) - len(G[i]) * len(G[j]) / (2 * m)
+        for i in range(n) for j in range(n) if yorliq[i] == yorliq[j]) / (2 * m)
+print("Modularlik Q =", round(Q, 3))
+  </script></div>
+
+  <h3>Ta’sir tarqalishi modellari</h3>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Mustaqil kaskad (Independent Cascade)</h4><p style="margin:0">t qadamda faollashgan har bir tugun u, har bir nofaol qo‘shnisi v ni <b>faqat bir marta</b> <code>p<sub>uv</sub></code> ehtimol bilan faollashtirishga urinadi. Jarayon yangi faollar chiqmay qolguncha davom etadi. «Og‘izdan-og‘izga» reklama, mish-mish, virusli post.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent-2)">Chiziqli chegara (Linear Threshold)</h4><p style="margin:0">Har bir tugunning tasodifiy chegarasi <code>θ<sub>v</sub> ∈ [0, 1]</code> bor; faol qo‘shnilar vaznlari yig‘indisi <code>Σ w<sub>uv</sub> ≥ θ<sub>v</sub></code> bo‘lsa, v faollashadi. «Do‘stlarimning yarmi o‘tgach, men ham yangi operatorga o‘taman.»</p></div>
+  </div>
+  <p>Bu modellar <b>ta’sirni maksimallashtirish</b> masalasiga olib keladi: k ta «urug‘» tugunni shunday tanlash kerakki, kutilgan qamrov <code>σ(S)</code> maksimal bo‘lsin. Kempe, Kleinberg va Tardos (2003) bu masala NP-qiyin ekanini, lekin σ(S) submodular bo‘lgani uchun <b>ochko‘z algoritm</b> optimalning kamida <code>(1 − 1/e) ≈ 63%</code> qismini kafolatlashini isbotlagan.</p>
+  <div class="w-py" data-title="Mustaqil kaskad: Monte-Karlo bilan kutilgan qamrov" data-desc="p ni 0.1 va 0.5 ga o‘zgartiring. Ikki urug‘ning qamrovi birinchi urug‘ qamrovlari yig‘indisidan nega kichikroq bo‘lishi mumkin?">
+  <script type="text/plain" class="kod">
+import random
+ismlar = ["Aziz", "Malika", "Bekzod", "Dilnoza", "Jasur", "Nilufar", "Timur",
+          "Sardor", "Zarina", "Otabek", "Kamola", "Rustam", "Shahzod", "Madina"]
+qirralar = [(0,1),(0,2),(0,3),(1,2),(1,3),(2,3),(3,4),(3,5),(4,5),(2,4),
+            (4,6),(6,7),(6,9),
+            (7,8),(7,9),(8,9),(8,10),(9,10),(9,11),(10,11),(11,12),(10,12),(12,13),(11,13)]
+n = len(ismlar)
+G = {v: set() for v in range(n)}
+for u, v in qirralar:
+    G[u].add(v); G[v].add(u)
+
+def kaskad(urug, p, rng):
+    faol = set(urug); yangi = list(urug)
+    while yangi:
+        keyingi = []
+        for u in yangi:
+            for w in G[u]:
+                if w not in faol and rng.random() < p:    # yagona urinish
+                    faol.add(w); keyingi.append(w)
+        yangi = keyingi
+    return len(faol)
+
+rng = random.Random(42)
+p, sinov = 0.3, 2000
+for nom, urug in [("Timur (ko‘prik)", [6]), ("Dilnoza (daraja 5)", [3]),
+                  ("Madina (chekka)", [13]), ("Dilnoza + Otabek", [3, 9])]:
+    o = sum(kaskad(urug, p, rng) for _ in range(sinov)) / sinov
+    print(f"{nom:20s} kutilgan qamrov: {o:5.2f} / {n}")
+  </script></div>
+
+  <div class="callout info"><span class="ct">Amaliy qo‘llanish</span><p><b>Telekom churn:</b> abonentning qo‘ng‘iroqlar grafidagi qo‘shnilari boshqa operatorga o‘tgan bo‘lsa, uning ketish ehtimoli sezilarli oshadi — «qo‘shnilardagi churn ulushi» modelning eng kuchli belgilaridan biriga aylanadi. <b>Firibgarlik:</b> Payme/Click P2P o‘tkazmalari va umumiy qurilma/IP grafida zich, yangi yaratilgan subgraflar — «pul yuvish halqasi» nomzodlari. <b>Tavsiyalar:</b> Uzum’da «sizga o‘xshash xaridorlar» ham mijoz–mahsulot ikki bo‘lakli (bipartite) grafidan olinadi.</p></div>
+
+  <div class="w-match" data-title="Hodisa va uning modeli"><script type="application/json">
+  [["Ikki umumiy do‘sti bor odamlar tanishib qoladi","triadik yopilish"],["Bir shahardan bo‘lganlar ko‘proq do‘stlashadi","gomofiliya"],["Har yangi faol do‘st qo‘shnilarini bir marta p ehtimol bilan «yuqtiradi»","mustaqil kaskad"],["Do‘stlarning yetarli ulushi o‘tganda men ham o‘taman","chiziqli chegara"],["Jamoalarga bo‘linish sifati","modularlik Q"],["Kam do‘stli umumiy tanish kuchliroq signal","Adamic–Adar"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Topologiya va ta’sirchanlik" data-sub="14.3-mavzu">
+  <h2>Tarmoq topologiyasi va ta’sirchanlik ko‘rsatkichlari</h2>
+  <p class="lead-p">Alohida tugunlardan butun tarmoq «shakli»ga o‘tamiz. Ikki tarmoq bir xil tugun va qirralar soniga ega bo‘lib, mutlaqo boshqacha ishlashi mumkin: birida xabar 3 qadamda hammaga yetadi, ikkinchisida — 20 qadamda; biri tasodifiy nosozlikka chidamli, ikkinchisi bitta tugun bilan qulaydi.</p>
+
+  <div class="table-wrap"><div class="cap">14.5-jadval. Topologik ko‘rsatkichlar</div>
+  <table><thead><tr><th>Ko‘rsatkich</th><th>Ta’rif</th><th>Ijtimoiy tarmoqlarda tipik</th></tr></thead><tbody>
+    <tr><td>Daraja taqsimoti P(k)</td><td>darajasi k bo‘lgan tugunlar ulushi</td><td>«og‘ir dum»: ko‘pchilikda oz aloqa, bir nechtasida juda ko‘p; ko‘pincha <code>P(k) ~ k<sup>−γ</sup></code>, 2 &lt; γ &lt; 3</td></tr>
+    <tr><td>O‘rtacha yo‘l uzunligi L</td><td>barcha juftliklar orasidagi eng qisqa yo‘llar o‘rtachasi</td><td>kichik, taxminan <code>log n</code> tartibida («olti qadam», Milgram, 1967)</td></tr>
+    <tr><td>Diametr</td><td>eng katta masofa</td><td>nisbatan kichik</td></tr>
+    <tr><td>O‘rtacha klaster koeffitsienti C</td><td>lokal C<sub>i</sub> o‘rtachasi</td><td>tasodifiy grafdagidan ancha yuqori</td></tr>
+    <tr><td>Assortativlik r</td><td>bog‘langan tugunlar darajalari orasidagi korrelyatsiya</td><td>ijtimoiy tarmoqlarda odatda r &gt; 0 (mashhurlar mashhurlar bilan), texnologik va biologik tarmoqlarda ko‘pincha r &lt; 0</td></tr>
+    <tr><td>Gigant komponent</td><td>tugunlarning katta qismini o‘z ichiga olgan komponent</td><td>odatda 90%+ tugunlar</td></tr>
+  </tbody></table></div>
+
+  <div class="table-wrap"><div class="cap">14.6-jadval. Tarmoqlarning uchta klassik modeli</div>
+  <table><thead><tr><th>Model</th><th>Qanday quriladi</th><th>L</th><th>C</th><th>P(k)</th></tr></thead><tbody>
+    <tr><td>Erdős–Rényi G(n, p) (1959)</td><td>har bir juftlik p ehtimol bilan mustaqil bog‘lanadi</td><td>kichik</td><td>kichik (≈ p)</td><td>Puasson — «xab»lar yo‘q</td></tr>
+    <tr><td>Watts–Strogatz (1998)</td><td>halqa panjarasi + qirralarning β ulushi tasodifiy qayta ulanadi</td><td>kichik</td><td><b>katta</b></td><td>tor, deyarli bir xil</td></tr>
+    <tr><td>Barabási–Albert (1999)</td><td>o‘sish + afzal biriktirish: yangi tugun darajasi kattaroq tugunlarga ko‘proq ulanadi</td><td>juda kichik</td><td>kichik</td><td><b>daraja qonuni</b> <code>k<sup>−3</sup></code> — masshtabsiz</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">Chidamlilik paradoksi</span><p>Albert, Jeong va Barabási (2000) ko‘rsatganidek, masshtabsiz tarmoqlar <b>tasodifiy</b> tugunlar ishdan chiqishiga juda chidamli (tasodifan olingan tugun deyarli doim kichik), lekin eng katta xablarga <b>maqsadli hujum</b>ga juda zaif. Shu sababli kiberxavfsizlikda kritik tugunlarni himoyalash, epidemiologiyada esa «superyuqtiruvchi»larni emlash eng samarali strategiya.</p></div>
+
+  <h3>Ta’sirchanlik ko‘rsatkichlari</h3>
+  <div class="table-wrap"><div class="cap">14.7-jadval. Ta’sirchan foydalanuvchini aniqlash</div>
+  <table><thead><tr><th>Ko‘rsatkich</th><th>Nimani o‘lchaydi</th><th>Izoh</th></tr></thead><tbody>
+    <tr><td>Daraja / obunachilar soni</td><td>bevosita auditoriya</td><td>oddiy, lekin aldamchi: botlar, faol bo‘lmagan obunachilar</td></tr>
+    <tr><td>k-shell (yadro raqami)</td><td>tugun tarmoqning qanchalik «ichki yadrosi»da joylashgan</td><td>Kitsak va boshq. (2010): tarqatuvchilarni ko‘pincha darajadan yaxshiroq aniqlaydi</td></tr>
+    <tr><td>PageRank / xos vektor</td><td>muhim tugunlardan kelgan e’tibor</td><td>yo‘naltirilgan obuna graflarida (Instagram, X) qulay</td></tr>
+    <tr><td>Oraliq markazligi</td><td>vositachilik, axborot oqimini nazorat</td><td>turli jamoalarni bog‘lovchi «brokerlar»</td></tr>
+    <tr><td>Qamrov (reach) va kaskad o‘lchami</td><td>IC/LT modelida kutilgan faollashganlar soni</td><td>Monte-Karlo simulyatsiyasi bilan hisoblanadi</td></tr>
+    <tr><td>Faollikka asoslangan</td><td>repost, izoh, layk nisbati (engagement rate)</td><td>haqiqiy ta’sirni o‘lchashga eng yaqin, lekin manipulyatsiyaga ochiq</td></tr>
+  </tbody></table></div>
+
+  <h3>Simulyator: tarmoq modeli va ta’sir kaskadi</h3>
+  <p>Avval tarmoq modelini tanlang va uning topologik ko‘rsatkichlarini ko‘ring (pastda — daraja taqsimoti gistogrammasi). Keyin urug‘ tanlash strategiyasini tanlab, <b>«Kaskadni boshlash»</b> ni bosing: sariq — yangi faollashganlar, feruza — avvalroq faollashganlar. <b>«Strategiyalarni solishtirish»</b> har bir strategiya uchun 200 ta Monte-Karlo simulyatsiyasi o‘tkazadi.</p>
+  <div class="card" id="m14-kaskad">
+    <style>
+      #m14-kaskad .m14-ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:10px;font-size:.92rem}
+      #m14-kaskad select{background:var(--surface-2);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:4px 6px;font:inherit}
+      #m14-kaskad input[type=range]{accent-color:var(--accent);vertical-align:middle;width:120px}
+      #m14-kaskad canvas{width:100%;max-width:680px;height:auto;display:block;border-radius:12px;border:1px solid var(--line-2);background:#0E0B07}
+      #m14-kaskad .m14-st{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:10px 0}
+      #m14-kaskad .m14-st div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font:600 .78rem var(--f-mono);color:var(--text-2)}
+      #m14-kaskad .m14-st b{display:block;font-size:1.02rem;color:var(--accent)}
+      #m14-kaskad .m14-msg{font:.86rem/1.5 var(--f-mono);padding:8px 12px;border-left:3px solid var(--accent-2);background:var(--surface);white-space:pre-wrap;border-radius:0 8px 8px 0;min-height:40px}
+    </style>
+    <div class="m14-ctl">
+      <label>Model: <select class="m14-mod"><option value="ba">Barabási–Albert (masshtabsiz)</option><option value="ws">Watts–Strogatz (kichik dunyo)</option><option value="er">Erdős–Rényi (tasodifiy)</option></select></label>
+      <label>Urug‘: <select class="m14-str"><option value="deg">top-3 daraja</option><option value="ks">top-3 k-shell + daraja</option><option value="rnd">3 ta tasodifiy</option><option value="man">qo‘lda (tugunlarni bosing)</option></select></label>
+      <label>p = <b class="m14-pv">0.15</b> <input type="range" class="m14-p" min="0.05" max="0.5" step="0.01" value="0.15"></label>
+    </div>
+    <canvas class="m14-cv" width="680" height="400"></canvas>
+    <canvas class="m14-hist" width="680" height="110" style="margin-top:8px"></canvas>
+    <div class="m14-st">
+      <div>Tugun / qirra<b class="m14-nm">—</b></div><div>⟨k⟩ / k<sub>max</sub><b class="m14-k">—</b></div><div>Klaster koeff. C<b class="m14-c">—</b></div><div>O‘rt. yo‘l L<b class="m14-l">—</b></div><div>Qamrov<b class="m14-q">—</b></div>
+    </div>
+    <div class="row" style="margin-bottom:10px">
+      <button class="btn sm" type="button" data-a="new">Yangi tarmoq</button>
+      <button class="btn sm primary" type="button" data-a="run">Kaskadni boshlash</button>
+      <button class="btn sm" type="button" data-a="mc">Strategiyalarni solishtirish</button>
+    </div>
+    <div class="m14-msg">Model tanlang va kaskadni boshlang.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m14-kaskad'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var cv=q('.m14-cv'),cx=cv.getContext('2d'),hc=q('.m14-hist'),hx=hc.getContext('2d'),n=60,seed=3,A,P,state,manual=[],timer=null;
+    function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;var t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+    function addE(a,b){if(a===b||A[a].indexOf(b)>=0)return false;A[a].push(b);A[b].push(a);return true;}
+    function build(){
+      var R=rng(seed),mod=q('.m14-mod').value;A=[];for(var i=0;i<n;i++)A.push([]);
+      if(mod==='er'){var p=4/(n-1);for(var i=0;i<n;i++)for(var j=i+1;j<n;j++)if(R()<p)addE(i,j);}
+      else if(mod==='ws'){for(var i=0;i<n;i++)for(var k=1;k<=2;k++)addE(i,(i+k)%n);
+        for(var i=0;i<n;i++)for(var k=1;k<=2;k++){var j=(i+k)%n;if(R()<0.12&&A[i].indexOf(j)>=0){var t=Math.floor(R()*n);if(t!==i&&A[i].indexOf(t)<0){A[i].splice(A[i].indexOf(j),1);A[j].splice(A[j].indexOf(i),1);addE(i,t);}}}}
+      else{addE(0,1);addE(1,2);addE(0,2);for(var v=3;v<n;v++){var tot=0;for(var u=0;u<v;u++)tot+=A[u].length;var got=0,guard=0;while(got<2&&guard<500){guard++;var r=R()*tot,u=0;while(u<v-1&&r>A[u].length){r-=A[u].length;u++;}if(addE(v,u))got++;}}}
+      P=[];if(mod==='ws'){for(var i=0;i<n;i++){var a=2*Math.PI*i/n;P.push([340+175*Math.cos(a),200+175*Math.sin(a)]);}}
+      else{for(var i=0;i<n;i++)P.push([60+560*R(),30+340*R()]);
+        for(var it=0;it<300;it++){var F=P.map(function(){return [0,0];}),temp=12*(1-it/300)+0.5;
+          for(var i=0;i<n;i++)for(var j=i+1;j<n;j++){var dx=P[i][0]-P[j][0],dy=P[i][1]-P[j][1],d2=dx*dx+dy*dy+.01,f=2500/d2;F[i][0]+=dx*f/Math.sqrt(d2);F[i][1]+=dy*f/Math.sqrt(d2);F[j][0]-=dx*f/Math.sqrt(d2);F[j][1]-=dy*f/Math.sqrt(d2);}
+          for(var i=0;i<n;i++)A[i].forEach(function(j){if(j<i)return;var dx=P[i][0]-P[j][0],dy=P[i][1]-P[j][1],d=Math.sqrt(dx*dx+dy*dy)+.01,f=d*d/55;F[i][0]-=dx/d*f;F[i][1]-=dy/d*f;F[j][0]+=dx/d*f;F[j][1]+=dy/d*f;});
+          for(var i=0;i<n;i++){F[i][0]+=(340-P[i][0])*0.02;F[i][1]+=(200-P[i][1])*0.02;var L=Math.hypot(F[i][0],F[i][1])||1,s=Math.min(L,temp);P[i][0]=Math.max(20,Math.min(660,P[i][0]+F[i][0]/L*s));P[i][1]=Math.max(20,Math.min(380,P[i][1]+F[i][1]/L*s));}}}
+      state=new Array(n).fill(0);manual=[];stats();draw();
+    }
+    function bfs(s){var d=new Array(n).fill(-1),Q=[s];d[s]=0;while(Q.length){var u=Q.shift();A[u].forEach(function(v){if(d[v]<0){d[v]=d[u]+1;Q.push(v);}});}return d;}
+    function kshell(){var deg=A.map(function(a){return a.length;}),core=new Array(n).fill(0),rem=new Array(n).fill(false),k=0,left=n;
+      while(left>0){var ch=true;while(ch){ch=false;for(var i=0;i<n;i++)if(!rem[i]&&deg[i]<=k){rem[i]=true;core[i]=k;left--;ch=true;A[i].forEach(function(j){if(!rem[j])deg[j]--;});}}k++;}return core;}
+    function stats(){
+      var m=A.reduce(function(s,a){return s+a.length;},0)/2,ks=A.map(function(a){return a.length;}),kmax=Math.max.apply(null,ks),C=0,L=0,pr=0;
+      for(var i=0;i<n;i++){var k=A[i].length,T=0;for(var a=0;a<k;a++)for(var b=a+1;b<k;b++)if(A[A[i][a]].indexOf(A[i][b])>=0)T++;C+=k<2?0:2*T/(k*(k-1));var d=bfs(i);d.forEach(function(x){if(x>0){L+=x;pr++;}});}
+      q('.m14-nm').textContent=n+' / '+m;q('.m14-k').textContent=(2*m/n).toFixed(1)+' / '+kmax;q('.m14-c').textContent=(C/n).toFixed(3);q('.m14-l').textContent=(L/pr).toFixed(2);q('.m14-q').textContent='—';
+      var H={};ks.forEach(function(k){H[k]=(H[k]||0)+1;});hx.fillStyle='#0E0B07';hx.fillRect(0,0,680,110);var mh=Math.max.apply(null,Object.keys(H).map(function(k){return H[k];})),bw=Math.min(28,600/(kmax+1));
+      for(var k=0;k<=kmax;k++){var h=(H[k]||0)/mh*76;hx.fillStyle='#F5B83D';hx.fillRect(50+k*bw,90-h,bw-3,h);if(k%2===0||kmax<14){hx.fillStyle='#8C836F';hx.font='10px JetBrains Mono, monospace';hx.fillText(k,52+k*bw,104);}}
+      hx.fillStyle='#C8BEA8';hx.font='11px JetBrains Mono, monospace';hx.fillText('daraja taqsimoti P(k)',50,12);
+    }
+    function seeds(str,R){var idx=[];for(var i=0;i<n;i++)idx.push(i);
+      if(str==='deg')return idx.sort(function(a,b){return A[b].length-A[a].length;}).slice(0,3);
+      if(str==='ks'){var c=kshell();return idx.sort(function(a,b){return (c[b]-c[a])||(A[b].length-A[a].length);}).slice(0,3);}
+      if(str==='man')return manual.slice();
+      var s=[];while(s.length<3){var r=Math.floor(R()*n);if(s.indexOf(r)<0)s.push(r);}return s;}
+    function draw(){cx.fillStyle='#0E0B07';cx.fillRect(0,0,680,400);cx.strokeStyle='rgba(200,190,168,.25)';cx.lineWidth=1;
+      for(var i=0;i<n;i++)A[i].forEach(function(j){if(j>i){cx.beginPath();cx.moveTo(P[i][0],P[i][1]);cx.lineTo(P[j][0],P[j][1]);cx.stroke();}});
+      for(var i=0;i<n;i++){var r=4+Math.sqrt(A[i].length)*2.2;cx.beginPath();cx.arc(P[i][0],P[i][1],r,0,7);cx.fillStyle=state[i]===2?'#F5B83D':(state[i]===1?'#4FD1C5':(state[i]===3?'#FB7185':'#5b5446'));cx.fill();
+        if(manual.indexOf(i)>=0){cx.strokeStyle='#F4EEE2';cx.lineWidth=2;cx.stroke();cx.lineWidth=1;}}}
+    function cascade(S,p,R){var act=new Array(n).fill(false),nw=S.slice();S.forEach(function(s){act[s]=true;});var cnt=S.length;while(nw.length){var nx=[];nw.forEach(function(u){A[u].forEach(function(v){if(!act[v]&&R()<p){act[v]=true;nx.push(v);cnt++;}});});nw=nx;}return cnt;}
+    function run(){if(timer)clearTimeout(timer);var p=+q('.m14-p').value,str=q('.m14-str').value,R=rng(Date.now()&0xffff),S=seeds(str,R);
+      if(!S.length){q('.m14-msg').textContent='Qo‘lda rejimida avval tugunlarni bosib urug‘ tanlang.';return;}
+      state=new Array(n).fill(0);S.forEach(function(s){state[s]=3;});var front=S.slice(),round=0,total=S.length;draw();
+      q('.m14-msg').textContent='Urug‘lar (qizil): '+S.map(function(s){return '#'+s+' (k='+A[s].length+')';}).join(', ')+'. Kaskad boshlanmoqda…';
+      function step(){var nx=[];front.forEach(function(u){A[u].forEach(function(v){if(state[v]===0&&R()<p){state[v]=2;nx.push(v);}});});
+        for(var i=0;i<n;i++)if(state[i]===2&&nx.indexOf(i)<0)state[i]=1;round++;total+=nx.length;draw();q('.m14-q').textContent=total+' ('+Math.round(total/n*100)+'%)';
+        if(nx.length){front=nx;q('.m14-msg').textContent=round+'-to‘lqin: +'+nx.length+' ta yangi faol. Jami: '+total+' / '+n+'.';timer=setTimeout(step,550);}
+        else{for(var i=0;i<n;i++)if(state[i]===2)state[i]=1;draw();q('.m14-msg').textContent='Kaskad '+round+' to‘lqinda to‘xtadi. Qamrov: '+total+' / '+n+' ('+Math.round(total/n*100)+'%). Tasodifiy jarayon — yana bosib ko‘ring yoki «Strategiyalarni solishtirish» ni ishlating.';}}
+      timer=setTimeout(step,550);}
+    function mc(){var p=+q('.m14-p').value,R=rng(seed*13+7),res=[];[['deg','top-3 daraja'],['ks','top-3 k-shell'],['rnd','3 ta tasodifiy']].forEach(function(s){var tot=0;for(var t=0;t<200;t++){tot+=cascade(seeds(s[0],R),p,R);}res.push(s[1]+': '+(tot/200).toFixed(1)+' ('+Math.round(tot/200/n*100)+'%)');});
+      q('.m14-msg').textContent='200 ta simulyatsiya, p = '+p.toFixed(2)+', o‘rtacha qamrov:\n'+res.join('\n')+'\n'+(q('.m14-mod').value==='ba'?'Masshtabsiz tarmoqda xablarni tanlash katta ustunlik beradi.':'Xablar yo‘q tarmoqda strategiyalar orasidagi farq kichikroq.');}
+    w.addEventListener('click',function(e){var a=e.target.getAttribute&&e.target.getAttribute('data-a');if(!a)return;if(a==='new'){seed++;build();}if(a==='run')run();if(a==='mc')mc();});
+    q('.m14-mod').addEventListener('change',function(){if(timer)clearTimeout(timer);build();q('.m14-msg').textContent={ba:'Barabási–Albert: bir nechta katta xab (katta tugunlar), daraja taqsimoti «og‘ir dumli».',ws:'Watts–Strogatz: halqa + bir oz tasodifiy «yorliq» qirralar — klasterlik yuqori, yo‘llar qisqa.',er:'Erdős–Rényi: darajalar o‘rtacha atrofida (Puasson), klasterlik past.'}[this.value];});
+    q('.m14-p').addEventListener('input',function(){q('.m14-pv').textContent=(+this.value).toFixed(2);});
+    q('.m14-str').addEventListener('change',function(){manual=[];draw();if(this.value==='man')q('.m14-msg').textContent='Kanvasda 1–5 ta tugunni bosib urug‘ tanlang, keyin «Kaskadni boshlash».';});
+    cv.addEventListener('click',function(e){if(q('.m14-str').value!=='man')return;var b=cv.getBoundingClientRect(),x=(e.clientX-b.left)*680/b.width,y=(e.clientY-b.top)*400/b.height,bi=-1,bd=1e9;
+      P.forEach(function(p,i){var d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;bi=i;}});if(bd>18)return;var k=manual.indexOf(bi);if(k>=0)manual.splice(k,1);else if(manual.length<5)manual.push(bi);draw();
+      q('.m14-msg').textContent='Tanlangan urug‘lar: '+(manual.length?manual.map(function(s){return '#'+s+' (k='+A[s].length+')';}).join(', '):'yo‘q');});
+    build();
+  })();
+  </script>
+
+  <p>Uchta modelni katta o‘lchamda <code>networkx</code> bilan solishtiramiz: bir xil n va o‘rtacha daraja, lekin L, C, k<sub>max</sub> va assortativlik qanday farq qiladi?</p>
+  <div class="w-py" data-title="networkx: ER, WS va BA tarmoqlari topologiyasi" data-desc="n ni 1000 ga oshiring (sekinroq). BA modelida k_max nega bunchalik katta?">
+  <script type="text/plain" class="kod">
+import numpy as np
+import scipy
+import networkx as nx
+
+n = 500
+modellar = {
+    "Erdős–Rényi G(n,p)":   nx.erdos_renyi_graph(n, 6 / (n - 1), seed=1),
+    "Watts–Strogatz b=0.1": nx.watts_strogatz_graph(n, 6, 0.1, seed=1),
+    "Barabási–Albert m=3":  nx.barabasi_albert_graph(n, 3, seed=1),
+}
+print(f"{'Model':22s} {'<k>':>5s} {'k_max':>6s} {'C':>6s} {'L':>6s} {'r':>7s}")
+for nom, G in modellar.items():
+    G = G.subgraph(max(nx.connected_components(G), key=len))   # gigant komponent
+    k = [d for _, d in G.degree()]
+    print(f"{nom:22s} {np.mean(k):5.1f} {max(k):6d} {nx.average_clustering(G):6.3f} "
+          f"{nx.average_shortest_path_length(G):6.2f} {nx.degree_assortativity_coefficient(G):7.3f}")
+
+BA = modellar["Barabási–Albert m=3"]
+k = np.array([d for _, d in BA.degree()])
+print("\nBA daraja taqsimoti dumi: k >= 10:", int((k >= 10).sum()),
+      " k >= 30:", int((k >= 30).sum()), " tugun")
+  </script></div>
+
+  <div class="w-quiz" data-title="14.3-mavzu: tarmoqni taniy olasizmi?"><script type="application/json">
+  [{"q":"Tarmoqda klaster koeffitsienti yuqori, o‘rtacha yo‘l uzunligi esa kichik (≈ log n). Bu qaysi xossa?","o":["Kichik dunyo (small world)","Faqat masshtabsizlik","Tasodifiy graf","Panjara (lattice)"],"a":0,"e":"Watts–Strogatz modeli aynan shu xossani tushuntiradi."},
+   {"q":"Daraja taqsimoti P(k) ~ k<sup>−3</sup> bo‘lgan tarmoq qanday quriladi?","o":["O‘sish va afzal biriktirish (Barabási–Albert)","Har juftlik mustaqil p ehtimol bilan","Halqa va qayta ulash","To‘liq graf"],"a":0,"e":"Afzal biriktirish «boy yanada boyiydi» effektini beradi."},
+   {"q":"Masshtabsiz tarmoq qaysi hujumga eng zaif?","o":["Eng katta xablarga maqsadli hujum","Tasodifiy tugunlar ishdan chiqishi","Chekka tugunlarni o‘chirish","Bitta qirrani o‘chirish"],"a":0,"e":"Bir nechta xab olib tashlansa, tarmoq parchalanadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘ri yo‘l</th></tr></thead><tbody>
+    <tr><td>«Eng muhim = eng ko‘p aloqali» deb hisoblash</td><td>ko‘prik va vositachi tugunlar e’tibordan chetda qoladi</td><td>savolga mos markazlik: tarqatish — yaqinlik/k-shell, nazorat — oraliq, obro‘ — PageRank</td></tr>
+    <tr><td>Yo‘naltirilgan grafni (obuna) yo‘naltirilmagan deb tahlil qilish</td><td>«men 1000 kishiga obunaman» va «menga 1000 kishi obuna» bir xil ko‘rinadi</td><td>kiruvchi va chiquvchi darajani alohida, PageRank/HITS ishlatish</td></tr>
+    <tr><td>Bog‘lanmagan grafda yaqinlik markazligini oddiy formulada hisoblash</td><td>cheksiz masofalar yoki noto‘g‘ri yuqori qiymatlar</td><td>komponent ichida hisoblash yoki Wasserman–Faust tuzatmasi, harmonik markazlik</td></tr>
+    <tr><td>Katta grafda oraliq markazligini aniq hisoblashga urinish</td><td><code>O(n·m)</code> — millionlab tugunda soatlar, kunlar</td><td>tasodifiy manba tugunlar bo‘yicha taqribiy hisob (k-sample Brandes)</td></tr>
+    <tr><td>Gomofiliyani ta’sir deb talqin qilish</td><td>«do‘stlari sotib oldi — shuning uchun u ham oldi» degan soxta sababiy xulosa</td><td>vaqt tartibi, nazorat guruhi, tajriba (A/B) bilan tekshirish</td></tr>
+    <tr><td>Kaskad natijasini bitta simulyatsiyadan baholash</td><td>tasodifiy jarayon — natija keskin tebranadi</td><td>yuzlab Monte-Karlo takrorlari va o‘rtacha qiymat</td></tr>
+    <tr><td>Shaxsiy aloqalar grafini anonimlashtirmasdan tahlil qilish</td><td>maxfiylik buzilishi: graf tuzilmasining o‘zi odamni qayta tanitishi mumkin</td><td>minimal ma’lumot, agregatsiya, kirish nazorati, qonunchilikka rioya</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Graf: tugunlar + qirralar; saqlash — qo‘shnilik ro‘yxati yoki SQL qirralar jadvali; zichlik <code>2m/(n(n−1))</code>.</li>
+    <li>Markazliklar: daraja (mashhurlik), yaqinlik (tezlik), oraliq (ko‘prik), xos vektor / PageRank (obro‘).</li>
+    <li>Klaster koeffitsienti <code>2T/(k(k−1))</code>; ijtimoiy tarmoqlarda yuqori — triadik yopilish.</li>
+    <li>Xulq: gomofiliya, ta’sir; bog‘lanish bashorati (Jaccard, Adamic–Adar); jamoalar (modularlik, label propagation, Louvain).</li>
+    <li>Ta’sir: mustaqil kaskad, chiziqli chegara; ochko‘z urug‘ tanlash — (1 − 1/e) kafolat.</li>
+    <li>Topologiya: ER, kichik dunyo (WS), masshtabsiz (BA); xablar — tasodifga chidamli, maqsadli hujumga zaif.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-chat:</span><b>Messenjerlar</b>Telegram kanallari orasidagi repostlar grafi: qaysi kanal yangilikni birinchi tarqatadi (yaqinlik, k-shell).</div>
+    <div><span class="e">:ik-pul:</span><b>To‘lovlar</b>P2P o‘tkazmalar grafida zich, yangi subgraflar — firibgarlik halqasi; markaziy tugun — «pul yig‘uvchi» hisob.</div>
+    <div><span class="e">:ik-telefon:</span><b>Telekom</b>Qo‘ng‘iroqlar grafida do‘stlari operatorni almashtirgan abonentlar — churn xavfi yuqori guruh.</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"Oraliq markazligi yuqori tugun olib tashlansa, tarmoq parchalanishi mumkin.","a":true,"e":"Bunday tugun guruhlar orasidagi yagona ko‘prik bo‘lishi mumkin (simulyatordagi Timur)."},
+   {"s":"Adamic–Adar ballida mashhur (ko‘p do‘stli) umumiy tanish kuchliroq signal beradi.","a":false,"e":"Aksincha: 1/log k — kam do‘stli umumiy tanish kuchliroq."},
+   {"s":"Modularlik Q ≈ 0 bo‘lsa, aniq jamoaviy tuzilma bor.","a":false,"e":"Q ≈ 0 — bo‘linish tasodifiy grafdagidan farq qilmaydi."},
+   {"s":"Erdős–Rényi tasodifiy grafida klaster koeffitsienti odatda real ijtimoiy tarmoqlardagidan ancha past.","a":true,"e":"ER’da C ≈ p — juda kichik; real tarmoqlarda triadik yopilish uni oshiradi."},
+   {"s":"Mustaqil kaskad modelida faol tugun har bir qo‘shnisini cheksiz marta faollashtirishga urinadi.","a":false,"e":"Faqat bir marta — faollashgan qadamdan keyingi qadamda."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Kod topshiriqlari" data-sub="Amaliyot">
+  <h2>Kod topshiriqlari</h2>
+  <p class="lead-p">Graf ko‘rsatkichlarini kutubxonasiz yozing. Kirish formati: 1-qatorda <code>n m</code> (tugunlar 1 dan n gacha), keyingi m qatorda yo‘naltirilmagan qirralar <code>u v</code>. Kod yozib, <b>Tekshirish</b> tugmasini bosing.</p>
+  <div class="w-py" data-title="1. Zichlik va eng katta daraja" data-desc="«Zichlik: 0.xxx» (3 xona) va «Eng katta daraja: v (k)» ni chiqaring; darajalar teng bo‘lsa — kichik raqamli tugun." data-stdin="4 4\n1 2\n2 3\n3 4\n2 4">
+  <script type="text/plain" class="kod">
+n, m = map(int, input().split())
+daraja = [0] * (n + 1)
+for _ in range(m):
+    u, v = map(int, input().split())
+    # davom ettiring
+  </script>
+  <script type="application/json" class="testlar">[{"in":"4 4\n1 2\n2 3\n3 4\n2 4","out":"Zichlik: 0.667\nEng katta daraja: 2 (3)"},{"in":"3 3\n1 2\n2 3\n1 3","out":"Zichlik: 1.000\nEng katta daraja: 1 (2)","nom":"to‘liq graf"},{"in":"5 2\n1 2\n4 5","out":"Zichlik: 0.200\nEng katta daraja: 1 (1)","nom":"yakka tugun bor"}]</script>
+  <script type="text/plain" class="yechim">
+n, m = map(int, input().split())
+daraja = [0] * (n + 1)
+for _ in range(m):
+    u, v = map(int, input().split())
+    daraja[u] += 1
+    daraja[v] += 1
+print(f"Zichlik: {2 * m / (n * (n - 1)):.3f}")
+eng = max(range(1, n + 1), key=lambda v: (daraja[v], -v))
+print(f"Eng katta daraja: {eng} ({daraja[eng]})")
+  </script></div>
+
+  <div class="w-py" data-title="2. Lokal klaster koeffitsienti" data-desc="Qirralardan keyingi qatorda tugun x. «C(x) = 0.xxx» ni chiqaring; darajasi 2 dan kichik bo‘lsa — 0.000." data-stdin="4 5\n1 2\n1 3\n1 4\n2 3\n3 4\n1">
+  <script type="text/plain" class="kod">
+n, m = map(int, input().split())
+G = {v: set() for v in range(1, n + 1)}
+for _ in range(m):
+    u, v = map(int, input().split())
+    G[u].add(v); G[v].add(u)
+x = int(input())
+# davom ettiring
+  </script>
+  <script type="application/json" class="testlar">[{"in":"4 5\n1 2\n1 3\n1 4\n2 3\n3 4\n1","out":"C(1) = 0.667"},{"in":"4 5\n1 2\n1 3\n1 4\n2 3\n3 4\n2","out":"C(2) = 1.000"},{"in":"3 2\n1 2\n2 3\n1","out":"C(1) = 0.000","nom":"daraja 1"}]</script>
+  <script type="text/plain" class="yechim">
+n, m = map(int, input().split())
+G = {v: set() for v in range(1, n + 1)}
+for _ in range(m):
+    u, v = map(int, input().split())
+    G[u].add(v); G[v].add(u)
+x = int(input())
+k = len(G[x])
+if k < 2:
+    c = 0.0
+else:
+    T = sum(1 for a in G[x] for b in G[x] if a < b and b in G[a])
+    c = 2 * T / (k * (k - 1))
+print(f"C({x}) = {c:.3f}")
+  </script></div>
+
+  <div class="boss">
+    <h3>Boss level: yaqinlik markazligi (BFS)</h3>
+    <p>Graf bog‘langan. Qirralardan keyingi qatorda tugun x. BFS bilan barcha tugunlargacha masofani topib, <code>C<sub>C</sub>(x) = (n − 1) / Σ d(x, u)</code> ni «Yaqinlik: 0.xxx» ko‘rinishida chiqaring. <span class="xp">+40 XP</span></p>
+    <div class="w-py" data-title="3. Yaqinlik markazligi" data-stdin="4 3\n1 2\n2 3\n3 4\n2">
+    <script type="text/plain" class="kod">
+from collections import deque
+n, m = map(int, input().split())
+G = {v: [] for v in range(1, n + 1)}
+for _ in range(m):
+    u, v = map(int, input().split())
+    G[u].append(v); G[v].append(u)
+x = int(input())
+# BFS yozing
+    </script>
+    <script type="application/json" class="testlar">[{"in":"4 3\n1 2\n2 3\n3 4\n2","out":"Yaqinlik: 0.750","nom":"yo‘l grafi, ichki tugun"},{"in":"4 3\n1 2\n2 3\n3 4\n1","out":"Yaqinlik: 0.500","nom":"yo‘l grafi, chekka tugun"},{"in":"5 4\n1 2\n1 3\n1 4\n1 5\n1","out":"Yaqinlik: 1.000","nom":"yulduz markazi"}]</script>
+    <script type="text/plain" class="yechim">
+from collections import deque
+n, m = map(int, input().split())
+G = {v: [] for v in range(1, n + 1)}
+for _ in range(m):
+    u, v = map(int, input().split())
+    G[u].append(v); G[v].append(u)
+x = int(input())
+d = {x: 0}
+q = deque([x])
+while q:
+    u = q.popleft()
+    for w in G[u]:
+        if w not in d:
+            d[w] = d[u] + 1
+            q.append(w)
+print(f"Yaqinlik: {(n - 1) / sum(d.values()):.3f}")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="14-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"n = 10 tugun va m = 9 qirrali yo‘naltirilmagan grafning zichligi qancha?","o":["0.2","0.1","0.9","1.8"],"a":0,"e":"2·9 / (10·9) = 0.2."},
+   {"q":"Qaysi markazlik «tugun boshqalar orasidagi eng qisqa yo‘llarda qanchalik tez-tez uchraydi» degan savolga javob beradi?","o":["Oraliq (betweenness)","Daraja","Yaqinlik","Klaster koeffitsienti"],"a":0,"e":"C<sub>B</sub>(v) = Σ σ<sub>st</sub>(v)/σ<sub>st</sub>."},
+   {"q":"Tugunning 4 ta qo‘shnisi bor va ular orasida 3 ta qirra mavjud. Lokal klaster koeffitsienti?","o":["0.5","0.75","0.25","1.0"],"a":0,"e":"2·3 / (4·3) = 0.5."},
+   {"q":"PageRank formulasidagi d ≈ 0.85 nimani ifodalaydi?","o":["Tasodifiy yuruvchi havola bo‘ylab davom etish ehtimolini (so‘ndirish koeffitsienti)","Graf zichligini","Tugunlar sonini","Klasterlar sonini"],"a":0,"e":"1 − d ehtimol bilan yuruvchi tasodifiy sahifaga «sakraydi»."},
+   {"q":"Ego-tarmoq nima?","o":["Tugun, uning qo‘shnilari va ular orasidagi qirralardan iborat subgraf","Grafning eng katta komponenti","Eng ko‘p qirrali klika","Bir tugundan chiquvchi yo‘llar"],"a":0,"e":"Shaxsning bevosita ijtimoiy muhiti."},
+   {"q":"Adamic–Adar ballida umumiy qo‘shni z ning hissasi qanday?","o":["1 / log(deg z)","deg z","1 / deg z²","log(deg z)"],"a":0,"e":"Kam do‘stli umumiy tanish kuchliroq signal."},
+   {"q":"Louvain algoritmi qaysi kattalikni optimallashtiradi?","o":["Modularlik Q","Oraliq markazligi","Graf diametri","PageRank"],"a":0,"e":"Ochko‘z ko‘chirishlar va yig‘ish orqali Q oshiriladi."},
+   {"q":"Mustaqil kaskad modelida ta’sirni maksimallashtirishning ochko‘z algoritmi qanday kafolat beradi?","o":["Optimalning kamida (1 − 1/e) ≈ 63% qismi","Har doim aniq optimal","Optimalning 50% i","Hech qanday kafolat yo‘q"],"a":0,"e":"Kempe, Kleinberg, Tardos (2003): qamrov funksiyasi submodular."},
+   {"q":"Yuqori klasterlik va qisqa o‘rtacha yo‘l uzunligini birga beradigan model?","o":["Watts–Strogatz","Erdős–Rényi","Toza halqa panjarasi","Yulduz graf"],"a":0,"e":"Kichik dunyo xossasi."},
+   {"q":"Barabási–Albert modelida daraja taqsimoti qanday?","o":["Daraja qonuni (masshtabsiz), P(k) ~ k<sup>−3</sup>","Puasson","Bir tekis","Normal"],"a":0,"e":"Afzal biriktirish «xab»larni hosil qiladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Grafni saqlashning qanday usullari bor va qaysi biri ijtimoiy tarmoqlar uchun qulay?</summary><p>Qo‘shnilik matritsasi (O(n²), zich graflar), qo‘shnilik ro‘yxati (O(n + m), siyrak graflar — amalda standart), qirralar jadvali (SQL ombor), graf ma’lumotlar bazasi (Neo4j). Ijtimoiy graflar siyrak — ro‘yxat yoki qirralar jadvali.</p></details>
+    <details class="qa"><summary>Subgraf, induksiyalangan subgraf va ego-tarmoq farqini tushuntiring.</summary><p>Subgraf — tugun va qirralarning istalgan qism to‘plami; induksiyalangan subgraf — tanlangan tugunlar orasidagi barcha qirralar bilan; ego-tarmoq — tugun, qo‘shnilari va ular orasidagi qirralar.</p></details>
+    <details class="qa"><summary>Daraja, yaqinlik va oraliq markazliklari qanday savollarga javob beradi?</summary><p>Daraja — bevosita aloqalar (mashhurlik); yaqinlik — hammaga o‘rtacha qanchalik tez yetish (tarqatish tezligi); oraliq — boshqalar orasidagi eng qisqa yo‘llarda vositachilik (ko‘prik, nazorat).</p></details>
+    <details class="qa"><summary>PageRank qanday hisoblanadi?</summary><p>Iterativ: PR(v) = (1 − d)/n + d·Σ PR(u)/out(u) barcha u → v havolalar bo‘yicha; qiymatlar barqarorlashguncha takrorlanadi (darajali iteratsiya), d ≈ 0.85.</p></details>
+    <details class="qa"><summary>Lokal klaster koeffitsienti va tranzitivlik qanday hisoblanadi?</summary><p>C<sub>i</sub> = 2T<sub>i</sub>/(k<sub>i</sub>(k<sub>i</sub> − 1)); tranzitivlik = 3 × uchburchaklar / bog‘langan uchliklar. Ikkalasi ham «do‘stlarim o‘zaro do‘stmi» degan savolni o‘lchaydi.</p></details>
+    <details class="qa"><summary>Gomofiliya, ijtimoiy ta’sir va triadik yopilishni misollar bilan tushuntiring.</summary><p>Gomofiliya — bir shahar/kursdagilar ko‘proq do‘stlashadi; ta’sir — do‘stlar ishlatgan ilovani o‘rnatish; triadik yopilish — ikki umumiy do‘sti bor odamlarning tanishib qolishi.</p></details>
+    <details class="qa"><summary>Bog‘lanish bashoratida qanday ballar ishlatiladi?</summary><p>Umumiy qo‘shnilar soni, Jaccard koeffitsienti, Adamic–Adar, afzal biriktirish; zamonaviy yondashuvda — tugun embeddinglari va GNN asosidagi tasniflash.</p></details>
+    <details class="qa"><summary>Modularlik nima va jamoalarni qaysi algoritmlar topadi?</summary><p>Q — jamoalar ichidagi qirralar ulushining tasodifiy kutilmadan ortishi. Algoritmlar: Girvan–Newman, label propagation, Louvain, Leiden.</p></details>
+    <details class="qa"><summary>Mustaqil kaskad va chiziqli chegara modellari farqi nimada?</summary><p>IC — har faol qo‘shni bir marta p ehtimol bilan mustaqil «yuqtiradi»; LT — faol qo‘shnilar vaznlari yig‘indisi tugun chegarasidan oshganda faollashadi (ijtimoiy bosim).</p></details>
+    <details class="qa"><summary>ER, WS va BA tarmoq modellarini topologik ko‘rsatkichlar bo‘yicha solishtiring.</summary><p>ER — L kichik, C kichik, Puasson darajalar; WS — L kichik, C katta (kichik dunyo); BA — L juda kichik, daraja qonuni, xablar, tasodifiy nosozlikka chidamli, maqsadli hujumga zaif.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi (5 soat): <b>«Data miningda social network analysis (SNA). Data miningda ma’lumotlar maxfiyligi va xavfsizligi muammolari barataraf etish.»</b></p>
+  <ol class="num-list">
+    <li>Variantingizdagi tarmoq uchun 15–40 tugunli (anonimlashtirilgan yoki sintetik) qirralar ro‘yxatini tuzing; uni SQL jadvali va Python lug‘ati ko‘rinishida saqlang.</li>
+    <li>Daraja, yaqinlik, oraliq, PageRank va klaster koeffitsientini hisoblang; top-3 tugunlar va ularning roli (mashhur, ko‘prik, obro‘li) haqida xulosa yozing. Jamoalarni aniqlang va modularlikni hisoblang.</li>
+    <li>Kamida ikki urug‘ strategiyasi uchun mustaqil kaskad Monte-Karlo simulyatsiyasini o‘tkazing. Alohida bo‘limda shu tahlildagi maxfiylik xavflarini (qayta tanish, sezgir aloqalar) va ularni kamaytirish choralarini (anonimlashtirish, agregatsiya, kirish nazorati, rozilik) yozing.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Guruhingiz Telegram chatidagi javob berish (reply) grafi — anonim ID’lar bilan.","Universitet kafedralari o‘rtasidagi hamkorlikdagi ilmiy maqolalar (hammualliflik) grafi.","Payme P2P o‘tkazmalari sintetik grafi: firibgarlik halqasini (zich subgraf) aniqlash.","Toshkent metrosi bekatlari va tarmoqlararo o‘tishlar grafi: qaysi bekat «ko‘prik»?","Uzum Market: mijoz–mahsulot ikki bo‘lakli grafi va «birga sotib olinadi» proyeksiyasi.","hh.uz: kasblar va ko‘nikmalar grafi — qaysi ko‘nikma ko‘p kasblarni bog‘laydi?","Mobil operator abonentlari qo‘ng‘iroqlar grafi (sintetik): churn tarqalishi.","Instagram’dagi mahalliy brendlar va blogerlar obuna grafi: PageRank bo‘yicha ta’sirchanlar.","Andijon viloyati tumanlari avtomobil yo‘llari grafi: yaqinlik markazligi bo‘yicha logistika markazi.","Talabalar yotoqxonasidagi xonalar va do‘stlik aloqalari grafi: jamoalarni aniqlash.","Wikipedia’dagi o‘zbekcha maqolalar orasidagi havolalar (kichik tanlanma): PageRank.","Korzinka savatlari: mahsulotlar birga uchrash grafi va undagi jamoalar (kategoriyalar)."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Graf to‘g‘ri tuzilgan va saqlangan (SQL + Python)</td><td>1</td></tr>
+    <tr><td>Markazliklar va klaster koeffitsienti to‘g‘ri hisoblangan, talqin qilingan</td><td>1</td></tr>
+    <tr><td>Jamoalar va modularlik aniqlangan</td><td>1</td></tr>
+    <tr><td>Kaskad simulyatsiyasi va strategiyalar taqqoslangan</td><td>1</td></tr>
+    <tr><td>Maxfiylik va xavfsizlik tahlili, himoya choralari yozilgan</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Graf</b>Tugunlar + qirralar; ro‘yxat, matritsa, SQL qirralar jadvali, graf BB.</div>
+    <div><b>Subgraf</b>Induksiyalangan subgraf, ego-tarmoq, komponent, klika, k-yadro.</div>
+    <div><b>Markazlik</b>Daraja, yaqinlik, oraliq, xos vektor, PageRank — har biri o‘z savoliga javob.</div>
+    <div><b>Klaster koeffitsienti</b>2T/(k(k−1)); tranzitivlik; triadik yopilish.</div>
+    <div><b>Xulq modeli</b>Gomofiliya, ta’sir; Jaccard, Adamic–Adar; modularlik, Louvain, label propagation.</div>
+    <div><b>Ta’sir tarqalishi</b>Mustaqil kaskad, chiziqli chegara; ochko‘z tanlov (1 − 1/e).</div>
+    <div><b>Topologiya</b>ER, Watts–Strogatz, Barabási–Albert; L, C, P(k), assortativlik.</div>
+    <div><b>Ta’sirchanlik</b>k-shell, PageRank, oraliq, kutilgan qamrov; maxfiylikni unutmang.</div>
+  </div>
+</section>

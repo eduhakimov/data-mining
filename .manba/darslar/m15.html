@@ -1,0 +1,616 @@
+<!--meta
+{
+  "lead": "Kurs davomida ombor qurdingiz, OLAP kublarini aylantirdingiz, klasterladingiz, prognoz qildingiz. Endi savol: bularning barchasi haqiqiy tashkilotda <b>qaysi vositalarda</b> va <b>qaysi sohalarda</b> ishlaydi? Bu darsda KNIME, RapidMiner, Python, Power BI va AutoML vositalarini taqqoslaysiz, telekom, sog‘liqni saqlash, moliya, savdo va sanoatdagi tipik masalalarni ko‘rib chiqasiz hamda uchta ilmiy prototipni — Monte-Karlo simulyatsiyasi, churn modeli va tavsiyalar tizimini — o‘z qo‘lingiz bilan qurasiz.",
+  "goals": [
+    "KNIME, RapidMiner (Altair AI Studio), Python ekotizimi, Power BI va AutoML vositalarining imkoniyatlari va cheklovlarini taqqoslab, masalaga mos vositani tanlay olasiz",
+    "vizual oqim (workflow) mantiqini — tugunlar, portlar, o‘qitish/test bo‘linishi — to‘g‘ri tuzib, ma’lumot sizishi xatolarini aniqlay olasiz",
+    "Power BI’dagi DAX o‘lchovlarini yulduz sxema ustidagi SQL ekvivalentlari bilan ifodalay olasiz",
+    "telekom, sog‘liqni saqlash, moliya, savdo va sanoatdagi data mining masalalari uchun usul va sifat mezonini asoslab tanlay olasiz",
+    "Monte-Karlo simulyatsiyasi bilan noaniqlik ostida qaror (zaxira miqdori, xavf) qabul qila olasiz",
+    "churn modelini qurib, ROC-AUC, precision/recall va lift bilan biznes tilida baholay olasiz",
+    "kosinus o‘xshashlikka asoslangan elementlar bo‘yicha (item-based) tavsiyalar tizimining prototipini yoza olasiz"
+  ],
+  "z": "Shaxtadan bozorgacha",
+  "pyto": "Bu — kursning yakuniy ma’ruzasi. Oltin qazib olish yetarli emas: uni tozalash, quyish va bozorga olib chiqish kerak. Vositalar — sizning asbob-uskunangiz, prototiplar esa birinchi quyilgan oltin quymalar. <b>Vosita emas, masala birinchi</b> — buni yodda tuting."
+}
+-->
+<div class="hook"><b class="q">Bitta masala — beshta vosita. Qaysi birini tanlaysiz?</b><p>Mobil operator marketing bo‘limi so‘raydi: «Keyingi oy qaysi abonentlar ketib qoladi?» Ma’lumot muhandisi buni Python’da yozadi, biznes-tahlilchi KNIME’da tugunlarni sudrab-tashlab yig‘adi, rahbar esa natijani Power BI dashboard’ida ko‘rishni xohlaydi, bulut provayderi esa «AutoML bitta tugma bilan hammasini qiladi» deydi. Hammasi to‘g‘ri — va hammasi noto‘g‘ri bo‘lishi mumkin. Bugun vositalarni ularning kuchli va zaif tomonlari bilan taqqoslaymiz, keyin esa sohalar bo‘ylab sayohat qilib, uchta ilmiy prototipni o‘zimiz quramiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval atamaning ma’nosini o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"KNIME Analytics Platform","d":"Ochiq kodli vizual tahlil platformasi: tahlil tugunlar (node) zanjiri — oqim (workflow) sifatida quriladi. Konstans universitetida (Germaniya) yaratilgan."},
+   {"t":"RapidMiner (Altair AI Studio)","d":"Operatorlar va jarayonlar asosidagi vizual data mining muhiti; Auto Model funksiyasi bor. 2022-yilda Altair kompaniyasi tarkibiga o‘tgan."},
+   {"t":"Power BI","d":"Microsoft’ning biznes-tahlil platformasi: Power Query (ETL, M tili), ma’lumotlar modeli (yulduz sxema), DAX o‘lchovlari va interaktiv dashboardlar."},
+   {"t":"DAX","d":"Data Analysis Expressions — Power BI va SSAS Tabular’dagi formula tili: <code>CALCULATE</code>, <code>SAMEPERIODLASTYEAR</code> kabi kontekstli hisoblar."},
+   {"t":"AutoML","d":"Ma’lumotni tayyorlash, model tanlash, giperparametrlarni sozlash va ansambl tuzishni avtomatlashtirish: auto-sklearn, TPOT, H2O AutoML, AutoGluon, bulutli xizmatlar."},
+   {"t":"Monte-Karlo usuli","d":"Noaniq kattaliklarni ko‘p marta tasodifiy simulyatsiya qilib, natijaning taqsimotini baholash. Xatosi <code>1/√N</code> tezlikda kamayadi."},
+   {"t":"Churn (mijoz ketishi)","d":"Mijozning xizmatdan voz kechishi. Churn modeli — har bir mijoz uchun ketish ehtimolini bashorat qiluvchi tasniflash modeli."},
+   {"t":"Lift","d":"Model tanlagan guruhdagi hodisa ulushining umumiy ulushga nisbati. Top-10% lift = 3 — model tanlagan 10% ichida ketuvchilar o‘rtachadan 3 baravar ko‘p."},
+   {"t":"Kollaborativ filtrlash","d":"Tavsiyalarni foydalanuvchilar xulqi asosida berish: «sizga o‘xshaganlar buni yoqtirgan» (user-based) yoki «bu mahsulotga o‘xshash mahsulotlar» (item-based)."},
+   {"t":"Sovuq start (cold start)","d":"Yangi foydalanuvchi yoki mahsulot haqida tarix yo‘qligi sababli kollaborativ tavsiya berib bo‘lmaslik muammosi. Yechim — kontentga asoslangan tavsiya, mashhurlik."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Vositalar" data-sub="15.1-mavzu">
+  <h2>KNIME, RapidMiner, Python, Power BI, AutoML kabi vositalar</h2>
+  <p class="lead-p">Vositalarni ikki o‘q bo‘yicha joylashtirish mumkin: <b>kod yozish darajasi</b> (vizual ↔ dasturiy) va <b>maqsad</b> (tahlil va modellash ↔ hisobot va vizualizatsiya). Yaxshi jamoa odatda bir nechtasini birga ishlatadi.</p>
+
+  <div class="table-wrap"><div class="cap">15.1-jadval. Intellektual tahlil vositalarini taqqoslash</div>
+  <table><thead><tr><th>Vosita</th><th>Turi</th><th>Kuchli tomoni</th><th>Cheklovi</th><th>Kim uchun</th></tr></thead><tbody>
+    <tr><td>KNIME Analytics Platform</td><td>vizual oqim, ochiq kodli (Desktop — bepul)</td><td>yuzlab tugunlar, Python/R/Spark/H2O integratsiyasi, qayta foydalaniladigan oqimlar, «hujjatlashgan» jarayon</td><td>juda katta oqimlar chalkashadi; murakkab mantiq baribir kod talab qiladi</td><td>biznes-tahlilchi, dasturlashni kam biluvchi mutaxassis</td></tr>
+    <tr><td>RapidMiner / Altair AI Studio</td><td>vizual jarayon, tijoriy</td><td>Auto Model, boy operatorlar to‘plami, model baholash vositalari</td><td>litsenziya narxi, yopiq ekotizim</td><td>korporativ analitika bo‘limlari</td></tr>
+    <tr><td>Python (pandas, scikit-learn, statsmodels, PySpark)</td><td>dasturlash</td><td>to‘liq moslashuvchanlik, eng katta hamjamiyat, ishlab chiqarishga joriy etish oson, bepul</td><td>dasturlash ko‘nikmasi kerak; tartib-intizomsiz kod tartibsiz bo‘ladi</td><td>data scientist, ML-muhandis</td></tr>
+    <tr><td>Power BI</td><td>BI, hisobot va dashboard</td><td>Power Query bilan ETL, yulduz sxemali model, DAX o‘lchovlari, interaktiv vizuallar, Excel bilan yaqinlik</td><td>murakkab ML uchun emas; katta modellar uchun Premium sig‘imi kerak</td><td>menejer, BI-tahlilchi</td></tr>
+    <tr><td>AutoML (auto-sklearn, TPOT, H2O, AutoGluon, bulut xizmatlari)</td><td>avtomatlashtirilgan modellash</td><td>tez «kuchli bazaviy model», giperparametr qidiruvi, ansambllar</td><td>«qora quti», hisoblash narxi, ma’lumot sizishini o‘zi aniqlamaydi</td><td>tezkor prototip, kam resursli jamoa</td></tr>
+    <tr><td>Korporativ ombor va OLAP (Oracle, Microsoft SSAS, IBM InfoSphere, SAP BW)</td><td>ombor, ETL, OLAP server</td><td>katta hajm, xavfsizlik, metadata boshqaruvi, ishonchlilik</td><td>narx, joriy etish murakkabligi</td><td>bank, telekom, davlat tashkilotlari</td></tr>
+  </tbody></table></div>
+
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">KNIME’da oqim qanday ishlaydi?</h4><p style="margin:0">Har bir <b>tugun</b> (node) bitta amalni bajaradi va <b>portlar</b> orqali ulanadi: uchburchak port — jadval, kvadrat port — model. Tugun ostidagi «svetofor»: qizil — sozlanmagan, sariq — sozlangan, yashil — bajarilgan. Oqim — bu hujjatlashtirilgan, qayta ishga tushiriladigan tahlil: kod yozmasdan ham <b>takrorlanuvchanlik</b> ta’minlanadi.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent-2)">RapidMiner’da jarayon</h4><p style="margin:0">Mantiq KNIME’ga o‘xshash: <b>operatorlar</b> (Read CSV, Replace Missing Values, Split Data, Decision Tree, Apply Model, Performance) <b>jarayon</b>ga ulanadi. <b>Auto Model</b> ma’lumotni tahlil qilib, bir nechta modelni avtomatik solishtiradi — AutoML g‘oyasining vizual ko‘rinishi.</p></div>
+  </div>
+
+  <h3>Simulyator: KNIME uslubidagi oqim konstruktori</h3>
+  <p>Vazifa: mobil operator abonentlari uchun <b>churn tasniflash oqimini</b> yig‘ing. Palitradan tugunlarni bosib oqimga qo‘shing (oqimdagi tugunni bosish — uni olib tashlaydi), keyin <b>«Ishga tushirish»</b>. Har bir tugun «svetofori» va jurnal xabarlari portlar mosligini, tartibni va ma’lumot sizishi xavfini tekshiradi. Natijalar — o‘quv simulyatsiyasi.</p>
+  <div class="card" id="m15-oqim">
+    <style>
+      #m15-oqim .m15-pal{display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:10px}
+      #m15-oqim .m15-grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+      #m15-oqim .m15-grp>span{font:600 .76rem var(--f-mono);color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-right:2px}
+      #m15-oqim .m15-pal button{font:600 .8rem var(--f-body);padding:5px 9px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);cursor:pointer}
+      #m15-oqim .m15-pal button:hover{border-color:var(--accent)}
+      #m15-oqim .m15-flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:92px;padding:12px;border-radius:12px;border:1px dashed var(--line-2);background:#0E0B07}
+      #m15-oqim .m15-n{position:relative;min-width:104px;max-width:130px;padding:8px 8px 18px;border-radius:10px;background:rgba(245,184,61,.10);border:1.5px solid #F5B83D;color:#F4EEE2;font:600 .76rem/1.25 var(--f-body);text-align:center;cursor:pointer}
+      #m15-oqim .m15-n small{display:block;color:#C8BEA8;font-weight:400;font-size:.68rem;margin-top:2px}
+      #m15-oqim .m15-n i{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);width:28px;height:8px;border-radius:4px;background:#8C836F}
+      #m15-oqim .m15-n.ok i{background:#34D399}#m15-oqim .m15-n.wr i{background:#FBBF24}#m15-oqim .m15-n.er i{background:#FB7185}
+      #m15-oqim .m15-ar{color:#8C836F;font:700 1rem var(--f-mono)}
+      #m15-oqim .m15-log{font:.82rem/1.5 var(--f-mono);margin-top:10px;padding:8px 12px;border-left:3px solid var(--accent-2);background:var(--surface);white-space:pre-wrap;border-radius:0 8px 8px 0;min-height:60px;max-height:260px;overflow:auto}
+    </style>
+    <div class="m15-pal">
+      <div class="m15-grp"><span>O‘qish</span><button type="button" data-n="csv">CSV Reader</button><button type="button" data-n="db">DB Query Reader</button></div>
+      <div class="m15-grp"><span>Tayyorlash</span><button type="button" data-n="miss">Missing Value</button><button type="button" data-n="colf">Column Filter</button><button type="button" data-n="norm">Normalizer</button><button type="button" data-n="part">Partitioning</button></div>
+      <div class="m15-grp"><span>Modellash</span><button type="button" data-n="dtl">Decision Tree Learner</button><button type="button" data-n="lrl">Logistic Regression Learner</button><button type="button" data-n="km">k-Means</button><button type="button" data-n="pred">Predictor</button></div>
+      <div class="m15-grp"><span>Baholash</span><button type="button" data-n="score">Scorer</button><button type="button" data-n="roc">ROC Curve</button><button type="button" data-n="bar">Bar Chart</button></div>
+    </div>
+    <div class="m15-flow"></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn sm primary" type="button" data-a="run">Ishga tushirish</button>
+      <button class="btn sm" type="button" data-a="demo">Namuna oqim</button>
+      <button class="btn sm" type="button" data-a="clr">Tozalash</button>
+    </div>
+    <div class="m15-log">Oqim bo‘sh. Palitradan «CSV Reader» dan boshlang.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m15-oqim'); if(!w) return;
+    var D={csv:['CSV Reader','abonentlar.csv'],db:['DB Query Reader','ombor: fakt_abonent'],miss:['Missing Value','bo‘shlarni to‘ldirish'],colf:['Column Filter','ustunlarni tanlash'],norm:['Normalizer','z-score'],part:['Partitioning','70/30, stratif.'],
+      dtl:['Decision Tree Learner','qaror daraxti'],lrl:['Logistic Regression Learner','logistik regressiya'],km:['k-Means','klasterlash'],pred:['Predictor','bashorat'],score:['Scorer','aniqlik, matritsa'],roc:['ROC Curve','ROC-AUC'],bar:['Bar Chart','grafik']};
+    var F=[],ST=[];
+    function render(){var h='';F.forEach(function(k,i){if(i)h+='<span class="m15-ar">→</span>';h+='<div class="m15-n '+(ST[i]||'')+'" data-i="'+i+'">'+D[k][0]+'<small>'+D[k][1]+'</small><i></i></div>';});
+      w.querySelector('.m15-flow').innerHTML=h||'<span style="color:#8C836F;font:.85rem var(--f-mono)">Oqim bo‘sh — palitradan tugun tanlang</span>';
+      w.querySelectorAll('.m15-n').forEach(function(el){el.addEventListener('click',function(){F.splice(+el.getAttribute('data-i'),1);ST=[];render();});});}
+    function log(t){w.querySelector('.m15-log').textContent=t;}
+    function run(){
+      if(!F.length){log('Oqim bo‘sh.');return;}
+      var s={data:false,clean:false,filt:false,norm:false,normBefore:false,part:false,model:null,pred:false},L=[],stop=false,warn=0;ST=[];
+      F.forEach(function(k,i){if(stop){ST[i]='';return;}var nm=D[k][0],st='ok',msg='';
+        if(k==='csv'||k==='db'){if(s.data){st='wr';msg='ikkinchi o‘quvchi tugun — bu oqimda e’tiborsiz qoldirildi (birlashtirish uchun Joiner kerak)';}else{s.data=true;msg=k==='csv'?'5 000 qator, 12 ustun o‘qildi; 3% bo‘sh qiymat bor':'SQL: fakt_abonent ⨝ dim_tarif — 5 000 qator, 12 ustun';}}
+        else if(!s.data){st='er';msg='kirish porti bo‘sh — oqim o‘quvchi tugundan boshlanishi kerak';stop=true;}
+        else if(k==='miss'){s.clean=true;msg='150 ta bo‘sh qiymat to‘ldirildi (son — median, kategoriya — moda)';}
+        else if(k==='colf'){s.filt=true;msg='12 → 8 ustun: abonent ID va telefon raqami olib tashlandi (shaxsga doir ma’lumot, foydasiz belgi)';}
+        else if(k==='norm'){s.norm=true;if(!s.part){s.normBefore=true;st='wr';msg='diqqat: normallash Partitioning’dan OLDIN — o‘rtacha va std test qismidan ham olindi (ma’lumot sizishi). To‘g‘risi: o‘qitish qismida o‘rganib, testga «Normalizer (Apply)» bilan qo‘llash';}else msg='6 ta sonli ustun z-score qilindi';}
+        else if(k==='part'){if(s.part){st='wr';msg='ikkinchi marta bo‘lish — ortiqcha';}else{s.part=true;msg='o‘qitish 3 500 / test 1 500 (churn ulushi ikkalasida ~20%)';}}
+        else if(k==='dtl'||k==='lrl'){if(!s.part){st='er';msg='Learner o‘qitish qismini kutadi — avval Partitioning qo‘shing (aks holda modelni baholab bo‘lmaydi)';stop=true;}
+          else{s.model=k;if(!s.clean){st='wr';msg='bo‘sh qiymatlar to‘ldirilmagan — '+(k==='lrl'?'logistik regressiya bo‘sh qatorlarni tashlab yubordi (−150 qator)':'daraxt bo‘shlarni alohida tarmoqqa yubordi');}
+            else if(k==='lrl'&&!s.norm){st='wr';msg='belgilar masshtablanmagan — koeffitsientlarni solishtirish qiyin, optimallash sekin';}
+            else msg=k==='dtl'?'daraxt qurildi: chuqurlik 6, 37 barg':'model o‘qitildi: 8 koeffitsient';}}
+        else if(k==='km'){if(!s.norm){st='wr';msg='masshtablanmagan ma’lumotda k-Means — eng katta birlikdagi ustun klasterlarni belgilaydi';}else msg='4 ta segment topildi: 1 840 / 1 420 / 1 060 / 680';}
+        else if(k==='pred'){if(!s.model){st='er';msg='model porti bo‘sh — avval Learner tugun kerak';stop=true;}else{s.pred=true;msg='test qismidagi 1 500 abonentga ketish ehtimoli va sinf qo‘shildi';}}
+        else if(k==='score'||k==='roc'){if(!s.pred){st='er';msg='bashorat ustuni yo‘q — avval Predictor';stop=true;}
+          else{var acc=(s.model==='dtl'?0.81:0.83)+(s.clean?0.03:-0.04)+(s.filt?0.01:0)+(s.model==='lrl'&&!s.norm?-0.02:0)+(s.normBefore?0.01:0),N=1500,P=300,rec=Math.max(0.1,Math.min(0.9,0.45+(acc-0.78)*3)),TP=Math.round(P*rec),cor=Math.round(N*acc),TN=Math.max(0,cor-TP),FN=P-TP,FP=Math.max(0,N-P-TN);
+            msg=k==='score'?('aniqlik = '+acc.toFixed(3)+'; matritsa: TP='+TP+' FN='+FN+' FP='+FP+' TN='+TN+'; recall = '+(TP/P).toFixed(2)+', precision = '+(TP/Math.max(1,TP+FP)).toFixed(2)):('ROC-AUC = '+Math.min(0.95,acc+0.04).toFixed(3));if(s.normBefore){st='wr';msg+=' — natija biroz optimistik (sizish)';}}}
+        else if(k==='bar'){msg='grafik chizildi';}
+        ST[i]=st;if(st==='wr')warn++;L.push((st==='ok'?'✓ ':st==='wr'?'! ':'✗ ')+nm+': '+msg);});
+      render();var done=F.indexOf('score')>=0||F.indexOf('roc')>=0,err=ST.indexOf('er')>=0;
+      L.push('');L.push(err?'Oqim to‘xtadi: qizil tugundagi xatoni tuzating.':(done&&s.pred?(warn?'Oqim ishladi, lekin '+warn+' ta ogohlantirish bor — ularni tuzatib, yana ishga tushiring.':'Ajoyib! Churn tasniflash oqimi to‘g‘ri yig‘ildi: o‘qish → tozalash → bo‘lish → o‘qitish → bashorat → baholash.'):'Oqim ishladi, lekin hali baholash (Scorer yoki ROC Curve) yo‘q — vazifa tugallanmagan.'));
+      log(L.join('\n'));
+    }
+    w.addEventListener('click',function(e){var n=e.target.getAttribute&&e.target.getAttribute('data-n'),a=e.target.getAttribute&&e.target.getAttribute('data-a');
+      if(n){if(F.length>=12){log('Oqimda 12 tadan ortiq tugun bo‘lmasin.');return;}F.push(n);ST=[];render();}
+      if(a==='run')run();if(a==='clr'){F=[];ST=[];render();log('Oqim tozalandi.');}
+      if(a==='demo'){F=['csv','norm','part','lrl','pred','score'];ST=[];render();log('Namuna oqim yuklandi — unda ikkita «yashirin» muammo bor. Ishga tushiring va tuzating.');}});
+    render();
+  })();
+  </script>
+
+  <h3>AutoML: «model tanlash»ni avtomatlashtirish</h3>
+  <p>AutoML tizimlari quyidagi qidiruvni avtomatlashtiradi: <b>ma’lumotni tayyorlash</b> (bo‘sh qiymatlar, kodlash, masshtablash) → <b>algoritm tanlash</b> → <b>giperparametrlarni optimallash</b> (tor qidiruv, tasodifiy qidiruv, Bayes optimallash, successive halving) → <b>ansambl</b>. auto-sklearn (2015) Bayes optimallash va meta-o‘qitishdan, TPOT (2016) genetik dasturlashdan, AutoGluon (2020) esa ko‘p qatlamli stacking ansambllardan foydalanadi. Quyida AutoML’ning soddalashtirilgan «yadrosi»: bir nechta pipeline va giperparametrlar tori kross-validatsiya bilan solishtiriladi va yetakchilar jadvali (leaderboard) chiqadi.</p>
+  <div class="w-py" data-title="Mini-AutoML: GridSearchCV bilan yetakchilar jadvali" data-desc="Birinchi ishga tushirish scikit-learn’ni yuklaydi va 20–60 soniya oladi. Yangi nomzod qo‘shing, masalan, GradientBoostingClassifier.">
+  <script type="text/plain" class="kod">
+import numpy as np
+from sklearn.model_selection import GridSearchCV, StratifiedKFold
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.ensemble import RandomForestClassifier
+
+# Sintetik telekom ma’lumoti: abonentlik oylari, daqiqalar, GB, shikoyatlar, narx oshgani
+rng = np.random.default_rng(7)
+n = 600
+oy = rng.integers(1, 60, n)
+daqiqa = rng.gamma(4, 80, n)
+gb = rng.gamma(2, 4, n)
+shikoyat = rng.poisson(0.6, n)
+narx_osdi = rng.integers(0, 2, n)
+logit = -1.2 - 0.04 * oy + 0.9 * shikoyat + 1.1 * narx_osdi - 0.002 * daqiqa + 0.03 * gb
+y = (rng.random(n) < 1 / (1 + np.exp(-logit))).astype(int)
+X = np.column_stack([oy, daqiqa, gb, shikoyat, narx_osdi])
+print("Churn ulushi:", round(y.mean(), 3))
+
+cv = StratifiedKFold(5, shuffle=True, random_state=0)
+nomzodlar = {
+    "LogReg":       (make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000)),
+                     {"logisticregression__C": [0.1, 1, 10]}),
+    "Daraxt":       (DecisionTreeClassifier(random_state=0), {"max_depth": [2, 4, 6]}),
+    "KNN":          (make_pipeline(StandardScaler(), KNeighborsClassifier()),
+                     {"kneighborsclassifier__n_neighbors": [5, 15, 31]}),
+    "RandomForest": (RandomForestClassifier(n_estimators=100, random_state=0), {"max_depth": [4, 8]}),
+}
+natija = []
+for nom, (model, tor) in nomzodlar.items():
+    gs = GridSearchCV(model, tor, cv=cv, scoring="roc_auc").fit(X, y)
+    natija.append((gs.best_score_, nom, gs.best_params_))
+
+print("\nYETAKCHILAR JADVALI (5-fold ROC-AUC)")
+for o, (s, nom, p) in enumerate(sorted(natija, reverse=True), 1):
+    print(f"{o}. {nom:12s} {s:.3f}  {p}")
+  </script></div>
+  <div class="callout warn"><span class="ct">AutoML sehrli tayoqcha emas</span><p>AutoML <b>savolni</b> to‘g‘ri qo‘yib bermaydi (churn qanday ta’riflanadi?), <b>ma’lumot sizishi</b>ni o‘zi topmaydi (masalan, «shartnoma bekor qilingan sana» ustuni javobni oshkor qiladi), biznes xarajatlarini bilmaydi va natijani tushuntirish majburiyatini olib tashlamaydi. Uni kuchli <b>bazaviy model</b> va tezkor tajriba vositasi sifatida ishlating.</p></div>
+
+  <h3>Power BI: yulduz sxema + DAX</h3>
+  <p>Power BI ichida 6–7-ma’ruzalardagi g‘oyalar yashaydi: <b>Power Query</b> — ETL bosqichi, <b>model ko‘rinishi</b> — fakt va o‘lchov jadvallari orasidagi yulduz sxema, <b>DAX o‘lchovlari</b> — kontekstga qarab qayta hisoblanadigan agregatlar (OLAP kubidagi measures). Har bir DAX o‘lchovining mantig‘i SQL bilan ifodalanadi:</p>
+  <pre class="code"><span class="code-cap">DAX o‘lchovlari (Power BI)</span>Jami savdo   = <span class="tb">SUM</span>(fakt_savdo[summa])
+Ulush %      = <span class="tb">DIVIDE</span>([Jami savdo], <span class="tb">CALCULATE</span>([Jami savdo], <span class="tb">ALL</span>(dim_dokon[viloyat])))
+O‘tgan yil   = <span class="tb">CALCULATE</span>([Jami savdo], <span class="tb">SAMEPERIODLASTYEAR</span>(dim_sana[sana]))
+YoY o‘sish % = <span class="tb">DIVIDE</span>([Jami savdo] - [O‘tgan yil], [O‘tgan yil])
+Yil boshidan = <span class="tb">TOTALYTD</span>([Jami savdo], dim_sana[sana])</pre>
+  <div class="w-sql" data-title="DAX → SQL: viloyatlar ulushi (ALL ekvivalenti)" data-desc="Topshiriq: har bir viloyat uchun jami savdo va uning umumiy savdodagi ulushini (%, 1 xona) chiqaring — bu DAX’dagi DIVIDE([Jami savdo], CALCULATE([Jami savdo], ALL(viloyat))) ning SQL ekvivalenti. Ustunlar: viloyat, jami, ulush_foiz; jami bo‘yicha kamayish tartibida. Maslahat: SUM(SUM(f.summa)) OVER ().">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_dokon(dokon_id INTEGER PRIMARY KEY, nomi TEXT, viloyat TEXT);
+CREATE TABLE dim_sana(sana_id INTEGER PRIMARY KEY, sana TEXT, oy INTEGER, yil INTEGER);
+CREATE TABLE fakt_savdo(sana_id INTEGER, dokon_id INTEGER, summa REAL);
+INSERT INTO dim_dokon VALUES (1,'Chilonzor','Toshkent sh.'),(2,'Yunusobod','Toshkent sh.'),(3,'Andijon markaz','Andijon'),(4,'Asaka','Andijon'),(5,'Samarqand markaz','Samarqand'),(6,'Namangan markaz','Namangan');
+INSERT INTO dim_sana VALUES (1,'2025-11-01',11,2025),(2,'2025-12-01',12,2025),(3,'2026-11-01',11,2026),(4,'2026-12-01',12,2026);
+INSERT INTO fakt_savdo VALUES
+(1,1,820),(1,2,760),(1,3,410),(1,4,190),(1,5,450),(1,6,330),
+(2,1,990),(2,2,905),(2,3,520),(2,4,230),(2,5,560),(2,6,400),
+(3,1,880),(3,2,840),(3,3,470),(3,4,220),(3,5,500),(3,6,370),
+(4,1,1080),(4,2,1010),(4,3,600),(4,4,270),(4,5,640),(4,6,455);
+  </script>
+  <script type="text/plain" class="kod">
+-- [Jami savdo] o‘lchovi viloyat kesimida (filtr konteksti = viloyat)
+SELECT d.viloyat, SUM(f.summa) AS jami
+FROM fakt_savdo f JOIN dim_dokon d ON d.dokon_id = f.dokon_id
+GROUP BY d.viloyat;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT d.viloyat,
+       SUM(f.summa) AS jami,
+       ROUND(100.0 * SUM(f.summa) / SUM(SUM(f.summa)) OVER (), 1) AS ulush_foiz
+FROM fakt_savdo f JOIN dim_dokon d ON d.dokon_id = f.dokon_id
+GROUP BY d.viloyat
+ORDER BY jami DESC;
+  </script></div>
+
+  <div class="w-tf" data-title="Tez tekshiruv: 15.1-mavzu"><script type="application/json">
+  [{"s":"KNIME’da tahlil tugunlarni portlar orqali ulab, kod yozmasdan oqim sifatida qurilishi mumkin.","a":true,"e":"Lekin kerak bo‘lsa Python yoki R tugunlari orqali kod ham qo‘shish mumkin."},
+   {"s":"Normalizer’ni ma’lumotni o‘qitish va testga bo‘lishdan oldin qo‘llash xavfsiz.","a":false,"e":"Normallash parametrlari test qismidan ham olinadi — bu ma’lumot sizishi; baholash optimistik chiqadi."},
+   {"s":"DAX’dagi CALCULATE filtr kontekstini o‘zgartirib, o‘lchovni qayta hisoblaydi.","a":true,"e":"Masalan, ALL(viloyat) viloyat filtrini olib tashlab, umumiy jamini beradi."},
+   {"s":"AutoML biznes masalasini va churn ta’rifini avtomatik ravishda to‘g‘ri belgilaydi.","a":false,"e":"Savol, maqsad ustuni va xarajatlar — inson qarori. AutoML faqat modellash qidiruvini avtomatlashtiradi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Sohalarda qo‘llanilishi" data-sub="15.2-mavzu">
+  <h2>Telekom, sog‘liqni saqlash, moliya, savdo va sanoatda qo‘llanilishi</h2>
+  <p class="lead-p">Algoritmlar bir xil, lekin har bir sohada <b>savol</b>, <b>ma’lumot</b>, <b>xato narxi</b> va <b>qonuniy cheklovlar</b> boshqacha. Shu sababli bir sohada «a’lo» model boshqasida yaroqsiz bo‘lishi mumkin.</p>
+
+  <div class="table-wrap"><div class="cap">15.2-jadval. Sohalar bo‘yicha tipik data mining masalalari</div>
+  <table><thead><tr><th>Soha</th><th>Masalalar</th><th>Ma’lumot</th><th>Usullar</th><th>Asosiy mezon</th></tr></thead><tbody>
+    <tr><td>Telekom</td><td>churn, keyingi eng yaxshi taklif, tarmoq anomaliyalari, tayanch stansiya yuklamasi prognozi</td><td>CDR (qo‘ng‘iroq yozuvlari), trafik, to‘lovlar, shikoyatlar, qo‘ng‘iroqlar grafi</td><td>tasniflash, graf tahlili, vaqt qatorlari, klasterlash</td><td>top-dekil lift, saqlab qolingan daromad</td></tr>
+    <tr><td>Sog‘liqni saqlash</td><td>tashxisga yordam, qayta yotqizish xavfi, epidemiya prognozi, tibbiy tasvirlar</td><td>elektron tibbiy yozuvlar, laboratoriya, tasvirlar, sensorlar</td><td>tasniflash, omon qolish tahlili, chuqur o‘qitish</td><td>sezgirlik (recall), kalibrlash, tushuntiriluvchanlik</td></tr>
+    <tr><td>Moliya</td><td>kredit skoringi, firibgarlik, pul yuvishga qarshi kurash (AML), mijoz segmentlari</td><td>tranzaksiyalar, kredit tarixi, qurilma va IP ma’lumotlari</td><td>logistik regressiya (skorkarta), gradient boosting, anomaliya izlash, graf</td><td>Gini/ROC-AUC, KS, precision@k, yo‘qotish summasi</td></tr>
+    <tr><td>Savdo</td><td>savat tahlili, talab prognozi, segmentatsiya, tavsiyalar, narx optimallash</td><td>cheklar, sodiqlik kartalari, onlayn klikstrim, zaxiralar</td><td>Apriori, vaqt qatorlari, klasterlash, kollaborativ filtrlash</td><td>lift (qoidalar), MAPE, konversiya, o‘rtacha chek</td></tr>
+    <tr><td>Sanoat</td><td>bashoratli texnik xizmat, sifat nazorati, energiya sarfini optimallash</td><td>sensorlar (tebranish, harorat), jurnal yozuvlari, tasvirlar</td><td>anomaliya izlash, vaqt qatorlari, kompyuter ko‘rishi, omon qolish modellari</td><td>to‘xtab qolish vaqtining kamayishi, soxta signal ulushi</td></tr>
+  </tbody></table></div>
+
+  <div class="tabs">
+    <div class="tab" data-label="Telekom">
+      <p>O‘zbekistonda to‘rtta yirik mobil operator raqobatlashadi — abonentni saqlab qolish yangisini jalb qilishdan arzon. Tipik oqim: ombordagi CDR va to‘lovlardan oylik belgilar (daqiqalar dinamikasi, internet hajmi, balans to‘ldirish chastotasi, shikoyatlar) → churn ehtimoli → eng xavfli 5–10% ga shaxsiy taklif. Graf belgisi «qo‘ng‘iroq qiladigan do‘stlaridan qanchasi ketdi» ko‘pincha eng kuchli bashoratchilardan biri bo‘ladi (14-ma’ruza). Qo‘shimcha masalalar: tayanch stansiyalar yuklamasini prognoz qilish (13-ma’ruza), roumingdagi firibgarlik, SIM-karta almashtirish hujumlarini aniqlash.</p>
+    </div>
+    <div class="tab" data-label="Sog‘liqni saqlash">
+      <p>Bu sohada xato narxi asimmetrik: kasalni «sog‘lom» deb o‘tkazib yuborish (FN) ko‘pincha soxta signal (FP) dan ancha qimmat — shuning uchun <b>sezgirlik (recall)</b> ustuvor, chegara past qo‘yiladi. Model qarorini shifokor tushunishi kerak (tushuntiriluvchanlik), ma’lumotlar esa eng sezgir toifadagi shaxsiy ma’lumotlar. Misollar: diabet asoratlari xavfini baholash, shifoxonaga qayta yotqizish xavfi, gripp mavsumi yuklamasini prognoz qilish, rentgen tasvirlarida o‘pka patologiyasini aniqlashda yordamchi tizimlar.</p>
+    </div>
+    <div class="tab" data-label="Moliya">
+      <p>Kredit skoringida an’anaviy ravishda <b>logistik regressiya asosidagi skorkartalar</b> ishlatiladi: belgilar WoE (Weight of Evidence) bilan kodlanadi, kuchi IV (Information Value) bilan baholanadi, natija ballarga aylantiriladi — regulyator va mijozga tushuntirish oson. Firibgarlikda sinflar keskin muvozanatsiz (0.1% dan kam), shuning uchun aniqlik (accuracy) ma’nosiz: precision@k, recall va yo‘qotilgan summa o‘lchanadi. Humo va Uzcard kabi to‘lov tizimlarida qaror millisekundlarda qabul qilinadi (12-ma’ruzadagi oqim tahlili).</p>
+    </div>
+    <div class="tab" data-label="Savdo">
+      <p>Korzinka va Makro kabi tarmoqlar uchun asosiy masalalar: savat tahlili (9-ma’ruza: «non + qatiq + pishloq» qoidalari va ularning lift qiymati), har bir do‘kon va mahsulot uchun talab prognozi (13-ma’ruza), sodiqlik kartasi egalarini segmentlash (11-ma’ruza). Uzum kabi marketpleyslarda esa tavsiyalar tizimi (15.3-mavzu) daromadning sezilarli qismini shakllantiradi, narxlar esa raqobatchilar va talab elastikligiga qarab dinamik o‘zgaradi.</p>
+    </div>
+    <div class="tab" data-label="Sanoat">
+      <p>Tog‘-kon va metallurgiya korxonalarida karyer samosvallari, tegirmonlar, nasoslar kabi qimmat uskunalar uchun <b>bashoratli texnik xizmat</b> (predictive maintenance) tipik masala: tebranish va harorat sensorlari oqimidan nosozlik belgilarini oldindan aniqlash (anomaliya izlash, qolgan foydali umrni bashorat qilish). Sifat nazoratida kompyuter ko‘rishi mahsulot nuqsonlarini aniqlaydi, energetikada esa iste’mol prognozi bilan yuklama rejalanadi. Kursimizning metaforasi — «ma’lumot koni» — aynan shu yerda so‘zma-so‘z ma’noga ega bo‘ladi.</p>
+    </div>
+  </div>
+
+  <div class="callout warn"><span class="ct">Qonun va axloq</span><p>O‘zbekistonda shaxsga doir ma’lumotlar bilan ishlash 2019-yilda qabul qilingan «Shaxsga doir ma’lumotlar to‘g‘risida»gi Qonun bilan tartibga solinadi: ishlov berish uchun asos (rozilik), maqsad bilan cheklash, himoya choralari, fuqarolar shaxsiy ma’lumotlarini mamlakat hududidagi serverlarda saqlash talabi. Tibbiy va moliyaviy ma’lumotlar uchun talablar yanada qat’iy. Modellarda <b>adolatsizlik (bias)</b> — masalan, bir hudud yoki jins vakillariga tizimli ravishda kredit rad etilishi — texnik emas, ijtimoiy xavf; uni o‘lchash va kamaytirish loyiha rejasining bir qismi bo‘lishi kerak.</p></div>
+
+  <div class="w-quiz" data-title="15.2-mavzu: mezonni tanlang"><script type="application/json">
+  [{"q":"Firibgar tranzaksiyalar ulushi 0.05%. Model hamma tranzaksiyani «toza» deydi. Uning aniqligi (accuracy) 99.95%. Bu model yaxshimi?","o":["Yo‘q — u birorta firibgarlikni topmaydi; recall, precision@k va yo‘qotish summasi muhim","Ha, aniqlik juda yuqori","Ha, agar ROC-AUC hisoblanmasa","Faqat test to‘plami kichik bo‘lsa yomon"],"a":0,"e":"Muvozanatsiz sinflarda accuracy aldamchi."},
+   {"q":"Kasallikni erta aniqlash modelida qaysi xato odatda qimmatroq?","o":["Kasalni sog‘lom deb o‘tkazib yuborish (FN)","Sog‘lomni qo‘shimcha tekshiruvga yuborish (FP)","Ikkalasi teng","Hech biri"],"a":0,"e":"Shu sabab sezgirlik ustuvor, qaror chegarasi pastroq qo‘yiladi."},
+   {"q":"Bank kredit skorkartasida nima uchun ko‘pincha logistik regressiya tanlanadi?","o":["Natijani regulyator va mijozga tushuntirish oson, ballarga aylantiriladi","U har doim eng yuqori aniqlik beradi","U ma’lumot tayyorlashni talab qilmaydi","U faqat matnli ma’lumot bilan ishlaydi"],"a":0,"e":"Tushuntiriluvchanlik va barqarorlik moliyada juda muhim."}]
+  </script></div>
+  <div class="w-match" data-title="Soha va masala"><script type="application/json">
+  [["Telekom","abonent ketishini (churn) bashorat qilish"],["Sog‘liqni saqlash","qayta yotqizish xavfini baholash"],["Moliya","kredit skoringi va firibgarlikni aniqlash"],["Savdo","savat tahlili va talab prognozi"],["Sanoat","sensorlar asosida bashoratli texnik xizmat"],["Davlat xizmatlari (my.gov.uz)","murojaatlarni mavzu bo‘yicha avtomatik yo‘naltirish"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ilmiy prototiplar" data-sub="15.3-mavzu">
+  <h2>Ilmiy prototiplar: Monte-Karlo, churn modeli, tavsiyalar tizimi</h2>
+  <p class="lead-p">Prototip — g‘oyani tez va arzon tekshirish uchun qurilgan ishlaydigan model. U mukammal bo‘lishi shart emas, lekin <b>savolga javob berishi</b>, <b>takrorlanuvchan</b> bo‘lishi va <b>baholangan</b> bo‘lishi kerak. Quyidagi uchta prototip — data mining amaliyotida eng ko‘p uchraydigan uchta janr: simulyatsiya, bashorat va tavsiya.</p>
+
+  <h3>1. Monte-Karlo: tasodif yordamida hisoblash</h3>
+  <p>Usul 1940-yillarda Los-Alamosda S. Ulam, J. fon Neyman va N. Metropolis tomonidan neytronlar tarqalishini hisoblash uchun rivojlantirilgan; nomi Monako’dagi mashhur kazino sharafiga qo‘yilgan. G‘oya: agar <code>E[f(X)]</code> ni analitik hisoblash qiyin bo‘lsa, X dan N ta tasodifiy namuna olib, o‘rtachasini olamiz:</p>
+  <div class="callout def"><span class="ct">Monte-Karlo bahosi</span><p><code>E[f(X)] ≈ (1/N) Σ<sub>i=1..N</sub> f(x<sub>i</sub>)</code>, standart xato <code>σ/√N</code>. Aniqlikni 10 baravar oshirish uchun namunalar sonini <b>100 baravar</b> oshirish kerak — bu usulning asosiy «narxi». Afzalligi: o‘lchamlar soniga deyarli bog‘liq emas, shuning uchun murakkab, ko‘p o‘zgaruvchili tizimlarda (moliyaviy xavf, logistika, fizik jarayonlar) yagona amaliy yo‘l bo‘lishi mumkin.</p></div>
+  <p>Klassik misol — π ni baholash: [0, 1]² kvadratga tasodifiy nuqta tashlaymiz; chorak doira ichiga tushish ehtimoli π/4. Simulyatorda nuqtalar soni oshgani sari baho qanday «tinchlanishi»ni va xato <code>1/√N</code> qonuniga bo‘ysunishini kuzating.</p>
+  <div class="card" id="m15-mc">
+    <style>
+      #m15-mc canvas{width:100%;max-width:680px;height:auto;display:block;border-radius:12px;border:1px solid var(--line-2);background:#0E0B07}
+      #m15-mc .m15-st{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:10px 0}
+      #m15-mc .m15-st div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font:600 .78rem var(--f-mono);color:var(--text-2)}
+      #m15-mc .m15-st b{display:block;font-size:1.02rem;color:var(--accent)}
+    </style>
+    <canvas width="680" height="320"></canvas>
+    <div class="m15-st"><div>Nuqtalar N<b class="m15-n">0</b></div><div>Doira ichida<b class="m15-in">0</b></div><div>π bahosi<b class="m15-pi">—</b></div><div>Xato |π̂ − π|<b class="m15-er">—</b></div><div>95% oraliq<b class="m15-ci">—</b></div></div>
+    <div class="row">
+      <button class="btn sm" type="button" data-k="100">+100</button>
+      <button class="btn sm" type="button" data-k="1000">+1 000</button>
+      <button class="btn sm" type="button" data-k="10000">+10 000</button>
+      <button class="btn sm primary" type="button" data-a="auto">Avto (100 000 gacha)</button>
+      <button class="btn sm" type="button" data-a="reset">Qaytadan</button>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m15-mc'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var cv=q('canvas'),cx=cv.getContext('2d'),N=0,IN=0,H=[],timer=null,S=290,X0=15,Y0=15;
+    function bg(){cx.fillStyle='#0E0B07';cx.fillRect(0,0,680,320);cx.strokeStyle='rgba(255,255,255,.25)';cx.strokeRect(X0,Y0,S,S);
+      cx.strokeStyle='#4FD1C5';cx.lineWidth=2;cx.beginPath();cx.arc(X0,Y0+S,S,-Math.PI/2,0);cx.stroke();cx.lineWidth=1;}
+    function plot(){var x0=340,y0=15,wd=325,ht=275;cx.fillStyle='#0E0B07';cx.fillRect(x0-12,0,692-x0,320);cx.strokeStyle='rgba(255,255,255,.2)';cx.strokeRect(x0,y0,wd,ht);
+      var lo=2.9,hi=3.4;function Y(v){return y0+ht-(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*ht;}function X(n){return x0+Math.log10(n)/5*wd;}
+      cx.fillStyle='rgba(96,165,250,.15)';cx.beginPath();for(var e=1;e<=5;e+=0.05){var n=Math.pow(10,e);cx.lineTo(X(n),Y(Math.PI+1.96*1.642/Math.sqrt(n)));}for(var e=5;e>=1;e-=0.05){var n=Math.pow(10,e);cx.lineTo(X(n),Y(Math.PI-1.96*1.642/Math.sqrt(n)));}cx.closePath();cx.fill();
+      cx.strokeStyle='#F4EEE2';cx.setLineDash([5,4]);cx.beginPath();cx.moveTo(x0,Y(Math.PI));cx.lineTo(x0+wd,Y(Math.PI));cx.stroke();cx.setLineDash([]);
+      cx.strokeStyle='#F5B83D';cx.lineWidth=2;cx.beginPath();H.forEach(function(h,i){if(i)cx.lineTo(X(h[0]),Y(h[1]));else cx.moveTo(X(h[0]),Y(h[1]));});cx.stroke();cx.lineWidth=1;
+      cx.fillStyle='#8C836F';cx.font='11px JetBrains Mono, monospace';['10','100','1k','10k','100k'].forEach(function(t,i){cx.fillText(t,X(Math.pow(10,i+1))-10,y0+ht+16);});
+      cx.fillText('3.4',x0-30,y0+8);cx.fillText('2.9',x0-30,y0+ht);cx.fillStyle='#C8BEA8';cx.fillText('π bahosi va 95% xato koridori (log N)',x0+6,y0+14);}
+    function add(k){var ctx=cx;for(var i=0;i<k;i++){var x=Math.random(),y=Math.random(),ins=x*x+y*y<=1;N++;if(ins)IN++;
+        if(N<=20000){ctx.fillStyle=ins?'rgba(245,184,61,.85)':'rgba(251,113,133,.75)';ctx.fillRect(X0+x*S,Y0+S-y*S,1.6,1.6);}
+        if(N>=10&&(N<200||N%Math.max(1,Math.floor(N/150))===0))H.push([N,4*IN/N]);}
+      plot();var p=IN/N,pi=4*p,se=4*Math.sqrt(p*(1-p)/N);q('.m15-n').textContent=N.toLocaleString('ru-RU');q('.m15-in').textContent=IN.toLocaleString('ru-RU');
+      q('.m15-pi').textContent=pi.toFixed(5);q('.m15-er').textContent=Math.abs(pi-Math.PI).toFixed(5);q('.m15-ci').textContent='±'+(1.96*se).toFixed(4);}
+    function reset(){if(timer){clearInterval(timer);timer=null;q('[data-a=auto]').textContent='Avto (100 000 gacha)';}N=0;IN=0;H=[];bg();plot();['.m15-n','.m15-in'].forEach(function(s){q(s).textContent='0';});['.m15-pi','.m15-er','.m15-ci'].forEach(function(s){q(s).textContent='—';});}
+    w.addEventListener('click',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-k'),a=e.target.getAttribute&&e.target.getAttribute('data-a');
+      if(k)add(+k);if(a==='reset')reset();
+      if(a==='auto'){if(timer){clearInterval(timer);timer=null;e.target.textContent='Avto (100 000 gacha)';return;}e.target.textContent='To‘xtatish';timer=setInterval(function(){add(N<2000?50:(N<20000?500:2500));if(N>=100000){clearInterval(timer);timer=null;q('[data-a=auto]').textContent='Avto (100 000 gacha)';}},60);}});
+    reset();
+  })();
+  </script>
+
+  <p>Endi biznes masalasi. Do‘kon har kuni ertalab non buyurtma qiladi: talab tasodifiy (o‘rtacha 300 dona, std 60). Bitta non 2 500 so‘mga olinadi, 4 000 so‘mga sotiladi, kechqurun qolgani 500 so‘mga arzonlashtiriladi. Qancha buyurtma qilish kerak? Bu — klassik <b>«gazeta sotuvchisi» (newsvendor)</b> masalasi. Monte-Karlo 20 000 «kun»ni simulyatsiya qiladi va natijani analitik javob bilan solishtiradi.</p>
+  <div class="w-py" data-title="Monte-Karlo: optimal kunlik buyurtma" data-desc="Sotish narxini 5 000 ga oshiring yoki arzonlashtirish narxini 0 qiling: optimal Q qanday siljiydi?">
+  <script type="text/plain" class="kod">
+import numpy as np
+from statistics import NormalDist
+
+rng = np.random.default_rng(1)
+narx, tannarx, qoldiq_narx = 4000, 2500, 500          # so‘m
+kunlar = 20000
+talab = rng.normal(300, 60, kunlar).clip(0).round()   # kunlik non talabi (dona)
+
+def foyda(Q):
+    sotildi = np.minimum(talab, Q)
+    ortdi = Q - sotildi
+    return sotildi * narx + ortdi * qoldiq_narx - Q * tannarx
+
+print("  Q    o‘rtacha foyda     std   zarar kunlari, %")
+natija = []
+for Q in range(240, 381, 20):
+    f = foyda(Q)
+    natija.append((f.mean(), Q))
+    print(f"{Q:4d} {f.mean():15,.0f} {f.std():9,.0f} {np.mean(f < 0) * 100:10.2f}")
+print("Simulyatsiya bo‘yicha eng yaxshi Q:", max(natija)[1])
+
+kritik = (narx - tannarx) / (narx - qoldiq_narx)       # ortiqcha va kam buyurtma narxlari nisbati
+print("Analitik javob: kritik nisbat =", round(kritik, 3),
+      "-> Q* =", round(NormalDist(300, 60).inv_cdf(kritik)))
+
+N = 100_000                                            # bonus: pi ni baholash
+x, y = rng.random(N), rng.random(N)
+print("pi bahosi:", 4 * np.mean(x ** 2 + y ** 2 <= 1))
+  </script></div>
+
+  <h3>2. Churn modeli: kim ketadi?</h3>
+  <ol class="steps">
+    <li><span class="st-title">Ta’rif</span> «Churn» aniq ta’riflanadi: masalan, «keyingi 30 kunda birorta to‘lov va qo‘ng‘iroq yo‘q». Kuzatuv oynasi (belgilar olinadigan davr) va bashorat oynasi ajratiladi — aks holda sizish bo‘ladi.</li>
+    <li><span class="st-title">Belgilar</span> abonentlik muddati, foydalanish dinamikasi (oxirgi oy / oldingi 3 oy), shikoyatlar, tarif va narx o‘zgarishi, to‘lov intizomi, graf belgilari (ketgan do‘stlar soni).</li>
+    <li><span class="st-title">Model</span> asos — logistik regressiya (talqin uchun), keyin gradient boosting; sinflar muvozanatsiz bo‘lsa — <code>class_weight</code>, chegarani sozlash.</li>
+    <li><span class="st-title">Baholash</span> ROC-AUC (tartiblash sifati), precision/recall (chegara tanlovi), <b>top-dekil lift</b> va iqtisodiy samara: saqlab qolingan daromad − aksiya xarajati.</li>
+    <li><span class="st-title">Joriy etish</span> har oy skor → CRM, A/B test bilan aksiya samarasini o‘lchash, drift monitoringi (12-ma’ruza).</li>
+  </ol>
+  <div class="w-py" data-title="Churn prototipi: logistik regressiya, AUC va lift" data-desc="Qaror chegarasini 0.2 ga tushiring: precision va recall qanday o‘zgaradi? Qaysi belgi eng kuchli?">
+  <script type="text/plain" class="kod">
+import numpy as np
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score, confusion_matrix, precision_score, recall_score
+
+rng = np.random.default_rng(7)
+n = 2000                                    # sintetik telekom abonentlari
+oy = rng.integers(1, 60, n)                 # abonentlik muddati, oy
+daqiqa = rng.gamma(4, 80, n)                # oylik daqiqalar
+gb = rng.gamma(2, 4, n)                     # oylik internet, GB
+shikoyat = rng.poisson(0.6, n)              # oxirgi 3 oydagi shikoyatlar
+narx_osdi = rng.integers(0, 2, n)           # tarif narxi oshdimi
+dost_ketdi = rng.binomial(5, 0.15, n)       # graf belgisi: ketgan «do‘stlar»
+logit = (-1.4 - 0.04 * oy + 0.9 * shikoyat + 1.1 * narx_osdi
+         - 0.002 * daqiqa + 0.03 * gb + 0.5 * dost_ketdi)
+y = (rng.random(n) < 1 / (1 + np.exp(-logit))).astype(int)
+nomlar = ["oy", "daqiqa", "gb", "shikoyat", "narx_osdi", "dost_ketdi"]
+X = np.column_stack([oy, daqiqa, gb, shikoyat, narx_osdi, dost_ketdi])
+
+Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.3, stratify=y, random_state=0)
+sc = StandardScaler().fit(Xtr)                         # faqat o‘qitish qismida o‘rganiladi!
+model = LogisticRegression(max_iter=1000).fit(sc.transform(Xtr), ytr)
+p = model.predict_proba(sc.transform(Xte))[:, 1]
+
+print("Churn ulushi:", round(y.mean(), 3), "| ROC-AUC:", round(roc_auc_score(yte, p), 3))
+print("Standartlangan koeffitsientlar (ta’sir kuchi):")
+for nom, k in sorted(zip(nomlar, model.coef_[0]), key=lambda t: -abs(t[1])):
+    print(f"  {nom:11s} {k:+.3f}")
+for chegara in (0.5, 0.3):
+    yhat = (p >= chegara).astype(int)
+    print(f"chegara {chegara}: matritsa {confusion_matrix(yte, yhat).tolist()}  "
+          f"precision {precision_score(yte, yhat):.2f}  recall {recall_score(yte, yhat):.2f}")
+top = np.argsort(-p)[: len(p) // 10]
+print("Top-10% lift:", round(yte[top].mean() / yte.mean(), 2))
+  </script></div>
+
+  <h3>3. Tavsiyalar tizimi: «buni olganlar yana nimani oldi?»</h3>
+  <div class="table-wrap"><div class="cap">15.3-jadval. Tavsiya usullari</div>
+  <table><thead><tr><th>Usul</th><th>G‘oya</th><th>Kuchli tomoni</th><th>Zaif tomoni</th></tr></thead><tbody>
+    <tr><td>Mashhurlik</td><td>eng ko‘p sotilganlar</td><td>oddiy, sovuq startda ishlaydi</td><td>shaxsiylashtirilmagan</td></tr>
+    <tr><td>Kontentga asoslangan</td><td>mahsulot tavsifi/kategoriyasi bo‘yicha o‘xshashlar</td><td>yangi mahsulotga ham tavsiya beradi</td><td>«qiziqishlar pufagi», belgilar kerak</td></tr>
+    <tr><td>Kollaborativ: user-based</td><td>sizga o‘xshash foydalanuvchilar yoqtirganlar</td><td>kutilmagan kashfiyotlar</td><td>foydalanuvchilar ko‘p — hisob qimmat, tez o‘zgaradi</td></tr>
+    <tr><td>Kollaborativ: item-based</td><td>siz yoqtirgan mahsulotlarga o‘xshash mahsulotlar</td><td>barqaror, oldindan hisoblanadi, tushuntirish oson</td><td>sovuq start, siyrak matritsa</td></tr>
+    <tr><td>Matritsa faktorizatsiyasi (SVD, ALS)</td><td>foydalanuvchi va mahsulotni yashirin omillar vektorlariga ajratish: <code>r̂<sub>ui</sub> = p<sub>u</sub> · q<sub>i</sub></code></td><td>siyrak ma’lumotda kuchli; Netflix Prize (2006–2009) g‘olib yondashuvlari asosi</td><td>talqin qilish qiyin</td></tr>
+  </tbody></table></div>
+  <div class="callout def"><span class="ct">Item-based kollaborativ filtrlash</span><p>Mahsulotlar o‘xshashligi — baholar vektorlari orasidagi kosinus: <code>sim(i, j) = Σ<sub>u</sub> r<sub>ui</sub> r<sub>uj</sub> / (‖r<sub>i</sub>‖ · ‖r<sub>j</sub>‖)</code>.<br>Foydalanuvchi u ning i mahsulotga bahosi: <code>r̂<sub>ui</sub> = Σ<sub>j ∈ N(i)</sub> sim(i, j) · r<sub>uj</sub> / Σ<sub>j ∈ N(i)</sub> |sim(i, j)|</code>, bu yerda N(i) — u baholagan va i ga yetarlicha o‘xshash mahsulotlar. Amazon bu yondashuvni katta miqyosda qo‘llagani bilan mashhur (Linden va boshq., 2003).</p></div>
+  <div class="w-py" data-title="Item-based tavsiyalar: Uzum uslubidagi prototip" data-desc="Yangi foydalanuvchi qo‘shing yoki o‘xshashlik chegarasini 0.3 dan 0.6 ga oshiring: tavsiyalar qanday o‘zgaradi?">
+  <script type="text/plain" class="kod">
+import math
+mahsulotlar = ["Telefon g‘ilofi", "Quloqchin", "Powerbank", "Smart-soat", "Kitob", "Choynak"]
+baho = {   # foydalanuvchi -> {mahsulot indeksi: baho 1..5}
+    "Aziz":    {0: 5, 1: 4, 2: 4, 4: 1},
+    "Malika":  {0: 4, 1: 5, 3: 4, 5: 2},
+    "Bekzod":  {1: 4, 2: 5, 3: 5},
+    "Dilnoza": {4: 5, 5: 4, 0: 1},
+    "Jasur":   {0: 5, 2: 4, 3: 4, 1: 5},
+    "Nilufar": {4: 4, 5: 5, 3: 1},
+}
+CHEGARA = 0.3                                   # qo‘shni bo‘lish uchun minimal o‘xshashlik
+
+def vektor(i):
+    return {u: r[i] for u, r in baho.items() if i in r}
+
+def kosinus(i, j):
+    a, b = vektor(i), vektor(j)
+    umumiy = set(a) & set(b)
+    if not umumiy:
+        return 0.0
+    s = sum(a[u] * b[u] for u in umumiy)
+    return s / (math.sqrt(sum(v * v for v in a.values())) * math.sqrt(sum(v * v for v in b.values())))
+
+n = len(mahsulotlar)
+S = [[kosinus(i, j) for j in range(n)] for i in range(n)]
+print("Mahsulotlar o‘xshashligi (kosinus):")
+for i in range(n):
+    print(f"  {mahsulotlar[i]:16s}", " ".join(f"{S[i][j]:.2f}" for j in range(n)))
+
+def bashorat(foyd, i):
+    r = baho[foyd]
+    qoshni = [j for j in r if j != i and S[i][j] >= CHEGARA]
+    if not qoshni:
+        return None
+    return sum(S[i][j] * r[j] for j in qoshni) / sum(abs(S[i][j]) for j in qoshni)
+
+for foyd in ["Bekzod", "Dilnoza", "Nilufar"]:
+    tav = [(bashorat(foyd, i), mahsulotlar[i]) for i in range(n) if i not in baho[foyd]]
+    tav = sorted([t for t in tav if t[0] is not None], reverse=True)
+    print(f"{foyd:8s} uchun:", [(m, round(p, 2)) for p, m in tav] or "yetarli o‘xshash mahsulot yo‘q")
+  </script></div>
+  <div class="callout tip"><span class="ct">Tavsiyani qanday baholash kerak?</span><p>Oflayn: o‘tmishdagi xaridlarning bir qismini yashirib, <b>precision@k</b> (top-k tavsiyadan qanchasi haqiqatda olingan), <b>recall@k</b>, NDCG; baholar uchun RMSE. Onlayn: A/B test — konversiya, o‘rtacha chek, tavsiyalardan kelgan daromad ulushi. Faqat aniqlik emas, <b>xilma-xillik</b> va <b>yangilik</b> ham muhim: hamma uchun bir xil «bestseller» — yomon tavsiya tizimi.</p></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘ri yo‘l</th></tr></thead><tbody>
+    <tr><td>Vositani masaladan oldin tanlash («bizda Power BI bor, demak…»)</td><td>vosita imkoniyatiga moslab savol buziladi</td><td>avval CRISP-DM’ning biznesni tushunish bosqichi, keyin vosita</td></tr>
+    <tr><td>Normallash, to‘ldirish yoki belgi tanlashni bo‘lishdan oldin butun ma’lumotda bajarish</td><td>ma’lumot sizishi, optimistik baholash</td><td>barcha o‘rganiladigan qadamlar faqat o‘qitish qismida (pipeline ichida)</td></tr>
+    <tr><td>Muvozanatsiz sinflarda accuracy bilan baholash</td><td>«hech narsa topmaydigan» model a’lo ko‘rinadi</td><td>precision/recall, PR-AUC, lift, xarajat matritsasi</td></tr>
+    <tr><td>Churn ta’rifida kelajak ma’lumotidan foydalanish</td><td>model «javobni ko‘rib» o‘qiydi, ishlab chiqarishda qulaydi</td><td>kuzatuv va bashorat oynalarini qat’iy ajratish</td></tr>
+    <tr><td>Monte-Karloda juda kam takror</td><td>natija tasodifiy tebranadi, noto‘g‘ri qaror</td><td>xatoni <code>σ/√N</code> bilan baholab, N ni yetarli tanlash; urug‘ (seed) ni qayd etish</td></tr>
+    <tr><td>Tavsiyalar tizimini faqat oflayn aniqlik bilan baholash</td><td>hammaga bir xil bestseller, xilma-xillik yo‘q</td><td>precision@k + xilma-xillik + A/B test</td></tr>
+    <tr><td>Prototipni hujjatsiz va takrorlanmas qoldirish</td><td>natijani hech kim qayta hosil qila olmaydi</td><td>versiyalangan kod/oqim, ma’lumot manbai, parametrlar va urug‘lar</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>KNIME, RapidMiner — vizual oqimlar; Python — to‘liq moslashuvchanlik; Power BI — yulduz sxema + DAX + dashboard; AutoML — model qidiruvini avtomatlashtirish.</li>
+    <li>Vizual oqimda ham qoidalar bir xil: o‘qish → tozalash → bo‘lish → o‘qitish → bashorat → baholash; sizishga yo‘l qo‘ymang.</li>
+    <li>Sohalar: telekom (churn, lift), tibbiyot (recall, tushuntirish), moliya (skorkarta, firibgarlik), savdo (savat, prognoz), sanoat (bashoratli xizmat).</li>
+    <li>Monte-Karlo: <code>(1/N)Σ f(x<sub>i</sub>)</code>, xato <code>~ 1/√N</code>; noaniqlik ostida qaror.</li>
+    <li>Churn: ta’rif + oynalar + belgilar + ROC-AUC/precision/recall/lift + iqtisodiy samara.</li>
+    <li>Tavsiyalar: mashhurlik, kontent, user/item-based CF (kosinus), matritsa faktorizatsiyasi; sovuq start.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-telefon:</span><b>Telekom</b>Operator har oy ketish xavfi eng yuqori 5% abonentga shaxsiy chegirma yuboradi va A/B test bilan samarani o‘lchaydi.</div>
+    <div><span class="e">:ik-savat:</span><b>Marketpleys</b>Uzum’da «bu mahsulot bilan birga olinadi» bloki — item-based tavsiya va savat qoidalari gibridi.</div>
+    <div><span class="e">:ik-zavod:</span><b>Sanoat</b>Kon uskunalaridagi tebranish sensorlari: anomaliya signali → rejadan tashqari to‘xtashdan oldin ta’mirlash.</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"Monte-Karlo bahosining aniqligini 10 baravar oshirish uchun namunalar sonini 10 baravar oshirish yetarli.","a":false,"e":"Xato 1/√N ga proporsional — 100 baravar ko‘p namuna kerak."},
+   {"s":"Top-10% lift = 3 bo‘lsa, model tanlagan 10% abonent ichida ketuvchilar ulushi umumiy ulushdan 3 baravar yuqori.","a":true,"e":"Lift — modelning «saralash» qobiliyatining biznesga tushunarli o‘lchovi."},
+   {"s":"Item-based kollaborativ filtrlash yangi qo‘shilgan, hali hech kim baholamagan mahsulotni darhol tavsiya qila oladi.","a":false,"e":"Bu — sovuq start muammosi; yangi mahsulotga kontentga asoslangan yoki gibrid usul kerak."},
+   {"s":"Power BI’dagi ma’lumotlar modeli ko‘pincha yulduz sxema ko‘rinishida quriladi.","a":true,"e":"Fakt jadvali va o‘lchov jadvallari — DAX o‘lchovlari shu model ustida ishlaydi."},
+   {"s":"Sog‘liqni saqlashda modelni faqat accuracy bo‘yicha tanlash yetarli.","a":false,"e":"Xatolar narxi asimmetrik: sezgirlik, kalibrlash va tushuntiriluvchanlik muhim."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Kod topshiriqlari" data-sub="Amaliyot">
+  <h2>Kod topshiriqlari</h2>
+  <p class="lead-p">Prototiplarning «yuragi»ni toza Python’da yozing va <b>Tekshirish</b> tugmasini bosing.</p>
+  <div class="w-py" data-title="1. Kosinus o‘xshashlik" data-desc="Ikki qatorda bir xil uzunlikdagi ikkita baho vektori. «Kosinus: 0.xxx» ni 3 xona aniqlikda chiqaring." data-stdin="1 2 3\n4 5 6">
+  <script type="text/plain" class="kod">
+a = list(map(float, input().split()))
+b = list(map(float, input().split()))
+# davom ettiring
+  </script>
+  <script type="application/json" class="testlar">[{"in":"1 2 3\n4 5 6","out":"Kosinus: 0.975"},{"in":"1 0\n0 1","out":"Kosinus: 0.000","nom":"perpendikulyar"},{"in":"2 2\n1 1","out":"Kosinus: 1.000","nom":"bir yo‘nalish"}]</script>
+  <script type="text/plain" class="yechim">
+import math
+a = list(map(float, input().split()))
+b = list(map(float, input().split()))
+s = sum(x * y for x, y in zip(a, b))
+na = math.sqrt(sum(x * x for x in a))
+nb = math.sqrt(sum(y * y for y in b))
+print(f"Kosinus: {s / (na * nb):.3f}")
+  </script></div>
+
+  <div class="w-py" data-title="2. Top-k lift" data-desc="1-qatorda ulush k (masalan 0.2), 2-qatorda model ballari, 3-qatorda haqiqiy yorliqlar (1 — ketdi). Ballar bo‘yicha kamayish tartibida eng yuqori max(1, int(k·n)) ta mijozni oling va «Lift: x.xx» ni chiqaring." data-stdin="0.2\n0.9 0.8 0.7 0.6 0.5 0.4 0.3 0.2 0.1 0.05\n1 1 0 1 0 0 0 0 0 0">
+  <script type="text/plain" class="kod">
+k = float(input())
+ball = list(map(float, input().split()))
+y = list(map(int, input().split()))
+# davom ettiring
+  </script>
+  <script type="application/json" class="testlar">[{"in":"0.2\n0.9 0.8 0.7 0.6 0.5 0.4 0.3 0.2 0.1 0.05\n1 1 0 1 0 0 0 0 0 0","out":"Lift: 3.33"},{"in":"0.5\n0.1 0.9 0.4 0.8\n0 1 0 0","out":"Lift: 2.00","nom":"tartiblanmagan ballar"},{"in":"0.25\n0.3 0.2 0.1 0.4\n0 1 1 0","out":"Lift: 0.00","nom":"yomon model"}]</script>
+  <script type="text/plain" class="yechim">
+k = float(input())
+ball = list(map(float, input().split()))
+y = list(map(int, input().split()))
+n = len(y)
+top = max(1, int(k * n + 1e-9))
+tartib = sorted(range(n), key=lambda i: -ball[i])[:top]
+ulush_top = sum(y[i] for i in tartib) / top
+ulush = sum(y) / n
+print(f"Lift: {ulush_top / ulush:.2f}")
+  </script></div>
+
+  <div class="boss">
+    <h3>Boss level: item-based bashorat</h3>
+    <p>1-qatorda foydalanuvchining barcha mahsulotlarga baholari (0 — baholanmagan), 2-qatorda maqsad mahsulotning har bir mahsulot bilan o‘xshashligi. Faqat baholangan va o‘xshashligi 0 dan farqli mahsulotlar bo‘yicha <code>r̂ = Σ sim·r / Σ |sim|</code> ni hisoblang: «Bashorat: x.xx». Bunday mahsulot yo‘q bo‘lsa — «Bashorat: mumkin emas». <span class="xp">+40 XP</span></p>
+    <div class="w-py" data-title="3. Item-based bashorat" data-stdin="5 0 3 4\n0.8 0.9 0.2 -0.1">
+    <script type="text/plain" class="kod">
+r = list(map(float, input().split()))
+sim = list(map(float, input().split()))
+# davom ettiring
+    </script>
+    <script type="application/json" class="testlar">[{"in":"5 0 3 4\n0.8 0.9 0.2 -0.1","out":"Bashorat: 3.82","nom":"manfiy o‘xshashlik bilan"},{"in":"4 4 0\n0.5 0.5 1","out":"Bashorat: 4.00"},{"in":"0 0 0\n0.5 0.4 0.3","out":"Bashorat: mumkin emas","nom":"sovuq start"}]</script>
+    <script type="text/plain" class="yechim">
+r = list(map(float, input().split()))
+sim = list(map(float, input().split()))
+sur = sum(s * x for s, x in zip(sim, r) if x > 0 and s != 0)
+mah = sum(abs(s) for s, x in zip(sim, r) if x > 0 and s != 0)
+if mah == 0:
+    print("Bashorat: mumkin emas")
+else:
+    print(f"Bashorat: {sur / mah:.2f}")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="15-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"KNIME tugunlaridagi «svetofor» yashil bo‘lsa, bu nimani bildiradi?","o":["Tugun muvaffaqiyatli bajarilgan","Tugun sozlanmagan","Tugunda xato bor","Tugun o‘chirilgan"],"a":0,"e":"Qizil — sozlanmagan, sariq — sozlangan, yashil — bajarilgan."},
+   {"q":"Vizual oqimda Normalizer Partitioning’dan oldin turibdi. Asosiy muammo nima?","o":["Ma’lumot sizishi: normallash parametrlari test qismini ham ko‘rgan","Oqim umuman ishlamaydi","Model aniqligi albatta pasayadi","Hech qanday muammo yo‘q"],"a":0,"e":"Baholash optimistik bo‘ladi; parametrlar faqat o‘qitish qismida o‘rganilishi kerak."},
+   {"q":"Power BI’da «o‘tgan yilning shu davri» o‘lchovi qaysi DAX funksiyasi bilan yoziladi?","o":["CALCULATE(..., SAMEPERIODLASTYEAR(dim_sana[sana]))","SUMX(..., RANKX())","FILTER(ALL())","DISTINCTCOUNT()"],"a":0,"e":"Vaqt intellekti funksiyalari sana o‘lchov jadvalini talab qiladi."},
+   {"q":"AutoML nimani avtomatlashtirmaydi?","o":["Biznes savolini va maqsad ustunini to‘g‘ri ta’riflashni","Algoritm tanlashni","Giperparametrlarni sozlashni","Ansambl tuzishni"],"a":0,"e":"Savol va ta’rif — inson va biznes qarori."},
+   {"q":"Monte-Karlo bahosining standart xatosi N ga qanday bog‘liq?","o":["1/√N ga proporsional","1/N ga proporsional","N ga bog‘liq emas","log N ga proporsional"],"a":0,"e":"Aniqlikni 2 baravar oshirish uchun 4 baravar ko‘p namuna kerak."},
+   {"q":"Firibgarlik ulushi 0.1% bo‘lgan masalada qaysi mezon eng kam foydali?","o":["Accuracy","Recall","Precision@k","Yo‘qotilgan summa"],"a":0,"e":"Hammasini «toza» deyish 99.9% accuracy beradi."},
+   {"q":"Churn modelida top-10% lift = 2.5. Talqini?","o":["Model tanlagan 10% ichida ketuvchilar ulushi o‘rtachadan 2.5 baravar yuqori","Model 25% aniqlikka ega","Ketuvchilarning 25% i topildi","AUC = 2.5"],"a":0,"e":"Lift — tanlangan guruhdagi ulush / umumiy ulush."},
+   {"q":"Item-based kollaborativ filtrlashda mahsulotlar o‘xshashligi odatda qanday hisoblanadi?","o":["Foydalanuvchilar baholari vektorlari orasidagi kosinus o‘xshashlik bilan","Mahsulot narxlari farqi bilan","Mahsulot nomlari uzunligi bilan","Tasodifiy"],"a":0,"e":"sim(i, j) = Σ r<sub>ui</sub> r<sub>uj</sub> / (‖r<sub>i</sub>‖ ‖r<sub>j</sub>‖)."},
+   {"q":"Yangi ro‘yxatdan o‘tgan foydalanuvchiga tavsiya berishdagi muammo qanday nomlanadi?","o":["Sovuq start (cold start)","Overfitting","Konsept drifti","Zanjir effekti"],"a":0,"e":"Tarix yo‘q — kollaborativ usul ishlamaydi; mashhurlik yoki kontent usuli yordam beradi."},
+   {"q":"Sog‘liqni saqlashda skrining modelining qaror chegarasini pasaytirish odatda nimaga olib keladi?","o":["Sezgirlik (recall) oshadi, precision kamayishi mumkin","Precision oshadi, recall kamayadi","Ikkalasi ham oshadi","Hech narsa o‘zgarmaydi"],"a":0,"e":"Ko‘proq odam «xavfli» deb belgilanadi — kasallarni o‘tkazib yuborish kamayadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>KNIME va RapidMiner’ning umumiy jihatlari va farqlari nimada?</summary><p>Ikkalasi ham vizual oqim/jarayon asosida tugun/operatorlarni ulab tahlil quradi. KNIME — ochiq kodli (Desktop bepul), kengaytmalari ko‘p; RapidMiner (Altair AI Studio) — tijoriy, Auto Model kabi avtomatik modellash vositalari bilan.</p></details>
+    <details class="qa"><summary>Python ekotizimining data mining uchun asosiy kutubxonalarini ayting.</summary><p>pandas (jadvallar), numpy (massivlar), scikit-learn (modellar), statsmodels (statistika, vaqt qatorlari), networkx (graflar), PySpark (katta ma’lumot), Jupyter (interaktiv muhit), MLflow (model hayot sikli).</p></details>
+    <details class="qa"><summary>Power BI ichida ombor va OLAP g‘oyalari qanday aks etadi?</summary><p>Power Query — ETL; model ko‘rinishi — yulduz sxema (fakt va o‘lchov jadvallari); DAX o‘lchovlari — kontekstga qarab qayta hisoblanadigan agregatlar (OLAP measures); vizuallardagi filtrlar — slice/dice.</p></details>
+    <details class="qa"><summary>AutoML nimalarni avtomatlashtiradi va qanday xavflari bor?</summary><p>Tayyorlash, algoritm tanlash, giperparametr optimallash, ansambl. Xavflar: qora quti, hisoblash narxi, ma’lumot sizishi va noto‘g‘ri maqsad ta’rifini aniqlamasligi.</p></details>
+    <details class="qa"><summary>Telekom va moliyada churn/firibgarlik modellarini baholash mezonlari nega accuracy emas?</summary><p>Sinflar muvozanatsiz va xatolar narxi har xil; lift, precision@k, recall, ROC/PR-AUC va iqtisodiy samara biznes qaroriga mos keladi.</p></details>
+    <details class="qa"><summary>Sog‘liqni saqlashda data mining qo‘llashning o‘ziga xos talablari qanday?</summary><p>Yuqori sezgirlik, kalibrlangan ehtimollar, tushuntiriluvchanlik, ma’lumot maxfiyligi va qonuniy talablar, model adolatliligi, shifokor nazorati.</p></details>
+    <details class="qa"><summary>Monte-Karlo usulining g‘oyasi, aniqligi va qo‘llanishini tushuntiring.</summary><p>Tasodifiy namunalar o‘rtachasi bilan kutilmani baholash; xato σ/√N. Qo‘llanish: π, moliyaviy xavf (VaR), zaxira va logistika, loyiha muddatlari, fizik jarayonlar.</p></details>
+    <details class="qa"><summary>Churn modelini qurish bosqichlarini sanab bering.</summary><p>Churn ta’rifi va oynalar → belgilar (foydalanish, shikoyat, narx, graf) → model (logistik regressiya, boosting) → baholash (ROC-AUC, precision/recall, lift, iqtisodiy samara) → joriy etish va monitoring.</p></details>
+    <details class="qa"><summary>User-based va item-based kollaborativ filtrlash farqi nimada?</summary><p>User-based — o‘xshash foydalanuvchilar yoqtirganini tavsiya qiladi; item-based — foydalanuvchi yoqtirgan mahsulotlarga o‘xshash mahsulotlarni tavsiya qiladi (barqarorroq, oldindan hisoblanadi).</p></details>
+    <details class="qa"><summary>Ilmiy prototip qanday talablarga javob berishi kerak?</summary><p>Aniq savolga javob beradi, takrorlanuvchan (kod/oqim, ma’lumot, parametrlar, urug‘ qayd etilgan), bazaviy yechim bilan solishtirilgan va baholangan, cheklovlari yozilgan.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi (4 soat): <b>«Data warehousing va data miningning zamonaviy dasturiy vositalaridan (Oracle, Microsoft SSAS, IBM InfoSphere, va h.k.) foydalanib dasturiy mahsulotlar ishlab chiqish»</b></p>
+  <ol class="num-list">
+    <li>Variantingizdagi masala uchun kamida ikkita vositani tanlang (masalan, ombor/OLAP qatlami — Oracle, Microsoft SSAS yoki IBM InfoSphere, PostgreSQL; tahlil qatlami — KNIME, Python yoki Power BI) va tanlovingizni 15.1-jadval mezonlari bilan asoslang.</li>
+    <li>Kichik prototip quring: yulduz sxema (kamida 1 fakt va 2 o‘lchov jadvali), 2–3 ta o‘lchov (measure) yoki SQL agregat, hamda bitta data mining moduli (Monte-Karlo, churn yoki tavsiyalar).</li>
+    <li>Natijani dashboard yoki hisobot ko‘rinishida taqdim eting; prototipning cheklovlari, maxfiylik masalalari va keyingi qadamlarini yozing.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Mobil operator: abonentlar ombori + churn prototipi (top-dekil lift).","Uzum Market: buyurtmalar ombori + item-based tavsiyalar prototipi.","Korzinka: savdo ombori + nonvoyxona mahsulotlari uchun Monte-Karlo buyurtma optimallash.","Bank: kartalar tranzaksiyalari ombori + firibgarlik skoringi prototipi (precision@k).","Poliklinika: tashriflar ombori + qayta murojaat xavfi modeli (recall ustuvor, maxfiylik bo‘limi bilan).","Universitet: talabalar baholari ombori + o‘qishni tashlash xavfi modeli va Power BI dashboard.","Makro: mahsulotlar zaxirasi ombori + Monte-Karlo bilan zaxira tugash xavfini baholash.","hh.uz: vakansiyalar ombori + nomzodlarga vakansiya tavsiyasi (kontent + kollaborativ).","Toshkent metrosi: yo‘lovchi oqimi ombori + bekatlar yuklamasi prognozi va dashboard.","Tog‘-kon korxonasi: uskunalar sensorlari ombori + anomaliya asosida bashoratli xizmat prototipi.","my.gov.uz: murojaatlar ombori + bajarilish muddatini Monte-Karlo bilan baholash.","Kitob do‘koni: savdo ombori + «birga sotib olinadi» qoidalari va tavsiyalar gibridi."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Vositalar tanlovi mezonlar bilan asoslangan</td><td>1</td></tr>
+    <tr><td>Yulduz sxema va o‘lchovlar (SQL yoki DAX) to‘g‘ri qurilgan</td><td>1</td></tr>
+    <tr><td>Data mining moduli ishlaydi va baholangan</td><td>1</td></tr>
+    <tr><td>Dashboard yoki hisobot tushunarli, natija biznes tilida izohlangan</td><td>1</td></tr>
+    <tr><td>Cheklovlar, maxfiylik va keyingi qadamlar yozilgan</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Vosita — masala uchun</b>KNIME, RapidMiner, Python, Power BI, AutoML — har biri o‘z joyida; ko‘pincha birga.</div>
+    <div><b>Vizual oqim</b>Tugunlar, portlar, svetofor; o‘qish → tozalash → bo‘lish → o‘qitish → bashorat → baholash.</div>
+    <div><b>Power BI</b>Power Query (ETL) + yulduz sxema + DAX o‘lchovlari = BI’dagi OLAP.</div>
+    <div><b>AutoML</b>Kuchli bazaviy model tez; lekin savol, sizish va talqin — sizning mas’uliyatingiz.</div>
+    <div><b>Sohalar</b>Telekom, tibbiyot, moliya, savdo, sanoat — har birida o‘z mezoni va qonuniy cheklovi.</div>
+    <div><b>Monte-Karlo</b>Tasodif bilan hisoblash; xato 1/√N; noaniqlik ostida qaror.</div>
+    <div><b>Churn</b>Ta’rif, oynalar, belgilar, ROC-AUC, precision/recall, lift, iqtisodiy samara.</div>
+    <div><b>Tavsiyalar</b>Kontent, user/item-based CF, matritsa faktorizatsiyasi; sovuq start va xilma-xillik.</div>
+  </div>
+</section>

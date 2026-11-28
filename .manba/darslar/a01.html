@@ -1,0 +1,644 @@
+<!--meta
+{
+  "lead": "Konchi shaxtaga kirishdan oldin chiroq, kaska va kirkani tekshiradi. Bizning «oltin» — ma’lumot, asboblarimiz esa <b>SQLite</b>, <b>Python</b>, <b>pandas</b>, <b>numpy</b> va <b>scikit-learn</b>. Bugun ularni shu sahifaning o‘zida ishga tushirasiz, Korzinka/Makro savdolaridan kichik ma’lumotlar omborini yaratasiz va birinchi «qazilma» — hisobotlarni olasiz.",
+  "goals": [
+    "kurs davomida ishlatiladigan muhitni (brauzerdagi SQLite va Python, shuningdek o‘z kompyuteringizdagi Python + Jupyter + PostgreSQL) sozlay va tekshira olasiz",
+    "SQL’da jadval yaratib, ma’lumot yuklab, SELECT, GROUP BY, ORDER BY bilan birinchi analitik so‘rovlarni yoza olasiz",
+    "pandas’da DataFrame yaratib, uning tuzilishini (shape, dtypes, info, describe) o‘rgana olasiz",
+    "atribut turlarini (nominal, binar, ordinal, interval, nisbiy) ajrata olasiz va har biriga qanday amallar ruxsat etilganini bilasiz",
+    "toza Python’da ustun profilini (bo‘sh qiymatlar, noyob qiymatlar, moda, o‘rtacha) hisoblay olasiz",
+    "kichik «ombor → hisobot» zanjirini boshidan oxirigacha mustaqil quradigan bo‘lasiz"
+  ],
+  "z": "Avval asbob, keyin oltin",
+  "pyto": "Magistrant uchun oltin qoida: <b>har bir so‘rov natijasini qo‘lda «sog‘lom fikr» bilan tekshiring</b>. Agar Toshkentdagi bitta do‘konning bir kunlik savdosi 40 milliard chiqsa — bu kashfiyot emas, bu xato."
+}
+-->
+<div class="hook"><b class="q">Birinchi ish kuni: qo‘lingizda uchta fayl va bitta savol</b><p>Siz Korzinka tarmog‘ining analitika bo‘limiga stajyor bo‘lib keldingiz. Rahbar uchta fayl tashlaydi: kassa cheklarining eksporti (CSV), do‘konlar ro‘yxati (Excel) va mahsulot katalogi (JSON) — hamda bitta savol beradi: <b>«Qaysi shahar va qaysi mahsulot bizga eng ko‘p tushum keltiryapti?»</b> Javob 5 daqiqalik ish… agar muhitingiz tayyor bo‘lsa. Muhit tayyor bo‘lmasa — kun o‘rnatish, versiyalar va kodirovkalar bilan kurashda o‘tadi. Bugun aynan shu «shaxtaga tushishdan oldingi tayyorgarlik»ni qilamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Ma’lumotlar ombori (Data Warehouse, DW)","d":"Bir nechta manbadan yig‘ilgan, tozalangan, tarixiy va tahlilga mo‘ljallangan ma’lumotlar to‘plami. Inmon ta’rifi: mavzuga yo‘naltirilgan, integratsiyalangan, vaqtga bog‘liq va o‘zgarmas (non-volatile)."},
+   {"t":"Data mining (ma’lumotlarni intellektual tahlil)","d":"Katta hajmdagi ma’lumotlardan avval noma’lum bo‘lgan, foydali va tushunarli qonuniyatlarni avtomatik yoki yarim avtomatik topish jarayoni."},
+   {"t":"SQLite","d":"Serversiz, bitta fayldan iborat relyatsion DBMS. Bu darslikda u brauzer ichida (WebAssembly orqali) ishlaydi — har bir SQL vidjet o‘z bazasini yaratadi."},
+   {"t":"Pyodide","d":"CPython interpretatorining WebAssembly’ga kompilyatsiya qilingan versiyasi. numpy, pandas, scikit-learn kabi paketlarni brauzerda o‘rnatmasdan ishlatish imkonini beradi."},
+   {"t":"DataFrame (pandas)","d":"Ustunlari nomlangan, har bir ustunning o‘z turi (dtype) bo‘lgan ikki o‘lchovli jadval. Data mining’dagi asosiy ish obyekti."},
+   {"t":"ndarray (numpy)","d":"Bir turdagi elementlardan iborat ko‘p o‘lchovli massiv. Vektorlashgan hisoblash (sikl yozmasdan butun massiv ustida amal) hisobiga Python ro‘yxatidan o‘nlab marta tez."},
+   {"t":"Atribut (attribute, feature)","d":"Obyektning xususiyati — jadvaldagi ustun. Turlari: nominal, binar, ordinal, interval, nisbiy (ratio)."},
+   {"t":"Jupyter Notebook","d":"Kod, natija, grafik va matnni bitta hujjatda birlashtiruvchi interaktiv muhit. Data scientist’larning asosiy «ish stoli»; bu darslikdagi w-py vidjetlari — uning kichik ukasi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>Ma’lumotlar ombori va data mining loyihasi odatda bir nechta qatlamdan iborat. Har bir qatlam uchun sanoatda o‘z vositalari bor. Bu kursda biz ularning <b>brauzerdagi «o‘quv» ekvivalentlari</b> bilan ishlaymiz — mantiq bir xil, faqat hajm kichik.</p>
+  <div class="table-wrap"><div class="cap">1.1-jadval. Qatlamlar, sanoat vositalari va bu kursdagi ekvivalenti</div>
+  <table><thead><tr><th>Qatlam</th><th>Vazifasi</th><th>Sanoatda</th><th>Bu darslikda</th></tr></thead><tbody>
+    <tr><td>Manbalar</td><td>Tranzaksiyalar, loglar, sensorlar</td><td>1C, kassa tizimlari, Kafka, API</td><td>INSERT qatorlari, Python ro‘yxatlari</td></tr>
+    <tr><td>Saqlash (ombor)</td><td>Tarixiy, integratsiyalangan ma’lumot</td><td>PostgreSQL, ClickHouse, Oracle, Snowflake, BigQuery</td><td><b>SQLite</b> (w-sql)</td></tr>
+    <tr><td>ETL / pipeline</td><td>Ajratish, o‘zgartirish, yuklash</td><td>Airflow, SSIS, Informatica, dbt</td><td>INSERT…SELECT, pandas</td></tr>
+    <tr><td>Tahlil (OLAP)</td><td>Ko‘p o‘lchovli hisobotlar</td><td>SSAS, Power BI, Apache Kylin</td><td>GROUP BY, oyna funksiyalari</td></tr>
+    <tr><td>Data mining</td><td>Qonuniyat qidirish, modellar</td><td>Python (pandas, scikit-learn), KNIME, RapidMiner</td><td><b>Python</b> (w-py: numpy, pandas, sklearn)</td></tr>
+  </tbody></table></div>
+  <p>O‘z kompyuteringizda ham xuddi shunday muhit kerak bo‘ladi (kurs loyihasi va mustaqil ish uchun). Quyidagi buyruqlar Windows’da ishlaydi (Python 3.10+ o‘rnatilgan bo‘lsa):</p>
+  <div class="term"><div class="tbar"><i></i><i></i><i></i><span>cmd — muhitni tayyorlash</span></div><pre>C:\dwdm&gt; python -m venv .venv
+C:\dwdm&gt; .venv\Scripts\activate
+(.venv) C:\dwdm&gt; pip install numpy pandas scikit-learn matplotlib jupyter
+(.venv) C:\dwdm&gt; python -c "import pandas, sklearn; print(pandas.__version__, sklearn.__version__)"
+(.venv) C:\dwdm&gt; jupyter notebook</pre></div>
+  <div class="callout tip"><span class="ct">Maslahat</span><p><b>Virtual muhit (venv)</b> har bir loyiha uchun alohida «quti» yaratadi: bir loyihada pandas 1.5, boshqasida 2.2 bo‘lishi mumkin va ular bir-biriga xalaqit bermaydi. Kutubxonalar ro‘yxatini <code>pip freeze &gt; requirements.txt</code> bilan saqlang — ilmiy rahbaringiz natijangizni aynan takrorlay oladi (reproducibility).</p></div>
+  <div class="callout info"><span class="ct">Bilasizmi?</span><p>SQLite — dunyodagi eng ko‘p tarqalgan ma’lumotlar bazasi dvigateli: u har bir Android va iOS smartfonida, brauzerlarda va ko‘plab ilovalarda o‘rnatilgan. Telegram mijozi ham xabarlar keshini lokal SQLite bazasida saqlaydi.</p></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Ma’lumotlar ombori asosan tezkor yozish (har soniyada minglab INSERT) uchun loyihalanadi.","a":false,"e":"Bu OLTP tizimlarining vazifasi. Ombor (OLAP) o‘qish va katta agregatsiyalar uchun optimallashtiriladi; yuklash davriy (batch) bo‘ladi."},
+   {"s":"Virtual muhit (venv) loyihalar orasidagi kutubxona versiyalari to‘qnashuvini oldini oladi.","a":true,"e":"Har bir venv’ning o‘z site-packages papkasi bor."},
+   {"s":"Bu darslikdagi SQL vidjeti har safar bir xil, avvaldan yaratilgan bazaga ulanadi.","a":false,"e":"Har bir w-sql vidjeti o‘z skriptidan yangi bazani xotirada yaratadi. Bir vidjetdagi o‘zgarish boshqasiga ta’sir qilmaydi."},
+   {"s":"pandas DataFrame’ning har bir ustuni o‘z turiga (dtype) ega bo‘lishi mumkin.","a":true,"e":"Masalan, narx — int64, mahsulot — object (matn), sana — datetime64."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Muhit va birinchi ombor" data-sub="1-amaliy">
+  <h2>Ma’lumotlar ombori va Data Mining muhitini sozlash va ma’lumotlar bilan ishlash</h2>
+  <p class="lead-p">Mashg‘ulot to‘rt bosqichdan iborat: (1) muhitni tekshirish, (2) SQL’da kichik ombor yaratish, (3) xuddi shu ma’lumotni pandas’da o‘rganish, (4) atribut turlarini ajratish. Har bosqich oxirida natijani «sog‘lom fikr» bilan tekshiring.</p>
+
+  <h3>1-bosqich. Muhitni tekshirish</h3>
+  <p>Quyidagi kodni ishga tushiring. Birinchi marta Python va kutubxonalar yuklanishi 10–40 soniya olishi mumkin (pandas va sklearn — og‘ir paketlar), keyingi safar tez ishlaydi. Natijada versiyalar chiqsa — shaxtangiz yoritilgan.</p>
+  <div class="w-py" data-title="Muhit diagnostikasi" data-desc="Ishga tushiring va versiyalarni yozib oling: ular hisobotingizning «Jihozlar va dasturlar» bandiga kerak bo‘ladi.">
+  <script type="text/plain" class="kod">
+import sys, sqlite3
+import numpy as np
+import pandas as pd
+import sklearn
+
+print("Python      :", sys.version.split()[0])
+print("SQLite      :", sqlite3.sqlite_version)
+print("numpy       :", np.__version__)
+print("pandas      :", pd.__version__)
+print("scikit-learn:", sklearn.__version__)
+
+# kichik «tutun testi» (smoke test): har bir kutubxona haqiqatan ishlayaptimi?
+a = np.array([4000, 12000, 75000])
+print("numpy o‘rtacha:", a.mean())
+df = pd.DataFrame({"mahsulot": ["Non", "Sut", "Guruch"], "narx": a})
+print(df)
+  </script></div>
+  <div class="callout note"><span class="ct">Hisobot uchun</span><p>Ilmiy ishda «Python’da hisoblandi» deyish yetarli emas. Har doim <b>versiyalarni</b> ko‘rsating: masalan, «Python 3.12, pandas 2.2, scikit-learn 1.4». Kutubxona versiyasi o‘zgarsa, ba’zi sukut parametrlari ham o‘zgaradi va natijalar boshqacha chiqishi mumkin.</p></div>
+
+  <h3>2-bosqich. Namunaviy topshiriq: SQL’da kichik ombor</h3>
+  <p><b>Vaziyat:</b> uch tarmoq (Korzinka, Makro, Havas) do‘konlarining 5 kunlik savdosi bitta «yassi» jadvalga yig‘ilgan. Bu hali to‘laqonli ombor emas (yulduzsimon sxemani 6-amaliyotda quramiz), lekin analitik so‘rovlar mantig‘i aynan shunday.</p>
+  <ol class="steps">
+    <li><div class="st-title">Tuzilishni ko‘ring</div><p>«Jadvallar» tugmasi bazadagi jadvallar va ustunlarni ko‘rsatadi. Har bir qator — bitta chek pozitsiyasi: qaysi kuni, qaysi do‘konda, qaysi mahsulotdan nechta, qanday narxda sotilgan.</p></li>
+    <li><div class="st-title">Hosilaviy ko‘rsatkich</div><p>Jadvalda «tushum» ustuni yo‘q — u <code>soni * narx</code> sifatida hisoblanadi. Omborlarda bunday <b>additiv o‘lchov</b>lar (measure) har qanday kesimda yig‘ilishi mumkin.</p></li>
+    <li><div class="st-title">Guruhlash</div><p>«Qaysi shahar?» savoli — <code>GROUP BY shahar</code>; «eng ko‘p» — <code>ORDER BY … DESC</code>.</p></li>
+    <li><div class="st-title">Sog‘lom fikr tekshiruvi</div><p>Barcha shaharlar tushumi yig‘indisi umumiy tushumga teng bo‘lishi kerak. Pastdagi kodda ikkinchi so‘rovni ham ishga tushirib, solishtiring.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna: shaharlar bo‘yicha tushum" data-rows="9">
+  <script type="text/plain" class="baza">
+CREATE TABLE savdo(id INTEGER PRIMARY KEY, sana TEXT, dokon TEXT, shahar TEXT, mahsulot TEXT, kategoriya TEXT, soni INTEGER, narx INTEGER);
+INSERT INTO savdo VALUES
+(1,'2026-03-01','Korzinka Chilonzor','Toshkent','Non','Non mahsulotlari',40,4000),
+(2,'2026-03-01','Korzinka Chilonzor','Toshkent','Sut 1L','Sut mahsulotlari',25,12000),
+(3,'2026-03-01','Makro Andijon','Andijon','Non','Non mahsulotlari',30,3500),
+(4,'2026-03-02','Makro Andijon','Andijon','Guruch 5kg','Bakaleya',6,75000),
+(5,'2026-03-02','Korzinka Yunusobod','Toshkent','Choy 100g','Ichimliklar',12,18000),
+(6,'2026-03-02','Korzinka Chilonzor','Toshkent','Guruch 5kg','Bakaleya',8,78000),
+(7,'2026-03-03','Makro Andijon','Andijon','Sut 1L','Sut mahsulotlari',20,11500),
+(8,'2026-03-03','Havas Namangan','Namangan','Non','Non mahsulotlari',35,3800),
+(9,'2026-03-03','Havas Namangan','Namangan','Choy 100g','Ichimliklar',10,17000),
+(10,'2026-03-04','Korzinka Yunusobod','Toshkent','Sut 1L','Sut mahsulotlari',30,12000),
+(11,'2026-03-04','Makro Andijon','Andijon','Choy 100g','Ichimliklar',9,17500),
+(12,'2026-03-04','Havas Namangan','Namangan','Guruch 5kg','Bakaleya',4,74000),
+(13,'2026-03-05','Korzinka Chilonzor','Toshkent','Choy 100g','Ichimliklar',15,18000),
+(14,'2026-03-05','Makro Andijon','Andijon','Guruch 5kg','Bakaleya',7,75000),
+(15,'2026-03-05','Havas Namangan','Namangan','Sut 1L','Sut mahsulotlari',18,11000),
+(16,'2026-03-05','Korzinka Yunusobod','Toshkent','Non','Non mahsulotlari',50,4000);
+  </script>
+  <script type="text/plain" class="kod">
+-- 1) shaharlar bo‘yicha tushum
+SELECT shahar,
+       COUNT(*)          AS pozitsiyalar,
+       SUM(soni * narx)  AS tushum
+FROM savdo
+GROUP BY shahar
+ORDER BY tushum DESC;
+
+-- 2) sog‘lom fikr: umumiy tushum (yuqoridagilar yig‘indisiga teng bo‘lishi kerak)
+-- SELECT SUM(soni * narx) AS jami FROM savdo;
+  </script></div>
+  <div class="callout warn"><span class="ct">Diqqat</span><p>Vidjet bir nechta so‘rovni bajaradi, lekin <b>oxirgi SELECT natijasini</b> ko‘rsatadi. Ikkinchi so‘rovni ko‘rish uchun birinchisini izohga oling (<code>--</code>) yoki o‘chiring.</p></div>
+
+  <h3>3-bosqich. Namunaviy topshiriq: o‘sha ma’lumot pandas’da</h3>
+  <p>SQL — ombor tili, pandas — tahlilchi «laboratoriyasi». Ko‘pincha ma’lumot SQL bilan ombordan olinadi va pandas’da chuqur tahlil qilinadi. Quyidagi kod xuddi shu savdoni DataFrame’ga aylantiradi va uning «pasporti»ni chiqaradi.</p>
+  <ol class="steps">
+    <li><div class="st-title">shape va dtypes</div><p><code>df.shape</code> — (qatorlar, ustunlar); <code>df.dtypes</code> — har bir ustunning turi. Matnli ustunlar <code>object</code> (yoki yangi versiyalarda <code>string</code>) bo‘ladi.</p></li>
+    <li><div class="st-title">describe()</div><p>Sonli ustunlar uchun count, mean, std, min, kvartillar (25%, 50%, 75%), max. Bu — eng tez «rentgen».</p></li>
+    <li><div class="st-title">groupby</div><p><code>df.groupby("shahar")["tushum"].sum()</code> — SQL’dagi <code>GROUP BY</code> ning aynan o‘zi.</p></li>
+  </ol>
+  <div class="w-py" data-title="Namuna: DataFrame pasporti" data-rows="18">
+  <script type="text/plain" class="kod">
+import pandas as pd
+
+df = pd.DataFrame({
+    "sana": ["2026-03-01","2026-03-01","2026-03-01","2026-03-02","2026-03-02","2026-03-02","2026-03-03","2026-03-03"],
+    "shahar": ["Toshkent","Toshkent","Andijon","Andijon","Toshkent","Toshkent","Andijon","Namangan"],
+    "mahsulot": ["Non","Sut 1L","Non","Guruch 5kg","Choy 100g","Guruch 5kg","Sut 1L","Non"],
+    "soni": [40, 25, 30, 6, 12, 8, 20, 35],
+    "narx": [4000, 12000, 3500, 75000, 18000, 78000, 11500, 3800],
+})
+df["sana"] = pd.to_datetime(df["sana"])
+df["tushum"] = df["soni"] * df["narx"]          # vektorlashgan amal: sikl yo‘q!
+
+print("shape:", df.shape)
+print(df.dtypes, "\n")
+print(df.describe().round(1), "\n")
+print(df.groupby("shahar")["tushum"].sum().sort_values(ascending=False))
+  </script></div>
+
+  <h3>4-bosqich. Atribut turlari: qaysi amal ruxsat etilgan?</h3>
+  <p>Data mining’da birinchi xato ko‘pincha shu yerda: viloyat kodini (01, 03, 10…) o‘rtacha qilib «o‘rtacha viloyat 6.4» deyish yoki «tajriba: 3–6 yil» ni oddiy matn deb, tartibini yo‘qotish. Atribut turi qaysi statistik amallar <b>ma’noga ega</b> ekanini belgilaydi.</p>
+  <div class="table-wrap"><div class="cap">1.2-jadval. Atribut turlari (Han, Pei, Tong bo‘yicha)</div>
+  <table><thead><tr><th>Tur</th><th>Misol</th><th>Ruxsat etilgan amallar</th><th>Markaz o‘lchovi</th></tr></thead><tbody>
+    <tr><td><b>Nominal</b></td><td>shahar, mahsulot, viloyat kodi</td><td>=, ≠</td><td>moda</td></tr>
+    <tr><td><b>Binar</b></td><td>masofaviy ish (ha/yo‘q), to‘landi</td><td>=, ≠ (simmetrik / asimmetrik)</td><td>moda, ulush</td></tr>
+    <tr><td><b>Ordinal</b></td><td>tajriba toifasi, baho «a’lo/yaxshi/qoniqarli»</td><td>=, ≠, &lt;, &gt;</td><td>moda, mediana</td></tr>
+    <tr><td><b>Interval</b></td><td>sana, harorat (°C)</td><td>+, − (farq ma’noli), lekin nisbat yo‘q</td><td>o‘rtacha, mediana</td></tr>
+    <tr><td><b>Nisbiy (ratio)</b></td><td>maosh, soni, narx, masofa</td><td>+, −, ×, ÷ («2 baravar ko‘p» ma’noli)</td><td>o‘rtacha, mediana, geometrik o‘rtacha</td></tr>
+  </tbody></table></div>
+  <p><b>Laboratoriya: ustun profilchisi.</b> Quyida hh.uz’dan olingan (soddalashtirilgan) 12 ta vakansiya. Har bir ustun ustidagi ro‘yxatdan uning turini tanlang va «Tekshirish»ni bosing. Ustun nomini bossangiz — profil (bo‘sh qiymatlar, noyob qiymatlar, moda, sonli bo‘lsa min/max/o‘rtacha/mediana va histogramma) chiqadi. Aynan shunday profil har qanday yangi ma’lumot bilan ishlashning birinchi qadami.</p>
+
+  <div class="card" id="a01-pr">
+    <style>
+      #a01-pr .a01-tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+      #a01-pr table{border-collapse:collapse;width:100%;font-size:.86rem;min-width:640px}
+      #a01-pr th,#a01-pr td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+      #a01-pr th{background:var(--surface-2);vertical-align:top}
+      #a01-pr th button{all:unset;cursor:pointer;font-weight:700;color:var(--accent);font-family:var(--f-mono)}
+      #a01-pr th button:hover{text-decoration:underline}
+      #a01-pr th.on{background:rgba(var(--accent-rgb),.18)}
+      #a01-pr td.na{color:var(--bad);font-style:italic}
+      #a01-pr select{display:block;margin-top:4px;font-size:.75rem;background:var(--bg-2);color:var(--text);border:1px solid var(--line-2);border-radius:6px;padding:2px}
+      #a01-pr select.ok{border-color:var(--ok);box-shadow:0 0 0 2px rgba(52,211,153,.25)}
+      #a01-pr select.no{border-color:var(--bad);box-shadow:0 0 0 2px rgba(251,113,133,.25)}
+      #a01-pr .a01-prof{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--surface-2);font-size:.92rem}
+      #a01-pr .a01-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:8px 0}
+      #a01-pr .a01-kv div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+      #a01-pr .a01-kv b{display:block;font-family:var(--f-mono);color:var(--accent-2);font-size:1.05rem}
+      #a01-pr .a01-hist{display:flex;align-items:flex-end;gap:4px;height:90px;margin-top:6px}
+      #a01-pr .a01-hist div{flex:1;background:linear-gradient(180deg,var(--accent),rgba(var(--accent-rgb),.35));border-radius:4px 4px 0 0;position:relative;min-height:2px}
+      #a01-pr .a01-hist span{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:.68rem;color:var(--muted)}
+      #a01-pr .a01-res{margin-top:10px;font-weight:600}
+    </style>
+    <h4 style="margin-top:0">:ik-qidiruv: Ustun profilchisi: hh.uz vakansiyalari</h4>
+    <div class="a01-tw"><table><thead><tr class="a01-h"></tr></thead><tbody class="a01-b"></tbody></table></div>
+    <div class="row" style="margin-top:10px"><button class="btn sm primary a01-chk" type="button">:ik-tekshir: Tekshirish</button> <button class="btn sm a01-show" type="button">:ik-yechim: Javoblarni ko‘rsatish</button></div>
+    <div class="a01-res"></div>
+    <div class="a01-prof">Ustun nomini bosing — uning profili shu yerda chiqadi.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a01-pr'); if(!w) return;
+    var T=['Nominal','Binar','Ordinal','Interval','Nisbiy'];
+    var cols=[
+      {n:'lavozim',t:'Nominal',k:'cat'},{n:'shahar',t:'Nominal',k:'cat'},
+      {n:'tajriba',t:'Ordinal',k:'ord',ord:['yo‘q','1–3 yil','3–6 yil','6+ yil']},
+      {n:'maosh_mln',t:'Nisbiy',k:'num'},{n:'masofaviy',t:'Binar',k:'cat'},
+      {n:'e’lon_sanasi',t:'Interval',k:'date'},{n:'viloyat_kodi',t:'Nominal',k:'cat'}
+    ];
+    var D=[
+      ['Data analyst','Toshkent','1–3 yil',12,'yo‘q','2026-02-03','26'],
+      ['Python dasturchi','Toshkent','3–6 yil',22,'ha','2026-02-05','26'],
+      ['BI mutaxassis','Samarqand','1–3 yil',9.5,'yo‘q','2026-02-05','18'],
+      ['Data engineer','Toshkent','6+ yil',35,'ha','2026-02-08','26'],
+      ['Operator','Andijon','yo‘q',4.5,'yo‘q','2026-02-09','03'],
+      ['Data analyst','Andijon','1–3 yil',null,'yo‘q','2026-02-11','03'],
+      ['ML muhandis','Toshkent','3–6 yil',28,'ha','2026-02-12','26'],
+      ['SQL dasturchi','Farg‘ona','1–3 yil',10,'yo‘q','2026-02-14','30'],
+      ['Data analyst','Namangan','yo‘q',6,'yo‘q','2026-02-15','14'],
+      ['Python dasturchi','Samarqand','6+ yil',null,'ha','2026-02-18','18'],
+      ['BI mutaxassis','Toshkent','3–6 yil',18,'yo‘q','2026-02-20','26'],
+      ['Operator','Andijon','yo‘q',4,'yo‘q','2026-02-21','03']
+    ];
+    var h=w.querySelector('.a01-h'), b=w.querySelector('.a01-b'), prof=w.querySelector('.a01-prof'), res=w.querySelector('.a01-res');
+    cols.forEach(function(c,i){
+      var th=document.createElement('th'); var bt=document.createElement('button'); bt.type='button'; bt.textContent=c.n; th.appendChild(bt);
+      var s=document.createElement('select'); s.innerHTML='<option value="">turi?</option>'+T.map(function(t){return '<option>'+t+'</option>';}).join(''); th.appendChild(s);
+      bt.addEventListener('click',function(){ show(i); }); h.appendChild(th);
+    });
+    D.forEach(function(r){ var tr=document.createElement('tr'); r.forEach(function(v){ var td=document.createElement('td'); if(v===null){td.className='na';td.textContent='NaN';} else td.textContent=v; tr.appendChild(td); }); b.appendChild(tr); });
+    function f(x){ return (Math.round(x*100)/100).toString(); }
+    function show(i){
+      var c=cols[i]; h.querySelectorAll('th').forEach(function(t,j){ t.className=(j===i?'on':''); });
+      var v=D.map(function(r){return r[i];}), nn=v.filter(function(x){return x!==null;});
+      var cnt={}; nn.forEach(function(x){ cnt[x]=(cnt[x]||0)+1; });
+      var keys=Object.keys(cnt), mode=keys.slice().sort(function(a,b2){return cnt[b2]-cnt[a]||(a<b2?-1:1);})[0];
+      var kv='<div>Jami qator<b>'+v.length+'</b></div><div>Bo‘sh (NaN)<b>'+(v.length-nn.length)+'</b></div><div>Noyob qiymatlar<b>'+keys.length+'</b></div><div>Moda<b>'+mode+' ('+cnt[mode]+')</b></div>';
+      var extra='', hist='';
+      if(c.k==='num'){
+        var s=nn.slice().sort(function(a,b2){return a-b2;}), n=s.length, mean=s.reduce(function(a,x){return a+x;},0)/n;
+        var med=n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2, sd=Math.sqrt(s.reduce(function(a,x){return a+(x-mean)*(x-mean);},0)/(n-1));
+        kv+='<div>min / max<b>'+s[0]+' / '+s[n-1]+'</b></div><div>o‘rtacha<b>'+f(mean)+'</b></div><div>mediana<b>'+f(med)+'</b></div><div>std (n−1)<b>'+f(sd)+'</b></div>';
+        var bins=[0,0,0,0,0,0,0], lo=0, step=5; s.forEach(function(x){ var k=Math.min(6,Math.floor((x-lo)/step)); bins[k]++; });
+        var mx=Math.max.apply(null,bins); hist='<div class="a01-hist">'+bins.map(function(q,k){return '<div style="height:'+(q/mx*100)+'%" title="'+q+' ta"><span>'+(k*step)+(k===6?'+':'–'+(k*step+step))+'</span></div>';}).join('')+'</div><div style="height:16px"></div>';
+        extra='<p>O‘rtacha ('+f(mean)+') mediana ('+f(med)+') dan katta: taqsimot <b>o‘ngga qiyshiq</b> — bir nechta yuqori maoshlar (35, 28 mln) o‘rtachani tortib ketyapti. Maosh kabi ustunlarda markaz uchun ko‘pincha <b>mediana</b> ishonchliroq. 2 ta NaN — keyingi amaliyotlarda to‘ldirishni o‘rganamiz.</p>';
+      } else if(c.k==='ord'){
+        var ranks=nn.map(function(x){return c.ord.indexOf(x);}).sort(function(a,b2){return a-b2;}), m=ranks[Math.floor((ranks.length-1)/2)];
+        kv+='<div>Tartib<b style="font-size:.8rem">'+c.ord.join(' &lt; ')+'</b></div><div>mediana<b>'+c.ord[m]+'</b></div>';
+        extra='<p>Ordinal ustunda <b>tartib bor</b>, lekin oraliqlar teng emas: «yo‘q» va «1–3 yil» orasidagi farq «3–6» va «6+» orasidagi farqqa teng deb bo‘lmaydi. Shuning uchun o‘rtacha emas, <b>mediana</b> va moda ishlatiladi. Modelga berishda tartibli kodlash (0, 1, 2, 3) qo‘llanadi.</p>';
+      } else if(c.k==='date'){
+        var d=nn.map(function(x){return new Date(x+'T00:00:00Z').getTime();}).sort(function(a,b2){return a-b2;}), days=(d[d.length-1]-d[0])/864e5;
+        kv+='<div>eng erta<b>'+nn.slice().sort()[0]+'</b></div><div>eng kech<b>'+nn.slice().sort()[nn.length-1]+'</b></div><div>oraliq<b>'+days+' kun</b></div>';
+        extra='<p>Sana — <b>interval</b> shkala: ikki sana farqi (18 kun) ma’noli, lekin «21-fevral 3-fevraldan 7 baravar katta» degan gap ma’nosiz — nol nuqta shartli. Omborlarda sana alohida <b>vaqt o‘lchovi</b> (Date dimension) bo‘ladi.</p>';
+      } else {
+        var lst=keys.sort(function(a,b2){return cnt[b2]-cnt[a];}).map(function(k){return k+': '+cnt[k];}).join(' · ');
+        kv+='<div style="grid-column:1/-1">Chastotalar<b style="font-size:.85rem">'+lst+'</b></div>';
+        extra = c.n==='viloyat_kodi' ? '<p>Diqqat, tuzoq: <code>viloyat_kodi</code> raqamga o‘xshaydi, lekin u <b>nominal</b>! «26 − 03 = 23» yoki «o‘rtacha kod 18.25» ma’nosiz. Bunday ustunni matn (TEXT / category) sifatida saqlang.</p>'
+              : c.t==='Binar' ? '<p>Ikki qiymatli ustun — <b>binar</b>. «ha» kam uchraydi (4/12): agar «ha» muhimroq hodisa bo‘lsa (masalan, firibgarlik), bu <b>asimmetrik binar</b> atribut — o‘xshashlik hisoblashda «ikkalasi ham yo‘q» holatlari e’tiborga olinmaydi.</p>'
+              : '<p>Nominal ustun: faqat tenglikni tekshirish va sanash mumkin. Markaz o‘lchovi — <b>moda</b>. Modelga berishda one-hot kodlash ishlatiladi (4-amaliyotda).</p>';
+      }
+      prof.innerHTML='<b>'+c.n+'</b> — profil<div class="a01-kv">'+kv+'</div>'+hist+extra;
+    }
+    w.querySelector('.a01-chk').addEventListener('click',function(){
+      var ok=0, ss=h.querySelectorAll('select');
+      ss.forEach(function(s,i){ s.className=(s.value===cols[i].t?'ok':'no'); if(s.value===cols[i].t) ok++; });
+      res.textContent=ok+' / '+cols.length+' to‘g‘ri. '+(ok===cols.length?'Ajoyib — siz endi atribut turlarini ajratasiz!':'Qizil ramkali ustun nomini bosib, profilini o‘qing va yana urinib ko‘ring.');
+      res.style.color=ok===cols.length?'var(--ok)':'var(--warn)';
+    });
+    w.querySelector('.a01-show').addEventListener('click',function(){
+      h.querySelectorAll('select').forEach(function(s,i){ s.value=cols[i].t; s.className='ok'; }); res.textContent='Javoblar qo‘yildi. Har bir ustunni bosib, nega aynan shu tur ekanini o‘qing.'; res.style.color='var(--muted)';
+    });
+    show(3);
+  })();
+  </script>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"SQLite’da butun bo‘lish","task":"<pre class=\"code\">SELECT 7 / 2, 7 / 2.0;</pre>","predict":{"q":"Natija qanday?","o":["3.5 va 3.5","3 va 3.5","3 va 3","4 va 3.5"],"a":1},"result":"<code>3 | 3.5</code>","why":"Ikkala operand butun bo‘lsa, SQLite (PostgreSQL ham) butun bo‘lishni bajaradi va kasr qismni tashlaydi.","more":"O‘rtacha narx yoki ulush hisoblaganda <code>1.0 * a / b</code> yoki <code>CAST(a AS REAL) / b</code> yozing — aks holda 0 ga «yaxlitlangan» foizlar chiqadi."},
+   {"t":"pandas o‘rtachasi va NaN","task":"<pre class=\"code\">import pandas as pd\ns = pd.Series([10, None, 20])\nprint(s.mean())</pre>","predict":{"q":"Nima chiqadi?","o":["nan","10.0","15.0","Xato"],"a":2},"result":"<code>15.0</code>","why":"pandas sukut bo‘yicha <code>skipna=True</code>: NaN tashlab yuboriladi, o‘rtacha (10+20)/2.","more":"numpy’da esa <code>np.mean([10, np.nan, 20])</code> → <code>nan</code>. Kutubxonalar NaN ga turlicha munosabatda — buni doim yodda tuting."},
+   {"t":"COUNT(*) va COUNT(ustun)","task":"<p>Jadvalda 12 ta vakansiya bor, ulardan 2 tasida <code>maosh</code> NULL.</p><pre class=\"code\">SELECT COUNT(*), COUNT(maosh), AVG(maosh) FROM vakansiya;</pre>","predict":{"q":"Birinchi ikki natija?","o":["12 va 12","12 va 10","10 va 10","10 va 12"],"a":1},"result":"<code>12 | 10 | …</code>","why":"COUNT(*) qatorlarni sanaydi, COUNT(maosh) — faqat NULL bo‘lmagan qiymatlarni. AVG ham NULL’larni hisobga olmaydi (10 ga bo‘ladi).","more":"«Maosh ko‘rsatilmagan» vakansiyalar ulushi = 1 − COUNT(maosh)/COUNT(*)."},
+   {"t":"Matn sifatida saqlangan son","task":"<pre class=\"code\">CREATE TABLE t(x TEXT);\nINSERT INTO t VALUES ('9'), ('10'), ('100');\nSELECT x FROM t ORDER BY x;</pre>","predict":{"q":"Tartib qanday?","o":["9, 10, 100","10, 100, 9","100, 10, 9","9, 100, 10"],"a":1},"result":"<code>10, 100, 9</code>","why":"TEXT ustunda saralash leksikografik (harfma-harf): «1» &lt; «9», shuning uchun «10» va «100» oldin turadi.","more":"Eksportdan kelgan sonlar ko‘pincha matn bo‘ladi. Yuklashda turini tekshiring: <code>CAST(x AS INTEGER)</code> yoki pandas’da <code>pd.to_numeric</code>."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq: avval SQL (ombordan hisobot), keyin toza Python (profil va o‘qish), oxirida numpy. Har birida «Tekshirish» natijangizni kutilgan natija bilan solishtiradi. Python topshiriqlarida <code>input()</code> ni taklif matnisiz yozing.</p>
+
+  <div class="w-sql" data-title="1. Mahsulotlar reytingi" data-desc="Har bir mahsulot uchun: mahsulot nomi, jami sotilgan soni (sotildi) va tushum (tushum = soni × narx yig‘indisi). Tushum bo‘yicha kamayish tartibida saralang." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE savdo(id INTEGER PRIMARY KEY, sana TEXT, dokon TEXT, shahar TEXT, mahsulot TEXT, kategoriya TEXT, soni INTEGER, narx INTEGER);
+INSERT INTO savdo VALUES
+(1,'2026-03-01','Korzinka Chilonzor','Toshkent','Non','Non mahsulotlari',40,4000),
+(2,'2026-03-01','Korzinka Chilonzor','Toshkent','Sut 1L','Sut mahsulotlari',25,12000),
+(3,'2026-03-01','Makro Andijon','Andijon','Non','Non mahsulotlari',30,3500),
+(4,'2026-03-02','Makro Andijon','Andijon','Guruch 5kg','Bakaleya',6,75000),
+(5,'2026-03-02','Korzinka Yunusobod','Toshkent','Choy 100g','Ichimliklar',12,18000),
+(6,'2026-03-02','Korzinka Chilonzor','Toshkent','Guruch 5kg','Bakaleya',8,78000),
+(7,'2026-03-03','Makro Andijon','Andijon','Sut 1L','Sut mahsulotlari',20,11500),
+(8,'2026-03-03','Havas Namangan','Namangan','Non','Non mahsulotlari',35,3800),
+(9,'2026-03-03','Havas Namangan','Namangan','Choy 100g','Ichimliklar',10,17000),
+(10,'2026-03-04','Korzinka Yunusobod','Toshkent','Sut 1L','Sut mahsulotlari',30,12000),
+(11,'2026-03-04','Makro Andijon','Andijon','Choy 100g','Ichimliklar',9,17500),
+(12,'2026-03-04','Havas Namangan','Namangan','Guruch 5kg','Bakaleya',4,74000),
+(13,'2026-03-05','Korzinka Chilonzor','Toshkent','Choy 100g','Ichimliklar',15,18000),
+(14,'2026-03-05','Makro Andijon','Andijon','Guruch 5kg','Bakaleya',7,75000),
+(15,'2026-03-05','Havas Namangan','Namangan','Sut 1L','Sut mahsulotlari',18,11000),
+(16,'2026-03-05','Korzinka Yunusobod','Toshkent','Non','Non mahsulotlari',50,4000);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT mahsulot,
+FROM savdo
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT mahsulot, SUM(soni) AS sotildi, SUM(soni * narx) AS tushum
+FROM savdo
+GROUP BY mahsulot
+ORDER BY tushum DESC;
+  </script></div>
+
+  <div class="w-sql" data-title="2. Kunlik dinamika" data-desc="Har bir sana uchun: sana, cheklar pozitsiyalari soni va kunlik tushum. Sana bo‘yicha o‘sish tartibida saralang." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE savdo(id INTEGER PRIMARY KEY, sana TEXT, dokon TEXT, shahar TEXT, mahsulot TEXT, kategoriya TEXT, soni INTEGER, narx INTEGER);
+INSERT INTO savdo VALUES
+(1,'2026-03-01','Korzinka Chilonzor','Toshkent','Non','Non mahsulotlari',40,4000),
+(2,'2026-03-01','Korzinka Chilonzor','Toshkent','Sut 1L','Sut mahsulotlari',25,12000),
+(3,'2026-03-01','Makro Andijon','Andijon','Non','Non mahsulotlari',30,3500),
+(4,'2026-03-02','Makro Andijon','Andijon','Guruch 5kg','Bakaleya',6,75000),
+(5,'2026-03-02','Korzinka Yunusobod','Toshkent','Choy 100g','Ichimliklar',12,18000),
+(6,'2026-03-02','Korzinka Chilonzor','Toshkent','Guruch 5kg','Bakaleya',8,78000),
+(7,'2026-03-03','Makro Andijon','Andijon','Sut 1L','Sut mahsulotlari',20,11500),
+(8,'2026-03-03','Havas Namangan','Namangan','Non','Non mahsulotlari',35,3800),
+(9,'2026-03-03','Havas Namangan','Namangan','Choy 100g','Ichimliklar',10,17000),
+(10,'2026-03-04','Korzinka Yunusobod','Toshkent','Sut 1L','Sut mahsulotlari',30,12000),
+(11,'2026-03-04','Makro Andijon','Andijon','Choy 100g','Ichimliklar',9,17500),
+(12,'2026-03-04','Havas Namangan','Namangan','Guruch 5kg','Bakaleya',4,74000),
+(13,'2026-03-05','Korzinka Chilonzor','Toshkent','Choy 100g','Ichimliklar',15,18000),
+(14,'2026-03-05','Makro Andijon','Andijon','Guruch 5kg','Bakaleya',7,75000),
+(15,'2026-03-05','Havas Namangan','Namangan','Sut 1L','Sut mahsulotlari',18,11000),
+(16,'2026-03-05','Korzinka Yunusobod','Toshkent','Non','Non mahsulotlari',50,4000);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT sana,
+FROM savdo
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT sana, COUNT(*) AS pozitsiyalar, SUM(soni * narx) AS tushum
+FROM savdo
+GROUP BY sana
+ORDER BY sana;
+  </script></div>
+
+  <div class="w-sql" data-title="3. Kategoriya ulushi (foizda)" data-desc="Har bir kategoriya uchun: kategoriya va uning umumiy tushumdagi ulushi foizda, 1 xona aniqlikda (ROUND). Ulush bo‘yicha kamayish tartibida saralang. Maslahat: umumiy tushumni ichki so‘rov bilan oling va 100.0 ga ko‘paytiring." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE savdo(id INTEGER PRIMARY KEY, sana TEXT, dokon TEXT, shahar TEXT, mahsulot TEXT, kategoriya TEXT, soni INTEGER, narx INTEGER);
+INSERT INTO savdo VALUES
+(1,'2026-03-01','Korzinka Chilonzor','Toshkent','Non','Non mahsulotlari',40,4000),
+(2,'2026-03-01','Korzinka Chilonzor','Toshkent','Sut 1L','Sut mahsulotlari',25,12000),
+(3,'2026-03-01','Makro Andijon','Andijon','Non','Non mahsulotlari',30,3500),
+(4,'2026-03-02','Makro Andijon','Andijon','Guruch 5kg','Bakaleya',6,75000),
+(5,'2026-03-02','Korzinka Yunusobod','Toshkent','Choy 100g','Ichimliklar',12,18000),
+(6,'2026-03-02','Korzinka Chilonzor','Toshkent','Guruch 5kg','Bakaleya',8,78000),
+(7,'2026-03-03','Makro Andijon','Andijon','Sut 1L','Sut mahsulotlari',20,11500),
+(8,'2026-03-03','Havas Namangan','Namangan','Non','Non mahsulotlari',35,3800),
+(9,'2026-03-03','Havas Namangan','Namangan','Choy 100g','Ichimliklar',10,17000),
+(10,'2026-03-04','Korzinka Yunusobod','Toshkent','Sut 1L','Sut mahsulotlari',30,12000),
+(11,'2026-03-04','Makro Andijon','Andijon','Choy 100g','Ichimliklar',9,17500),
+(12,'2026-03-04','Havas Namangan','Namangan','Guruch 5kg','Bakaleya',4,74000),
+(13,'2026-03-05','Korzinka Chilonzor','Toshkent','Choy 100g','Ichimliklar',15,18000),
+(14,'2026-03-05','Makro Andijon','Andijon','Guruch 5kg','Bakaleya',7,75000),
+(15,'2026-03-05','Havas Namangan','Namangan','Sut 1L','Sut mahsulotlari',18,11000),
+(16,'2026-03-05','Korzinka Yunusobod','Toshkent','Non','Non mahsulotlari',50,4000);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT kategoriya,
+       ROUND(100.0 * SUM(soni * narx) / (SELECT ... FROM savdo), 1) AS ulush
+FROM savdo
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT kategoriya,
+       ROUND(100.0 * SUM(soni * narx) / (SELECT SUM(soni * narx) FROM savdo), 1) AS ulush
+FROM savdo
+GROUP BY kategoriya
+ORDER BY ulush DESC;
+  </script></div>
+
+  <div class="w-sql" data-title="4. O‘lchov jadvalini yaratish" data-desc="Omborga «do‘konlar» ma’lumotnomasi kerak. dokonlar(dokon TEXT PRIMARY KEY, shahar TEXT, tarmoq TEXT) jadvalini yarating va unga savdo jadvalidagi barcha noyob do‘konlarni INSERT…SELECT bilan yuklang. tarmoq — do‘kon nomining birinchi so‘zi (Korzinka, Makro, Havas). Maslahat: substr(dokon, 1, instr(dokon, ' ') - 1)." data-tekshir="SELECT dokon, shahar, tarmoq FROM dokonlar ORDER BY dokon" data-rows="7">
+  <script type="text/plain" class="baza">
+CREATE TABLE savdo(id INTEGER PRIMARY KEY, sana TEXT, dokon TEXT, shahar TEXT, mahsulot TEXT, kategoriya TEXT, soni INTEGER, narx INTEGER);
+INSERT INTO savdo VALUES
+(1,'2026-03-01','Korzinka Chilonzor','Toshkent','Non','Non mahsulotlari',40,4000),
+(2,'2026-03-01','Korzinka Chilonzor','Toshkent','Sut 1L','Sut mahsulotlari',25,12000),
+(3,'2026-03-01','Makro Andijon','Andijon','Non','Non mahsulotlari',30,3500),
+(4,'2026-03-02','Makro Andijon','Andijon','Guruch 5kg','Bakaleya',6,75000),
+(5,'2026-03-02','Korzinka Yunusobod','Toshkent','Choy 100g','Ichimliklar',12,18000),
+(8,'2026-03-03','Havas Namangan','Namangan','Non','Non mahsulotlari',35,3800),
+(9,'2026-03-03','Havas Namangan','Namangan','Choy 100g','Ichimliklar',10,17000);
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TABLE dokonlar(
+  dokon TEXT PRIMARY KEY,
+  shahar TEXT,
+  tarmoq TEXT
+);
+-- INSERT INTO dokonlar SELECT ...
+SELECT * FROM dokonlar;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE dokonlar(dokon TEXT PRIMARY KEY, shahar TEXT, tarmoq TEXT);
+INSERT INTO dokonlar
+SELECT DISTINCT dokon, shahar, substr(dokon, 1, instr(dokon, ' ') - 1)
+FROM savdo;
+SELECT * FROM dokonlar;
+  </script></div>
+
+  <div class="w-py" data-title="5. CSV satrlarini o‘qish" data-desc="1-qatorda n, keyingi n qatorda «mahsulot;narx;soni» ko‘rinishidagi satrlar (Excel’ning o‘zbek lokalidagi eksporti nuqta-vergul ishlatadi). Chiqaring: «Qatorlar: n», «Jami tushum: T» (narx × soni yig‘indisi) va «Eng qimmat: NOM» (narxi eng katta mahsulot; teng bo‘lsa — birinchisi)." data-stdin="3\nNon;4000;40\nGuruch 5kg;75000;6\nSut 1L;12000;25">
+  <script type="text/plain" class="kod">
+n = int(input())
+for _ in range(n):
+    qator = input()
+    # qatorni ";" bo‘yicha ajrating
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\nNon;4000;40\nGuruch 5kg;75000;6\nSut 1L;12000;25","out":"Qatorlar: 3\nJami tushum: 910000\nEng qimmat: Guruch 5kg"},{"in":"1\nChoy 100g;18000;12","out":"Qatorlar: 1\nJami tushum: 216000\nEng qimmat: Choy 100g","nom":"bitta qator"},{"in":"4\nA;5000;1\nB;7000;2\nC;7000;10\nD;100;100","out":"Qatorlar: 4\nJami tushum: 99000\nEng qimmat: B","nom":"teng narx — birinchisi"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+jami = 0
+eng_nom, eng_narx = None, -1
+for _ in range(n):
+    nom, narx, soni = input().split(";")
+    narx, soni = int(narx), int(soni)
+    jami += narx * soni
+    if narx > eng_narx:
+        eng_nom, eng_narx = nom, narx
+print("Qatorlar:", n)
+print("Jami tushum:", jami)
+print("Eng qimmat:", eng_nom)
+  </script></div>
+
+  <div class="w-py" data-title="6. Ustun profili: bo‘shlar va moda" data-desc="1-qatorda n, keyin n ta qiymat (har biri alohida qatorda). «NA», «-» va «null» (katta-kichik harfdan qat’i nazar) — bo‘sh qiymat. Chiqaring: «Bo‘sh: k», «Noyob: u» (bo‘sh bo‘lmaganlar ichida noyob qiymatlar soni), «Moda: M» (eng ko‘p uchraganlar; teng bo‘lsa — alifbo bo‘yicha birinchisi)." data-stdin="7\nAndijon\nNA\nToshkent\nAndijon\n-\nToshkent\nNamangan">
+  <script type="text/plain" class="kod">
+n = int(input())
+qiymatlar = [input() for _ in range(n)]
+  </script>
+  <script type="application/json" class="testlar">[{"in":"7\nAndijon\nNA\nToshkent\nAndijon\n-\nToshkent\nNamangan","out":"Bo‘sh: 2\nNoyob: 3\nModa: Andijon","nom":"teng chastota — alifbo"},{"in":"5\nnull\nNULL\nSamarqand\nNa\nSamarqand","out":"Bo‘sh: 3\nNoyob: 1\nModa: Samarqand","nom":"harf registri"},{"in":"4\nB\nC\nC\nA","out":"Bo‘sh: 0\nNoyob: 3\nModa: C"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+qiymatlar = [input() for _ in range(n)]
+BOSH = {"na", "-", "null"}
+toza = [q for q in qiymatlar if q.strip().lower() not in BOSH]
+sanoq = {}
+for q in toza:
+    sanoq[q] = sanoq.get(q, 0) + 1
+moda = sorted(sanoq, key=lambda k: (-sanoq[k], k))[0]
+print("Bo‘sh:", n - len(toza))
+print("Noyob:", len(sanoq))
+print("Moda:", moda)
+  </script></div>
+
+  <div class="w-py" data-title="7. Atribut turini aniqlash" data-desc="1-qatorda n, keyin n ta qiymat. Agar barcha qiymatlar butun yoki kasr son bo‘lsa — «Tur: sonli» va «Oraliq: MIN..MAX» (sonlar kiritilgandek emas, float sifatida, masalan 4.0..35.0). Aks holda, noyob qiymatlar soni 2 ta bo‘lsa — «Tur: binar», qolgan holda — «Tur: kategorial» va «Noyob: u»." data-stdin="4\n12\n4.5\n35\n9.5">
+  <script type="text/plain" class="kod">
+n = int(input())
+v = [input() for _ in range(n)]
+# maslahat: float() xato bersa — demak son emas (try/except)
+  </script>
+  <script type="application/json" class="testlar">[{"in":"4\n12\n4.5\n35\n9.5","out":"Tur: sonli\nOraliq: 4.5..35.0"},{"in":"5\nha\nyo‘q\nha\nha\nyo‘q","out":"Tur: binar"},{"in":"4\nToshkent\nAndijon\nToshkent\nNamangan","out":"Tur: kategorial\nNoyob: 3"},{"in":"3\n10\nabc\n20","out":"Tur: kategorial\nNoyob: 3","nom":"aralash — son emas"},{"in":"2\n-3\n7","out":"Tur: sonli\nOraliq: -3.0..7.0","nom":"manfiy son"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+v = [input() for _ in range(n)]
+sonlar = []
+try:
+    sonlar = [float(x) for x in v]
+    sonli = True
+except ValueError:
+    sonli = False
+if sonli:
+    print("Tur: sonli")
+    print(f"Oraliq: {min(sonlar)}..{max(sonlar)}")
+elif len(set(v)) == 2:
+    print("Tur: binar")
+else:
+    print("Tur: kategorial")
+    print("Noyob:", len(set(v)))
+  </script></div>
+
+  <div class="w-py" data-title="8. numpy bilan maosh statistikasi" data-desc="Birinchi qatorda bo‘sh joy bilan ajratilgan maoshlar (mln so‘m) kiritiladi. numpy yordamida chiqaring: «O‘rtacha: X», «Mediana: Y», «Std: Z» (tanlanma standart chetlanishi, ddof=1) — barchasi 2 xona aniqlikda (f&quot;{x:.2f}&quot;)." data-stdin="12 22 9.5 35 4.5 28 10 6 18 4">
+  <script type="text/plain" class="kod">
+import numpy as np
+a = np.array(input().split(), dtype=float)
+  </script>
+  <script type="application/json" class="testlar">[{"in":"12 22 9.5 35 4.5 28 10 6 18 4","out":"O‘rtacha: 14.90\nMediana: 11.00\nStd: 10.56"},{"in":"5 5 5 5","out":"O‘rtacha: 5.00\nMediana: 5.00\nStd: 0.00","nom":"bir xil qiymatlar"},{"in":"1 2 3 4 100","out":"O‘rtacha: 22.00\nMediana: 3.00\nStd: 43.62","nom":"chetlanuvchi qiymat"}]</script>
+  <script type="text/plain" class="yechim">
+import numpy as np
+a = np.array(input().split(), dtype=float)
+print(f"O‘rtacha: {a.mean():.2f}")
+print(f"Mediana: {np.median(a):.2f}")
+print(f"Std: {a.std(ddof=1):.2f}")
+  </script></div>
+  <div class="callout info"><span class="ct">E’tibor bering</span><p>8-topshiriqning 3-testida bitta «100» o‘rtachani 3 dan 22 ga tortib ketdi, mediana esa 3 da qoldi. Bu — <b>chetlanuvchi qiymat (outlier)</b> ta’siri. Uni aniqlash usullarini 4-amaliyotda o‘rganamiz.</p></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td><code>SUM(soni) * SUM(narx)</code></td><td>Mutlaqo noto‘g‘ri tushum (yig‘indilar ko‘paytmasi)</td><td><code>SUM(soni * narx)</code> — avval qator darajasida ko‘paytirish</td></tr>
+    <tr><td><code>100 * a / b</code> butun sonlarda</td><td>Foizlar yaxlitlanib ketadi</td><td><code>100.0 * a / b</code></td></tr>
+    <tr><td>Viloyat kodini son sifatida o‘rtachalash</td><td>Ma’nosiz «o‘rtacha viloyat»</td><td>Nominal ustun — TEXT / category</td></tr>
+    <tr><td>Sonlar matn bo‘lib yuklangan</td><td>«10» &lt; «9» saralash, SUM noto‘g‘ri</td><td><code>CAST</code>, <code>pd.to_numeric</code></td></tr>
+    <tr><td>Kutubxona versiyasi yozilmagan</td><td>Natijani boshqa kompyuterda takrorlab bo‘lmaydi</td><td><code>requirements.txt</code>, hisobotda versiyalar</td></tr>
+    <tr><td>Ko‘p so‘rovli vidjetda faqat oxirgisiga qarash</td><td>Oldingi so‘rov natijasi «yo‘qoladi»</td><td>Kerakli so‘rovni oxirgi qilib qo‘ying</td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-bug data-title="Bug hunt: shahar hisoboti" data-desc="So‘rov har bir shahar uchun tushum va o‘rtacha chek pozitsiyasi summasini (AVG(soni*narx)) chiqarishi, tushum bo‘yicha kamayish tartibida saralashi kerak. Unda 3 ta xato bor." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE savdo(id INTEGER PRIMARY KEY, sana TEXT, dokon TEXT, shahar TEXT, mahsulot TEXT, kategoriya TEXT, soni INTEGER, narx INTEGER);
+INSERT INTO savdo VALUES
+(1,'2026-03-01','Korzinka Chilonzor','Toshkent','Non','Non mahsulotlari',40,4000),
+(2,'2026-03-01','Korzinka Chilonzor','Toshkent','Sut 1L','Sut mahsulotlari',25,12000),
+(3,'2026-03-01','Makro Andijon','Andijon','Non','Non mahsulotlari',30,3500),
+(4,'2026-03-02','Makro Andijon','Andijon','Guruch 5kg','Bakaleya',6,75000),
+(5,'2026-03-02','Korzinka Yunusobod','Toshkent','Choy 100g','Ichimliklar',12,18000),
+(8,'2026-03-03','Havas Namangan','Namangan','Non','Non mahsulotlari',35,3800),
+(9,'2026-03-03','Havas Namangan','Namangan','Choy 100g','Ichimliklar',10,17000);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT shahar, SUM(soni) * SUM(narx) AS tushum, AVG(soni * narx) AS ortacha
+FROM savdo
+ORDER BY tushum;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT shahar, SUM(soni * narx) AS tushum, AVG(soni * narx) AS ortacha
+FROM savdo
+GROUP BY shahar
+ORDER BY tushum DESC;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: «GROUP BY’ni qo‘lda yozing» <span class="xp">+80 XP</span></h3>
+    <p>Ombor serveri ishlamay qoldi, rahbar esa 10 daqiqada hisobot kutyapti. Sizda faqat toza Python bor. 1-qatorda n, keyin n qatorda «shahar,mahsulot,soni,narx» (vergul bilan). Hisobot:</p>
+    <ul class="checklist">
+      <li data-pts="1">har bir shahar uchun bitta qator: <code>SHAHAR: TUSHUM (ULUSH%)</code>, ulush — 1 xona aniqlikda;</li>
+      <li data-pts="1">qatorlar tushum bo‘yicha kamayish tartibida (teng bo‘lsa — shahar nomi alifbo bo‘yicha);</li>
+      <li data-pts="1">oxirida <code>Jami: T</code> va <code>Top mahsulot: NOM</code> (barcha shaharlar bo‘yicha tushumi eng katta mahsulot; teng bo‘lsa — alifbo bo‘yicha birinchisi).</li>
+    </ul>
+    <div class="w-py" data-title="Qo‘lda GROUP BY" data-stdin="5\nToshkent,Non,40,4000\nAndijon,Guruch,6,75000\nToshkent,Sut,25,12000\nNamangan,Non,35,3800\nAndijon,Non,30,3500" data-rows="16">
+    <script type="text/plain" class="kod">
+n = int(input())
+shahar_tushum = {}
+mahsulot_tushum = {}
+# har qatorni o‘qib, ikkala lug‘atni to‘ldiring
+    </script>
+    <script type="application/json" class="testlar">[{"in":"5\nToshkent,Non,40,4000\nAndijon,Guruch,6,75000\nToshkent,Sut,25,12000\nNamangan,Non,35,3800\nAndijon,Non,30,3500","out":"Andijon: 555000 (48.3%)\nToshkent: 460000 (40.1%)\nNamangan: 133000 (11.6%)\nJami: 1148000\nTop mahsulot: Guruch","nom":"namuna"},{"in":"2\nB,X,1,100\nA,Y,1,100","out":"A: 100 (50.0%)\nB: 100 (50.0%)\nJami: 200\nTop mahsulot: X","nom":"tenglik — alifbo"},{"in":"1\nSamarqand,Choy,3,18000","out":"Samarqand: 54000 (100.0%)\nJami: 54000\nTop mahsulot: Choy"}]</script>
+    <script type="text/plain" class="yechim">
+n = int(input())
+shahar_tushum = {}
+mahsulot_tushum = {}
+for _ in range(n):
+    shahar, mahsulot, soni, narx = input().split(",")
+    t = int(soni) * int(narx)
+    shahar_tushum[shahar] = shahar_tushum.get(shahar, 0) + t
+    mahsulot_tushum[mahsulot] = mahsulot_tushum.get(mahsulot, 0) + t
+jami = sum(shahar_tushum.values())
+for sh in sorted(shahar_tushum, key=lambda s: (-shahar_tushum[s], s)):
+    print(f"{sh}: {shahar_tushum[sh]} ({100 * shahar_tushum[sh] / jami:.1f}%)")
+print("Jami:", jami)
+print("Top mahsulot:", sorted(mahsulot_tushum, key=lambda m: (-mahsulot_tushum[m], m))[0])
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Ombor (SQL) — saqlash va agregatsiya; pandas/numpy/sklearn — chuqur tahlil va modellar.</li>
+    <li>Har bir loyiha — alohida <b>venv</b> va <code>requirements.txt</code>; hisobotda versiyalar.</li>
+    <li>Tushum = <code>SUM(soni * narx)</code>, foiz = <code>100.0 * a / b</code>.</li>
+    <li>Yangi ma’lumot bilan ishlash = avval <b>profil</b>: shape, turlar, bo‘shlar, noyoblar, min/max.</li>
+    <li>Atribut turi ruxsat etilgan amallarni belgilaydi: nominal → moda, ordinal → mediana, nisbiy → o‘rtacha ham.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-savat:</span><b>Uzum Market</b>Har bir buyurtma — tranzaksion bazada qator; kechasi ular omborga ko‘chiriladi va ertalab menejerlar hisobotni ko‘radi.</div>
+    <div><span class="e">:ik-karta:</span><b>Payme / Click</b>To‘lovlar jadvalidagi summa — nisbiy atribut, MCC kodi esa raqam bo‘lsa ham nominal.</div>
+    <div><span class="e">:ik-talaba:</span><b>Universitet</b>Talabalar baholari: «5/4/3» — ordinal; ball (0–100) — nisbiy; guruh raqami — nominal.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Ombordagi savdo jadvalidan tushumni to‘g‘ri hisoblaydigan ifoda qaysi?","o":["<code>SUM(soni * narx)</code>","<code>SUM(soni) * SUM(narx)</code>","<code>AVG(soni) * AVG(narx)</code>","<code>COUNT(*) * AVG(narx)</code>"],"a":0,"e":"Avval har qatorda ko‘paytirish, keyin yig‘ish. Yig‘indilar ko‘paytmasi ma’nosiz son beradi."},
+   {"q":"«Viloyat kodi» (01, 03, 26…) qaysi atribut turiga kiradi?","o":["Nominal","Nisbiy","Interval","Ordinal"],"a":0,"e":"Raqamli ko‘rinsa ham, u faqat «belgi»: tenglikdan boshqa amal ma’nosiz."},
+   {"q":"Maosh ustunida bir nechta juda katta qiymat bor. Markaz o‘lchovi sifatida nima ishonchliroq?","o":["Mediana","O‘rtacha arifmetik","Moda","Maksimum"],"a":0,"e":"Mediana chetlanuvchi qiymatlarga chidamli (robust), o‘rtacha esa ular tomon siljiydi."},
+   {"q":"<code>pip freeze &gt; requirements.txt</code> nima uchun kerak?","o":["Kutubxonalar va versiyalarini saqlab, muhitni qayta tiklash uchun","Python’ni yangilash uchun","Kodni tezlashtirish uchun","Virtual muhitni o‘chirish uchun"],"a":0,"e":"Boshqa kompyuterda <code>pip install -r requirements.txt</code> aynan shu muhitni tiklaydi."},
+   {"q":"<code>SELECT 3 / 4;</code> SQLite’da nima qaytaradi?","o":["0","0.75","1","Xato"],"a":0,"e":"Butun / butun = butun bo‘lish. <code>3.0 / 4</code> → 0.75."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Ma’lumotlar ombori va data mining loyihasining asosiy qatlamlarini sanang.</summary><p>Manbalar → ETL/pipeline → ombor (saqlash) → OLAP/hisobotlar → data mining (modellar) → vizualizatsiya va qaror qabul qilish. Har bir qatlamning sanoat vositalari bor (masalan, PostgreSQL/ClickHouse, Airflow, Power BI, scikit-learn).</p></details>
+    <details class="qa"><summary>Inmon bo‘yicha ma’lumotlar omborining to‘rt xususiyati qaysilar?</summary><p>Mavzuga yo‘naltirilgan (subject-oriented), integratsiyalangan, vaqtga bog‘liq (time-variant) va o‘zgarmas (non-volatile) — ma’lumot qo‘shiladi, lekin odatda o‘chirilmaydi va yangilanmaydi.</p></details>
+    <details class="qa"><summary>Virtual muhit nima va nima uchun ishlatiladi?</summary><p>Loyiha uchun alohida Python muhiti (o‘z kutubxonalari bilan). Versiyalar to‘qnashuvini oldini oladi va natijalarni takrorlanuvchan qiladi.</p></details>
+    <details class="qa"><summary>DataFrame va numpy massivi nimasi bilan farq qiladi?</summary><p>ndarray — bir turdagi elementlar, indekslar faqat raqamli. DataFrame — nomlangan ustunlar, har bir ustun o‘z turida, qator indekslari, guruhlash, birlashtirish (merge), bo‘sh qiymatlar bilan ishlash vositalari.</p></details>
+    <details class="qa"><summary>Atribut turlarini misollar bilan sanang.</summary><p>Nominal (shahar), binar (to‘landi: ha/yo‘q), ordinal (tajriba toifasi), interval (sana, °C), nisbiy (maosh, narx, soni).</p></details>
+    <details class="qa"><summary>Nega interval atributda «ikki baravar» deyish mumkin emas?</summary><p>Interval shkalada nol nuqta shartli: 20°C 10°C dan «ikki baravar issiq» emas. Nisbiy shkalada haqiqiy nol bor (0 so‘m — pul yo‘q), shuning uchun nisbat ma’noli.</p></details>
+    <details class="qa"><summary>Ustun profili qanday ko‘rsatkichlardan iborat?</summary><p>Turi, qatorlar soni, bo‘sh qiymatlar soni/ulushi, noyob qiymatlar soni, moda; sonli ustun uchun min, max, o‘rtacha, mediana, standart chetlanish, kvartillar va taqsimot (histogramma).</p></details>
+    <details class="qa"><summary>COUNT(*) va COUNT(ustun) qachon farq qiladi?</summary><p>Ustunda NULL qiymatlar bo‘lsa: COUNT(*) barcha qatorlarni, COUNT(ustun) faqat NULL bo‘lmaganlarni sanaydi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Data Warehousing tushunchasi va uning asosiy komponentlarini o‘rganish va tahlil qilish.»</b> (5 soat). Variantingizdagi tashkilot uchun: (1) ma’lumotlar omborining komponentlari sxemasini chizing (manbalar, ETL, ombor, data mart, BI); (2) o‘z kompyuteringizda muhitni sozlang va versiyalar skrinshotini qo‘shing; (3) kamida 15 qatorli kichik jadval yarating va 3 ta analitik SQL so‘rov hamda pandas’da ustun profilini bajaring.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Korzinka: do‘konlar savdosi (sana, do‘kon, mahsulot, soni, narx). So‘rovlar: shaharlar, kategoriyalar, kunlar bo‘yicha tushum.",
+   "Uzum Market: buyurtmalar (buyurtma, mijoz viloyati, kategoriya, summa, yetkazish kuni). So‘rovlar: viloyatlar, kategoriyalar, o‘rtacha chek.",
+   "Payme: to‘lovlar (sana, xizmat turi, summa, karta turi Humo/Uzcard). So‘rovlar: xizmatlar ulushi, karta turlari, kunlik dinamika.",
+   "Toshkent metrosi: yo‘lovchi oqimi (sana, bekat, liniya, soat, yo‘lovchilar). So‘rovlar: liniyalar, eng band bekatlar, soatlar profili.",
+   "hh.uz: vakansiyalar (lavozim, shahar, tajriba, maosh, masofaviy). So‘rovlar: shaharlar bo‘yicha median-ga yaqin maosh, tajriba toifalari, masofaviy ulushi.",
+   "Universitet: talabalar baholari (talaba, guruh, fan, ball, semestr). So‘rovlar: guruhlar o‘rtachasi, fanlar reytingi, qarzdorlar soni.",
+   "my.gov.uz: davlat xizmatlariga arizalar (sana, xizmat, viloyat, holat, ko‘rib chiqish kunlari). So‘rovlar: xizmatlar, viloyatlar, o‘rtacha muddat.",
+   "Click: mobil operator to‘lovlari (sana, operator, summa, foydalanuvchi yoshi guruhi). So‘rovlar: operatorlar ulushi, yosh guruhlari, hafta kunlari.",
+   "Makro: ombor qoldiqlari (mahsulot, kategoriya, qoldiq, minimal qoldiq, yetkazib beruvchi). So‘rovlar: kamomad bor mahsulotlar, yetkazib beruvchilar reytingi.",
+   "Yandex Go (taksi): safarlar (sana, tuman, masofa, narx, tarif). So‘rovlar: tariflar, tumanlar, 1 km narxi.",
+   "Poliklinika: qabullar (sana, shifokor mutaxassisligi, bemor yoshi, tashxis guruhi). So‘rovlar: mutaxassisliklar yuklamasi, yosh guruhlari.",
+   "Kutubxona (ARM): kitob berish (sana, kitob, fakultet, qaytarish kunlari). So‘rovlar: fakultetlar faolligi, eng mashhur kitoblar, kechikishlar."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Ombor komponentlari sxemasi to‘g‘ri va izohlangan</td><td>1</td></tr>
+    <tr><td>Muhit sozlangan (versiyalar skrinshoti, requirements.txt)</td><td>1</td></tr>
+    <tr><td>3 ta SQL so‘rov to‘g‘ri ishlaydi va natijasi sharhlangan</td><td>2</td></tr>
+    <tr><td>pandas’da ustunlar profili va atribut turlari jadvali</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Qatlamlar</b>Manba → ETL → ombor → OLAP → data mining → qaror. Bu kursda: SQLite (ombor) + Python (tahlil) brauzerda.</div>
+    <div><b>Muhit</b>venv + pip + requirements.txt; hisobotda har doim versiyalar.</div>
+    <div><b>Birinchi so‘rov</b>Tushum = SUM(soni * narx); GROUP BY — kesim, ORDER BY — reyting.</div>
+    <div><b>pandas</b>shape, dtypes, describe(), groupby() — yangi ma’lumotning «rentgeni».</div>
+    <div><b>Atribut turlari</b>Nominal, binar, ordinal, interval, nisbiy — tur amallarni belgilaydi.</div>
+    <div><b>Profil</b>Bo‘shlar, noyoblar, moda, min/max, o‘rtacha va mediana — har qanday tahlilning 0-qadami.</div>
+    <div><b>Sog‘lom fikr</b>Har bir natijani umumiy yig‘indi va mantiq bilan qayta tekshiring.</div>
+  </div>
+</section>

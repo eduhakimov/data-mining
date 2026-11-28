@@ -1,0 +1,605 @@
+<!--meta
+{
+  "lead": "Oltin bitta tomirda emas — u shaxtaning turli qatlamlariga sochilgan. Ma’lumot ham shunday: buyurtmalar Uzum bazasida, to‘lovlar Click’ning JSON javoblarida, kirish-chiqishlar metro turniketlari logida, filiallar savdosi esa alohida jadvallarda. Bugun ularni <b>o‘qish</b>, <b>yuklash</b> va <b>bitta jadvalga birlashtirish</b>ni o‘rganasiz: CSV, JSON, loglar, UNION ALL, JOIN turlari va «juftsiz» yozuvlarni ovlash.",
+  "goals": [
+    "CSV, JSON va matnli log formatlaridagi ma’lumotni toza Python va pandas yordamida o‘qiy olasiz",
+    "turli filiallar (manbalar) jadvallarini UNION ALL bilan bitta jadvalga yig‘ib, manba belgisini (lineage) saqlay olasiz",
+    "INNER, LEFT, RIGHT, FULL va anti-join farqini tushunib, mos turini tanlay olasiz",
+    "manbalar orasidagi nomuvofiqliklarni (to‘lanmagan buyurtma, summa farqi, ortiqcha to‘lov) SQL bilan aniqlay olasiz",
+    "ichma-ich (nested) JSON’ni yassi jadvalga aylantira olasiz",
+    "turli formatdagi uchta manbani yagona sxemaga keltirib, umumiy hisobot chiqaradigan dastur yoza olasiz"
+  ],
+  "z": "Har bir tomirdan oltin",
+  "pyto": "Birlashtirishdan oldin har doim ikki savolga javob bering: <b>1) Kalit nima?</b> (qaysi ustun ikki manbani bog‘laydi) va <b>2) Kalit noyobmi?</b> Agar kalit bir tomonda takrorlansa, JOIN qatorlarni «ko‘paytirib» yuboradi va tushum ikki baravar bo‘lib chiqadi."
+}
+-->
+<div class="hook"><b class="q">Uzum Market’da 1000 ta buyurtma bor, Click 1003 ta to‘lov qayd etgan. Qaysi uchtasi ortiqcha?</b><p>Moliya bo‘limi har oy shu savolga javob izlaydi: ikki marta yechilgan to‘lov, bekor qilingan buyurtma uchun pul, yoki to‘lov kelgan-u, buyurtma tizimda «yo‘qolgan». Har bir manba alohida olganda to‘g‘ri, lekin ular <b>birlashtirilmaguncha</b> haqiqat ko‘rinmaydi. Ma’lumotlar omborining birinchi vazifasi ham aynan shu: turli manbalardan ma’lumotni to‘plash, yuklash va bir-biriga «tikish».</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"CSV (Comma-Separated Values)","d":"Har bir qator — yozuv, qiymatlar ajratuvchi (vergul, nuqta-vergul, tab) bilan ajratilgan matnli format. Sodda, lekin turlar, kodirovka va qo‘shtirnoqlar bilan muammolar ko‘p."},
+   {"t":"JSON","d":"Kalit-qiymat juftliklari va massivlardan iborat yarim strukturali format. API javoblari va NoSQL bazalarida standart. Ichma-ich (nested) tuzilishga ega bo‘lishi mumkin."},
+   {"t":"Log fayl","d":"Tizim hodisalari vaqt tartibida yozib boriladigan matn: veb-server so‘rovlari, ilova xatolari, turniket o‘tishlari. Odatda regex bilan tahlil qilinadi."},
+   {"t":"UNION ALL","d":"Bir xil tuzilishdagi so‘rovlar natijalarini ketma-ket qo‘shadi (takrorlarni o‘chirmaydi). UNION esa takrorlarni o‘chiradi va shuning uchun sekinroq."},
+   {"t":"JOIN kaliti","d":"Ikki jadvalni bog‘lovchi ustun(lar): buyurtma raqami, karta ID, JShShIR. Kalit sifati — birlashtirish sifati."},
+   {"t":"Anti-join","d":"Bir jadvalda bor, ikkinchisida juftsiz qolgan qatorlarni topish: LEFT JOIN … WHERE o‘ng.kalit IS NULL yoki NOT EXISTS."},
+   {"t":"Lineage (kelib chiqish)","d":"Har bir yozuv qaysi manbadan, qachon kelganini ko‘rsatuvchi belgi (masalan, manba, yuklangan_vaqt ustunlari). Xatolarni manbagacha kuzatish imkonini beradi."},
+   {"t":"Kodirovka (encoding)","d":"Belgilarni baytlarga aylantirish qoidasi: UTF-8, Windows-1251 va h.k. Noto‘g‘ri kodirovka «Ð¢Ð¾ÑˆÐºÐµÐ½Ñ‚» kabi «krakozyabra» beradi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>3-ma’ruzada ma’lumot manbalari (sensorlar, loglar, tranzaksiyalar) va saqlash tizimlarini ko‘rdik. Amalda har bir manba o‘z formatida keladi va uni yuklashning o‘z usuli bor:</p>
+  <div class="table-wrap"><div class="cap">3.1-jadval. Manbalar, formatlar va o‘qish vositalari</div>
+  <table><thead><tr><th>Manba (misol)</th><th>Format</th><th>Toza Python</th><th>pandas / SQL</th></tr></thead><tbody>
+    <tr><td>Kassa eksporti (Korzinka)</td><td>CSV (<code>;</code> ajratuvchi)</td><td><code>line.split(";")</code>, <code>csv</code> moduli</td><td><code>pd.read_csv(f, sep=";")</code></td></tr>
+    <tr><td>To‘lov API (Click, Payme)</td><td>JSON (ichma-ich)</td><td><code>json.loads</code></td><td><code>pd.json_normalize</code></td></tr>
+    <tr><td>Veb-server, turniket</td><td>Matnli log</td><td><code>re.match</code>, <code>split</code></td><td><code>str.extract</code> (regex)</td></tr>
+    <tr><td>Filiallar bazalari</td><td>Bir xil sxemali jadvallar</td><td>ro‘yxatlarni qo‘shish</td><td><code>UNION ALL</code>, <code>pd.concat</code></td></tr>
+    <tr><td>Bog‘liq manbalar</td><td>Umumiy kalitli jadvallar</td><td>lug‘at bo‘yicha qidirish</td><td><code>JOIN</code>, <code>pd.merge</code></td></tr>
+  </tbody></table></div>
+  <figure class="fig">
+    <svg viewBox="0 0 660 190" role="img" aria-label="Uch manbadan yagona jadvalga yuklash sxemasi">
+      <g font-family="JetBrains Mono, monospace" font-size="12">
+        <rect x="10" y="15" width="150" height="42" rx="10" fill="rgba(245,184,61,.12)" stroke="#F5B83D"/><text x="85" y="41" fill="#F5B83D" text-anchor="middle">kassa.csv</text>
+        <rect x="10" y="74" width="150" height="42" rx="10" fill="rgba(79,209,197,.12)" stroke="#4FD1C5"/><text x="85" y="100" fill="#4FD1C5" text-anchor="middle">click_api.json</text>
+        <rect x="10" y="133" width="150" height="42" rx="10" fill="rgba(251,113,133,.12)" stroke="#FB7185"/><text x="85" y="159" fill="#FB7185" text-anchor="middle">turniket.log</text>
+        <path d="M160 36 L260 90 M160 95 L260 95 M160 154 L260 100" stroke="#8C836F" stroke-width="2" fill="none"/>
+        <rect x="260" y="62" width="150" height="66" rx="12" fill="rgba(255,255,255,.05)" stroke="#C8BEA8"/><text x="335" y="90" fill="#F4EEE2" text-anchor="middle">o‘qish +</text><text x="335" y="108" fill="#F4EEE2" text-anchor="middle">yagona sxema</text>
+        <path d="M410 95 L500 95" stroke="#8C836F" stroke-width="2"/><path d="M492 89 L502 95 L492 101" fill="#8C836F"/>
+        <rect x="502" y="52" width="148" height="86" rx="12" fill="rgba(245,184,61,.08)" stroke="#F5B83D" stroke-width="2"/><text x="576" y="82" fill="#F5B83D" text-anchor="middle">staging</text><text x="576" y="100" fill="#F5B83D" text-anchor="middle">jadvali</text><text x="576" y="120" fill="#8C836F" text-anchor="middle" font-size="10">+ manba, vaqt</text>
+      </g>
+    </svg>
+    <figcaption>3.1-rasm. Turli formatdagi manbalar avval yagona sxemaga keltirilib, «staging» (oraliq) jadvalga yuklanadi; har bir qatorda manba belgisi saqlanadi.</figcaption>
+  </figure>
+  <div class="callout warn"><span class="ct">Diqqat</span><p>UNION ALL ustunlarni <b>nomi bo‘yicha emas, tartibi bo‘yicha</b> moslaydi. Bir filial jadvalida <code>(sana, summa, mahsulot)</code>, ikkinchisida <code>(sana, mahsulot, summa)</code> bo‘lsa, SQLite xato bermaydi — summa ustuniga mahsulot nomlari tushib qoladi. Har doim ustunlarni aniq sanab yozing.</p></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"UNION va UNION ALL natijasi har doim bir xil.","a":false,"e":"UNION takrorlanuvchi qatorlarni o‘chiradi. Ikki filialda bir xil summali ikkita haqiqiy savdo bo‘lsa, UNION ulardan birini «yo‘qotadi»."},
+   {"s":"LEFT JOIN natijasida chap jadvalning barcha qatorlari saqlanadi.","a":true,"e":"Juftsiz chap qatorlarda o‘ng ustunlar NULL bo‘ladi."},
+   {"s":"Agar o‘ng jadvalda kalit 2 marta uchrasa, INNER JOIN natijasida chapdagi mos qator ham 2 marta chiqadi.","a":true,"e":"JOIN — kalitlar bo‘yicha barcha mos juftliklar. Shuning uchun kalit noyobligini oldindan tekshiring."},
+   {"s":"JSON fayldagi har bir yozuv bir xil maydonlarga ega bo‘lishi shart.","a":false,"e":"JSON yarim strukturali: ba’zi yozuvlarda maydon bo‘lmasligi mumkin. Yassilashda ular NaN/NULL bo‘ladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="To‘plash va birlashtirish" data-sub="3-amaliy">
+  <h2>Ma’lumotlarni to‘plash, yuklash va turli manbalardan birlashtirish</h2>
+  <p class="lead-p">Uch namunaviy topshiriq: (1) filiallar jadvallarini UNION ALL bilan yig‘ish, (2) JSON va CSV ni pandas’da o‘qib birlashtirish, (3) buyurtmalar va to‘lovlarni solishtirish (reconciliation). Keyin JOIN simulyatorida barcha birlashtirish turlarini «qo‘l bilan» his qilasiz.</p>
+
+  <h3>Namunaviy topshiriq 1. Uch filial — bitta jadval</h3>
+  <p><b>Vaziyat:</b> Makro’ning Toshkent, Andijon va Samarqand filiallari savdoni alohida jadvallarda saqlaydi. Samarqand jadvali eski dasturdan: ustunlar tartibi boshqacha va summa <b>ming so‘mda</b>. Bitta umumiy jadval kerak.</p>
+  <ol class="steps">
+    <li><div class="st-title">Sxemalarni solishtiring</div><p>«Jadvallar» tugmasini bosing: <code>sam</code> jadvalida ustunlar <code>(mahsulot, sana, summa_ming)</code>.</p></li>
+    <li><div class="st-title">Ustunlarni aniq sanang</div><p>Har bir SELECT’da bir xil tartib: <code>filial, sana, mahsulot, summa</code>.</p></li>
+    <li><div class="st-title">Birliklarni moslang</div><p>Samarqand: <code>summa_ming * 1000</code>.</p></li>
+    <li><div class="st-title">Lineage</div><p>Har bir SELECT’ga doimiy ustun qo‘shing: <code>'Toshkent' AS filial</code>. Keyin xato topilsa, qaysi filialdan kelgani darhol ma’lum.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna 1: UNION ALL bilan yig‘ish" data-rows="12">
+  <script type="text/plain" class="baza">
+CREATE TABLE tosh(sana TEXT, mahsulot TEXT, summa INTEGER);
+CREATE TABLE andj(sana TEXT, mahsulot TEXT, summa INTEGER);
+CREATE TABLE sam(mahsulot TEXT, sana TEXT, summa_ming REAL);
+INSERT INTO tosh VALUES ('2026-04-01','Guruch',780000),('2026-04-01','Yog‘',420000),('2026-04-02','Shakar',300000),('2026-04-02','Guruch',650000);
+INSERT INTO andj VALUES ('2026-04-01','Guruch',520000),('2026-04-02','Un',380000),('2026-04-02','Yog‘',410000);
+INSERT INTO sam VALUES ('Guruch','2026-04-01',610),('Un','2026-04-01',295.5),('Shakar','2026-04-02',240);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT 'Toshkent' AS filial, sana, mahsulot, summa FROM tosh
+UNION ALL
+SELECT 'Andijon', sana, mahsulot, summa FROM andj
+UNION ALL
+SELECT 'Samarqand', sana, mahsulot, summa_ming * 1000 FROM sam
+ORDER BY sana, filial;
+  </script></div>
+  <div class="callout tip"><span class="ct">Maslahat</span><p>UNION ALL natijasidagi ustun nomlari <b>birinchi</b> SELECT’dan olinadi. <code>ORDER BY</code> esa butun natijaga, faqat oxirida bir marta yoziladi.</p></div>
+
+  <h3>Namunaviy topshiriq 2. JSON + CSV → bitta DataFrame</h3>
+  <p><b>Vaziyat:</b> Click API to‘lovlarni JSON’da qaytaradi (to‘lovchi ma’lumoti ichma-ich obyekt), Uzum esa buyurtmalarni CSV’da beradi. Ularni buyurtma raqami bo‘yicha birlashtiramiz va har bir qator qaysi manbada borligini ko‘ramiz (<code>indicator=True</code>).</p>
+  <ol class="steps">
+    <li><div class="st-title">CSV o‘qish</div><p>Fayl o‘rniga <code>io.StringIO</code> — matnni fayl kabi o‘qish. Haqiqiy loyihada: <code>pd.read_csv("uzum.csv", sep=";", encoding="utf-8")</code>.</p></li>
+    <li><div class="st-title">JSON’ni yassilash</div><p><code>pd.json_normalize</code> ichma-ich <code>{"tolovchi": {"karta": …}}</code> ni <code>tolovchi.karta</code> ustuniga aylantiradi.</p></li>
+    <li><div class="st-title">Kalit turini moslash</div><p>CSV’da buyurtma raqami son, JSON’da matn (<code>"A-1003"</code> kabi prefiks bilan) bo‘lishi mumkin — avval bir xil ko‘rinishga keltiring.</p></li>
+    <li><div class="st-title">FULL birlashtirish</div><p><code>how="outer"</code> + <code>indicator=True</code> — har bir qator: <code>both</code>, <code>left_only</code> (to‘lanmagan) yoki <code>right_only</code> (buyurtmasiz to‘lov).</p></li>
+  </ol>
+  <div class="w-py" data-title="Namuna 2: pandas bilan birlashtirish" data-rows="24" data-desc="pandas birinchi marta yuklanayotganda biroz kuting.">
+  <script type="text/plain" class="kod">
+import io, json
+import pandas as pd
+
+uzum_csv = """buyurtma;mijoz;summa
+1001;Aziz;185000
+1002;Malika;92000
+1003;Sardor;440000
+1004;Nodira;57000
+"""
+click_json = """[
+ {"tolov_id": "C-77", "buyurtma": "A-1001", "summa": 185000, "tolovchi": {"karta": "Humo", "tel": "+99890..."}},
+ {"tolov_id": "C-78", "buyurtma": "A-1003", "summa": 400000, "tolovchi": {"karta": "Uzcard"}},
+ {"tolov_id": "C-79", "buyurtma": "A-1005", "summa": 120000, "tolovchi": {"karta": "Humo"}}
+]"""
+
+b = pd.read_csv(io.StringIO(uzum_csv), sep=";")
+t = pd.json_normalize(json.loads(click_json))
+t["buyurtma"] = t["buyurtma"].str.replace("A-", "", regex=False).astype(int)   # kalitni moslash
+print(t.columns.tolist(), "\n")
+
+m = b.merge(t, on="buyurtma", how="outer", suffixes=("_uzum", "_click"), indicator=True)
+print(m[["buyurtma", "mijoz", "summa_uzum", "summa_click", "tolovchi.karta", "_merge"]])
+print("\nSumma farqi bor:", m.loc[(m["_merge"] == "both") & (m["summa_uzum"] != m["summa_click"]), "buyurtma"].tolist())
+  </script></div>
+
+  <h3>Laboratoriya: JOIN simulyatori</h3>
+  <p>Chapda — Uzum buyurtmalari, o‘ngda — Click to‘lovlari. Birlashtirish turini tanlang: natija jadvali, Venn diagrammasi va SQL so‘rovi birga o‘zgaradi. Rangli belgilar: <b style="color:var(--ok)">ikkalasida bor</b>, <b style="color:var(--warn)">faqat chapda</b>, <b style="color:var(--info)">faqat o‘ngda</b>. «Takroriy kalit» tugmasi o‘ng jadvalga 1003-buyurtma uchun ikkinchi to‘lovni qo‘shadi — qatorlar qanday «ko‘payishini» kuzating.</p>
+
+  <div class="card" id="a03-jn">
+    <style>
+      #a03-jn .a03-top{display:grid;grid-template-columns:1fr 150px 1fr;gap:12px;align-items:start}
+      @media (max-width:760px){#a03-jn .a03-top{grid-template-columns:1fr}}
+      #a03-jn table{border-collapse:collapse;width:100%;font-size:.82rem;font-family:var(--f-mono)}
+      #a03-jn th,#a03-jn td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}
+      #a03-jn th{background:var(--surface-2)}
+      #a03-jn td.nl{color:var(--muted);font-style:italic}
+      #a03-jn tr.b td:first-child{box-shadow:inset 4px 0 0 var(--ok)}
+      #a03-jn tr.l td:first-child{box-shadow:inset 4px 0 0 var(--warn)}
+      #a03-jn tr.r td:first-child{box-shadow:inset 4px 0 0 var(--info)}
+      #a03-jn .a03-btns{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+      #a03-jn .a03-btns button.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+      #a03-jn pre{margin:8px 0;white-space:pre-wrap}
+      #a03-jn .a03-note{font-size:.88rem;color:var(--text-2)}
+      #a03-jn svg .z{transition:fill-opacity .25s}
+    </style>
+    <h4 style="margin-top:0">:ik-pazl: JOIN simulyatori: buyurtmalar × to‘lovlar</h4>
+    <div class="a03-top">
+      <div><b>buyurtma (Uzum)</b><table class="a03-L"></table></div>
+      <svg viewBox="0 0 150 100" aria-label="Venn diagrammasi">
+        <path class="z zl" d="M75 22 A38 38 0 1 0 75 78 A38 38 0 0 1 75 22Z" fill="#FBBF24"/>
+        <path class="z zb" d="M75 22 A38 38 0 0 1 75 78 A38 38 0 0 1 75 22Z" fill="#34D399"/>
+        <path class="z zr" d="M75 22 A38 38 0 1 1 75 78 A38 38 0 0 0 75 22Z" fill="#60A5FA"/>
+        <circle cx="55" cy="50" r="38" fill="none" stroke="#C8BEA8"/><circle cx="95" cy="50" r="38" fill="none" stroke="#C8BEA8"/>
+        <text x="30" y="96" font-size="10" fill="#C8BEA8">chap</text><text x="100" y="96" font-size="10" fill="#C8BEA8">o‘ng</text>
+      </svg>
+      <div><b>tolov (Click)</b><table class="a03-R"></table></div>
+    </div>
+    <div class="a03-btns">
+      <button class="btn sm" type="button" data-j="inner">INNER</button>
+      <button class="btn sm" type="button" data-j="left">LEFT</button>
+      <button class="btn sm" type="button" data-j="right">RIGHT</button>
+      <button class="btn sm" type="button" data-j="full">FULL OUTER</button>
+      <button class="btn sm" type="button" data-j="anti">LEFT ANTI (to‘lanmagan)</button>
+      <button class="btn sm a03-dup" type="button">Takroriy kalit: o‘chiq</button>
+    </div>
+    <pre class="code a03-sql"></pre>
+    <div style="overflow-x:auto"><table class="a03-O"></table></div>
+    <p class="a03-note"></p>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a03-jn'); if(!w) return;
+    var L=[[1001,'Aziz',185000],[1002,'Malika',92000],[1003,'Sardor',440000],[1004,'Nodira',57000]];
+    var R0=[['C-77',1001,185000],['C-78',1003,400000],['C-79',1005,120000]], dup=false, cur='inner';
+    function R(){ return dup?R0.concat([['C-80',1003,40000]]):R0; }
+    function tbl(el,head,rows){ el.innerHTML='<tr>'+head.map(function(h){return '<th>'+h+'</th>';}).join('')+'</tr>'+rows.map(function(r){ return '<tr class="'+(r.c||'')+'">'+r.v.map(function(v){ return v===null?'<td class="nl">NULL</td>':'<td>'+v+'</td>'; }).join('')+'</tr>'; }).join(''); }
+    var SQL={inner:'SELECT b.*, t.* FROM buyurtma b\nJOIN tolov t ON t.buyurtma = b.id;',
+      left:'SELECT b.*, t.* FROM buyurtma b\nLEFT JOIN tolov t ON t.buyurtma = b.id;',
+      right:'SELECT b.*, t.* FROM buyurtma b\nRIGHT JOIN tolov t ON t.buyurtma = b.id;   -- SQLite 3.39+',
+      full:'SELECT b.*, t.* FROM buyurtma b\nFULL OUTER JOIN tolov t ON t.buyurtma = b.id;   -- SQLite 3.39+\n-- eski versiyalarda: LEFT JOIN … UNION ALL (o‘ngdagi juftsizlar)',
+      anti:'SELECT b.* FROM buyurtma b\nLEFT JOIN tolov t ON t.buyurtma = b.id\nWHERE t.buyurtma IS NULL;'};
+    var NOTE={inner:'Faqat ikkala manbada bor buyurtmalar. To‘lanmagan 1002, 1004 va «buyurtmasiz» C-79 yo‘qoldi — hisobot uchun xavfli!',
+      left:'Barcha buyurtmalar saqlandi; to‘lanmaganlarda to‘lov ustunlari NULL. «Buyurtmalar bo‘yicha» hisobotlar uchun standart tanlov.',
+      right:'Barcha to‘lovlar saqlandi; C-79 (1005-buyurtma) — tizimda buyurtmasi yo‘q to‘lov. Moliya buni albatta tekshirishi kerak.',
+      full:'Hamma narsa: ikkala manbadagi barcha yozuvlar. Solishtirish (reconciliation) hisobotining asosi.',
+      anti:'Faqat juftsiz chap qatorlar — to‘lanmagan buyurtmalar. «Kim bizga qarzdor?» savoliga javob.'};
+    function run(){
+      var rr=R(), out=[], usedR={};
+      w.querySelectorAll('.a03-btns button[data-j]').forEach(function(b){ b.className='btn sm'+(b.dataset.j===cur?' on':''); });
+      L.forEach(function(l){
+        var m=rr.filter(function(r){return r[1]===l[0];});
+        m.forEach(function(r){ usedR[r[0]]=1; });
+        if(cur==='anti'){ if(!m.length) out.push({c:'l',v:l}); return; }
+        if(m.length){ m.forEach(function(r){ out.push({c:'b',v:l.concat(r)}); }); }
+        else if(cur==='left'||cur==='full') out.push({c:'l',v:l.concat([null,null,null])});
+      });
+      if(cur==='right'||cur==='full') rr.forEach(function(r){ if(!usedR[r[0]]) out.push({c:'r',v:[null,null,null].concat(r)}); });
+      if(cur==='right') out=out.filter(function(o){return o.c!=='l';});
+      tbl(w.querySelector('.a03-L'),['id','mijoz','summa'],L.map(function(l){ return {c:rr.some(function(r){return r[1]===l[0];})?'b':'l',v:l}; }));
+      tbl(w.querySelector('.a03-R'),['tolov','buyurtma','summa'],rr.map(function(r){ return {c:L.some(function(l){return l[0]===r[1];})?'b':'r',v:r}; }));
+      tbl(w.querySelector('.a03-O'), cur==='anti'?['id','mijoz','summa']:['b.id','mijoz','b.summa','tolov','t.buyurtma','t.summa'], out);
+      w.querySelector('.a03-sql').textContent=SQL[cur];
+      var on={inner:['zb'],left:['zl','zb'],right:['zb','zr'],full:['zl','zb','zr'],anti:['zl']}[cur];
+      ['zl','zb','zr'].forEach(function(z){ w.querySelector('.'+z).setAttribute('fill-opacity', on.indexOf(z)>=0?'.85':'.08'); });
+      w.querySelector('.a03-note').innerHTML='Natija: <b>'+out.length+'</b> qator. '+NOTE[cur]+(dup&&cur!=='anti'?' <b>Diqqat:</b> 1003-buyurtma endi ikki qatorda — uning summasi (440 000) ikki marta sanaladi! Avval to‘lovlarni buyurtma bo‘yicha GROUP BY qilib, keyin JOIN qiling.':'');
+    }
+    w.querySelectorAll('.a03-btns button[data-j]').forEach(function(b){ b.addEventListener('click',function(){ cur=b.dataset.j; run(); }); });
+    w.querySelector('.a03-dup').addEventListener('click',function(){ dup=!dup; this.textContent='Takroriy kalit: '+(dup?'yoqiq':'o‘chiq'); run(); });
+    run();
+  })();
+  </script>
+
+  <h3>Namunaviy topshiriq 3. Solishtirish (reconciliation) SQL’da</h3>
+  <p><b>Vaziyat:</b> oy yakunida moliya bo‘limi uchta ro‘yxat so‘raydi: to‘lanmagan buyurtmalar, buyurtmasiz to‘lovlar va summasi mos kelmaganlar. Bitta so‘rov bilan — FULL OUTER JOIN va CASE yordamida holatni belgilaymiz. To‘lovlar avval buyurtma bo‘yicha yig‘iladi (bir buyurtma bir necha qismda to‘lanishi mumkin).</p>
+  <div class="w-sql" data-title="Namuna 3: solishtirish hisoboti" data-rows="16">
+  <script type="text/plain" class="baza">
+CREATE TABLE buyurtma(id INTEGER PRIMARY KEY, mijoz TEXT, summa INTEGER);
+CREATE TABLE tolov(tolov_id TEXT PRIMARY KEY, buyurtma INTEGER, summa INTEGER, karta TEXT);
+INSERT INTO buyurtma VALUES (1001,'Aziz',185000),(1002,'Malika',92000),(1003,'Sardor',440000),(1004,'Nodira',57000),(1006,'Bekzod',230000);
+INSERT INTO tolov VALUES ('C-77',1001,185000,'Humo'),('C-78',1003,400000,'Uzcard'),('C-80',1003,40000,'Uzcard'),('C-79',1005,120000,'Humo'),('C-81',1006,200000,'Humo');
+  </script>
+  <script type="text/plain" class="kod">
+WITH t AS (                         -- 1) to‘lovlarni buyurtma bo‘yicha yig‘amiz
+  SELECT buyurtma, SUM(summa) AS tolandi, COUNT(*) AS qismlar
+  FROM tolov GROUP BY buyurtma
+)
+SELECT COALESCE(b.id, t.buyurtma) AS buyurtma,
+       b.summa AS kerak, t.tolandi,
+       CASE WHEN t.buyurtma IS NULL THEN 'to‘lanmagan'
+            WHEN b.id IS NULL       THEN 'buyurtmasiz to‘lov'
+            WHEN b.summa = t.tolandi THEN 'mos'
+            ELSE 'farq: ' || (t.tolandi - b.summa) END AS holat
+FROM buyurtma b
+FULL OUTER JOIN t ON t.buyurtma = b.id
+ORDER BY buyurtma;
+  </script></div>
+  <div class="callout info"><span class="ct">Bilasizmi?</span><p>SQLite <code>RIGHT</code> va <code>FULL OUTER JOIN</code> ni faqat 3.39 (2022) versiyadan boshlab qo‘llaydi. Eski tizimlarda FULL JOIN quyidagicha «yig‘iladi»: <code>LEFT JOIN</code> natijasi <code>UNION ALL</code> o‘ng jadvalning juftsiz qatorlari (anti-join). Bu usulni bilish foydali — MySQL’da FULL JOIN hozir ham yo‘q.</p></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"UNION yoki UNION ALL","task":"<pre class=\"code\">SELECT 'Non', 4000\nUNION\nSELECT 'Non', 4000;</pre>","predict":{"q":"Nechta qator chiqadi?","o":["1","2","0","Xato"],"a":0},"result":"<b>1</b> qator","why":"UNION takrorlarni o‘chiradi. Ikki do‘konda bir xil non bir xil narxda sotilgan bo‘lsa — bitta savdo «yo‘qoladi».","more":"Ma’lumot yig‘ishda deyarli har doim <code>UNION ALL</code> kerak."},
+   {"t":"JOIN va takroriy kalit","task":"<p>buyurtma: 3 qator (id 1, 2, 3). tolov: 4 qator, buyurtma ustunida 1, 1, 2, 9.</p><pre class=\"code\">SELECT COUNT(*) FROM buyurtma b JOIN tolov t ON t.buyurtma = b.id;</pre>","predict":{"q":"Natija?","o":["2","3","4","6"],"a":1},"result":"<code>3</code>","why":"1-buyurtma ikki to‘lov bilan (2 qator), 2-buyurtma bitta bilan (1 qator); 3 va 9 juftsiz.","more":"LEFT JOIN bo‘lsa — 4 (3-buyurtma NULL bilan qo‘shiladi)."},
+   {"t":"WHERE LEFT JOIN’ni «buzadi»","task":"<pre class=\"code\">SELECT b.id FROM buyurtma b\nLEFT JOIN tolov t ON t.buyurtma = b.id\nWHERE t.karta = 'Humo';</pre>","predict":{"q":"To‘lanmagan buyurtmalar natijada qoladimi?","o":["Ha, NULL bilan","Yo‘q — WHERE ularni olib tashlaydi","Faqat birinchisi","Xato"],"a":1},"result":"To‘lanmaganlar <b>yo‘qoladi</b>","why":"Ularda <code>t.karta</code> NULL, <code>NULL = 'Humo'</code> esa rost emas. LEFT JOIN amalda INNER JOIN ga aylandi.","more":"Shartni <code>ON t.buyurtma = b.id AND t.karta = 'Humo'</code> ga ko‘chiring."},
+   {"t":"Kalit turi","task":"<pre class=\"code\">import pandas as pd\na = pd.DataFrame({\"id\": [1, 2]})\nb = pd.DataFrame({\"id\": [\"1\", \"2\"], \"x\": [10, 20]})\na.merge(b, on=\"id\")</pre>","predict":{"q":"Nima bo‘ladi?","o":["2 qator","0 qator","ValueError: int va object ustunlarini birlashtirib bo‘lmaydi","1 qator"],"a":2},"result":"<b>ValueError</b>: You are trying to merge on int64 and object columns…","why":"pandas turli turdagi kalitlarni birlashtirishga ruxsat bermaydi (SQLite esa jim turib 0 ta mos topishi mumkin).","more":"<code>b[\"id\"] = b[\"id\"].astype(int)</code> — kalit turlarini oldindan moslang."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq: 4 tasi SQL (yig‘ish va solishtirish), 4 tasi Python (log, JSON, CSV birlashtirish). Python’da <code>input()</code> taklifsiz.</p>
+
+  <div class="w-sql" data-title="1. Filiallar bo‘yicha jami" data-desc="Uch filial jadvalini UNION ALL bilan birlashtirib (Samarqand summasi ming so‘mda!), har bir filial uchun filial nomi va jami summani chiqaring. Jami bo‘yicha kamayish tartibida." data-rows="10">
+  <script type="text/plain" class="baza">
+CREATE TABLE tosh(sana TEXT, mahsulot TEXT, summa INTEGER);
+CREATE TABLE andj(sana TEXT, mahsulot TEXT, summa INTEGER);
+CREATE TABLE sam(mahsulot TEXT, sana TEXT, summa_ming REAL);
+INSERT INTO tosh VALUES ('2026-04-01','Guruch',780000),('2026-04-01','Yog‘',420000),('2026-04-02','Shakar',300000),('2026-04-02','Guruch',650000);
+INSERT INTO andj VALUES ('2026-04-01','Guruch',520000),('2026-04-02','Un',380000),('2026-04-02','Yog‘',410000);
+INSERT INTO sam VALUES ('Guruch','2026-04-01',610),('Un','2026-04-01',295.5),('Shakar','2026-04-02',240);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT filial, SUM(summa) AS jami
+FROM (
+  SELECT 'Toshkent' AS filial, summa FROM tosh
+  -- qolgan filiallarni qo‘shing
+)
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT filial, SUM(summa) AS jami
+FROM (
+  SELECT 'Toshkent' AS filial, summa FROM tosh
+  UNION ALL SELECT 'Andijon', summa FROM andj
+  UNION ALL SELECT 'Samarqand', summa_ming * 1000 FROM sam
+)
+GROUP BY filial
+ORDER BY jami DESC;
+  </script></div>
+
+  <div class="w-sql" data-title="2. Markaziy staging jadvalini to‘ldirish" data-desc="staging(filial, sana, mahsulot, summa, manba) jadvali tayyor. Unga uch filial ma’lumotini INSERT…SELECT bilan yuklang: manba ustuniga jadval nomini yozing ('tosh', 'andj', 'sam'), Samarqand summasini so‘mga o‘tkazing (butun son: CAST(… AS INTEGER))." data-tekshir="SELECT filial, sana, mahsulot, summa, manba FROM staging ORDER BY manba, sana, mahsulot" data-rows="10">
+  <script type="text/plain" class="baza">
+CREATE TABLE tosh(sana TEXT, mahsulot TEXT, summa INTEGER);
+CREATE TABLE andj(sana TEXT, mahsulot TEXT, summa INTEGER);
+CREATE TABLE sam(mahsulot TEXT, sana TEXT, summa_ming REAL);
+INSERT INTO tosh VALUES ('2026-04-01','Guruch',780000),('2026-04-01','Yog‘',420000),('2026-04-02','Shakar',300000),('2026-04-02','Guruch',650000);
+INSERT INTO andj VALUES ('2026-04-01','Guruch',520000),('2026-04-02','Un',380000),('2026-04-02','Yog‘',410000);
+INSERT INTO sam VALUES ('Guruch','2026-04-01',610),('Un','2026-04-01',295.5),('Shakar','2026-04-02',240);
+CREATE TABLE staging(filial TEXT, sana TEXT, mahsulot TEXT, summa INTEGER, manba TEXT);
+  </script>
+  <script type="text/plain" class="kod">
+INSERT INTO staging(filial, sana, mahsulot, summa, manba)
+SELECT 'Toshkent', sana, mahsulot, summa, 'tosh' FROM tosh;
+-- Andijon va Samarqandni ham yuklang
+
+SELECT * FROM staging;
+  </script>
+  <script type="text/plain" class="yechim">
+INSERT INTO staging(filial, sana, mahsulot, summa, manba)
+SELECT 'Toshkent', sana, mahsulot, summa, 'tosh' FROM tosh
+UNION ALL
+SELECT 'Andijon', sana, mahsulot, summa, 'andj' FROM andj
+UNION ALL
+SELECT 'Samarqand', sana, mahsulot, CAST(summa_ming * 1000 AS INTEGER), 'sam' FROM sam;
+SELECT * FROM staging;
+  </script></div>
+
+  <div class="w-sql" data-title="3. To‘lanmagan buyurtmalar (anti-join)" data-desc="To‘lovi umuman kelmagan buyurtmalarning id, mijoz va summasini chiqaring (LEFT JOIN … IS NULL yoki NOT EXISTS). id bo‘yicha saralang." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE buyurtma(id INTEGER PRIMARY KEY, mijoz TEXT, summa INTEGER);
+CREATE TABLE tolov(tolov_id TEXT PRIMARY KEY, buyurtma INTEGER, summa INTEGER, karta TEXT);
+INSERT INTO buyurtma VALUES (1001,'Aziz',185000),(1002,'Malika',92000),(1003,'Sardor',440000),(1004,'Nodira',57000),(1006,'Bekzod',230000),(1007,'Laylo',64000);
+INSERT INTO tolov VALUES ('C-77',1001,185000,'Humo'),('C-78',1003,400000,'Uzcard'),('C-80',1003,40000,'Uzcard'),('C-79',1005,120000,'Humo'),('C-81',1006,200000,'Humo');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT b.id, b.mijoz, b.summa
+FROM buyurtma b
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT b.id, b.mijoz, b.summa
+FROM buyurtma b
+LEFT JOIN tolov t ON t.buyurtma = b.id
+WHERE t.buyurtma IS NULL
+ORDER BY b.id;
+  </script></div>
+
+  <div class="w-sql" data-title="4. Kam to‘langan buyurtmalar" data-desc="Qisman to‘langan buyurtmalarni toping: to‘lovlar yig‘indisi buyurtma summasidan kam, lekin 0 dan katta. Chiqaring: id, mijoz, summa, tolandi (yig‘indi) va qarz (summa − tolandi). Qarz bo‘yicha kamayish tartibida." data-rows="8">
+  <script type="text/plain" class="baza">
+CREATE TABLE buyurtma(id INTEGER PRIMARY KEY, mijoz TEXT, summa INTEGER);
+CREATE TABLE tolov(tolov_id TEXT PRIMARY KEY, buyurtma INTEGER, summa INTEGER, karta TEXT);
+INSERT INTO buyurtma VALUES (1001,'Aziz',185000),(1002,'Malika',92000),(1003,'Sardor',440000),(1004,'Nodira',57000),(1006,'Bekzod',230000),(1007,'Laylo',64000);
+INSERT INTO tolov VALUES ('C-77',1001,185000,'Humo'),('C-78',1003,400000,'Uzcard'),('C-80',1003,30000,'Uzcard'),('C-79',1005,120000,'Humo'),('C-81',1006,200000,'Humo'),('C-82',1007,64000,'Uzcard');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT b.id, b.mijoz, b.summa, SUM(t.summa) AS tolandi
+FROM buyurtma b
+JOIN tolov t ON t.buyurtma = b.id
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT b.id, b.mijoz, b.summa, SUM(t.summa) AS tolandi, b.summa - SUM(t.summa) AS qarz
+FROM buyurtma b
+JOIN tolov t ON t.buyurtma = b.id
+GROUP BY b.id, b.mijoz, b.summa
+HAVING SUM(t.summa) < b.summa
+ORDER BY qarz DESC;
+  </script></div>
+
+  <div class="w-py" data-title="5. Veb-server logini tahlil qilish" data-desc="1-qatorda n, keyin n ta log satri: «IP - - [vaqt] &quot;METOD /yo‘l HTTP/1.1&quot; STATUS BAYT». Chiqaring: «So‘rovlar: n», «Xatolar (4xx/5xx): k», keyin status kodlari bo‘yicha soni — kod o‘sish tartibida «KOD: soni», oxirida «Faol IP: X» (eng ko‘p so‘rov yuborgan IP; teng bo‘lsa — birinchi uchragani)." data-stdin="5\n10.0.0.5 - - [12/Mar/2026:10:00:01] &quot;GET /katalog HTTP/1.1&quot; 200 5120\n10.0.0.7 - - [12/Mar/2026:10:00:03] &quot;GET /savat HTTP/1.1&quot; 200 830\n10.0.0.5 - - [12/Mar/2026:10:00:04] &quot;POST /tolov HTTP/1.1&quot; 500 112\n10.0.0.9 - - [12/Mar/2026:10:00:09] &quot;GET /eski HTTP/1.1&quot; 404 0\n10.0.0.5 - - [12/Mar/2026:10:00:11] &quot;GET /katalog HTTP/1.1&quot; 200 5120">
+  <script type="text/plain" class="kod">
+n = int(input())
+for _ in range(n):
+    satr = input()
+    # IP — birinchi so‘z; status — oxiridan ikkinchi so‘z
+  </script>
+  <script type="application/json" class="testlar">[{"in":"5\n10.0.0.5 - - [12/Mar/2026:10:00:01] \"GET /katalog HTTP/1.1\" 200 5120\n10.0.0.7 - - [12/Mar/2026:10:00:03] \"GET /savat HTTP/1.1\" 200 830\n10.0.0.5 - - [12/Mar/2026:10:00:04] \"POST /tolov HTTP/1.1\" 500 112\n10.0.0.9 - - [12/Mar/2026:10:00:09] \"GET /eski HTTP/1.1\" 404 0\n10.0.0.5 - - [12/Mar/2026:10:00:11] \"GET /katalog HTTP/1.1\" 200 5120","out":"So‘rovlar: 5\nXatolar (4xx/5xx): 2\n200: 3\n404: 1\n500: 1\nFaol IP: 10.0.0.5"},{"in":"3\n1.1.1.1 - - [x] \"GET / HTTP/1.1\" 301 0\n2.2.2.2 - - [x] \"GET / HTTP/1.1\" 200 10\n1.1.1.1 - - [x] \"GET /a HTTP/1.1\" 200 10","out":"So‘rovlar: 3\nXatolar (4xx/5xx): 0\n200: 2\n301: 1\nFaol IP: 1.1.1.1"},{"in":"2\n9.9.9.9 - - [x] \"GET / HTTP/1.1\" 503 0\n8.8.8.8 - - [x] \"GET / HTTP/1.1\" 403 0","out":"So‘rovlar: 2\nXatolar (4xx/5xx): 2\n403: 1\n503: 1\nFaol IP: 9.9.9.9","nom":"teng — birinchisi"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+kodlar, iplar = {}, {}
+xato = 0
+for _ in range(n):
+    q = input().split()
+    ip, kod = q[0], int(q[-2])
+    kodlar[kod] = kodlar.get(kod, 0) + 1
+    iplar[ip] = iplar.get(ip, 0) + 1
+    if kod >= 400:
+        xato += 1
+print("So‘rovlar:", n)
+print("Xatolar (4xx/5xx):", xato)
+for k in sorted(kodlar):
+    print(f"{k}: {kodlar[k]}")
+print("Faol IP:", max(iplar, key=iplar.get))
+  </script></div>
+
+  <div class="w-py" data-title="6. Ichma-ich JSON’ni yassilash" data-desc="Bitta qatorda my.gov.uz arizalari JSON massivi kiritiladi. Har bir ariza: {&quot;id&quot;:…, &quot;xizmat&quot;:…, &quot;arizachi&quot;:{&quot;viloyat&quot;:…, &quot;yosh&quot;:…}, &quot;holat&quot;:…}. Ba’zi arizalarda arizachi.yosh yo‘q. Har bir ariza uchun «id;xizmat;viloyat;yosh;holat» qatorini chiqaring (yosh yo‘q bo‘lsa — NA). Oxirida «Yakunlangan: k/n» (holat = &quot;yakunlandi&quot;)." data-stdin="[{&quot;id&quot;: 1, &quot;xizmat&quot;: &quot;Pasport&quot;, &quot;arizachi&quot;: {&quot;viloyat&quot;: &quot;Andijon&quot;, &quot;yosh&quot;: 24}, &quot;holat&quot;: &quot;yakunlandi&quot;}, {&quot;id&quot;: 2, &quot;xizmat&quot;: &quot;Ma’lumotnoma&quot;, &quot;arizachi&quot;: {&quot;viloyat&quot;: &quot;Toshkent&quot;}, &quot;holat&quot;: &quot;jarayonda&quot;}]">
+  <script type="text/plain" class="kod">
+import json
+arizalar = json.loads(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"[{\"id\": 1, \"xizmat\": \"Pasport\", \"arizachi\": {\"viloyat\": \"Andijon\", \"yosh\": 24}, \"holat\": \"yakunlandi\"}, {\"id\": 2, \"xizmat\": \"Ma’lumotnoma\", \"arizachi\": {\"viloyat\": \"Toshkent\"}, \"holat\": \"jarayonda\"}]","out":"1;Pasport;Andijon;24;yakunlandi\n2;Ma’lumotnoma;Toshkent;NA;jarayonda\nYakunlangan: 1/2"},{"in":"[{\"id\": 7, \"xizmat\": \"Litsenziya\", \"arizachi\": {\"viloyat\": \"Namangan\", \"yosh\": 41}, \"holat\": \"yakunlandi\"}, {\"id\": 8, \"xizmat\": \"Pasport\", \"arizachi\": {\"viloyat\": \"Namangan\", \"yosh\": 19}, \"holat\": \"yakunlandi\"}, {\"id\": 9, \"xizmat\": \"Subsidiya\", \"arizachi\": {\"viloyat\": \"Xorazm\"}, \"holat\": \"rad etildi\"}]","out":"7;Litsenziya;Namangan;41;yakunlandi\n8;Pasport;Namangan;19;yakunlandi\n9;Subsidiya;Xorazm;NA;rad etildi\nYakunlangan: 2/3"}]</script>
+  <script type="text/plain" class="yechim">
+import json
+arizalar = json.loads(input())
+k = 0
+for a in arizalar:
+    ar = a.get("arizachi", {})
+    yosh = ar.get("yosh", "NA")
+    print(f"{a['id']};{a['xizmat']};{ar.get('viloyat', 'NA')};{yosh};{a['holat']}")
+    if a["holat"] == "yakunlandi":
+        k += 1
+print(f"Yakunlangan: {k}/{len(arizalar)}")
+  </script></div>
+
+  <div class="w-py" data-title="7. Ikki CSV’ni kalit bo‘yicha birlashtirish" data-desc="1-qatorda n, keyin n qatorda talabalar ro‘yxati «id,fio,guruh» (dekanat). Keyin m, keyin m qatorda baholar «id,ball» (o‘qituvchi jadvali). LEFT JOIN qiling: har bir talaba uchun «fio (guruh): ball» — bahosi yo‘q bo‘lsa «fio (guruh): baho yo‘q». Talabalar kiritilgan tartibda. Oxirida «Ro‘yxatda yo‘q id: …» — baholar jadvalida bor, lekin talabalar ro‘yxatida yo‘q id’lar (o‘sish tartibida, vergul bilan; bo‘lmasa — «yo‘q»)." data-stdin="3\n11,Aliyev A.,MKT-25\n12,Karimova M.,MKT-25\n13,Tursunov S.,MKT-26\n3\n11,86\n13,72\n15,90">
+  <script type="text/plain" class="kod">
+n = int(input())
+talabalar = []
+for _ in range(n):
+    talabalar.append(input().split(","))
+m = int(input())
+baho = {}
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\n11,Aliyev A.,MKT-25\n12,Karimova M.,MKT-25\n13,Tursunov S.,MKT-26\n3\n11,86\n13,72\n15,90","out":"Aliyev A. (MKT-25): 86\nKarimova M. (MKT-25): baho yo‘q\nTursunov S. (MKT-26): 72\nRo‘yxatda yo‘q id: 15"},{"in":"1\n5,Olimova D.,KI-24\n0","out":"Olimova D. (KI-24): baho yo‘q\nRo‘yxatda yo‘q id: yo‘q","nom":"baholar bo‘sh"},{"in":"2\n1,A,G1\n2,B,G1\n3\n9,50\n2,61\n7,40","out":"A (G1): baho yo‘q\nB (G1): 61\nRo‘yxatda yo‘q id: 7, 9","nom":"bir nechta juftsiz"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+talabalar = []
+for _ in range(n):
+    talabalar.append(input().split(","))
+m = int(input())
+baho = {}
+for _ in range(m):
+    i, b = input().split(",")
+    baho[i] = b
+idlar = set()
+for i, fio, guruh in talabalar:
+    idlar.add(i)
+    print(f"{fio} ({guruh}): {baho.get(i, 'baho yo‘q')}")
+ortiqcha = sorted((int(i) for i in baho if i not in idlar))
+print("Ro‘yxatda yo‘q id:", ", ".join(map(str, ortiqcha)) if ortiqcha else "yo‘q")
+  </script></div>
+
+  <div class="w-py" data-title="8. Kodirovka va ajratuvchini aniqlash" data-desc="1-qatorda CSV sarlavhasi kiritiladi. Ajratuvchini aniqlang: «;», «,», «|» yoki tab («\t») — qaysi belgi eng ko‘p uchrasa (teng bo‘lsa yuqoridagi tartibda birinchisi). «Ajratuvchi: …» (tab uchun «TAB» deb yozing) va «Ustunlar: k», keyin ustun nomlarini bo‘sh joylari va qo‘shtirnoqlarini olib tashlab, kichik harfda vergul bilan chiqaring." data-stdin="&quot;Sana&quot;; &quot;Do‘kon&quot; ;&quot;Summa&quot;">
+  <script type="text/plain" class="kod">
+sarlavha = input()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"\"Sana\"; \"Do‘kon\" ;\"Summa\"","out":"Ajratuvchi: ;\nUstunlar: 3\nsana,do‘kon,summa"},{"in":"id,FIO,Guruh,Ball","out":"Ajratuvchi: ,\nUstunlar: 4\nid,fio,guruh,ball"},{"in":"Bekat|Liniya|Soat","out":"Ajratuvchi: |\nUstunlar: 3\nbekat,liniya,soat"},{"in":"a\tb","out":"Ajratuvchi: TAB\nUstunlar: 2\na,b"}]</script>
+  <script type="text/plain" class="yechim">
+sarlavha = input()
+nomzodlar = [";", ",", "|", "\t"]
+ajr = max(nomzodlar, key=lambda c: (sarlavha.count(c), -nomzodlar.index(c)))
+ustunlar = [u.strip().strip('"').strip().lower() for u in sarlavha.split(ajr)]
+print("Ajratuvchi:", "TAB" if ajr == "\t" else ajr)
+print("Ustunlar:", len(ustunlar))
+print(",".join(ustunlar))
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td><code>UNION</code> o‘rniga <code>UNION ALL</code> kerak edi</td><td>Bir xil haqiqiy yozuvlar yo‘qoladi</td><td>Yig‘ishda — <code>UNION ALL</code></td></tr>
+    <tr><td>UNION’da ustunlar tartibi har xil</td><td>Summa ustuniga matn tushadi</td><td>Ustunlarni aniq sanash</td></tr>
+    <tr><td>Takroriy kalitli jadval bilan JOIN</td><td>Summalar ikki-uch marta sanaladi</td><td>Avval GROUP BY, keyin JOIN; kalit noyobligini tekshirish</td></tr>
+    <tr><td>LEFT JOIN + o‘ng jadval sharti WHERE’da</td><td>Juftsiz qatorlar yo‘qoladi</td><td>Shartni ON ichiga ko‘chirish</td></tr>
+    <tr><td>Kalit turlari mos emas (int va «A-1001»)</td><td>0 ta mos yoki xato</td><td>Kalitni tozalash va turini moslash</td></tr>
+    <tr><td>Manba belgisi saqlanmagan</td><td>Xato qaysi tizimdan kelganini topib bo‘lmaydi</td><td><code>manba</code>, <code>yuklangan_vaqt</code> ustunlari</td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-bug data-title="Bug hunt: mijozlar bo‘yicha to‘lovlar" data-desc="So‘rov HAR BIR buyurtma (to‘lanmaganlari ham) uchun id, summa va faqat Humo kartasi bilan to‘langan summani (bo‘lmasa 0) chiqarishi kerak, id bo‘yicha saralangan. Unda 2 ta xato bor." data-rows="7">
+  <script type="text/plain" class="baza">
+CREATE TABLE buyurtma(id INTEGER PRIMARY KEY, mijoz TEXT, summa INTEGER);
+CREATE TABLE tolov(tolov_id TEXT PRIMARY KEY, buyurtma INTEGER, summa INTEGER, karta TEXT);
+INSERT INTO buyurtma VALUES (1001,'Aziz',185000),(1002,'Malika',92000),(1003,'Sardor',440000),(1006,'Bekzod',230000);
+INSERT INTO tolov VALUES ('C-77',1001,185000,'Humo'),('C-78',1003,400000,'Uzcard'),('C-80',1003,40000,'Humo'),('C-81',1006,200000,'Humo');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT b.id, b.summa, SUM(t.summa) AS humo
+FROM buyurtma b
+LEFT JOIN tolov t ON t.buyurtma = b.id
+WHERE t.karta = 'Humo'
+GROUP BY b.id, b.summa
+ORDER BY b.id;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT b.id, b.summa, COALESCE(SUM(t.summa), 0) AS humo
+FROM buyurtma b
+LEFT JOIN tolov t ON t.buyurtma = b.id AND t.karta = 'Humo'
+GROUP BY b.id, b.summa
+ORDER BY b.id;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: «Metro turniketlari: uch format — bitta hisobot» <span class="xp">+100 XP</span></h3>
+    <p>Toshkent metrosining uchta bekatidagi turniketlar turli pudratchilar tomonidan o‘rnatilgan va har biri o‘z formatida log yozadi. 1-qatorda n, keyin n ta yozuv (aralash tartibda):</p>
+    <ul class="checklist">
+      <li data-pts="1">CSV: <code>csv;Bekat;HH:MM;kirdi</code> (masalan <code>csv;Chorsu;08:15;12</code>);</li>
+      <li data-pts="1">JSON: <code>{"bekat": "Bodomzor", "vaqt": "08:40", "kirdi": 7}</code> (satr <code>{</code> bilan boshlanadi);</li>
+      <li data-pts="1">kalit=qiymat: <code>kv bekat=Mustaqillik maydoni|soat=9|kirdi=20</code> (soat faqat butun son, qiymatlar <code>|</code> bilan ajratilgan, bekat nomida bo‘sh joy bo‘lishi mumkin);</li>
+      <li data-pts="1">yagona sxema: (bekat, soat, kirdi). Hisobot: har bir (bekat, soat) uchun <code>Bekat HH:00 — jami</code>, bekat nomi, keyin soat bo‘yicha saralangan; soat 2 xonali (08:00);</li>
+      <li data-pts="1">oxirida <code>Eng band: Bekat HH:00 (jami)</code> — eng katta jami (teng bo‘lsa — hisobotda birinchisi) va <code>Yaroqsiz: k</code> — formati tanilmagan yozuvlar soni.</li>
+    </ul>
+    <div class="w-py" data-title="Turniketlar hisoboti" data-stdin="6\ncsv;Chorsu;08:15;12\n{&quot;bekat&quot;: &quot;Bodomzor&quot;, &quot;vaqt&quot;: &quot;08:40&quot;, &quot;kirdi&quot;: 7}\nkv bekat=Chorsu|soat=8|kirdi=30\ncsv;Chorsu;09:05;4\nxato yozuv\nkv bekat=Bodomzor|soat=9|kirdi=15" data-rows="20">
+    <script type="text/plain" class="kod">
+import json
+n = int(input())
+yozuvlar = []          # (bekat, soat, kirdi)
+for _ in range(n):
+    s = input()
+    # formatni aniqlang va yozuvlar ro‘yxatiga qo‘shing
+    </script>
+    <script type="application/json" class="testlar">[{"in":"6\ncsv;Chorsu;08:15;12\n{\"bekat\": \"Bodomzor\", \"vaqt\": \"08:40\", \"kirdi\": 7}\nkv bekat=Chorsu|soat=8|kirdi=30\ncsv;Chorsu;09:05;4\nxato yozuv\nkv bekat=Bodomzor|soat=9|kirdi=15","out":"Bodomzor 08:00 — 7\nBodomzor 09:00 — 15\nChorsu 08:00 — 42\nChorsu 09:00 — 4\nEng band: Chorsu 08:00 (42)\nYaroqsiz: 1","nom":"namuna"},{"in":"3\nkv bekat=Mustaqillik maydoni|soat=18|kirdi=50\n{\"bekat\": \"Mustaqillik maydoni\", \"vaqt\": \"18:59\", \"kirdi\": 25}\ncsv;Mustaqillik maydoni;17:30;80","out":"Mustaqillik maydoni 17:00 — 80\nMustaqillik maydoni 18:00 — 75\nEng band: Mustaqillik maydoni 17:00 (80)\nYaroqsiz: 0","nom":"bo‘sh joyli nom"},{"in":"2\ncsv;A;07:00;5\nkv bekat=B|soat=7|kirdi=5","out":"A 07:00 — 5\nB 07:00 — 5\nEng band: A 07:00 (5)\nYaroqsiz: 0","nom":"tenglik — birinchisi"}]</script>
+    <script type="text/plain" class="yechim">
+import json
+n = int(input())
+yozuvlar = []
+yaroqsiz = 0
+for _ in range(n):
+    s = input().strip()
+    if s.startswith("csv;"):
+        _, bekat, vaqt, kirdi = s.split(";")
+        yozuvlar.append((bekat, int(vaqt.split(":")[0]), int(kirdi)))
+    elif s.startswith("{"):
+        d = json.loads(s)
+        yozuvlar.append((d["bekat"], int(d["vaqt"].split(":")[0]), int(d["kirdi"])))
+    elif s.startswith("kv "):
+        d = dict(q.split("=", 1) for q in s[3:].split("|"))
+        yozuvlar.append((d["bekat"], int(d["soat"]), int(d["kirdi"])))
+    else:
+        yaroqsiz += 1
+jami = {}
+for bekat, soat, kirdi in yozuvlar:
+    jami[(bekat, soat)] = jami.get((bekat, soat), 0) + kirdi
+eng = None
+for (bekat, soat) in sorted(jami):
+    print(f"{bekat} {soat:02d}:00 — {jami[(bekat, soat)]}")
+    if eng is None or jami[(bekat, soat)] > jami[eng]:
+        eng = (bekat, soat)
+print(f"Eng band: {eng[0]} {eng[1]:02d}:00 ({jami[eng]})")
+print("Yaroqsiz:", yaroqsiz)
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Har bir manba — o‘z formati: CSV (ajratuvchi, kodirovka), JSON (ichma-ich), log (regex).</li>
+    <li>Yig‘ish — <code>UNION ALL</code>, ustunlarni aniq sanab, birliklarni moslab, <b>manba belgisi</b> bilan.</li>
+    <li>JOIN’dan oldin: kalit nima, u noyobmi, turi mosmi?</li>
+    <li>INNER — faqat juftlar; LEFT — chap to‘liq; FULL — hammasi; anti-join — juftsizlar.</li>
+    <li>Solishtirish (reconciliation) = FULL JOIN + CASE bilan holat belgisi.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-pul:</span><b>Bank va to‘lov tizimlari</b>Har kuni kechasi bank, Click/Payme va do‘kon yozuvlari solishtiriladi — farqlar alohida navbatga tushadi.</div>
+    <div><span class="e">:ik-avtobus:</span><b>Metro</b>Turli avlod turniketlari, kartalar (ATTO) va QR to‘lovlar loglari yagona yo‘lovchi oqimi hisobotiga yig‘iladi.</div>
+    <div><span class="e">:ik-bino:</span><b>Davlat xizmatlari</b>my.gov.uz arizalari turli vazirlik tizimlaridan JSON API orqali yig‘iladi.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Uch filial jadvalini bitta jadvalga yig‘ishda qaysi operator to‘g‘ri?","o":["UNION ALL","UNION","INNER JOIN","CROSS JOIN"],"a":0,"e":"Qatorlarni ketma-ket qo‘shish va takrorlarni saqlash — UNION ALL."},
+   {"q":"To‘lovi kelmagan buyurtmalarni qaysi so‘rov topadi?","o":["LEFT JOIN … WHERE t.buyurtma IS NULL","INNER JOIN … WHERE t.summa = 0","RIGHT JOIN … WHERE b.id IS NULL","UNION … EXCEPT"],"a":0,"e":"Anti-join: chapda bor, o‘ngda jufti yo‘q."},
+   {"q":"Buyurtma (100 qator) va to‘lov (120 qator, bir buyurtma bir necha qismda to‘lanishi mumkin) INNER JOIN qilinsa, natijada qancha qator bo‘lishi mumkin?","o":["100 dan ko‘p ham bo‘lishi mumkin","Har doim 100","Har doim 120","Har doim 100 dan kam"],"a":0,"e":"Har bir mos juftlik alohida qator — qisman to‘lovlar natijani ko‘paytiradi."},
+   {"q":"pd.merge(..., indicator=True) qo‘shadigan _merge ustunining qiymatlari qaysilar?","o":["both, left_only, right_only","True, False","0, 1, 2","inner, outer"],"a":0,"e":"Har bir qator qaysi manbada borligini ko‘rsatadi — solishtirish uchun qulay."},
+   {"q":"Nega staging jadvaliga manba (lineage) ustuni qo‘shiladi?","o":["Xatoni qaysi tizimdan kelganini kuzatish uchun","So‘rovni tezlashtirish uchun","Takrorlarni o‘chirish uchun","Kalitni noyob qilish uchun"],"a":0,"e":"Lineage — ma’lumot sifati va auditning asosi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Qanday ma’lumot formatlarini bilasiz va ularning har birini o‘qishda qanday muammolar uchraydi?</summary><p>CSV — ajratuvchi, qo‘shtirnoq, kodirovka, sonlarning matn bo‘lib qolishi; JSON — ichma-ich tuzilma, yetishmaydigan maydonlar; loglar — formatning tizimga qarab farqlanishi, regex murakkabligi; Excel — birlashtirilgan kataklar, sana formatlari.</p></details>
+    <details class="qa"><summary>UNION va UNION ALL farqi nimada? Qachon qaysi biri kerak?</summary><p>UNION takrorlarni o‘chiradi (saralash/xeshlash qo‘shimcha ishi bilan), UNION ALL — yo‘q. Manbalarni yig‘ishda UNION ALL, noyob ro‘yxat (masalan, barcha mijozlar ro‘yxati) kerak bo‘lganda UNION.</p></details>
+    <details class="qa"><summary>JOIN turlarini sanang va har biriga amaliy misol keltiring.</summary><p>INNER — to‘langan buyurtmalar; LEFT — barcha buyurtmalar va ularning to‘lovlari; RIGHT — barcha to‘lovlar; FULL — solishtirish hisoboti; anti-join — to‘lanmagan buyurtmalar.</p></details>
+    <details class="qa"><summary>Kalitda takrorlanish bo‘lsa JOIN qanday natija beradi va bundan qanday saqlanish mumkin?</summary><p>Mos qatorlar ko‘payadi (har bir juftlik alohida) va agregatlar oshib ketadi. Yechim: kalit noyobligini tekshirish, ko‘p tomonni oldindan GROUP BY qilish.</p></details>
+    <details class="qa"><summary>Nega LEFT JOIN’dan keyingi WHERE sharti uni INNER JOIN’ga aylantirib qo‘yishi mumkin?</summary><p>Juftsiz qatorlarda o‘ng ustunlar NULL; WHERE’dagi o‘ng ustun sharti NULL uchun rost bo‘lmaydi va ular filtrlanadi. O‘ng jadval shartlari ON ichida bo‘lishi kerak.</p></details>
+    <details class="qa"><summary>Ichma-ich JSON qanday yassilanadi?</summary><p>Ichki obyekt maydonlari «ota.bola» nomli ustunlarga aylantiriladi (pandas: json_normalize); massivlar esa alohida qatorlarga yoyiladi (explode) yoki alohida jadvalga chiqariladi.</p></details>
+    <details class="qa"><summary>Reconciliation (solishtirish) hisoboti nima va u qanday tuziladi?</summary><p>Ikki manba (masalan, buyurtmalar va to‘lovlar) orasidagi farqlar ro‘yxati: juftsizlar va summasi mos kelmaganlar. FULL OUTER JOIN + CASE orqali har bir yozuvga holat beriladi.</p></details>
+    <details class="qa"><summary>Staging (oraliq) jadval nima uchun kerak?</summary><p>Manbalardan kelgan xom ma’lumot avval staging’ga yuklanadi: u yerda tekshiriladi, tozalanadi va faqat keyin omborning asosiy jadvallariga o‘tkaziladi. Bu manbalarni yuklamaydi va xatoni izolyatsiya qiladi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Big Data va Data mining: muammolar va imkoniyatlar. Data warehouse va cloud computing integratsiyasini amalga oshirish.»</b> (5 soat). Variantingiz bo‘yicha: (1) manbalarni «5V» (hajm, tezlik, xilma-xillik, ishonchlilik, qiymat) nuqtai nazaridan tavsiflang; (2) ularni bulutli omborga (masalan, BigQuery, Snowflake, Azure Synapse yoki Yandex Cloud’dagi ClickHouse) yuklash sxemasini chizing: manba → bulutli saqlash (object storage) → staging → ombor; (3) kamida ikki xil formatdagi (CSV + JSON yoki log) kichik namunani Python’da o‘qib, birlashtiring va solishtirish hisobotini chiqaring.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Uzum Market: buyurtmalar (CSV) + Click to‘lovlari (JSON) — to‘lanmaganlar va ortiqcha to‘lovlar hisoboti.",
+   "Korzinka: 3 filial kassa eksporti (har xil ajratuvchi) + mahsulot katalogi (JSON) — kategoriyalar bo‘yicha savdo.",
+   "Toshkent metrosi: turniket loglari (2 xil format) + bekatlar ma’lumotnomasi — soatlik oqim.",
+   "Payme: tranzaksiyalar (JSON) + merchantlar ro‘yxati (CSV) — merchantlar bo‘yicha aylanma, noma’lum merchantlar.",
+   "hh.uz: vakansiyalar (JSON API) + kompaniyalar reestri (CSV) — tarmoqlar bo‘yicha vakansiyalar, reestrda yo‘q kompaniyalar.",
+   "Universitet: dekanat ro‘yxati (CSV) + LMS baholari (JSON) + davomat (log) — talabalar kartasi.",
+   "my.gov.uz: arizalar (JSON) + vazirliklar javoblari (CSV) — javobsiz qolgan arizalar.",
+   "Yandex Go: safarlar (JSON) + haydovchilar (CSV) + to‘lovlar (CSV) — to‘lanmagan safarlar.",
+   "Makro: ombor qoldiqlari (CSV) + yetkazib beruvchilar nakladnoylari (JSON) — kirim va qoldiq farqlari.",
+   "Poliklinika: qabullar (CSV) + laboratoriya natijalari (JSON) — natijasi yo‘q qabullar.",
+   "Aqlli uy sensorlari: harorat (CSV), namlik (JSON), eshik datchigi (log) — soatlik yagona jadval.",
+   "Veb-sayt: nginx loglari + buyurtmalar bazasi — sahifa ko‘rishdan buyurtmagacha konversiya."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Manbalarning Big Data xususiyatlari (5V) bo‘yicha tavsifi</td><td>1</td></tr>
+    <tr><td>Bulutli ombor bilan integratsiya sxemasi (manba → storage → staging → DW)</td><td>1</td></tr>
+    <tr><td>Kamida 2 formatni o‘qish va yagona sxemaga keltirish kodi</td><td>2</td></tr>
+    <tr><td>Solishtirish hisoboti va xulosalar</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Formatlar</b>CSV, JSON, log — har biri o‘z o‘qish usuli va tuzoqlari bilan.</div>
+    <div><b>Yig‘ish</b>UNION ALL + aniq ustunlar + birliklarni moslash + manba belgisi.</div>
+    <div><b>Kalit</b>JOIN’dan oldin: noyobmi, turi mosmi, formatlari bir xilmi?</div>
+    <div><b>JOIN turlari</b>INNER, LEFT, RIGHT, FULL, anti-join — savolga qarab tanlanadi.</div>
+    <div><b>Solishtirish</b>FULL JOIN + CASE: mos, farq, juftsiz — moliya uchun asosiy hisobot.</div>
+    <div><b>JSON</b>Ichma-ich maydonlar yassilanadi, yetishmaydiganlari NULL/NA bo‘ladi.</div>
+    <div><b>Staging</b>Xom ma’lumot avval oraliq jadvalga — tekshirish va tozalash keyin.</div>
+  </div>
+</section>

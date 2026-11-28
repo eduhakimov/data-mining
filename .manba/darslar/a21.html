@@ -1,0 +1,668 @@
+<!--meta
+{
+  "lead": "Yakuniy amaliy mashg‘ulot — kurs bo‘yicha olgan barcha bilimlaringizni bitta <b>to‘liq sikl loyiha</b>ga yig‘amiz: biznes savoli → ma’lumot manbalari → staging va ETL (tozalash, surrogat kalitlar, SCD 2) → yulduzsimon sxemadagi ombor → OLAP so‘rovlari (ROLLUP) → data mining (RFM segmentatsiya, assotsiativ qoidalar, klasterlash/tasniflash) → dashboard va hisobot. Barcha qadamlar CRISP-DM bo‘yicha rejalashtiriladi va brauzerdagi SQL hamda Python’da bajariladi.",
+  "goals": [
+    "intellektual tahlil loyihasini CRISP-DM bosqichlari bo‘yicha rejalashtira va hujjatlashtira olasiz",
+    "staging jadvalidan o‘lchov va fakt jadvallarini surrogat kalitlar bilan yuklay olasiz (INSERT…SELECT)",
+    "ETL’da ma’lumot sifati qoidalarini (dublikat, NULL, noto‘g‘ri qiymat) qo‘llay va hisobotini tuza olasiz",
+    "sekin o‘zgaruvchan o‘lchamni (SCD Type 2) yangilay olasiz",
+    "omborda ROLLUP turidagi oraliq va umumiy jamilarni UNION ALL bilan hisoblay olasiz",
+    "RFM segmentatsiyasini SQL oyna funksiyalari (NTILE) bilan bajara olasiz",
+    "assotsiativ qoidalarni (support, confidence, lift) Python’da topib, natijalarni biznes tiliga o‘gira olasiz"
+  ],
+  "z": "Ombordan qarorgacha",
+  "pyto": "Loyiha muvaffaqiyati kodning murakkabligi bilan emas, <b>javob berilgan biznes savoli</b> bilan o‘lchanadi. Har bir bosqich oxirida o‘zingizdan so‘rang: «Bu natija bilan menejer ertaga nimani boshqacha qiladi?»"
+}
+-->
+<div class="hook"><b class="q">Andijondagi «Bozorcha» onlayn do‘koni egasi so‘radi: «Qaysi mijozlarimni yo‘qotyapman va ularni qanday qaytaraman?»</b><p>Bu bitta savolga javob berish uchun butun kurs kerak bo‘ladi. Ma’lumot uchta joyda yotibdi: kassa dasturining CSV fayllari, Uzum Market’dan keladigan buyurtmalar va Click to‘lov loglari. Ular tartibsiz: dublikatlar, bo‘sh mijoz nomlari, manfiy narxlar, turli sana formatlari. Avval ularni <b>omborga</b> yig‘ish va tozalash, keyin <b>tahlil</b> qilish (kim qachon va qancha xarid qiladi, nimani birga oladi), oxirida natijani egasi tushunadigan <b>dashboard</b> va aniq tavsiyalarga aylantirish kerak. Bugun aynan shu yo‘lni o‘tamiz — sizning yakuniy loyihangiz uchun shablon sifatida.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"CRISP-DM","d":"Data mining loyihalari standarti: biznesni tushunish → ma’lumotni tushunish → tayyorlash → modellashtirish → baholash → joriy etish. Bosqichlar takrorlanuvchi (iterativ)."},
+   {"t":"Staging area","d":"Manbalardan olingan xom ma’lumot vaqtincha joylashadigan oraliq qatlam. Tozalash va transformatsiya shu yerda, ishchi tizimlarga tegmasdan bajariladi."},
+   {"t":"Surrogat kalit","d":"Ombor o‘zi beradigan sun’iy butun son kalit (mijoz_key). Manba kalitlari o‘zgarsa yoki to‘qnashsa ham ombor barqaror qoladi; SCD uchun zarur."},
+   {"t":"SCD Type 2","d":"Sekin o‘zgaruvchan o‘lcham: atribut o‘zgarganda eski yozuv yopiladi (amal_oxiri, joriy = 0) va yangi versiya qo‘shiladi — tarix saqlanadi."},
+   {"t":"ROLLUP","d":"Guruhlash ierarxiyasi bo‘yicha oraliq va umumiy jamilar: viloyat × oy → viloyat jami → umumiy jami. SQLite’da UNION ALL bilan emulyatsiya qilinadi."},
+   {"t":"RFM tahlili","d":"Mijozlarni Recency (oxirgi xariddan beri kunlar), Frequency (xaridlar soni), Monetary (summa) bo‘yicha baholab segmentlash."},
+   {"t":"Lift","d":"<code>lift(A→B) = confidence(A→B) / support(B)</code>. 1 dan katta — A va B birga tasodifdan ko‘ra ko‘proq uchraydi."},
+   {"t":"Ma’lumot sifati (data quality)","d":"To‘liqlik, yagonalik (dublikatsiz), to‘g‘rilik (oraliqqa mos), izchillik (formatlar), o‘z vaqtidalik. ETL’da qoidalar bilan tekshiriladi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>Loyiha arxitekturasi kurs davomida o‘rgangan qatlamlardan iborat: manbalar → staging → ombor (yulduzsimon sxema) → data mart / OLAP → data mining → BI. 15.1-rasmdagi oqimli konveyer bilan farqi — bu yerda <b>paketli</b> (batch) yuklash: masalan, har kecha soat 02:00 da.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 760 230" role="img" aria-label="Loyiha arxitekturasi">
+      <defs><marker id="a21ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F5B83D"/></marker></defs>
+      <g font-family="JetBrains Mono, monospace" font-size="11" text-anchor="middle">
+        <rect x="8" y="20" width="110" height="40" rx="8" fill="rgba(79,209,197,.12)" stroke="#4FD1C5"/><text x="63" y="44" fill="#4FD1C5">Kassa CSV</text>
+        <rect x="8" y="95" width="110" height="40" rx="8" fill="rgba(79,209,197,.12)" stroke="#4FD1C5"/><text x="63" y="119" fill="#4FD1C5">Uzum API</text>
+        <rect x="8" y="170" width="110" height="40" rx="8" fill="rgba(79,209,197,.12)" stroke="#4FD1C5"/><text x="63" y="194" fill="#4FD1C5">Click log</text>
+        <rect x="160" y="80" width="110" height="70" rx="10" fill="rgba(245,184,61,.12)" stroke="#F5B83D"/><text x="215" y="110" fill="#F5B83D">Staging</text><text x="215" y="128" fill="#C8BEA8" font-size="10">stg_* jadvallar</text>
+        <rect x="310" y="60" width="140" height="110" rx="10" fill="rgba(245,184,61,.2)" stroke="#F5B83D" stroke-width="2"/><text x="380" y="88" fill="#F5B83D">Ombor (DWH)</text><text x="380" y="108" fill="#C8BEA8" font-size="10">fakt_savdo</text><text x="380" y="124" fill="#C8BEA8" font-size="10">dim_mijoz (SCD2)</text><text x="380" y="140" fill="#C8BEA8" font-size="10">dim_mahsulot, dim_sana</text>
+        <rect x="490" y="20" width="120" height="50" rx="10" fill="rgba(167,139,250,.14)" stroke="#A78BFA"/><text x="550" y="42" fill="#A78BFA">Data mart</text><text x="550" y="58" fill="#C8BEA8" font-size="10">OLAP, ROLLUP</text>
+        <rect x="490" y="155" width="120" height="50" rx="10" fill="rgba(52,211,153,.12)" stroke="#34D399"/><text x="550" y="177" fill="#34D399">Data mining</text><text x="550" y="193" fill="#C8BEA8" font-size="10">RFM, qoidalar</text>
+        <rect x="650" y="85" width="102" height="60" rx="10" fill="rgba(251,113,133,.12)" stroke="#FB7185"/><text x="701" y="112" fill="#FB7185">Dashboard</text><text x="701" y="128" fill="#C8BEA8" font-size="10">qarorlar</text>
+        <path d="M118 40L158 100M118 115H158M118 190L158 130M270 115H306M450 95L486 50M450 140L486 175M610 45L646 100M610 180L646 130" stroke="#F5B83D" stroke-width="1.8" fill="none" marker-end="url(#a21ar)"/>
+        <text x="288" y="106" fill="#C8BEA8" font-size="9">ETL</text>
+      </g>
+    </svg>
+    <figcaption><b>21.1-rasm.</b> Loyiha arxitekturasi: uch manba → staging → ombor → mart va mining → dashboard</figcaption>
+  </figure>
+  <div class="table-wrap"><div class="cap">21.1-jadval. CRISP-DM bosqichlari va loyiha natijalari (deliverables)</div>
+  <table><thead><tr><th>Bosqich</th><th>Asosiy savol</th><th>Natija (hujjat yoki artefakt)</th></tr></thead><tbody>
+    <tr><td>1. Biznesni tushunish</td><td>Qanday qaror qabul qilinadi? Muvaffaqiyat mezoni?</td><td>loyiha pasporti: maqsad, KPI, cheklovlar</td></tr>
+    <tr><td>2. Ma’lumotni tushunish</td><td>Qaysi manbalar bor, sifati qanday?</td><td>manbalar ro‘yxati, sifat hisoboti</td></tr>
+    <tr><td>3. Ma’lumotni tayyorlash</td><td>Qanday tozalaymiz va birlashtiramiz?</td><td>yulduzsimon sxema, ETL skriptlari</td></tr>
+    <tr><td>4. Modellashtirish</td><td>Qaysi usul savolga javob beradi?</td><td>RFM, qoidalar, klaster/klassifikator</td></tr>
+    <tr><td>5. Baholash</td><td>Natija biznes uchun foydalimi?</td><td>metrikalar, bazaviy chiziq bilan solishtirma</td></tr>
+    <tr><td>6. Joriy etish</td><td>Natija kimga, qanday yetkaziladi?</td><td>dashboard, avtomatik yangilanish, taqdimot</td></tr>
+  </tbody></table></div>
+  <div class="w-order" data-title="ETL tartibini tiklang" data-desc="Omborga tungi yuklashning to‘g‘ri tartibi qanday?"><script type="application/json">
+  ["Manbalardan xom ma’lumotni staging jadvallariga yuklash (Extract)","Sifat tekshiruvi: dublikat, NULL, noto‘g‘ri qiymatlarni ajratish","O‘lchov jadvallarini yangilash (yangi mijozlar, SCD 2 versiyalar)","Fakt jadvaliga surrogat kalitlar bilan yozish","Data mart agregatlarini qayta hisoblash","Dashboard keshini yangilash va yuklash jurnalini yozish"]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy loyiha" data-sub="21-amaliy">
+  <h2>Data Warehousing va Data Mining asosida intellektual tahlil loyihasini ishlab chiqish</h2>
+  <p class="lead-p">«Bozorcha» do‘koni misolida loyihaning barcha bosqichlarini ketma-ket bajaramiz. Har bir namunaviy topshiriq — sizning loyihangizdagi bitta bo‘limning shabloni.</p>
+
+  <h3>Namunaviy topshiriq 1. Loyiha pasporti (CRISP-DM 1-bosqich)</h3>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Biznes savoli</h4><p style="margin:0">Qaysi mijozlar ketish xavfida va ularni qaytarish uchun qaysi mahsulot takliflari samarali?</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Muvaffaqiyat mezoni</h4><p style="margin:0">Keyingi 3 oyda «ketish xavfi» segmentidan qaytgan mijozlar ulushi ≥ 15%; dashboard har kuni 08:00 gacha yangilanadi.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Ma’lumotlar</h4><p style="margin:0">Kassa CSV (kunlik), Uzum buyurtmalari (API, JSON), Click to‘lovlari (log). 2025–2026-yillar, ~40 ming chek.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Usullar</h4><p style="margin:0">Yulduzsimon ombor, RFM segmentatsiya, assotsiativ qoidalar (kross-sotuv), K-means (tekshiruv uchun), dashboard.</p></div>
+  </div>
+
+  <h3>Namunaviy topshiriq 2. ETL: staging → o‘lchovlar → fakt</h3>
+  <p><b>Shart:</b> <code>stg_savdo</code> jadvaliga kassa CSV fayli yuklangan. Unda dublikat chek, bo‘sh mijoz nomi va manfiy narx bor. O‘lchovlarni surrogat kalitlar bilan to‘ldiring va faqat sifatli qatorlarni <code>fakt_savdo</code> ga yozing.</p>
+  <ol class="steps">
+    <li><div class="st-title">O‘lchovlar — DISTINCT</div><p><code>INSERT INTO dim_mijoz(ism, viloyat) SELECT DISTINCT …</code> — har bir mijoz bir marta; <code>mijoz_key</code> avtomatik beriladi (AUTOINCREMENT).</p></li>
+    <li><div class="st-title">Fakt — kalitlarni almashtirish</div><p>Staging’dagi matnli mijoz va mahsulot nomlari JOIN orqali surrogat kalitlarga almashtiriladi. Ombor faktida faqat kalitlar va o‘lchanadigan sonlar qoladi.</p></li>
+    <li><div class="st-title">Sifat filtri</div><p><code>WHERE narx &gt; 0</code>, ichki JOIN NULL mijozni o‘zi tashlab yuboradi, <code>DISTINCT</code> dublikatni yo‘qotadi. Real ETL’da rad etilgan qatorlar alohida <code>xato_jurnal</code> jadvaliga yoziladi.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna 2: ETL yuklash">
+  <script type="text/plain" class="baza">
+CREATE TABLE stg_savdo(chek_id INTEGER, sana TEXT, mijoz TEXT, viloyat TEXT, mahsulot TEXT, toifa TEXT, miqdor INTEGER, narx INTEGER);
+INSERT INTO stg_savdo VALUES
+(1,'2026-01-05','Aziz','Andijon','Smartfon','Elektronika',1,3200),
+(2,'2026-01-05','Malika','Toshkent','Ko‘ylak','Kiyim',2,250),
+(3,'2026-01-12','Aziz','Andijon','Quloqchin','Elektronika',1,400),
+(3,'2026-01-12','Aziz','Andijon','Quloqchin','Elektronika',1,400),
+(4,'2026-02-03','Bek','Samarqand','Choynak','Uy-ro‘zg‘or',1,300),
+(5,'2026-02-14','Malika','Toshkent','Smartfon','Elektronika',1,3100),
+(6,'2026-02-20',NULL,'Toshkent','Ko‘ylak','Kiyim',1,260),
+(7,'2026-03-01','Dilnoza','Andijon','Choynak','Uy-ro‘zg‘or',2,290),
+(8,'2026-03-09','Bek','Samarqand','Quloqchin','Elektronika',1,-400),
+(9,'2026-03-15','Aziz','Andijon','Ko‘ylak','Kiyim',3,240);
+CREATE TABLE dim_mijoz(mijoz_key INTEGER PRIMARY KEY AUTOINCREMENT, ism TEXT, viloyat TEXT);
+CREATE TABLE dim_mahsulot(mahsulot_key INTEGER PRIMARY KEY AUTOINCREMENT, nom TEXT, toifa TEXT);
+CREATE TABLE fakt_savdo(chek_id INTEGER, sana TEXT, mijoz_key INTEGER, mahsulot_key INTEGER, miqdor INTEGER, summa INTEGER);
+  </script>
+  <script type="text/plain" class="kod">
+INSERT INTO dim_mijoz(ism, viloyat)
+SELECT DISTINCT mijoz, viloyat FROM stg_savdo WHERE mijoz IS NOT NULL ORDER BY mijoz;
+
+INSERT INTO dim_mahsulot(nom, toifa)
+SELECT DISTINCT mahsulot, toifa FROM stg_savdo ORDER BY mahsulot;
+
+INSERT INTO fakt_savdo
+SELECT DISTINCT s.chek_id, s.sana, m.mijoz_key, p.mahsulot_key, s.miqdor, s.miqdor * s.narx
+FROM stg_savdo s
+JOIN dim_mijoz m ON m.ism = s.mijoz
+JOIN dim_mahsulot p ON p.nom = s.mahsulot
+WHERE s.narx > 0;
+
+-- sifat hisoboti: staging -> fakt
+SELECT (SELECT COUNT(*) FROM stg_savdo) AS stagingda,
+       (SELECT COUNT(*) FROM fakt_savdo) AS faktda,
+       (SELECT COUNT(*) FROM stg_savdo WHERE mijoz IS NULL) AS null_mijoz,
+       (SELECT COUNT(*) FROM stg_savdo WHERE narx <= 0) AS notogri_narx,
+       (SELECT COUNT(*) - COUNT(DISTINCT chek_id) FROM stg_savdo) AS dublikat;
+  </script></div>
+  <p>10 ta staging qatoridan 7 tasi omborga o‘tdi: 1 ta dublikat, 1 ta NULL mijoz, 1 ta manfiy narx rad etildi. Natija jadvali — ETL’ning <b>sifat hisoboti</b>; uni har yuklashdan keyin saqlash loyihangizda majburiy.</p>
+
+  <h3>Laboratoriya: loyiha konveyeri simulyatori</h3>
+  <p>Simulyator «Bozorcha» uchun 60 ta sintetik chekni manbalardan dashboardgacha o‘tkazadi. Chap tomonda — manbalarga «iflos» ma’lumot qo‘shish, o‘ng tomonda — ETL sifat qoidalarini yoqish/o‘chirish. «Ishga tushirish»dan keyin har bosqichdagi qatorlar soni, rad etilganlar va dashboarddagi tushum <b>haqiqiy tushum</b> bilan solishtiriladi. Qoidalarni o‘chirib, dashboard qanchalik «yolg‘on» bo‘lib qolishini ko‘ring.</p>
+  <div class="card" id="a21-pl">
+    <style>
+      #a21-pl .a21-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}
+      @media (max-width:640px){#a21-pl .a21-cols{grid-template-columns:1fr}}
+      #a21-pl .a21-box{background:var(--surface-2);border-radius:10px;padding:8px 12px;font-size:.86rem}
+      #a21-pl .a21-box b{display:block;margin-bottom:4px;color:var(--accent)}
+      #a21-pl label{display:block;color:var(--text-2);cursor:pointer}
+      #a21-pl svg{width:100%;height:auto;display:block;background:var(--code-bg);border-radius:12px}
+      #a21-pl svg text{font:11px 'JetBrains Mono',monospace;fill:#C8BEA8}
+      #a21-pl .row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+      #a21-pl .a21-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+      #a21-pl .a21-res div{background:var(--surface-2);border-radius:10px;padding:8px 10px;font:.8rem var(--f-mono);color:var(--text-2)}
+      #a21-pl .a21-res b{display:block;font-size:1.15rem;color:var(--accent)}
+      #a21-pl .a21-log{margin-top:10px;max-height:120px;overflow:auto;font:.78rem/1.5 var(--f-mono);background:var(--surface-2);border-radius:10px;padding:8px 10px;white-space:pre-wrap}
+    </style>
+    <h4 style="margin-top:0">:ik-zavod: Manbadan dashboardgacha: ma’lumot sifati konveyeri</h4>
+    <div class="a21-cols">
+      <div class="a21-box"><b>Manbalardagi muammolar</b>
+        <label><input type="checkbox" class="a21-d" data-k="dub" checked> Dublikat cheklar (+8)</label>
+        <label><input type="checkbox" class="a21-d" data-k="nul" checked> Mijozi bo‘sh cheklar (+5)</label>
+        <label><input type="checkbox" class="a21-d" data-k="neg" checked> Manfiy/nol narx (+4)</label>
+        <label><input type="checkbox" class="a21-d" data-k="out" checked> Xato kiritilgan ulkan summa (+2)</label></div>
+      <div class="a21-box"><b>ETL sifat qoidalari</b>
+        <label><input type="checkbox" class="a21-r" data-k="dub" checked> Dublikatni olib tashlash (DISTINCT chek_id)</label>
+        <label><input type="checkbox" class="a21-r" data-k="nul" checked> Bo‘sh mijozni rad etish (NOT NULL)</label>
+        <label><input type="checkbox" class="a21-r" data-k="neg" checked> narx &gt; 0 tekshiruvi</label>
+        <label><input type="checkbox" class="a21-r" data-k="out" checked> Chegaraviy qiymat (summa &lt; 50 000)</label></div>
+    </div>
+    <svg viewBox="0 0 760 150" aria-label="Konveyer"></svg>
+    <div class="row"><button class="btn sm primary a21-run" type="button">▶ Ishga tushirish</button><button class="btn sm a21-all" type="button">Barcha qoidalarni o‘chirish</button></div>
+    <div class="a21-res">
+      <div>Haqiqiy tushum<b class="a21-t1">–</b></div>
+      <div>Dashboard tushumi<b class="a21-t2">–</b></div>
+      <div>Xato<b class="a21-t3">–</b></div>
+      <div>Mijozlar (dashboard)<b class="a21-t4">–</b></div>
+    </div>
+    <div class="a21-log">Sozlamalarni tanlab, «Ishga tushirish»ni bosing.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a21-pl'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var NS='http://www.w3.org/2000/svg', svg=q('svg'), busy=false;
+    var ST=[['Manbalar','#4FD1C5'],['Staging','#F5B83D'],['Sifat','#FB7185'],['Ombor','#F5B83D'],['Mart','#A78BFA'],['Dashboard','#34D399']];
+    var MIJ=['Aziz','Malika','Bek','Dilnoza','Sardor','Zarina','Olim','Nodira','Jasur','Kamola','Umid','Laylo'];
+    function gen(){
+      var seed=21; function r(){seed=(seed*16807)%2147483647;return seed/2147483647;}
+      var D=[],i; for(i=1;i<=60;i++) D.push({id:i,m:MIJ[Math.floor(r()*12)],s:Math.round(200+r()*1800),t:'ok'});
+      var dirty={dub:[],nul:[],neg:[],out:[]};
+      for(i=0;i<8;i++){var c=D[Math.floor(r()*60)]; dirty.dub.push({id:c.id,m:c.m,s:c.s,t:'dub'});}
+      for(i=0;i<5;i++) dirty.nul.push({id:100+i,m:null,s:Math.round(300+r()*900),t:'nul'});
+      for(i=0;i<4;i++) dirty.neg.push({id:200+i,m:MIJ[i],s:i%2?0:-Math.round(300+r()*500),t:'neg'});
+      dirty.out.push({id:300,m:'Bek',s:950000,t:'out'}); dirty.out.push({id:301,m:'Olim',s:1200000,t:'out'});
+      return {D:D,dirty:dirty};
+    }
+    var G=gen();
+    function el(t,a,tx){var e=document.createElementNS(NS,t);for(var k in a) e.setAttribute(k,a[k]); if(tx!==undefined) e.textContent=tx; return e;}
+    function draw(cnt,act){
+      while(svg.firstChild) svg.removeChild(svg.firstChild);
+      ST.forEach(function(s,i){var x=10+i*125, on=act>=i;
+        if(i) svg.appendChild(el('line',{x1:x-20,y1:70,x2:x,y2:70,stroke:on?'#F5B83D':'rgba(255,255,255,.2)','stroke-width':2}));
+        svg.appendChild(el('rect',{x:x,y:30,width:105,height:80,rx:10,fill:on?'rgba(245,184,61,.14)':'rgba(255,255,255,.04)',stroke:on?s[1]:'rgba(255,255,255,.2)','stroke-width':on?2:1}));
+        svg.appendChild(el('text',{x:x+52,y:55,'text-anchor':'middle',fill:s[1]},s[0]));
+        svg.appendChild(el('text',{x:x+52,y:85,'text-anchor':'middle',style:'font-size:18px;fill:#F4EEE2'},cnt&&cnt[i]!==undefined&&act>=i?cnt[i]:'·'));
+        svg.appendChild(el('text',{x:x+52,y:102,'text-anchor':'middle'},i===0||i===1||i===3?'qator':(i===2?'rad etildi':(i===4?'mijoz':'mln so‘m'))));
+      });
+    }
+    function fmt(x){return (x/1000).toFixed(2);}
+    function run(){
+      if(busy) return; busy=true;
+      var on={}, rule={}; [].forEach.call(w.querySelectorAll('.a21-d'),function(c){on[c.dataset.k]=c.checked;}); [].forEach.call(w.querySelectorAll('.a21-r'),function(c){rule[c.dataset.k]=c.checked;});
+      var rows=G.D.slice(); Object.keys(G.dirty).forEach(function(k){ if(on[k]) rows=rows.concat(G.dirty[k]); });
+      var seen={}, keep=[], rej={dub:0,nul:0,neg:0,out:0}, log=[];
+      rows.forEach(function(r){
+        if(rule.dub && seen[r.id]){rej.dub++; return;}
+        if(rule.nul && !r.m){rej.nul++; return;}
+        if(rule.neg && r.s<=0){rej.neg++; return;}
+        if(rule.out && r.s>=50000){rej.out++; return;}
+        seen[r.id]=1; keep.push(r);
+      });
+      var truth=0; G.D.forEach(function(r){truth+=r.s;});
+      var tot=0, mj={}; keep.forEach(function(r){tot+=r.s; mj[r.m===null?'(bo‘sh)':r.m]=1;});
+      var nrej=rej.dub+rej.nul+rej.neg+rej.out, cnt=[rows.length,rows.length,nrej,keep.length,Object.keys(mj).length,fmt(tot)];
+      log.push('Manbalardan: '+rows.length+' qator (toza: 60).');
+      log.push('Rad etildi — dublikat: '+rej.dub+', bo‘sh mijoz: '+rej.nul+', narx ≤ 0: '+rej.neg+', ulkan summa: '+rej.out+'.');
+      var leak=[]; ['dub','nul','neg','out'].forEach(function(k){ if(on[k]&&!rule[k]) leak.push({dub:'dublikatlar tushumni ikki marta hisobladi',nul:'«(bo‘sh)» mijoz segmentlarga kirdi',neg:'manfiy narxlar tushumni kamaytirdi',out:'xato kiritilgan ulkan summalar tushumni keskin oshirib yubordi'}[k]); });
+      log.push(leak.length?'Omborga sizib kirgan muammolar: '+leak.join('; ')+'.':'Barcha yoqilgan muammolar ETL’da ushlandi.');
+      var st=0; draw(cnt,-1);
+      (function nx(){ draw(cnt,st); st++; if(st<ST.length) setTimeout(nx,420); else {
+        busy=false; q('.a21-t1').textContent=fmt(truth)+' mln'; q('.a21-t2').textContent=fmt(tot)+' mln';
+        var e=100*(tot-truth)/truth; q('.a21-t3').textContent=(e>=0?'+':'')+e.toFixed(1)+'%'; q('.a21-t3').style.color=Math.abs(e)<0.05?'var(--ok)':'var(--bad)';
+        q('.a21-t4').textContent=Object.keys(mj).length+(mj['(bo‘sh)']?' (bo‘sh ham!)':''); q('.a21-log').textContent=log.join('\n'); } })();
+    }
+    q('.a21-run').addEventListener('click',run);
+    q('.a21-all').addEventListener('click',function(){[].forEach.call(w.querySelectorAll('.a21-r'),function(c){c.checked=false;}); run();});
+    draw(null,-1);
+  })();
+  </script>
+
+  <h3>Namunaviy topshiriq 3. SCD Type 2: mijoz boshqa viloyatga ko‘chdi</h3>
+  <p><b>Shart:</b> Aziz (mijoz_id = 101) 2026-yil 1-aprelda Andijondan Toshkentga ko‘chdi. Agar <code>dim_mijoz</code> dagi viloyatni oddiy UPDATE qilsak, uning <b>avvalgi</b> barcha xaridlari ham «Toshkent» savdosiga o‘tib ketadi — tarix buziladi. SCD 2 da eski versiya yopiladi va yangi versiya qo‘shiladi.</p>
+  <div class="w-sql" data-title="Namuna 3: SCD Type 2" data-tekshir="SELECT mijoz_id, viloyat, amal_boshi, amal_oxiri, joriy FROM dim_mijoz ORDER BY mijoz_id, amal_boshi">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_mijoz(mijoz_key INTEGER PRIMARY KEY AUTOINCREMENT, mijoz_id INTEGER, ism TEXT, viloyat TEXT,
+                       amal_boshi TEXT, amal_oxiri TEXT, joriy INTEGER);
+INSERT INTO dim_mijoz(mijoz_id, ism, viloyat, amal_boshi, amal_oxiri, joriy) VALUES
+(101,'Aziz','Andijon','2025-01-01','9999-12-31',1),
+(102,'Malika','Toshkent','2025-01-01','9999-12-31',1),
+(103,'Bek','Samarqand','2025-03-15','9999-12-31',1);
+  </script>
+  <script type="text/plain" class="kod">
+-- 1) eski versiyani yopish
+UPDATE dim_mijoz SET amal_oxiri = '2026-03-31', joriy = 0
+WHERE mijoz_id = 101 AND joriy = 1;
+
+-- 2) yangi versiyani qo'shish (yangi surrogat kalit bilan)
+INSERT INTO dim_mijoz(mijoz_id, ism, viloyat, amal_boshi, amal_oxiri, joriy)
+VALUES (101, 'Aziz', 'Toshkent', '2026-04-01', '9999-12-31', 1);
+
+SELECT * FROM dim_mijoz ORDER BY mijoz_id, amal_boshi;
+  </script>
+  <script type="text/plain" class="yechim">
+UPDATE dim_mijoz SET amal_oxiri = '2026-03-31', joriy = 0
+WHERE mijoz_id = 101 AND joriy = 1;
+INSERT INTO dim_mijoz(mijoz_id, ism, viloyat, amal_boshi, amal_oxiri, joriy)
+VALUES (101, 'Aziz', 'Toshkent', '2026-04-01', '9999-12-31', 1);
+  </script></div>
+  <div class="callout tip"><span class="ct">Faktni to‘g‘ri versiyaga bog‘lash</span><p>Yangi faktlarni yuklashda mijoz kaliti sana bo‘yicha tanlanadi: <code>JOIN dim_mijoz m ON m.mijoz_id = s.mijoz_id AND s.sana BETWEEN m.amal_boshi AND m.amal_oxiri</code>. Shunda martdagi xarid «Andijon»da, apreldagisi «Toshkent»da hisoblanadi.</p></div>
+
+  <h3>Namunaviy topshiriq 4. Mining: assotsiativ qoidalar va K-means (scikit-learn)</h3>
+  <p><b>Shart:</b> «ketish xavfi» segmenti uchun kross-sotuv takliflarini topish — qaysi mahsulotlar birga olinadi? Shuningdek, RFM ko‘rsatkichlari bo‘yicha K-means klasterlari SQL’dagi qo‘lda qoidalar bilan qanchalik mos kelishini tekshiramiz.</p>
+  <div class="w-py" data-title="Namuna 4: K-means RFM bo‘yicha" data-desc="scikit-learn yuklanadi. n_clusters ni 3 va 4 qilib solishtiring.">
+  <script type="text/plain" class="kod">
+import numpy as np
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans
+
+mijozlar = ["Aziz", "Malika", "Bek", "Dilnoza", "Sardor", "Zarina", "Olim"]
+# recency (kun), frequency (xarid), monetary (ming so'm)
+X = np.array([[4, 4, 1610], [7, 3, 2800], [117, 2, 240], [2, 1, 60],
+              [86, 3, 6400], [27, 2, 620], [173, 1, 75]], dtype=float)
+Xs = StandardScaler().fit_transform(np.column_stack([X[:, 0], X[:, 1], np.log1p(X[:, 2])]))
+km = KMeans(n_clusters=3, n_init=10, random_state=0).fit(Xs)
+for k in range(3):
+    a = [m for m, l in zip(mijozlar, km.labels_) if l == k]
+    c = X[km.labels_ == k].mean(axis=0)
+    print(f"Klaster {k}: {a}  o'rtacha R={c[0]:.0f} kun, F={c[1]:.1f}, M={c[2]:.0f}")
+  </script></div>
+  <div class="callout info"><span class="ct">Nega log1p va standartlash?</span><p>Monetary (summa) qiymatlari minglab, frequency esa 1–4 oralig‘ida: standartlashtirmasak, K-means faqat summaga qarab guruhlaydi. Summa taqsimoti esa og‘ir dumli — <code>log1p</code> bitta «VIP» mijozning ta’sirini yumshatadi. Bu 4-ma’ruzadagi transformatsiya qoidalarining amaliy qo‘llanishi.</p></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Oddiy UPDATE va tarix","task":"<p>SCD 2 o‘rniga <code>UPDATE dim_mijoz SET viloyat='Toshkent' WHERE mijoz_id=101</code> qilindi. Aziz’ning 2025-yildagi xaridlari dashboardda qaysi viloyatda ko‘rinadi?</p>","predict":{"q":"Javob?","o":["Toshkent","Andijon","ikkalasida","hech qayerda"],"a":0},"result":"Toshkent","why":"Fakt mijoz_key orqali o‘lchovga bog‘langan; kalit o‘zgarmadi, atribut esa ustiga yozildi.","more":"Bu SCD Type 1 — tarix kerak bo‘lmagan atributlar (masalan, ism xatosini tuzatish) uchun maqbul."},
+   {"t":"ROLLUP qatorlari","task":"<p>3 ta viloyat va 3 ta oy bor, har kombinatsiyada savdo bor. viloyat×oy + viloyat jami + umumiy jami nechta qator beradi?</p>","predict":{"q":"Javob?","o":["13","9","12","16"],"a":0},"result":"9 + 3 + 1 = 13","why":"Har ierarxiya darajasi o‘z qatorlarini qo‘shadi.","more":"CUBE esa oy bo‘yicha jamilarni ham qo‘shardi: 9 + 3 + 3 + 1 = 16."},
+   {"t":"NTILE","task":"<p>7 ta mijozga <code>NTILE(3) OVER (ORDER BY m)</code> qo‘llandi. Guruhlardagi mijozlar soni?</p>","predict":{"q":"Javob?","o":["3, 2, 2","2, 2, 3","3, 3, 1","2, 3, 2"],"a":0},"result":"3, 2, 2","why":"Qoldiq birinchi guruhlarga bittadan qo‘shiladi: 7 = 3·2 + 1.","more":"Teng qiymatlar bo‘lsa, deterministik natija uchun ORDER BY ga qo‘shimcha kalit (mijoz) qo‘shing."},
+   {"t":"Lift","task":"<p>support(non, sut) = 0.3, support(non) = 0.6, support(sut) = 0.5. lift(non → sut) = ?</p>","predict":{"q":"Javob?","o":["1.0","0.5","2.0","0.6"],"a":0},"result":"confidence = 0.3/0.6 = 0.5; lift = 0.5/0.5 = 1.0","why":"lift = 1 — non va sut bir-biriga bog‘liq emas (mustaqil).","more":"Bunday qoida kross-sotuv uchun foydasiz, garchi support yuqori bo‘lsa ham."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">7 ta topshiriq loyihaning har bir qatlamini qamraydi: ETL (SQL), sifat hisoboti (Python), OLAP (SQL), segmentatsiya (SQL) va assotsiativ qoidalar (Python). INSERT/UPDATE topshiriqlarida yakuniy holat tekshiruvchi so‘rov bilan solishtiriladi.</p>
+
+  <div class="w-sql" data-title="1. O‘lchovni yuklash: dim_mahsulot" data-tekshir="SELECT mahsulot_key, nom, toifa FROM dim_mahsulot ORDER BY mahsulot_key" data-desc="stg_savdo dan dim_mahsulot(nom, toifa) ga har bir mahsulotni bir martadan, nom bo‘yicha alifbo tartibida yuklang (mahsulot_key avtomatik). Narxi noto‘g‘ri bo‘lgan qatorlar ham mahsulot nomi uchun yaroqli.">
+  <script type="text/plain" class="baza">
+CREATE TABLE stg_savdo(chek_id INTEGER, sana TEXT, mijoz TEXT, viloyat TEXT, mahsulot TEXT, toifa TEXT, miqdor INTEGER, narx INTEGER);
+INSERT INTO stg_savdo VALUES
+(1,'2026-01-05','Aziz','Andijon','Smartfon','Elektronika',1,3200),(2,'2026-01-05','Malika','Toshkent','Ko‘ylak','Kiyim',2,250),
+(3,'2026-01-12','Aziz','Andijon','Quloqchin','Elektronika',1,400),(3,'2026-01-12','Aziz','Andijon','Quloqchin','Elektronika',1,400),
+(4,'2026-02-03','Bek','Samarqand','Choynak','Uy-ro‘zg‘or',1,300),(5,'2026-02-14','Malika','Toshkent','Smartfon','Elektronika',1,3100),
+(6,'2026-02-20',NULL,'Toshkent','Ko‘ylak','Kiyim',1,260),(7,'2026-03-01','Dilnoza','Andijon','Choynak','Uy-ro‘zg‘or',2,290),
+(8,'2026-03-09','Bek','Samarqand','Quloqchin','Elektronika',1,-400),(9,'2026-03-15','Aziz','Andijon','Ko‘ylak','Kiyim',3,240);
+CREATE TABLE dim_mahsulot(mahsulot_key INTEGER PRIMARY KEY AUTOINCREMENT, nom TEXT, toifa TEXT);
+  </script>
+  <script type="text/plain" class="kod">
+INSERT INTO dim_mahsulot(nom, toifa)
+SELECT mahsulot, toifa FROM stg_savdo;
+  </script>
+  <script type="text/plain" class="yechim">
+INSERT INTO dim_mahsulot(nom, toifa)
+SELECT DISTINCT mahsulot, toifa FROM stg_savdo ORDER BY mahsulot;
+  </script></div>
+
+  <div class="w-sql" data-title="2. Faktni yuklash va sifat filtri" data-tekshir="SELECT chek_id, mijoz_key, mahsulot_key, summa FROM fakt_savdo ORDER BY chek_id" data-desc="O‘lchovlar tayyor. fakt_savdo(chek_id, sana, mijoz_key, mahsulot_key, miqdor, summa) ga stg_savdo dan faqat sifatli qatorlarni yozing: mijoz bo‘sh emas, narx &gt; 0, dublikatsiz; summa = miqdor × narx; nomlar surrogat kalitlarga almashtirilsin.">
+  <script type="text/plain" class="baza">
+CREATE TABLE stg_savdo(chek_id INTEGER, sana TEXT, mijoz TEXT, viloyat TEXT, mahsulot TEXT, toifa TEXT, miqdor INTEGER, narx INTEGER);
+INSERT INTO stg_savdo VALUES
+(1,'2026-01-05','Aziz','Andijon','Smartfon','Elektronika',1,3200),(2,'2026-01-05','Malika','Toshkent','Ko‘ylak','Kiyim',2,250),
+(3,'2026-01-12','Aziz','Andijon','Quloqchin','Elektronika',1,400),(3,'2026-01-12','Aziz','Andijon','Quloqchin','Elektronika',1,400),
+(4,'2026-02-03','Bek','Samarqand','Choynak','Uy-ro‘zg‘or',1,300),(5,'2026-02-14','Malika','Toshkent','Smartfon','Elektronika',1,3100),
+(6,'2026-02-20',NULL,'Toshkent','Ko‘ylak','Kiyim',1,260),(7,'2026-03-01','Dilnoza','Andijon','Choynak','Uy-ro‘zg‘or',2,290),
+(8,'2026-03-09','Bek','Samarqand','Quloqchin','Elektronika',1,-400),(9,'2026-03-15','Aziz','Andijon','Ko‘ylak','Kiyim',3,240);
+CREATE TABLE dim_mijoz(mijoz_key INTEGER PRIMARY KEY AUTOINCREMENT, ism TEXT, viloyat TEXT);
+INSERT INTO dim_mijoz(ism, viloyat) VALUES ('Aziz','Andijon'),('Bek','Samarqand'),('Dilnoza','Andijon'),('Malika','Toshkent');
+CREATE TABLE dim_mahsulot(mahsulot_key INTEGER PRIMARY KEY AUTOINCREMENT, nom TEXT, toifa TEXT);
+INSERT INTO dim_mahsulot(nom, toifa) VALUES ('Choynak','Uy-ro‘zg‘or'),('Ko‘ylak','Kiyim'),('Quloqchin','Elektronika'),('Smartfon','Elektronika');
+CREATE TABLE fakt_savdo(chek_id INTEGER, sana TEXT, mijoz_key INTEGER, mahsulot_key INTEGER, miqdor INTEGER, summa INTEGER);
+  </script>
+  <script type="text/plain" class="kod">
+INSERT INTO fakt_savdo
+SELECT s.chek_id, s.sana, NULL, NULL, s.miqdor, s.miqdor * s.narx
+FROM stg_savdo s;
+  </script>
+  <script type="text/plain" class="yechim">
+INSERT INTO fakt_savdo
+SELECT DISTINCT s.chek_id, s.sana, m.mijoz_key, p.mahsulot_key, s.miqdor, s.miqdor * s.narx
+FROM stg_savdo s
+JOIN dim_mijoz m ON m.ism = s.mijoz
+JOIN dim_mahsulot p ON p.nom = s.mahsulot
+WHERE s.narx > 0 AND s.mijoz IS NOT NULL;
+  </script></div>
+
+  <div class="w-sql" data-title="3. SCD Type 2: Bek Andijonga ko‘chdi" data-tekshir="SELECT mijoz_id, viloyat, amal_boshi, amal_oxiri, joriy FROM dim_mijoz ORDER BY mijoz_id, amal_boshi" data-desc="Bek (mijoz_id = 103) 2026-05-01 dan Andijonda yashaydi. Joriy versiyani 2026-04-30 sanasi bilan yoping (joriy = 0) va yangi versiyani qo‘shing (amal_oxiri = '9999-12-31', joriy = 1). Boshqa mijozlarga tegmang.">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_mijoz(mijoz_key INTEGER PRIMARY KEY AUTOINCREMENT, mijoz_id INTEGER, ism TEXT, viloyat TEXT,
+                       amal_boshi TEXT, amal_oxiri TEXT, joriy INTEGER);
+INSERT INTO dim_mijoz(mijoz_id, ism, viloyat, amal_boshi, amal_oxiri, joriy) VALUES
+(101,'Aziz','Andijon','2025-01-01','2026-03-31',0),(101,'Aziz','Toshkent','2026-04-01','9999-12-31',1),
+(102,'Malika','Toshkent','2025-01-01','9999-12-31',1),(103,'Bek','Samarqand','2025-03-15','9999-12-31',1);
+  </script>
+  <script type="text/plain" class="kod">
+UPDATE dim_mijoz SET viloyat = 'Andijon' WHERE mijoz_id = 103;
+  </script>
+  <script type="text/plain" class="yechim">
+UPDATE dim_mijoz SET amal_oxiri = '2026-04-30', joriy = 0
+WHERE mijoz_id = 103 AND joriy = 1;
+INSERT INTO dim_mijoz(mijoz_id, ism, viloyat, amal_boshi, amal_oxiri, joriy)
+VALUES (103, 'Bek', 'Andijon', '2026-05-01', '9999-12-31', 1);
+  </script></div>
+
+  <div class="w-sql" data-title="4. ROLLUP: viloyat × oy + jamilar" data-desc="Ombordagi fakt_savdo va dim_mijoz bo‘yicha: viloyat, oy (substr(sana,1,7)), tushum — har viloyat×oy uchun; har viloyat uchun oy = 'JAMI' qatori; oxirida viloyat = 'HAMMASI', oy = 'JAMI'. Tartib: avval viloyatlar alifbo bo‘yicha (har birida oylar, so‘ng JAMI), eng oxirida HAMMASI. Maslahat: UNION ALL ni ichki so‘rovga o‘rab, ORDER BY (viloyat = 'HAMMASI'), viloyat, oy.">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_mijoz(mijoz_key INTEGER PRIMARY KEY, ism TEXT, viloyat TEXT);
+INSERT INTO dim_mijoz VALUES (1,'Aziz','Andijon'),(2,'Bek','Samarqand'),(3,'Dilnoza','Andijon'),(4,'Malika','Toshkent');
+CREATE TABLE fakt_savdo(chek_id INTEGER, sana TEXT, mijoz_key INTEGER, mahsulot_key INTEGER, miqdor INTEGER, summa INTEGER);
+INSERT INTO fakt_savdo VALUES
+(1,'2026-01-05',1,4,1,3200),(2,'2026-01-05',4,2,2,500),(3,'2026-01-12',1,3,1,400),(4,'2026-02-03',2,1,1,300),
+(5,'2026-02-14',4,4,1,3100),(7,'2026-03-01',3,1,2,580),(9,'2026-03-15',1,2,3,720);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT m.viloyat, substr(f.sana, 1, 7) AS oy, SUM(f.summa) AS tushum
+FROM fakt_savdo f JOIN dim_mijoz m ON m.mijoz_key = f.mijoz_key
+GROUP BY m.viloyat, oy;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT * FROM (
+  SELECT m.viloyat, substr(f.sana, 1, 7) AS oy, SUM(f.summa) AS tushum
+  FROM fakt_savdo f JOIN dim_mijoz m ON m.mijoz_key = f.mijoz_key
+  GROUP BY m.viloyat, oy
+  UNION ALL
+  SELECT m.viloyat, 'JAMI', SUM(f.summa)
+  FROM fakt_savdo f JOIN dim_mijoz m ON m.mijoz_key = f.mijoz_key
+  GROUP BY m.viloyat
+  UNION ALL
+  SELECT 'HAMMASI', 'JAMI', SUM(summa) FROM fakt_savdo
+)
+ORDER BY (viloyat = 'HAMMASI'), viloyat, oy;
+  </script></div>
+
+  <div class="w-sql" data-title="5. RFM segmentatsiya" data-desc="xarid jadvali. Hisob sanasi '2026-04-01'. Har mijoz uchun r_kun (oxirgi xariddan beri kunlar, butun), f (xaridlar soni), m (summa); so‘ng NTILE(3) ballari: r (ORDER BY r_kun DESC, mijoz — yaqinda xarid qilgan 3 ball), fb (ORDER BY f, mijoz), mb (ORDER BY m, mijoz); segment: r = 3 va fb = 3 → «Chempion»; r ≥ 2 va fb ≥ 2 → «Sodiq»; r = 1 → «Ketish xavfi»; aks holda «Yangi/oddiy». Ustunlar: mijoz, r_kun, f, m, r, fb, mb, segment; tartib: r + fb + mb kamayishi, so‘ng mijoz.">
+  <script type="text/plain" class="baza">
+CREATE TABLE xarid(id INTEGER PRIMARY KEY, mijoz TEXT, sana TEXT, summa INTEGER);
+INSERT INTO xarid(mijoz, sana, summa) VALUES
+('Aziz','2026-03-28',420),('Aziz','2026-03-10',380),('Aziz','2026-02-15',510),('Aziz','2026-01-20',300),
+('Malika','2026-03-25',1200),('Malika','2026-02-02',900),('Malika','2026-01-11',700),
+('Bek','2025-12-05',150),('Bek','2025-11-20',90),
+('Dilnoza','2026-03-30',60),
+('Sardor','2026-01-05',2500),('Sardor','2025-12-18',1800),('Sardor','2025-11-30',2100),
+('Zarina','2026-02-25',330),('Zarina','2026-03-05',290),
+('Olim','2025-10-10',75);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT mijoz,
+       CAST(julianday('2026-04-01') - julianday(MAX(sana)) AS INTEGER) AS r_kun,
+       COUNT(*) AS f, SUM(summa) AS m
+FROM xarid GROUP BY mijoz;
+  </script>
+  <script type="text/plain" class="yechim">
+WITH rfm AS (
+  SELECT mijoz,
+         CAST(julianday('2026-04-01') - julianday(MAX(sana)) AS INTEGER) AS r_kun,
+         COUNT(*) AS f, SUM(summa) AS m
+  FROM xarid GROUP BY mijoz),
+ball AS (
+  SELECT mijoz, r_kun, f, m,
+         NTILE(3) OVER (ORDER BY r_kun DESC, mijoz) AS r,
+         NTILE(3) OVER (ORDER BY f, mijoz) AS fb,
+         NTILE(3) OVER (ORDER BY m, mijoz) AS mb
+  FROM rfm)
+SELECT mijoz, r_kun, f, m, r, fb, mb,
+       CASE WHEN r = 3 AND fb = 3 THEN 'Chempion'
+            WHEN r >= 2 AND fb >= 2 THEN 'Sodiq'
+            WHEN r = 1 THEN 'Ketish xavfi'
+            ELSE 'Yangi/oddiy' END AS segment
+FROM ball
+ORDER BY r + fb + mb DESC, mijoz;
+  </script></div>
+
+  <div class="w-py" data-title="6. Ma’lumot sifati hisoboti" data-desc="1-qatorda qatorlar soni n, 2-qatorda vergul bilan ajratilgan ustun nomlari, keyin n ta CSV qator. Har ustun uchun «ustun: bo‘sh=k» (bo‘sh satr yoki NULL), so‘ng «Dublikat qatorlar: d» (avval uchragan qatorning aynan takrori) va «Toza noyob qatorlar: t» (bo‘sh qiymatsiz noyob qatorlar soni)." data-stdin="5\nid,mijoz,summa\n1,Aziz,3200\n2,,250\n3,Bek,NULL\n1,Aziz,3200\n4,Malika,300">
+  <script type="text/plain" class="kod">
+n = int(input())
+ustunlar = input().split(",")
+qatorlar = [input().split(",") for _ in range(n)]
+  </script>
+  <script type="application/json" class="testlar">[{"in":"5\nid,mijoz,summa\n1,Aziz,3200\n2,,250\n3,Bek,NULL\n1,Aziz,3200\n4,Malika,300","out":"id: bo‘sh=0\nmijoz: bo‘sh=1\nsumma: bo‘sh=1\nDublikat qatorlar: 1\nToza noyob qatorlar: 2"},{"in":"2\na,b\n1,2\n3,4","out":"a: bo‘sh=0\nb: bo‘sh=0\nDublikat qatorlar: 0\nToza noyob qatorlar: 2","nom":"toza ma’lumot"},{"in":"3\nx\nNULL\nNULL\n5","out":"x: bo‘sh=2\nDublikat qatorlar: 1\nToza noyob qatorlar: 1","nom":"NULL dublikati"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+ustunlar = input().split(",")
+qatorlar = [input().split(",") for _ in range(n)]
+for j, u in enumerate(ustunlar):
+    bosh = sum(1 for q in qatorlar if q[j].strip() in ("", "NULL"))
+    print(f"{u}: bo‘sh={bosh}")
+korilgan, dublikat = set(), 0
+for q in qatorlar:
+    k = tuple(x.strip() for x in q)
+    if k in korilgan:
+        dublikat += 1
+    korilgan.add(k)
+print("Dublikat qatorlar:", dublikat)
+toza = sum(1 for k in korilgan if all(x not in ("", "NULL") for x in k))
+print("Toza noyob qatorlar:", toza)
+  </script></div>
+
+  <div class="w-py" data-title="7. Kross-sotuv: juftlik qoidalari" data-desc="1-qatorda min_support va min_confidence (ulush), 2-qatorda savatlar soni n, keyin n ta savat (mahsulotlar probel bilan). Barcha 2 elementli qoidalar A → B ni toping: support(A,B) ≥ min_support va confidence ≥ min_confidence. Har birini «A -&gt; B: support=0.00 confidence=0.00 lift=0.00» ko‘rinishida lift kamayishi, so‘ng confidence kamayishi, so‘ng A, B nomlari bo‘yicha tartibda chiqaring. Qoida yo‘q bo‘lsa — «Qoida topilmadi»." data-stdin="0.3 0.6\n5\nnon sut tuxum\nnon sut\nnon choy\nsut tuxum\nnon sut tuxum">
+  <script type="text/plain" class="kod">
+from itertools import combinations
+min_sup, min_conf = map(float, input().split())
+n = int(input())
+savatlar = [set(input().split()) for _ in range(n)]
+  </script>
+  <script type="application/json" class="testlar">[{"in":"0.3 0.6\n5\nnon sut tuxum\nnon sut\nnon choy\nsut tuxum\nnon sut tuxum","out":"tuxum -> sut: support=0.60 confidence=1.00 lift=1.25\nsut -> tuxum: support=0.60 confidence=0.75 lift=1.25\nnon -> sut: support=0.60 confidence=0.75 lift=0.94\nsut -> non: support=0.60 confidence=0.75 lift=0.94\ntuxum -> non: support=0.40 confidence=0.67 lift=0.83","nom":"Korzinka savatlari"},{"in":"0.5 0.9\n4\na b\nc d\na c\nb d","out":"Qoida topilmadi"},{"in":"0.2 0.5\n4\nnon sut\nnon sut\nchoy shakar\nnon","out":"choy -> shakar: support=0.25 confidence=1.00 lift=4.00\nshakar -> choy: support=0.25 confidence=1.00 lift=4.00\nsut -> non: support=0.50 confidence=1.00 lift=1.33\nnon -> sut: support=0.50 confidence=0.67 lift=1.33","nom":"yuqori lift"}]</script>
+  <script type="text/plain" class="yechim">
+from itertools import combinations
+min_sup, min_conf = map(float, input().split())
+n = int(input())
+savatlar = [set(input().split()) for _ in range(n)]
+sanoq1, sanoq2 = {}, {}
+for s in savatlar:
+    for a in s:
+        sanoq1[a] = sanoq1.get(a, 0) + 1
+    for a, b in combinations(sorted(s), 2):
+        sanoq2[(a, b)] = sanoq2.get((a, b), 0) + 1
+qoidalar = []
+for (a, b), c in sanoq2.items():
+    sup = c / n
+    if sup < min_sup:
+        continue
+    for x, y in ((a, b), (b, a)):
+        conf = c / sanoq1[x]
+        lift = conf / (sanoq1[y] / n)
+        if conf >= min_conf:
+            qoidalar.append((x, y, sup, conf, lift))
+qoidalar.sort(key=lambda q: (-round(q[4], 9), -round(q[3], 9), q[0], q[1]))
+if not qoidalar:
+    print("Qoida topilmadi")
+for x, y, sup, conf, lift in qoidalar:
+    print(f"{x} -> {y}: support={sup:.2f} confidence={conf:.2f} lift={lift:.2f}")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Loyihani modeldan boshlash</td><td>javob topildi, lekin savol noaniq — natija ishlatilmaydi</td><td>avval biznes savoli va muvaffaqiyat mezoni (CRISP-DM 1)</td></tr>
+    <tr><td>Faktda manba nomlarini saqlash (surrogat kalitsiz)</td><td>nom o‘zgarsa tarix buziladi, JOIN sekin</td><td>surrogat kalitlar + o‘lchov jadvallari</td></tr>
+    <tr><td>O‘lchovni oddiy UPDATE qilish</td><td>o‘tmishdagi faktlar yangi atributga «ko‘chadi»</td><td>tarix muhim atributlar uchun SCD Type 2</td></tr>
+    <tr><td>ETL’da rad etilgan qatorlarni shunchaki tashlab yuborish</td><td>yo‘qolgan ma’lumotni hech kim payqamaydi</td><td>xato jurnali va sifat hisoboti</td></tr>
+    <tr><td>Mining’ni ishchi OLTP bazada bajarish</td><td>kassa tizimi sekinlashadi</td><td>ombor yoki alohida analitik nusxa</td></tr>
+    <tr><td>Natijani faqat metrikalar bilan taqdim etish</td><td>menejer «xo‘sh, endi nima qilay?» deb so‘raydi</td><td>har segment/qoida uchun aniq harakat tavsiyasi</td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-bug data-title="Bug hunt: kunlik mart" data-desc="So‘rov har bir kun va toifa bo‘yicha tushumni (faqat 2026-yil mart oyi, summa kamayishi bo‘yicha) chiqarishi kerak. Ammo natija noto‘g‘ri yoki xato beradi — 3 ta xatoni toping va tuzating.">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_mahsulot(mahsulot_key INTEGER PRIMARY KEY, nom TEXT, toifa TEXT);
+INSERT INTO dim_mahsulot VALUES (1,'Choynak','Uy-ro‘zg‘or'),(2,'Ko‘ylak','Kiyim'),(3,'Quloqchin','Elektronika'),(4,'Smartfon','Elektronika');
+CREATE TABLE fakt_savdo(chek_id INTEGER, sana TEXT, mijoz_key INTEGER, mahsulot_key INTEGER, miqdor INTEGER, summa INTEGER);
+INSERT INTO fakt_savdo VALUES
+(5,'2026-02-14',4,4,1,3100),(7,'2026-03-01',3,1,2,580),(9,'2026-03-15',1,2,3,720),
+(10,'2026-03-15',2,3,1,450),(11,'2026-03-15',4,4,1,2950),(12,'2026-03-01',1,2,1,260);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT f.sana, p.toifa, SUM(f.summa) AS tushum
+FROM fakt_savdo f JOIN dim_mahsulot p ON p.mahsulot_key = f.mijoz_key
+WHERE f.sana LIKE '2026-03'
+GROUP BY f.sana
+ORDER BY tushum DESC;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT f.sana, p.toifa, SUM(f.summa) AS tushum
+FROM fakt_savdo f JOIN dim_mahsulot p ON p.mahsulot_key = f.mahsulot_key
+WHERE f.sana LIKE '2026-03%'
+GROUP BY f.sana, p.toifa
+ORDER BY tushum DESC;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: «Bozorcha» uchun to‘liq mini-ombor</h3>
+    <p>Bitta skriptda: (1) <code>stg_buyurtma</code> dan <code>dim_mijoz(mijoz_key, ism, viloyat)</code> va <code>dim_toifa(toifa_key, nom)</code> ni alifbo tartibida yuklang; (2) <code>fakt_buyurtma(mijoz_key, toifa_key, oy, summa)</code> ga faqat sifatli qatorlarni yozing (mijoz bo‘sh emas, summa &gt; 0, buyurtma_id bo‘yicha dublikatsiz; oy = substr(sana, 1, 7)); (3) <code>mart_viloyat(viloyat, eng_yaxshi_toifa, tushum, ulush)</code> jadvalini yarating va to‘ldiring: har viloyat uchun eng ko‘p tushum keltirgan toifa, shu toifa tushumi va uning viloyat tushumidagi ulushi (foiz, 1 xona). Maslahat: <code>RANK() OVER (PARTITION BY viloyat ORDER BY SUM(summa) DESC)</code> <span class="xp">+100 XP</span></p>
+    <div class="w-sql" data-title="Mini-ombor" data-rows="22" data-tekshir="SELECT viloyat, eng_yaxshi_toifa, tushum, ulush FROM mart_viloyat ORDER BY viloyat">
+    <script type="text/plain" class="baza">
+CREATE TABLE stg_buyurtma(buyurtma_id INTEGER, sana TEXT, mijoz TEXT, viloyat TEXT, toifa TEXT, summa INTEGER);
+INSERT INTO stg_buyurtma VALUES
+(1,'2026-01-03','Aziz','Andijon','Elektronika',3200),(2,'2026-01-04','Dilnoza','Andijon','Kiyim',450),
+(3,'2026-01-10','Malika','Toshkent','Kiyim',900),(3,'2026-01-10','Malika','Toshkent','Kiyim',900),
+(4,'2026-02-01','Bek','Samarqand','Uy-ro‘zg‘or',600),(5,'2026-02-07','Sardor','Samarqand','Kiyim',700),
+(6,'2026-02-11',NULL,'Toshkent','Elektronika',5000),(7,'2026-02-15','Zarina','Toshkent','Elektronika',2100),
+(8,'2026-03-02','Aziz','Andijon','Kiyim',300),(9,'2026-03-05','Bek','Samarqand','Kiyim',-200),
+(10,'2026-03-09','Malika','Toshkent','Kiyim',1500),(11,'2026-03-20','Dilnoza','Andijon','Elektronika',800),
+(12,'2026-03-25','Sardor','Samarqand','Uy-ro‘zg‘or',450);
+CREATE TABLE dim_mijoz(mijoz_key INTEGER PRIMARY KEY AUTOINCREMENT, ism TEXT, viloyat TEXT);
+CREATE TABLE dim_toifa(toifa_key INTEGER PRIMARY KEY AUTOINCREMENT, nom TEXT);
+CREATE TABLE fakt_buyurtma(mijoz_key INTEGER, toifa_key INTEGER, oy TEXT, summa INTEGER);
+    </script>
+    <script type="text/plain" class="kod">
+-- 1) o'lchovlar
+
+-- 2) fakt
+
+-- 3) mart_viloyat
+CREATE TABLE mart_viloyat(viloyat TEXT, eng_yaxshi_toifa TEXT, tushum INTEGER, ulush REAL);
+    </script>
+    <script type="text/plain" class="yechim">
+INSERT INTO dim_mijoz(ism, viloyat)
+SELECT DISTINCT mijoz, viloyat FROM stg_buyurtma WHERE mijoz IS NOT NULL ORDER BY mijoz;
+INSERT INTO dim_toifa(nom)
+SELECT DISTINCT toifa FROM stg_buyurtma ORDER BY toifa;
+INSERT INTO fakt_buyurtma
+SELECT DISTINCT m.mijoz_key, t.toifa_key, substr(s.sana, 1, 7), s.summa
+FROM (SELECT * FROM stg_buyurtma GROUP BY buyurtma_id) s
+JOIN dim_mijoz m ON m.ism = s.mijoz
+JOIN dim_toifa t ON t.nom = s.toifa
+WHERE s.summa > 0;
+CREATE TABLE mart_viloyat(viloyat TEXT, eng_yaxshi_toifa TEXT, tushum INTEGER, ulush REAL);
+INSERT INTO mart_viloyat
+SELECT viloyat, toifa, tushum, ROUND(tushum * 100.0 / vil_jami, 1)
+FROM (
+  SELECT m.viloyat, t.nom AS toifa, SUM(f.summa) AS tushum,
+         SUM(SUM(f.summa)) OVER (PARTITION BY m.viloyat) AS vil_jami,
+         RANK() OVER (PARTITION BY m.viloyat ORDER BY SUM(f.summa) DESC) AS o_rin
+  FROM fakt_buyurtma f
+  JOIN dim_mijoz m ON m.mijoz_key = f.mijoz_key
+  JOIN dim_toifa t ON t.toifa_key = f.toifa_key
+  GROUP BY m.viloyat, t.nom
+)
+WHERE o_rin = 1;
+    </script></div>
+    <p class="muted" style="margin-bottom:0">Kutilgan natija mantig‘i: Toshkentdagi 5 000 lik «Elektronika» buyurtmasi mijozsiz — u rad etiladi, shuning uchun Toshkentda «Kiyim» g‘olib bo‘ladi. Sifat qoidasini unutsangiz, mart noto‘g‘ri xulosa beradi — konveyer simulyatoridagi saboq aynan shu.</p>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>CRISP-DM: biznes → ma’lumot → tayyorlash → model → baholash → joriy etish; har bosqichning hujjati bor.</li>
+    <li>ETL: staging → sifat qoidalari (dublikat, NULL, oraliq) → o‘lchovlar → fakt (surrogat kalitlar) → mart.</li>
+    <li>SCD 2: eski versiyani yopish (amal_oxiri, joriy = 0) + yangi versiya; fakt sana bo‘yicha bog‘lanadi.</li>
+    <li>OLAP: ROLLUP = UNION ALL bilan darajalar jamisi; ulush — SUM(…) OVER (PARTITION BY …).</li>
+    <li>Mining: RFM (NTILE), assotsiativ qoidalar (support, confidence, lift), klasterlar — natija harakatga aylansin.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-savat:</span><b>Chakana savdo</b>RFM + kross-sotuv qoidalari — «ketish xavfi»dagi mijozlarga shaxsiy chegirma va tavsiyalar.</div>
+    <div><span class="e">:ik-pul:</span><b>Bank</b>Ombordagi tranzaksiyalar + churn modeli — mijozni yo‘qotishdan oldin qo‘ng‘iroq qilish ro‘yxati.</div>
+    <div><span class="e">:ik-bino:</span><b>Davlat sektori</b>Murojaatlar ombori va dashboard — xizmat ko‘rsatish muddatlarini nazorat qilish.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"CRISP-DM ning birinchi bosqichi qaysi?","o":["Biznesni tushunish","Modellashtirish","Ma’lumotni tozalash","Joriy etish"],"a":0,"e":"Avval savol va muvaffaqiyat mezoni aniqlanadi."},
+   {"q":"Faktga yozishda manba nomi o‘rniga nima saqlanadi?","o":["O‘lchovning surrogat kaliti","Manbaning birlamchi kaliti","Matnli nom","Hech narsa"],"a":0,"e":"Surrogat kalit ombor barqarorligi va SCD uchun zarur."},
+   {"q":"SCD Type 2 da atribut o‘zgarganda nima qilinadi?","o":["Eski yozuv yopiladi, yangi versiya qo‘shiladi","Eski yozuv o‘chiriladi","Atribut ustiga yoziladi","Fakt jadvali qayta yaratiladi"],"a":0,"e":"Tarix saqlanadi — o‘tmishdagi faktlar eski versiyaga bog‘liq qoladi."},
+   {"q":"RFM’dagi R nimani bildiradi?","o":["Oxirgi xariddan beri o‘tgan vaqt","Xaridlar soni","Daromad","Reyting"],"a":0,"e":"Recency — yaqinlik; F — chastota, M — pul."},
+   {"q":"ETL’da rad etilgan qatorlar bilan nima qilish to‘g‘ri?","o":["Xato jurnaliga yozib, sifat hisobotida ko‘rsatish","Indamay o‘chirish","Omborga baribir yozish","Manbaga qaytarib yozish"],"a":0,"e":"Shaffoflik: ma’lumot egasi muammoni ko‘rib, manbada tuzatishi mumkin."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Intellektual tahlil loyihasi CRISP-DM bo‘yicha qanday bosqichlardan iborat?</summary><p>Biznesni tushunish, ma’lumotni tushunish, ma’lumotni tayyorlash, modellashtirish, baholash, joriy etish. Bosqichlar iterativ: baholashdan keyin ko‘pincha tayyorlashga qaytiladi.</p></details>
+    <details class="qa"><summary>Staging qatlami nima uchun kerak?</summary><p>Manbadan olingan xom ma’lumotni ishchi tizimlarga va omborga tegmasdan tekshirish, tozalash, birlashtirish uchun; xatoda yuklashni qayta boshlash ham staging’dan oson.</p></details>
+    <details class="qa"><summary>Surrogat kalitning afzalliklari nimada?</summary><p>Manba kalitlari o‘zgarishi va to‘qnashuvidan himoya, turli manbalarni birlashtirish, SCD 2 versiyalari, ixcham butun sonli JOIN’lar.</p></details>
+    <details class="qa"><summary>SCD Type 1 va Type 2 farqi?</summary><p>Type 1 — ustiga yozish, tarix yo‘q (xatolarni tuzatish). Type 2 — yangi versiya qatori, amal muddati va joriy belgisi bilan; tarix to‘liq saqlanadi.</p></details>
+    <details class="qa"><summary>ETL’da qanday sifat tekshiruvlari bajariladi?</summary><p>To‘liqlik (NOT NULL), yagonalik (dublikatlar), to‘g‘rilik (oraliq, format, referensial yaxlitlik), izchillik (birliklar, kodlar), o‘z vaqtidalik; natija sifat hisoboti va xato jurnaliga yoziladi.</p></details>
+    <details class="qa"><summary>ROLLUP ni SQLite’da qanday emulyatsiya qilasiz?</summary><p>Har bir ierarxiya darajasi uchun alohida GROUP BY so‘rovi va ularni UNION ALL bilan birlashtirish; jami qatorlar uchun maxsus belgi (JAMI, HAMMASI) va ichki so‘rov ustidan tartiblash.</p></details>
+    <details class="qa"><summary>RFM segmentatsiyasi qanday bajariladi va undan qanday foydalaniladi?</summary><p>Har mijoz uchun R, F, M hisoblanadi, kvantillar (NTILE) bo‘yicha ballanadi, ball kombinatsiyalari segmentlarga aylantiriladi. Har segmentga alohida marketing harakati: chempionlarga sodiqlik dasturi, ketish xavfidagilarga qaytarish taklifi.</p></details>
+    <details class="qa"><summary>Loyiha natijalari qanday topshiriladi?</summary><p>Loyiha pasporti, ombor sxemasi va ETL skriptlari, sifat hisoboti, mining natijalari va ularning baholanishi, dashboard, harakat tavsiyalari va taqdimot; kod va hujjatlar versiyalar tizimida (Git).</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Data warehousing va data miningning zamonaviy dasturiy vositalaridan (Oracle, Microsoft SSAS, IBM InfoSphere, va h.k.) foydalanib dasturiy mahsulotlar ishlab chiqish»</b> (4 soat).</p>
+  <p>Variantingiz bo‘yicha <b>yakuniy loyiha</b>ni bajaring va bugungi bosqichlar shabloniga rioya qiling. Asosiy prototipni SQLite + Python’da quring, so‘ng bitta qismini sanoat vositasida takrorlang va solishtiring: masalan, omborni PostgreSQL yoki Oracle XE’da, kubni Microsoft SSAS (yoki Power BI semantik modeli)da, ETL’ni IBM InfoSphere DataStage, SSIS yoki Apache Airflow’da, mining’ni KNIME yoki RapidMiner’da. Hisobotda vositalarni imkoniyat, narx (litsenziya), o‘rganish qiyinligi va ishlash tezligi bo‘yicha taqqoslang.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Onlayn do‘kon (Uzum uslubida): savdo ombori, RFM segmentatsiya va kross-sotuv qoidalari; SSAS yoki Power BI kubi.",
+   "Supermarketlar tarmog‘i (Korzinka uslubida): filiallar ombori, savat tahlili va 14 kunlik prognoz; Oracle XE ombori.",
+   "To‘lov tizimi (Payme uslubida): tranzaksiyalar ombori, anomaliya detektori va real vaqt dashboardi; Airflow ETL.",
+   "Universitet: talabalar baholari ombori (SCD 2: guruh o‘zgarishi), «xavf guruhi» klassifikatori; KNIME workflow.",
+   "Toshkent metrosi: yo‘lovchilar oqimi ombori, soatlik prognoz va bekatlar graf tahlili; PostgreSQL + Superset.",
+   "Telekom operatori: abonentlar ombori, churn modeli va tarif segmentlari; RapidMiner bilan solishtirma.",
+   "Shifoxona: qabul va tashxislar ombori (anonimlashtirilgan), mavsumiy yuklama prognozi; Power BI dashboard.",
+   "hh.uz uslubidagi vakansiyalar ombori: ko‘nikmalar assotsiatsiyasi, maosh klasterlari; IBM InfoSphere yoki SSIS ETL.",
+   "my.gov.uz murojaatlari: xizmatlar ombori, bajarilish muddatini bashorat qilish va hududlar dashboardi.",
+   "Avtosalon: sotuv ombori, narx segmentlari (K-means) va oylik prognoz; SSAS kubi bilan drill-down.",
+   "Kafe-restoranlar tarmog‘i: buyurtmalar ombori, menyu kombinatsiyalari (Apriori) va soatlik yuklama heatmap’i.",
+   "Aqlli energetika: hisoblagichlar ombori, iste’mol klasterlari va o‘g‘irlik anomaliyalari; Oracle + Python mining."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (yakuniy loyiha)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Loyiha pasporti (CRISP-DM 1) va ma’lumot sifati hisoboti</td><td>1</td></tr>
+    <tr><td>Ombor: yulduzsimon sxema, ETL skriptlari, surrogat kalitlar, SCD 2</td><td>1</td></tr>
+    <tr><td>OLAP so‘rovlari va kamida ikki xil data mining usuli, natijalar baholangan</td><td>1</td></tr>
+    <tr><td>Dashboard va harakat tavsiyalari</td><td>1</td></tr>
+    <tr><td>Sanoat vositasida takrorlangan qism va vositalar taqqoslamasi</td><td>1</td></tr>
+  </tbody></table></div>
+  <ul class="checklist">
+    <li data-pts="1">Loyiha pasporti: biznes savoli, KPI, muvaffaqiyat mezoni</li>
+    <li data-pts="1">Ombor sxemasi (ER yoki yulduz diagrammasi) va ETL skriptlari</li>
+    <li data-pts="1">Sifat hisoboti: rad etilgan qatorlar va sabablari</li>
+    <li data-pts="1">Mining natijalari jadval va grafiklar bilan, metrikalar</li>
+    <li data-pts="1">Dashboard ekran rasmlari va 5–7 slaydli taqdimot</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Savoldan boshlang</b>CRISP-DM: biznes savoli va muvaffaqiyat mezoni — loyiha kompasi.</div>
+    <div><b>Staging va sifat</b>Dublikat, NULL, noto‘g‘ri qiymatlar ETL’da ushlanadi va hisobotga yoziladi.</div>
+    <div><b>Yulduzsimon ombor</b>Fakt — surrogat kalitlar va o‘lchanadigan sonlar; o‘lchovlar — atributlar.</div>
+    <div><b>Tarix</b>SCD Type 2 o‘tmishni buzmasdan o‘zgarishlarni saqlaydi.</div>
+    <div><b>OLAP</b>ROLLUP, ulushlar, RANK — mart va dashboard uchun tayyor agregatlar.</div>
+    <div><b>Mining</b>RFM, assotsiativ qoidalar, klasterlar — har biri aniq biznes harakatiga olib keladi.</div>
+    <div><b>Joriy etish</b>Dashboard, avtomatik yangilanish va tavsiyalar — loyihaning haqiqiy natijasi.</div>
+    <div><b>Kurs yakuni</b>Ombor + mining + vizualizatsiya — ma’lumotdan qarorgacha bo‘lgan to‘liq yo‘l sizning qo‘lingizda.</div>
+  </div>
+</section>

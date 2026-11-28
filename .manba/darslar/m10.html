@@ -1,0 +1,597 @@
+<!--meta
+{
+  "lead": "Bank sizga kredit beradimi? hh.uz’dagi rezyumengiz suhbatga chaqiriladimi? Keyingi oy Uzum’da nechta buyurtma bo‘ladi? Birinchi ikki savol — <b>tasniflash</b> (sinfni topish), uchinchisi — <b>bashoratlash</b> (sonni topish). Bu darsda fan dasturidagi oltita modelni — qaror daraxti, SVM, K-NN, logistik regressiya, chiziqli va polinomial regressiya — formulalari bilan o‘rganasiz, daraxtni qo‘lda «o‘stirasiz», K-NN va ortiqcha moslashishni simulyatorda ko‘rasiz hamda sklearn’da modellarni quradigan va baholaydigan bo‘lasiz.",
+  "goals": [
+    "tasniflash va bashoratlash (regressiya) masalalarini farqlab, o‘qitish va test to‘plamlari bilan ikki bosqichli jarayonni tushuntira olasiz",
+    "entropiya, axborot yutug‘i (information gain) va Gini indeksini hisoblab, qaror daraxtini qo‘lda qura olasiz",
+    "K-NN ning masofa, k tanlovi va normallashtirishga sezgirligini simulyatorda ko‘rsata olasiz",
+    "SVM ning maksimal chegara (margin), tayanch vektorlar va yadro (kernel) g‘oyasini izohlay olasiz",
+    "logistik regressiya ehtimolini sigmoid orqali hisoblab, koeffitsientlarni talqin qila olasiz",
+    "chiziqli va polinomial regressiyani qurib, kam va ortiqcha moslashishni (underfitting/overfitting) test xatosi orqali aniqlay olasiz",
+    "chalkashlik matritsasi, accuracy, precision, recall, F1, RMSE va R² bilan modellarni baholay olasiz"
+  ],
+  "z": "Sinfni top, sonni bashorat qil",
+  "pyto": "Har bir model — o‘ziga xos «ko‘zoynak»: daraxt savollar beradi, K-NN qo‘shnilarga qaraydi, SVM chegara chizadi, regressiya chiziq o‘tkazadi. Qaysi biri yaxshi? Javob doim bitta: test to‘plamida tekshirib ko‘ring."
+}
+-->
+<div class="hook"><b class="q">Bank 2 soniyada qanday «ha» yoki «yo‘q» deydi?</b><p>Humo kartasi orqali onlayn mikroqarz so‘raganingizda, hech bir xodim arizangizni o‘qimaydi. Skoring modeli daromadingiz, kredit tarixingiz, ish stajingiz kabi belgilarga qarab, «qaytarish ehtimoli»ni hisoblaydi. Bu model minglab oldingi mijozlar ma’lumotida <b>o‘qitilgan</b>: kim qaytardi, kim qaytarmadi. Bugun aynan shunday modellarni — oddiy qaror daraxtidan SVM’gacha — ichidan ko‘rib chiqamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval atamaning ma’nosini o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Tasniflash (classification)","d":"Obyektni oldindan ma’lum sinflardan biriga kiritish: «kredit berilsin / berilmasin», «spam / spam emas». Natija — kategoriya."},
+   {"t":"Bashoratlash (regressiya)","d":"Uzluksiz sonli qiymatni oldindan aytish: keyingi oy savdosi, kvartira narxi, yetkazish vaqti."},
+   {"t":"O‘qitish va test to‘plami","d":"Model o‘qitish to‘plamida (training set) quriladi va hech ko‘rmagan test to‘plamida (test set) baholanadi. Odatda 70–80% / 20–30%."},
+   {"t":"Entropiya (entropy)","d":"To‘plamdagi sinflar aralashganlik o‘lchovi: H = −Σ pᵢ log₂ pᵢ. Toza tugunda 0, ikki sinf teng bo‘lsa 1 bit."},
+   {"t":"Axborot yutug‘i (information gain)","d":"Atribut bo‘yicha bo‘lgandan keyin entropiyaning kamayishi. ID3 eng katta yutuqli atributni tanlaydi."},
+   {"t":"Gini indeksi","d":"Gini = 1 − Σ pᵢ². CART algoritmi qo‘llaydigan aralashganlik o‘lchovi; hisoblash logarifmsiz."},
+   {"t":"K-NN","d":"K-eng yaqin qo‘shnilar: yangi obyekt sinfi unga eng yaqin k ta o‘qitish obyektining ko‘pchilik ovozi bilan aniqlanadi. «Dangasa» (lazy) o‘quvchi."},
+   {"t":"SVM (tayanch vektorlar usuli)","d":"Sinflarni maksimal chegara (margin) bilan ajratuvchi giper tekislikni topadi. Yadro (kernel) yordamida chiziqli bo‘lmagan chegaralar."},
+   {"t":"Logistik regressiya","d":"Chiziqli kombinatsiyani sigmoid orqali 0…1 ehtimolga aylantiruvchi tasniflash modeli: p = 1 / (1 + e^(−z))."},
+   {"t":"Ortiqcha moslashish (overfitting)","d":"Model o‘qitish ma’lumotini «yodlab oladi»: o‘qitishda xato kichik, testda katta. Teskarisi — kam moslashish (underfitting)."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Tasniflash va bashorat" data-sub="10.1-mavzu">
+  <h2>Qaror daraxti, SVM, K-eng yaqin qo‘shnilar (K-NN), logistika regressiyasi, chiziqli va polynomial regressiya modellaridan foydalangan holda ma’lumotlarni tasniflash va bashorat qilish</h2>
+  <p class="lead-p">Fan dasturidagi bu mavzu oltita modelni o‘z ichiga oladi. Avval umumiy jarayonni ko‘ramiz, so‘ng har bir modelni alohida bo‘limda — g‘oya, formula, simulyator va sklearn kodi bilan — o‘rganamiz.</p>
+
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Tasniflash</h4><p>Natija — <b>sinf</b> (diskret qiymat). Misollar: Humo tranzaksiyasi firibgarlikmi; hh.uz nomzodi suhbatga chaqiriladimi; talaba sessiyadan o‘tadimi; mijoz ketib qoladimi (churn).</p><p style="margin:0"><b>Modellar:</b> qaror daraxti, K-NN, SVM, logistik regressiya.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent-2)">Bashoratlash (regressiya)</h4><p>Natija — <b>son</b>. Misollar: keyingi oy Uzum buyurtmalari; Toshkentda kvartira narxi; metro bekatidagi soatlik yo‘lovchilar soni.</p><p style="margin:0"><b>Modellar:</b> chiziqli va polinomial regressiya (shuningdek daraxt, K-NN va SVM’ning regressiya variantlari).</p></div>
+  </div>
+
+  <h3>Ikki bosqichli jarayon</h3>
+  <ol class="steps">
+    <li><div class="st-title">O‘qitish (learning)</div><p>Sinf belgisi ma’lum bo‘lgan o‘qitish to‘plami bo‘yicha model quriladi: <code>model.fit(X_train, y_train)</code>. Bu — <b>nazorat ostida o‘qitish</b> (supervised learning).</p></li>
+    <li><div class="st-title">Baholash</div><p>Model test to‘plamida tekshiriladi: <code>model.predict(X_test)</code> natijasi haqiqiy <code>y_test</code> bilan solishtiriladi. Ishonchliroq baho uchun <b>k-fold kross-validatsiya</b>: ma’lumot k qismga bo‘linib, har qism bir marta test bo‘ladi.</p></li>
+    <li><div class="st-title">Qo‘llash</div><p>Aniqligi qoniqarli model yangi, sinfi noma’lum obyektlarga qo‘llanadi: yangi kredit arizasi, yangi rezyume.</p></li>
+  </ol>
+
+  <div class="table-wrap"><div class="cap">10.1-jadval. Oltita modelning qisqa tavsifi</div>
+  <table><thead><tr><th>Model</th><th>Masala</th><th>G‘oya</th><th>Kuchli tomoni</th><th>Zaif tomoni</th></tr></thead><tbody>
+    <tr><td>Qaror daraxti</td><td>Tasniflash, regressiya</td><td>«Agar … bo‘lsa» savollari zanjiri</td><td>Tushunarli, normallashtirish shart emas</td><td>Ortiqcha moslashishga moyil, beqaror</td></tr>
+    <tr><td>K-NN</td><td>Tasniflash, regressiya</td><td>Eng yaqin k qo‘shni ovozi</td><td>Oddiy, o‘qitish yo‘q</td><td>Bashorat sekin, masshtabga sezgir</td></tr>
+    <tr><td>SVM</td><td>Tasniflash (SVR — regressiya)</td><td>Maksimal chegarali ajratuvchi</td><td>Ko‘p o‘lchovda kuchli, yadrolar</td><td>Katta N da sekin, ehtimol bermaydi</td></tr>
+    <tr><td>Logistik regressiya</td><td>Tasniflash</td><td>Sigmoid(chiziqli kombinatsiya)</td><td>Ehtimol beradi, talqin oson</td><td>Chegara chiziqli</td></tr>
+    <tr><td>Chiziqli regressiya</td><td>Regressiya</td><td>Kichik kvadratlar bo‘yicha to‘g‘ri chiziq</td><td>Tez, talqin oson</td><td>Faqat chiziqli bog‘liqlik</td></tr>
+    <tr><td>Polinomial regressiya</td><td>Regressiya</td><td>x, x², …, xᵈ belgilar bilan chiziqli model</td><td>Egri chiziqli bog‘liqlik</td><td>Yuqori darajada overfitting</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Qaror daraxti" data-sub="10.1-mavzu">
+  <h2>Qaror daraxti (Decision Tree)</h2>
+  <p class="lead-p">Qaror daraxti — savollar zanjiri: ildizdan boshlab har tugunda bitta atribut tekshiriladi, shoxlar — uning qiymatlari, barglar — sinf. Daraxt yuqoridan pastga, ochko‘z (greedy) usulda quriladi: har qadamda ma’lumotni <b>eng toza</b> bo‘laklarga ajratadigan atribut tanlanadi.</p>
+  <div class="callout def"><span class="ct">Bo‘lish mezonlari</span><p>
+  <b>Entropiya:</b> H(D) = −Σ<sub>i</sub> p<sub>i</sub> log₂ p<sub>i</sub><br>
+  <b>Axborot yutug‘i (ID3):</b> Gain(A) = H(D) − Σ<sub>v</sub> (|D<sub>v</sub>| / |D|) · H(D<sub>v</sub>)<br>
+  <b>Yutuq nisbati (C4.5):</b> GainRatio(A) = Gain(A) / SplitInfo(A), SplitInfo(A) = −Σ (|D<sub>v</sub>|/|D|) log₂(|D<sub>v</sub>|/|D|) — ko‘p qiymatli atributlarga «jarima»<br>
+  <b>Gini (CART):</b> Gini(D) = 1 − Σ p<sub>i</sub>²; CART faqat ikkilik (binary) bo‘linishlar quradi.</p></div>
+
+  <h3>Simulyator: daraxtni o‘zingiz o‘stiring</h3>
+  <p>Bank mikroqarz arizalari (14 ta, o‘quv ma’lumoti). Faol tugun (sariq) uchun har bir atributning axborot yutug‘i va Gini kamayishi ko‘rsatiladi. Atributni tanlab tugunni bo‘ling, toza bo‘lmagan bargni bosib uni faol qiling. «ID3 avtomatik» — har qadamda eng katta yutuqni tanlaydi.</p>
+  <div class="card" id="m10-tree">
+    <style>
+      #m10-tree{border:1px solid rgba(245,184,61,.4)}
+      #m10-tree .g{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+      @media(max-width:760px){#m10-tree .g{grid-template-columns:1fr}}
+      #m10-tree table{border-collapse:collapse;width:100%;font:500 .78rem var(--f-mono)}
+      #m10-tree td,#m10-tree th{border:1px solid var(--line);padding:3px 6px}
+      #m10-tree th{color:var(--accent)}
+      #m10-tree tr.in td{background:rgba(245,184,61,.14)}
+      #m10-tree tr.out td{opacity:.35}
+      #m10-tree .ha{color:#34D399}#m10-tree .yo{color:#FB7185}
+      #m10-tree .gain button{margin:2px 0}
+      #m10-tree .tr ul{list-style:none;margin:0;padding-left:18px;border-left:1px dashed var(--line-2)}
+      #m10-tree .tr>ul{border-left:none;padding-left:0}
+      #m10-tree .tr li{margin:4px 0}
+      #m10-tree .nd{display:inline-block;padding:3px 8px;border-radius:8px;border:1px solid var(--line-2);font:600 .8rem var(--f-mono);cursor:pointer}
+      #m10-tree .nd.act{background:var(--accent);color:#14110C;border-color:var(--accent)}
+      #m10-tree .nd.leafH{border-color:#34D399;color:#34D399}#m10-tree .nd.leafY{border-color:#FB7185;color:#FB7185}
+      #m10-tree .msg{font-size:.9rem;color:var(--text-2);margin-top:8px}
+    </style>
+    <div class="g">
+      <div><table><thead><tr><th>#</th><th>Daromad</th><th>Tarix</th><th>Staj</th><th>Yosh</th><th>Kredit</th></tr></thead><tbody class="m10-tb"></tbody></table></div>
+      <div><div class="gain"></div><div style="margin-top:8px"><button type="button" class="btn sm primary m10-auto">ID3 avtomatik ▸▸</button> <button type="button" class="btn sm m10-rst">↺ Qaytadan</button></div>
+        <div class="tr" style="margin-top:10px"></div><div class="msg"></div></div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m10-tree'); if(!w) return;
+    var A=['Daromad','Tarix','Staj','Yosh'];
+    var D=[['Past','Yomon','Kam','Yosh','Yo‘q'],['Past','Yomon','Ko‘p','Katta','Yo‘q'],['Past','Yaxshi','Kam','O‘rta','Yo‘q'],['Past','Yaxshi','Ko‘p','Katta','Ha'],['O‘rta','Yomon','Kam','Yosh','Yo‘q'],['O‘rta','Yomon','Ko‘p','O‘rta','Ha'],['O‘rta','Yaxshi','Kam','Yosh','Ha'],['O‘rta','Yaxshi','Ko‘p','Katta','Ha'],['Yuqori','Yomon','Kam','O‘rta','Yo‘q'],['Yuqori','Yomon','Ko‘p','Yosh','Ha'],['Yuqori','Yaxshi','Kam','Katta','Ha'],['Yuqori','Yaxshi','Ko‘p','O‘rta','Ha'],['O‘rta','Yaxshi','Kam','O‘rta','Ha'],['Past','Yaxshi','Kam','Yosh','Yo‘q']];
+    var root, act;
+    function H(rows){ var n=rows.length, h=0, c={}; rows.forEach(function(i){ c[D[i][4]]=(c[D[i][4]]||0)+1; }); for(var k in c){ var p=c[k]/n; h-=p*Math.log2(p); } return h; }
+    function G(rows){ var n=rows.length, g=1, c={}; rows.forEach(function(i){ c[D[i][4]]=(c[D[i][4]]||0)+1; }); for(var k in c){ var p=c[k]/n; g-=p*p; } return g; }
+    function split(rows,a){ var m={}; rows.forEach(function(i){ var v=D[i][a]; (m[v]=m[v]||[]).push(i); }); return m; }
+    function gain(rows,a){ var m=split(rows,a), n=rows.length, e=0, gi=0; for(var v in m){ e+=m[v].length/n*H(m[v]); gi+=m[v].length/n*G(m[v]); } return {ig:H(rows)-e, gd:G(rows)-gi}; }
+    function maj(rows){ var c={}; rows.forEach(function(i){ c[D[i][4]]=(c[D[i][4]]||0)+1; }); return (c['Ha']||0)>=(c['Yo‘q']||0)?'Ha':'Yo‘q'; }
+    function cnt(rows){ var h=0; rows.forEach(function(i){ if(D[i][4]==='Ha') h++; }); return h+' Ha / '+(rows.length-h)+' Yo‘q'; }
+    function reset(){ root={rows:D.map(function(_,i){return i;}),used:[],label:'Ildiz',kids:null,attr:null}; act=root; render(); }
+    function pure(n){ return H(n.rows)===0; }
+    function doSplit(n,a){ var m=split(n.rows,a); n.attr=a; n.kids=[]; Object.keys(m).sort().forEach(function(v){ n.kids.push({rows:m[v],used:n.used.concat([a]),label:A[a]+' = '+v,kids:null,attr:null}); });
+      act=null; (function find(x){ if(act) return; if(!x.kids){ if(!pure(x)&&x.used.length<4) act=x; return; } x.kids.forEach(find); })(root); }
+    function render(){
+      var h=''; D.forEach(function(r,i){ var inn=act&&act.rows.indexOf(i)>=0; h+='<tr class="'+(act?(inn?'in':'out'):'')+'"><td>'+(i+1)+'</td><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td><td class="'+(r[4]==='Ha'?'ha':'yo')+'">'+r[4]+'</td></tr>'; });
+      w.querySelector('.m10-tb').innerHTML=h;
+      var g=w.querySelector('.gain');
+      if(act){ var t='<b>Faol tugun:</b> '+act.label+' ('+cnt(act.rows)+'), H = '+H(act.rows).toFixed(3)+', Gini = '+G(act.rows).toFixed(3)+'<table style="margin-top:6px"><thead><tr><th>Atribut</th><th>Gain (IG)</th><th>Gini kamayishi</th><th></th></tr></thead><tbody>';
+        var best=-1,bi=-1; A.forEach(function(_,a){ if(act.used.indexOf(a)>=0) return; var x=gain(act.rows,a); if(x.ig>best){best=x.ig;bi=a;} });
+        A.forEach(function(nm,a){ if(act.used.indexOf(a)>=0) return; var x=gain(act.rows,a); t+='<tr'+(a===bi?' style="color:var(--accent)"':'')+'><td>'+nm+'</td><td>'+x.ig.toFixed(3)+'</td><td>'+x.gd.toFixed(3)+'</td><td><button type="button" class="btn sm" data-a="'+a+'">Bo‘lish</button></td></tr>'; });
+        g.innerHTML=t+'</tbody></table>';
+        [].forEach.call(g.querySelectorAll('[data-a]'),function(b){ b.addEventListener('click',function(){ var lab=A[+b.dataset.a]; doSplit(act,+b.dataset.a); w.querySelector('.msg').textContent='Tugun «'+lab+'» bo‘yicha bo‘lindi.'; render(); }); });
+      } else g.innerHTML='<b>Daraxt tayyor:</b> barcha barglar toza yoki atributlar tugadi.';
+      function li(n){ var cls='nd', txt=n.label+' · '+cnt(n.rows);
+        if(n===act) cls+=' act'; else if(!n.kids&&pure(n)){ cls+=maj(n.rows)==='Ha'?' leafH':' leafY'; txt+=' → '+maj(n.rows); } else if(!n.kids){ txt+=' → '+maj(n.rows)+' (ko‘pchilik)'; }
+        var s='<li><span class="'+cls+'" data-p="'+path(n)+'">'+txt+(n.kids?' — savol: '+A[n.attr]+'?':'')+'</span>';
+        if(n.kids){ s+='<ul>'+n.kids.map(li).join('')+'</ul>'; } return s+'</li>'; }
+      w.querySelector('.tr').innerHTML='<ul>'+li(root)+'</ul>';
+      [].forEach.call(w.querySelectorAll('.tr .nd'),function(s){ s.addEventListener('click',function(){ var n=byPath(s.dataset.p); if(!n.kids&&!pure(n)&&n.used.length<4){ act=n; render(); } }); });
+    }
+    function path(n){ var p=[]; (function f(x,acc){ if(x===n){ p=acc; return true; } return x.kids&&x.kids.some(function(k,i){ return f(k,acc.concat([i])); }); })(root,[]); return p.join('.'); }
+    function byPath(p){ var n=root; if(p!=='') p.split('.').forEach(function(i){ n=n.kids[+i]; }); return n; }
+    w.querySelector('.m10-auto').addEventListener('click',function(){ var guard=0; while(act&&guard++<20){ var best=-1,bi=-1; A.forEach(function(_,a){ if(act.used.indexOf(a)>=0) return; var x=gain(act.rows,a).ig; if(x>best){best=x;bi=a;} }); doSplit(act,bi); } w.querySelector('.msg').textContent='ID3: har tugunda axborot yutug‘i eng katta atribut tanlandi.'; render(); });
+    w.querySelector('.m10-rst').addEventListener('click',function(){ w.querySelector('.msg').textContent=''; reset(); });
+    reset();
+  })();
+  </script>
+
+  <p>Entropiya va yutuqni oddiy Python’da hisoblab, simulyator raqamlarini tekshiring:</p>
+  <div class="w-py" data-title="Entropiya va axborot yutug‘i qo‘lda" data-desc="Ildiz tugun uchun to‘rt atributning yutug‘i. Simulyatordagi raqamlar bilan solishtiring.">
+  <script type="text/plain" class="kod">
+from math import log2
+from collections import Counter
+
+D = [("Past","Yomon","Kam","Yosh","Yo‘q"), ("Past","Yomon","Ko‘p","Katta","Yo‘q"),
+     ("Past","Yaxshi","Kam","O‘rta","Yo‘q"), ("Past","Yaxshi","Ko‘p","Katta","Ha"),
+     ("O‘rta","Yomon","Kam","Yosh","Yo‘q"),  ("O‘rta","Yomon","Ko‘p","O‘rta","Ha"),
+     ("O‘rta","Yaxshi","Kam","Yosh","Ha"),   ("O‘rta","Yaxshi","Ko‘p","Katta","Ha"),
+     ("Yuqori","Yomon","Kam","O‘rta","Yo‘q"),("Yuqori","Yomon","Ko‘p","Yosh","Ha"),
+     ("Yuqori","Yaxshi","Kam","Katta","Ha"), ("Yuqori","Yaxshi","Ko‘p","O‘rta","Ha"),
+     ("O‘rta","Yaxshi","Kam","O‘rta","Ha"),  ("Past","Yaxshi","Kam","Yosh","Yo‘q")]
+ATR = ["Daromad", "Tarix", "Staj", "Yosh"]
+
+def entropiya(qatorlar):
+    n = len(qatorlar)
+    return -sum(c / n * log2(c / n) for c in Counter(q[-1] for q in qatorlar).values())
+
+def gini(qatorlar):
+    n = len(qatorlar)
+    return 1 - sum((c / n) ** 2 for c in Counter(q[-1] for q in qatorlar).values())
+
+H = entropiya(D)
+print(f"H(D) = {H:.3f}, Gini(D) = {gini(D):.3f}")
+for a, nom in enumerate(ATR):
+    qismlar = {}
+    for q in D:
+        qismlar.setdefault(q[a], []).append(q)
+    qoldiq = sum(len(p) / len(D) * entropiya(p) for p in qismlar.values())
+    split_info = -sum(len(p) / len(D) * log2(len(p) / len(D)) for p in qismlar.values())
+    gain = H - qoldiq
+    print(f"{nom:8} Gain = {gain:.3f}   GainRatio = {gain / split_info:.3f}")
+  </script></div>
+
+  <h3>sklearn’da qaror daraxti</h3>
+  <div class="w-py" data-title="DecisionTreeClassifier + export_text" data-desc="Birinchi ishga tushirishda pandas va sklearn yuklanadi (bir necha soniya). criterion ni 'gini' ga, max_depth ni 1 ga o‘zgartirib ko‘ring.">
+  <script type="text/plain" class="kod">
+import warnings; warnings.filterwarnings("ignore", category=DeprecationWarning)
+import pandas as pd
+from sklearn.tree import DecisionTreeClassifier, export_text
+
+df = pd.DataFrame([r.split(",") for r in """Past,Yomon,Kam,Yosh,Yo‘q
+Past,Yomon,Ko‘p,Katta,Yo‘q
+Past,Yaxshi,Kam,O‘rta,Yo‘q
+Past,Yaxshi,Ko‘p,Katta,Ha
+O‘rta,Yomon,Kam,Yosh,Yo‘q
+O‘rta,Yomon,Ko‘p,O‘rta,Ha
+O‘rta,Yaxshi,Kam,Yosh,Ha
+O‘rta,Yaxshi,Ko‘p,Katta,Ha
+Yuqori,Yomon,Kam,O‘rta,Yo‘q
+Yuqori,Yomon,Ko‘p,Yosh,Ha
+Yuqori,Yaxshi,Kam,Katta,Ha
+Yuqori,Yaxshi,Ko‘p,O‘rta,Ha
+O‘rta,Yaxshi,Kam,O‘rta,Ha
+Past,Yaxshi,Kam,Yosh,Yo‘q""".splitlines()], columns=["Daromad", "Tarix", "Staj", "Yosh", "Kredit"])
+
+X = pd.get_dummies(df.drop(columns="Kredit"))      # kategoriyalarni 0/1 ustunlarga (one-hot)
+y = df["Kredit"]
+model = DecisionTreeClassifier(criterion="entropy", max_depth=3, random_state=0).fit(X, y)
+print(export_text(model, feature_names=list(X.columns)))
+
+yangi = pd.DataFrame([{"Daromad": "O‘rta", "Tarix": "Yomon", "Staj": "Kam", "Yosh": "Katta"}])
+yangi = pd.get_dummies(yangi).reindex(columns=X.columns, fill_value=0)
+print("Yangi ariza:", model.predict(yangi)[0], "| ehtimollar:", model.predict_proba(yangi)[0].round(2), model.classes_)
+  </script></div>
+  <div class="callout warn"><span class="ct">Ortiqcha moslashishdan himoya</span><p>Daraxt chegarasiz o‘stirilsa, har bir bargda bitta-ikkita misol qoladi — model o‘qitish to‘plamini yodlab oladi. Himoya: <b>oldindan kesish</b> (pre-pruning: <code>max_depth</code>, <code>min_samples_leaf</code>) va <b>keyin kesish</b> (post-pruning: sklearn’da <code>ccp_alpha</code> — xarajat-murakkablik kesishi). Bir nechta daraxtni birlashtirish — <b>Random Forest</b> va <b>gradient boosting</b> — amaliyotda eng kuchli usullardan.</p></div>
+</section>
+
+<section class="sec" data-toc="K-NN" data-sub="10.1-mavzu">
+  <h2>K-eng yaqin qo‘shnilar (K-NN)</h2>
+  <p class="lead-p">«Do‘stingni ayt — kimligingni aytaman». K-NN yangi obyektga eng yaqin k ta o‘qitish obyektini topadi va ularning ko‘pchilik sinfini beradi (regressiyada — o‘rtacha qiymatini). Model o‘qitish bosqichida hech narsa hisoblamaydi — barcha ish bashorat paytida.</p>
+  <div class="callout def"><span class="ct">Masofa va ovoz</span><p>Evklid: d(x, z) = √Σ (x<sub>j</sub> − z<sub>j</sub>)²; Manhattan: Σ |x<sub>j</sub> − z<sub>j</sub>|. Bashorat: ŷ = argmax<sub>c</sub> Σ<sub>i ∈ N<sub>k</sub>(x)</sub> [y<sub>i</sub> = c] (vaznli variantda har ovoz 1/d ga ko‘paytiriladi). <b>k kichik</b> — shovqinga sezgir (overfitting), <b>k katta</b> — chegara silliqlashadi (underfitting); ikki sinfda toq k teng ovozdan saqlaydi.</p></div>
+
+  <h3>Simulyator: K-NN va masshtab tuzog‘i</h3>
+  <p>hh.uz bo‘yicha o‘quv ma’lumoti: X o‘qi — ish tajribasi (0–10 yil), Y o‘qi — texnik test balli (0–100). Yashil — suhbatga chaqirilgan, qizil — chaqirilmagan. Maydonni bosing — yangi nomzod qo‘yiladi va uning k ta qo‘shnisi ko‘rsatiladi. Keyin «Normallashtirish»ni o‘chirib qo‘ying: masofani faqat balllar «hal qila» boshlaydi, chunki ularning shkalasi 10 barobar katta.</p>
+  <div class="card" id="m10-knn">
+    <style>
+      #m10-knn{border:1px solid rgba(79,209,197,.4)}
+      #m10-knn canvas{width:100%;max-width:640px;height:auto;display:block;border-radius:12px;border:1px solid var(--line);cursor:crosshair;background:#0E0B07}
+      #m10-knn .ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:8px}
+      #m10-knn input[type=range]{accent-color:var(--accent)}
+      #m10-knn .msg{font-size:.92rem;color:var(--text-2);margin-top:8px;min-height:22px}
+    </style>
+    <div class="ctl"><label>k = <b class="m10-kv">5</b> <input type="range" min="1" max="15" step="2" value="5" class="m10-k" aria-label="k"></label>
+      <label><input type="checkbox" class="m10-norm" checked> Normallashtirish (min-max)</label>
+      <label><input type="checkbox" class="m10-bg" checked> Qaror sohasi</label></div>
+    <canvas width="640" height="400"></canvas>
+    <div class="msg">Maydonni bosing.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m10-knn'); if(!w) return;
+    var cv=w.querySelector('canvas'), g=cv.getContext('2d'), seed=7;
+    function rnd(){ seed=(seed*16807)%2147483647; return seed/2147483647; }
+    var P=[]; for(var i=0;i<46;i++){ var ex=rnd()*10, sc=20+rnd()*80; var z=sc+ex*5.5+(rnd()-0.5)*22; P.push({x:ex,y:sc,c:z>92?1:0}); }
+    var q=null;
+    var L=50,R=620,T=15,B=360;
+    function sx(x){ return L+x/10*(R-L); } function sy(y){ return B-y/100*(B-T); }
+    function dist(a,b,norm){ var dx=a.x-b.x, dy=a.y-b.y; if(norm){ dx/=10; dy/=100; } return Math.sqrt(dx*dx+dy*dy); }
+    function predict(pt,k,norm){ var s=P.map(function(p){return {p:p,d:dist(pt,p,norm)};}).sort(function(a,b){return a.d-b.d;}).slice(0,k); var v=0; s.forEach(function(o){ v+=o.p.c; }); return {nb:s,c:v*2>k?1:0,v:v}; }
+    function draw(){
+      var k=+w.querySelector('.m10-k').value, norm=w.querySelector('.m10-norm').checked, bg=w.querySelector('.m10-bg').checked;
+      g.fillStyle='#0E0B07'; g.fillRect(0,0,640,400);
+      if(bg){ for(var gx=L;gx<R;gx+=10) for(var gy=T;gy<B;gy+=10){ var pt={x:(gx+5-L)/(R-L)*10,y:(B-gy-5)/(B-T)*100}; var r=predict(pt,k,norm); g.fillStyle=r.c?'rgba(52,211,153,.13)':'rgba(251,113,133,.11)'; g.fillRect(gx,gy,10,10); } }
+      g.strokeStyle='#5c5444'; g.lineWidth=1; g.beginPath(); g.moveTo(L,T); g.lineTo(L,B); g.lineTo(R,B); g.stroke();
+      g.fillStyle='#8C836F'; g.font='11px Work Sans, sans-serif';
+      for(var t=0;t<=10;t+=2) g.fillText(t+'',sx(t)-3,B+15); for(var s=0;s<=100;s+=20) g.fillText(s+'',L-24,sy(s)+4);
+      g.fillText('tajriba, yil',R-62,B+30); g.save(); g.translate(14,200); g.rotate(-Math.PI/2); g.fillText('test balli',-20,0); g.restore();
+      if(q){ var r2=predict(q,k,norm); g.strokeStyle='rgba(245,184,61,.8)'; g.lineWidth=1.3; r2.nb.forEach(function(o){ g.beginPath(); g.moveTo(sx(q.x),sy(q.y)); g.lineTo(sx(o.p.x),sy(o.p.y)); g.stroke(); }); }
+      P.forEach(function(p){ g.beginPath(); g.arc(sx(p.x),sy(p.y),5,0,7); g.fillStyle=p.c?'#34D399':'#FB7185'; g.fill(); });
+      if(q){ var r3=predict(q,k,norm); g.beginPath(); g.moveTo(sx(q.x),sy(q.y)-9); g.lineTo(sx(q.x)+8,sy(q.y)+6); g.lineTo(sx(q.x)-8,sy(q.y)+6); g.closePath(); g.fillStyle='#F5B83D'; g.fill(); g.strokeStyle=r3.c?'#34D399':'#FB7185'; g.lineWidth=2.5; g.stroke();
+        w.querySelector('.msg').textContent='Nomzod: tajriba '+q.x.toFixed(1)+' yil, ball '+q.y.toFixed(0)+'. k = '+k+' qo‘shnidan '+r3.v+' tasi «chaqirilgan» → bashorat: '+(r3.c?'SUHBATGA CHAQIRILADI':'CHAQIRILMAYDI')+(norm?'':' (normallashtirishsiz: masofaga deyarli faqat ball ta’sir qilmoqda)'); }
+    }
+    cv.addEventListener('click',function(e){ var r=cv.getBoundingClientRect(), x=(e.clientX-r.left)*640/r.width, y=(e.clientY-r.top)*400/r.height; if(x<L||x>R||y<T||y>B) return; q={x:(x-L)/(R-L)*10,y:(B-y)/(B-T)*100}; draw(); });
+    w.querySelector('.m10-k').addEventListener('input',function(){ w.querySelector('.m10-kv').textContent=this.value; draw(); });
+    w.querySelector('.m10-norm').addEventListener('change',draw); w.querySelector('.m10-bg').addEventListener('change',draw);
+    q={x:6.5,y:52}; draw();
+  })();
+  </script>
+
+  <div class="w-py" data-title="K-NN sklearn’da: k ni tanlash" data-desc="StandardScaler bilan va usiz aniqlikni solishtiring; kross-validatsiya bilan eng yaxshi k ni toping.">
+  <script type="text/plain" class="kod">
+import numpy as np
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+from sklearn.model_selection import cross_val_score
+
+rng = np.random.default_rng(7)
+n = 120
+tajriba = rng.uniform(0, 10, n)                 # yil
+ball = rng.uniform(20, 100, n)                  # test balli
+y = (ball + 5.5 * tajriba + rng.normal(0, 8, n) > 92).astype(int)
+X = np.column_stack([tajriba, ball])
+
+for k in [1, 3, 5, 9, 15, 25]:
+    xom = cross_val_score(KNeighborsClassifier(n_neighbors=k), X, y, cv=5).mean()
+    nor = cross_val_score(make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=k)), X, y, cv=5).mean()
+    print(f"k={k:2}  normallashtirishsiz: {xom:.3f}   StandardScaler bilan: {nor:.3f}")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="SVM" data-sub="10.1-mavzu">
+  <h2>Tayanch vektorlar usuli (SVM)</h2>
+  <p class="lead-p">Ikki sinfni ajratadigan chiziqlar cheksiz ko‘p. SVM ulardan <b>eng keng «yo‘lak»</b> qoldiradiganini tanlaydi: chegara ikki sinfning eng yaqin nuqtalaridan iloji boricha uzoqda bo‘lsin. Yo‘lak chetidagi nuqtalar — <b>tayanch vektorlar</b> (support vectors): faqat ular chegarani belgilaydi.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 520 250" role="img" aria-label="SVM maksimal chegara">
+      <rect x="0" y="0" width="520" height="250" fill="#0E0B07" rx="12"/>
+      <g fill="#34D399"><circle cx="90" cy="60" r="7"/><circle cx="140" cy="45" r="7"/><circle cx="70" cy="110" r="7"/><circle cx="170" cy="100" r="7"/><circle cx="200" cy="60" r="7"/><circle cx="120" cy="150" r="7"/></g>
+      <g fill="#FB7185"><circle cx="350" cy="190" r="7"/><circle cx="420" cy="170" r="7"/><circle cx="390" cy="215" r="7"/><circle cx="460" cy="120" r="7"/><circle cx="330" cy="140" r="7"/><circle cx="450" cy="205" r="7"/></g>
+      <line x1="120" y1="250" x2="370" y2="0" stroke="#F5B83D" stroke-width="2.5"/>
+      <line x1="20" y1="250" x2="270" y2="0" stroke="#F5B83D" stroke-dasharray="6 5" stroke-opacity=".7"/>
+      <line x1="220" y1="250" x2="470" y2="0" stroke="#F5B83D" stroke-dasharray="6 5" stroke-opacity=".7"/>
+      <circle cx="120" cy="150" r="12" fill="none" stroke="#F4EEE2" stroke-width="2"/><circle cx="170" cy="100" r="12" fill="none" stroke="#F4EEE2" stroke-width="2"/><circle cx="330" cy="140" r="12" fill="none" stroke="#F4EEE2" stroke-width="2"/>
+      <g font-family="Work Sans" font-size="12" fill="#C8BEA8"><text x="300" y="30">w·x + b = 0</text><text x="360" y="60">margin = 2 / ‖w‖</text><text x="20" y="235">oq doiralar — tayanch vektorlar</text></g>
+    </svg>
+    <figcaption><b>10.1-rasm.</b> Maksimal chegarali giper tekislik va tayanch vektorlar</figcaption>
+  </figure>
+  <div class="callout def"><span class="ct">Matematik qo‘yilishi</span><p>Qattiq chegara: min ½‖w‖² shart bilan y<sub>i</sub>(w·x<sub>i</sub> + b) ≥ 1, y<sub>i</sub> ∈ {−1, +1}. Yumshoq chegara (soft margin): min ½‖w‖² + C Σ ξ<sub>i</sub>, y<sub>i</sub>(w·x<sub>i</sub> + b) ≥ 1 − ξ<sub>i</sub>, ξ<sub>i</sub> ≥ 0. <b>C katta</b> — xatolarga qattiq, tor yo‘lak (overfitting xavfi); <b>C kichik</b> — keng yo‘lak, ba’zi xatolarga yo‘l qo‘yiladi.<br>
+  <b>Yadro (kernel) hiylasi:</b> ma’lumotni yuqori o‘lchovli fazoga aniq o‘tkazmasdan, faqat skalyar ko‘paytmani K(x, x′) bilan almashtirish. RBF: K = exp(−γ‖x − x′‖²); polinomial: (x·x′ + r)<sup>d</sup>.</p></div>
+  <div class="w-py" data-title="SVM: chiziqli va RBF yadro" data-desc="make_moons — ikki «oy» shaklidagi sinf. C va gamma ni o‘zgartiring.">
+  <script type="text/plain" class="kod">
+from sklearn.datasets import make_moons
+from sklearn.model_selection import train_test_split
+from sklearn.svm import SVC
+
+X, y = make_moons(n_samples=200, noise=0.25, random_state=1)
+Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.3, random_state=1)
+
+for nom, model in [("chiziqli, C=1", SVC(kernel="linear", C=1)),
+                   ("RBF, C=1, gamma=1", SVC(kernel="rbf", C=1, gamma=1)),
+                   ("RBF, C=100, gamma=10", SVC(kernel="rbf", C=100, gamma=10))]:
+    model.fit(Xtr, ytr)
+    print(f"{nom:22} o‘qitish: {model.score(Xtr, ytr):.3f}  test: {model.score(Xte, yte):.3f}"
+          f"  tayanch vektorlar: {model.n_support_.sum()}")
+  </script></div>
+  <p>Kuzatish: chiziqli SVM «oy»larni yaxshi ajrata olmaydi; RBF yadro egri chegara chizadi. C = 100, γ = 10 da o‘qitish aniqligi oshadi, test aniqligi esa odatda pasayadi — ortiqcha moslashish belgisi.</p>
+</section>
+
+<section class="sec" data-toc="Logistik regressiya" data-sub="10.1-mavzu">
+  <h2>Logistik regressiya</h2>
+  <p class="lead-p">Nomida «regressiya» bo‘lsa ham, bu — <b>tasniflash</b> modeli. U belgilarning chiziqli kombinatsiyasini hisoblab, uni sigmoid funksiya orqali 0 dan 1 gacha <b>ehtimolga</b> aylantiradi. Ehtimol 0,5 dan katta bo‘lsa — 1-sinf (chegara biznesga qarab o‘zgartiriladi).</p>
+  <div class="callout def"><span class="ct">Formulalar</span><p>z = w₀ + w₁x₁ + … + w<sub>n</sub>x<sub>n</sub>; &nbsp; p = σ(z) = 1 / (1 + e<sup>−z</sup>)<br>
+  Log-odds: ln(p / (1 − p)) = z — ya’ni x<sub>j</sub> belgi bir birlikka oshganda «imkoniyatlar nisbati» (odds) e<sup>w<sub>j</sub></sup> marta o‘zgaradi (w<sub>j</sub> — shu belgining koeffitsienti).<br>
+  O‘qitish: log-loss (kross-entropiya) minimallashtiriladi: L = −Σ [y<sub>i</sub> ln p<sub>i</sub> + (1 − y<sub>i</sub>) ln(1 − p<sub>i</sub>)].</p></div>
+  <figure class="fig">
+    <svg viewBox="0 0 520 200" role="img" aria-label="Sigmoid funksiya">
+      <rect x="0" y="0" width="520" height="200" fill="#0E0B07" rx="12"/>
+      <line x1="30" y1="170" x2="500" y2="170" stroke="#5c5444"/><line x1="265" y1="15" x2="265" y2="180" stroke="#5c5444"/>
+      <line x1="30" y1="30" x2="500" y2="30" stroke="#5c5444" stroke-dasharray="4 4"/><line x1="30" y1="100" x2="500" y2="100" stroke="#5c5444" stroke-dasharray="4 4"/>
+      <path d="M30 169.6 L70 169 L110 167.6 L150 164 L180 158.3 L210 146.6 L235 129.4 L265 100 L295 70.6 L320 53.4 L350 41.7 L380 36 L420 32.4 L460 31 L500 30.4" fill="none" stroke="#F5B83D" stroke-width="3"/>
+      <g font-family="JetBrains Mono" font-size="11" fill="#C8BEA8"><text x="5" y="34">1</text><text x="0" y="104">0,5</text><text x="5" y="174">0</text><text x="470" y="190">z</text><text x="300" y="120">σ(z) = 1 / (1 + e^(−z))</text></g>
+    </svg>
+    <figcaption><b>10.2-rasm.</b> Sigmoid: istalgan z ni (0; 1) oralig‘idagi ehtimolga aylantiradi</figcaption>
+  </figure>
+  <div class="w-py" data-title="Logistik regressiya: talaba sessiyadan o‘tadimi?" data-desc="Davomat (%) va oraliq nazorat balli bo‘yicha. Koeffitsientlar va e^w ni talqin qiling.">
+  <script type="text/plain" class="kod">
+import numpy as np
+from sklearn.linear_model import LogisticRegression
+
+# [davomat %, oraliq nazorat balli (0-30)] -> sessiyadan o‘tdi (1) / o‘tmadi (0)
+X = np.array([[95, 26], [88, 22], [70, 15], [60, 12], [92, 18], [55, 20], [80, 25],
+              [65, 9], [99, 28], [45, 8], [75, 19], [85, 14], [50, 16], [90, 27], [68, 21]])
+y = np.array([1, 1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 1])
+
+model = LogisticRegression(max_iter=1000).fit(X, y)
+w0, (w1, w2) = model.intercept_[0], model.coef_[0]
+print(f"z = {w0:.2f} + {w1:.3f}*davomat + {w2:.3f}*ball")
+print(f"Davomat +1% -> imkoniyatlar nisbati x{np.exp(w1):.3f};  ball +1 -> x{np.exp(w2):.3f}")
+
+for talaba in ([72, 17], [90, 12], [58, 25]):
+    p = model.predict_proba([talaba])[0, 1]
+    z = w0 + w1 * talaba[0] + w2 * talaba[1]
+    print(f"{talaba}: z = {z:.2f}, sigmoid(z) = {1 / (1 + np.exp(-z)):.3f}, predict_proba = {p:.3f}")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Chiziqli va polinomial" data-sub="10.1-mavzu">
+  <h2>Chiziqli va polinomial regressiya</h2>
+  <p class="lead-p">Regressiya sonli natijani bashorat qiladi. <b>Chiziqli</b> regressiya ŷ = w₀ + w₁x₁ + … + w<sub>n</sub>x<sub>n</sub> ko‘rinishidagi modelni xatolar kvadratlari yig‘indisi eng kichik bo‘ladigan qilib tanlaydi. <b>Polinomial</b> regressiya — x, x², …, x<sup>d</sup> yangi belgilar ustidagi o‘sha chiziqli model: koeffitsientlarga nisbatan u hali ham chiziqli!</p>
+  <div class="callout def"><span class="ct">Kichik kvadratlar usuli (OLS)</span><p>min Σ (y<sub>i</sub> − ŷ<sub>i</sub>)² → yechim: <b>w = (XᵀX)<sup>−1</sup> Xᵀy</b>. Baholash: MSE = (1/n) Σ (y<sub>i</sub> − ŷ<sub>i</sub>)², RMSE = √MSE, MAE = (1/n) Σ |y<sub>i</sub> − ŷ<sub>i</sub>|, <b>R² = 1 − Σ (y<sub>i</sub> − ŷ<sub>i</sub>)² / Σ (y<sub>i</sub> − ȳ)²</b> — model tushuntirgan dispersiya ulushi.</p></div>
+
+  <h3>Simulyator: polinom darajasi va ortiqcha moslashish</h3>
+  <p>Do‘konning reklama byudjeti (mln so‘m) va haftalik savdosi (o‘quv ma’lumoti). Sariq nuqtalar — o‘qitish, moviy — test. Polinom darajasini oshiring: o‘qitish xatosi doim kamayadi, test xatosi esa avval kamayib, keyin o‘sadi. Optimal daraja — test xatosi eng kichik bo‘lgan joy.</p>
+  <div class="card" id="m10-fit">
+    <style>
+      #m10-fit{border:1px solid rgba(245,184,61,.4)}
+      #m10-fit .g{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}
+      @media(max-width:760px){#m10-fit .g{grid-template-columns:1fr}}
+      #m10-fit svg{width:100%;height:auto;background:#0E0B07;border-radius:12px;border:1px solid var(--line)}
+      #m10-fit .ctl{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+      #m10-fit input[type=range]{accent-color:var(--accent);width:200px}
+      #m10-fit .kp b{font-family:var(--f-mono);color:var(--accent)}
+      #m10-fit .msg{font-size:.92rem;color:var(--text-2);margin-top:6px}
+    </style>
+    <div class="ctl"><label>Polinom darajasi d = <b class="m10-dv">1</b> <input type="range" min="1" max="9" value="1" class="m10-d" aria-label="daraja"></label><span class="kp">o‘qitish RMSE: <b class="m10-tr">—</b> · test RMSE: <b class="m10-te">—</b></span></div>
+    <div class="g"><svg viewBox="0 0 420 280" class="pl" role="img" aria-label="Regressiya egri chizig‘i"></svg><svg viewBox="0 0 300 280" class="er" role="img" aria-label="Xato egri chiziqlari"></svg></div>
+    <div class="msg"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m10-fit'); if(!w) return;
+    var seed=11; function rnd(){ seed=(seed*16807)%2147483647; return seed/2147483647; }
+    var pts=[]; for(var i=0;i<18;i++){ var x=0.3+i*0.55+(rnd()-0.5)*0.3; var y=40+28*Math.log(1+x)+(rnd()-0.5)*14; pts.push({x:x,y:y,tr:(i%3!==1)}); }
+    var tr=pts.filter(function(p){return p.tr;}), te=pts.filter(function(p){return !p.tr;});
+    function sc(x){ return (x-5)/5; }
+    function fit(d){ var n=d+1, A=[], b=[]; for(var i=0;i<n;i++){ A.push(new Array(n).fill(0)); b.push(0); }
+      tr.forEach(function(p){ var u=sc(p.x), pw=[]; for(var k=0;k<n;k++) pw.push(Math.pow(u,k)); for(var i=0;i<n;i++){ b[i]+=pw[i]*p.y; for(var j=0;j<n;j++) A[i][j]+=pw[i]*pw[j]; } });
+      for(var c=0;c<n;c++){ var piv=c; for(var r=c+1;r<n;r++) if(Math.abs(A[r][c])>Math.abs(A[piv][c])) piv=r; var t=A[c];A[c]=A[piv];A[piv]=t; var tb=b[c];b[c]=b[piv];b[piv]=tb;
+        for(r=c+1;r<n;r++){ var f=A[r][c]/A[c][c]; for(var j2=c;j2<n;j2++) A[r][j2]-=f*A[c][j2]; b[r]-=f*b[c]; } }
+      var wv=new Array(n); for(var i2=n-1;i2>=0;i2--){ var s=b[i2]; for(var j3=i2+1;j3<n;j3++) s-=A[i2][j3]*wv[j3]; wv[i2]=s/A[i2][i2]; } return wv; }
+    function f(wv,x){ var u=sc(x), s=0; for(var k=0;k<wv.length;k++) s+=wv[k]*Math.pow(u,k); return s; }
+    function rmse(wv,set){ var s=0; set.forEach(function(p){ var e=p.y-f(wv,p.x); s+=e*e; }); return Math.sqrt(s/set.length); }
+    var E=[]; for(var d=1;d<=9;d++){ var wv=fit(d); E.push({tr:rmse(wv,tr),te:rmse(wv,te)}); }
+    function X(x){ return 40+x/10*365; } function Y(y){ return 255-(y-20)/(130-20)*235; }
+    function draw(){
+      var d=+w.querySelector('.m10-d').value, wv=fit(d), h='';
+      h+='<line x1="40" y1="255" x2="410" y2="255" stroke="#5c5444"/><line x1="40" y1="15" x2="40" y2="255" stroke="#5c5444"/>';
+      var path=''; for(var x=0.1;x<=9.9;x+=0.05){ var y=Math.max(10,Math.min(140,f(wv,x))); path+=(path?' L':'M')+X(x).toFixed(1)+' '+Y(y).toFixed(1); }
+      h+='<path d="'+path+'" fill="none" stroke="#F4EEE2" stroke-width="2"/>';
+      tr.forEach(function(p){ h+='<circle cx="'+X(p.x)+'" cy="'+Y(p.y)+'" r="4.5" fill="#F5B83D"/>'; });
+      te.forEach(function(p){ h+='<circle cx="'+X(p.x)+'" cy="'+Y(p.y)+'" r="4.5" fill="none" stroke="#4FD1C5" stroke-width="2.2"/>'; });
+      h+='<g font-family="Work Sans" font-size="10.5" fill="#8C836F"><text x="300" y="272">reklama, mln so‘m</text><text x="44" y="26">savdo</text></g>';
+      w.querySelector('.pl').innerHTML=h;
+      var m=Math.max.apply(null,E.map(function(e){return Math.min(e.te,40);})), e2='';
+      function ex(i){ return 35+i*30; } function ey(v){ return 240-Math.min(v,40)/m*210; }
+      e2+='<line x1="30" y1="240" x2="290" y2="240" stroke="#5c5444"/><line x1="30" y1="20" x2="30" y2="240" stroke="#5c5444"/>';
+      ['tr','te'].forEach(function(k){ var pp=''; E.forEach(function(e,i){ pp+=(i?' L':'M')+ex(i)+' '+ey(e[k]); }); e2+='<path d="'+pp+'" fill="none" stroke="'+(k==='tr'?'#F5B83D':'#4FD1C5')+'" stroke-width="2.2"/>'; });
+      E.forEach(function(e,i){ e2+='<text x="'+ex(i)+'" y="256" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="'+(i+1===d?'#F5B83D':'#8C836F')+'">'+(i+1)+'</text>'; });
+      e2+='<line x1="'+ex(d-1)+'" y1="20" x2="'+ex(d-1)+'" y2="240" stroke="#F4EEE2" stroke-dasharray="3 4"/>';
+      e2+='<g font-family="Work Sans" font-size="10.5"><text x="150" y="274" fill="#8C836F" text-anchor="middle">daraja d</text><text x="36" y="16" fill="#F5B83D">o‘qitish RMSE</text><text x="170" y="16" fill="#4FD1C5">test RMSE</text></g>';
+      w.querySelector('.er').innerHTML=e2;
+      var best=0; E.forEach(function(e,i){ if(e.te<E[best].te) best=i; });
+      w.querySelector('.m10-dv').textContent=d; w.querySelector('.m10-tr').textContent=E[d-1].tr.toFixed(2); w.querySelector('.m10-te').textContent=E[d-1].te.toFixed(2);
+      w.querySelector('.msg').textContent= d<best+1 ? 'Kam moslashish (underfitting) tomonida: model bog‘liqlikni to‘liq ushlay olmayapti.' : d===best+1 ? 'Shu ma’lumot uchun test xatosi eng kichik daraja (d = '+(best+1)+').' : 'Ortiqcha moslashish (overfitting): o‘qitish xatosi kichik, lekin egri chiziq nuqtalar orasida «tebranadi» va test xatosi oshadi.';
+    }
+    w.querySelector('.m10-d').addEventListener('input',draw); draw();
+  })();
+  </script>
+
+  <div class="w-py" data-title="Chiziqli va polinomial regressiya: Uzum buyurtmalari" data-desc="12 oylik buyurtmalar (ming). Chiziqli va 2-darajali polinom modellarini solishtiring, 13-oyni bashorat qiling.">
+  <script type="text/plain" class="kod">
+import numpy as np
+from sklearn.linear_model import LinearRegression
+from sklearn.preprocessing import PolynomialFeatures
+from sklearn.pipeline import make_pipeline
+from sklearn.metrics import mean_squared_error, r2_score
+
+oy = np.arange(1, 13).reshape(-1, 1)
+buyurtma = np.array([210, 218, 240, 251, 270, 296, 318, 350, 377, 415, 452, 498])  # ming
+
+for d in (1, 2, 3):
+    model = make_pipeline(PolynomialFeatures(degree=d), LinearRegression()).fit(oy[:9], buyurtma[:9])
+    tr_pred, te_pred = model.predict(oy[:9]), model.predict(oy[9:])
+    print(f"d={d}: o‘qitish R2={r2_score(buyurtma[:9], tr_pred):.3f}  "
+          f"test RMSE={np.sqrt(mean_squared_error(buyurtma[9:], te_pred)):.1f}  "
+          f"13-oy bashorati={model.predict([[13]])[0]:.0f} ming")
+
+lin = LinearRegression().fit(oy, buyurtma)
+print(f"\nChiziqli model: buyurtma = {lin.intercept_:.1f} + {lin.coef_[0]:.2f} * oy")
+  </script></div>
+  <div class="callout tip"><span class="ct">Regulyarizatsiya</span><p>Yuqori darajali polinom yoki belgilar ko‘p bo‘lsa, koeffitsientlar «portlaydi». <b>Ridge</b> (L2: + α Σ w<sub>j</sub>²) va <b>Lasso</b> (L1: + α Σ |w<sub>j</sub>|) jarima qo‘shib, modelni soddaroq qiladi; Lasso keraksiz belgilarni nolga tushiradi (belgilarni tanlash).</p></div>
+</section>
+
+<section class="sec" data-toc="Modelni baholash" data-sub="10.1-mavzu">
+  <h2>Tasniflash va bashorat natijalarini baholash</h2>
+  <p class="lead-p">Barcha oltita modelning taqdiri bir xil hal qilinadi: <b>ko‘rmagan ma’lumotda</b> qanchalik to‘g‘ri ishlaydi? Buning uchun metrikalar kerak — va ularni masalaga mos tanlash kerak.</p>
+  <div class="table-wrap"><div class="cap">10.2-jadval. Chalkashlik matritsasi (confusion matrix) — firibgarlik detektori misolida</div>
+  <table><thead><tr><th></th><th>Bashorat: firibgarlik</th><th>Bashorat: normal</th></tr></thead><tbody>
+    <tr><td><b>Haqiqatda firibgarlik</b></td><td>TP (to‘g‘ri topildi)</td><td>FN (o‘tkazib yuborildi)</td></tr>
+    <tr><td><b>Haqiqatda normal</b></td><td>FP (yolg‘on signal)</td><td>TN (to‘g‘ri normal)</td></tr>
+  </tbody></table></div>
+  <div class="callout def"><span class="ct">Metrikalar</span><p>
+  Accuracy = (TP + TN) / N &nbsp;·&nbsp; Precision = TP / (TP + FP) &nbsp;·&nbsp; Recall (sezgirlik) = TP / (TP + FN) &nbsp;·&nbsp; F1 = 2 · P · R / (P + R)<br>
+  Nomutanosib sinflarda (10 000 tranzaksiyadan 20 tasi firibgarlik) «hammasi normal» degan model 99,8% accuracy oladi, lekin bitta ham firibgarni topmaydi! Bunday masalalarda <b>recall, precision, F1, ROC-AUC</b> qaraladi.</p></div>
+  <div class="w-py" data-title="Uch modelni bitta ma’lumotda solishtirish" data-desc="Daraxt, K-NN va logistik regressiya: chalkashlik matritsasi va classification_report.">
+  <script type="text/plain" class="kod">
+from sklearn.datasets import make_classification
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+from sklearn.metrics import confusion_matrix, classification_report
+
+# nomutanosib sinflar: 10% "churn" (ketib qolgan mijozlar)
+X, y = make_classification(n_samples=600, n_features=6, n_informative=4,
+                           weights=[0.9, 0.1], random_state=3)
+Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.3, stratify=y, random_state=3)
+
+modellar = {"Qaror daraxti": DecisionTreeClassifier(max_depth=4, random_state=0),
+            "K-NN (k=7)": make_pipeline(StandardScaler(), KNeighborsClassifier(7)),
+            "Logistik regressiya": make_pipeline(StandardScaler(), LogisticRegression())}
+for nom, m in modellar.items():
+    p = m.fit(Xtr, ytr).predict(Xte)
+    print("=" * 20, nom)
+    print(confusion_matrix(yte, p))
+    print(classification_report(yte, p, digits=3, zero_division=0))
+  </script></div>
+
+  <div class="w-trials" data-title="Bashorat qiling"><script type="application/json">
+  [{"t":"Entropiya","task":"<p>Tugunda 4 ta «Ha» va 4 ta «Yo‘q» bor.</p>","predict":{"q":"Entropiya nechaga teng?","o":["0","0,5","1","2"],"a":2},"result":"1 bit","why":"H = −0,5·log₂0,5 − 0,5·log₂0,5 = 1. Ikki sinf teng aralashganda entropiya maksimal."},
+   {"t":"K-NN va masshtab","task":"<p>Belgilar: yosh (18–60) va oylik daromad (2 000 000 – 30 000 000 so‘m). Normallashtirish qilinmadi.</p>","predict":{"q":"Masofani nima hal qiladi?","o":["Yosh","Deyarli faqat daromad","Ikkalasi teng","Hech biri"],"a":1},"result":"Daromad","why":"Daromad farqlari millionlab, yosh farqlari o‘nlab — Evklid masofasiga yosh deyarli ta’sir qilmaydi. StandardScaler yoki min-max kerak."},
+   {"t":"Sigmoid","task":"<p>Logistik regressiyada z = 0 chiqdi.</p>","predict":{"q":"Ehtimol p = ?","o":["0","0,5","1","e"],"a":1},"result":"0,5","why":"σ(0) = 1 / (1 + e⁰) = 1/2. z = 0 — qaror chegarasi."},
+   {"t":"Overfitting","task":"<p>Model o‘qitishda 100%, testda 61% aniqlik ko‘rsatdi.</p>","predict":{"q":"Bu nima?","o":["Kam moslashish","Ortiqcha moslashish","Ideal model","Ma’lumot yetishmasligi"],"a":1},"result":"Ortiqcha moslashish","why":"Katta farq — model o‘qitish ma’lumotini yodlab olgan. Daraxtni kesing, k ni oshiring, C ni kamaytiring yoki regulyarizatsiya qo‘shing."}]
+  </script></div>
+  <div class="w-match" data-title="Model va uning asosiy g‘oyasi"><script type="application/json">
+  [["Qaror daraxti","Axborot yutug‘i yoki Gini bo‘yicha ketma-ket bo‘lish"],["K-NN","Eng yaqin k obyektning ko‘pchilik ovozi"],["SVM","Maksimal chegara va tayanch vektorlar"],["Logistik regressiya","Sigmoid orqali sinf ehtimoli"],["Chiziqli regressiya","Kichik kvadratlar bo‘yicha to‘g‘ri chiziq"],["Polinomial regressiya","x, x², …, xᵈ belgilar ustida chiziqli model"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Modelni o‘qitish to‘plamida baholash</td><td>Haddan tashqari optimistik natija</td><td>Alohida test to‘plami yoki kross-validatsiya</td></tr>
+    <tr><td>Normallashtirishni butun ma’lumotga (test ham) fit qilish</td><td>Ma’lumot sizishi (data leakage)</td><td>Scaler’ni faqat o‘qitishda fit qiling — Pipeline ishlating</td></tr>
+    <tr><td>K-NN / SVM / logistik regressiyani normallashtirishsiz ishlatish</td><td>Katta shkalali belgi hukmron bo‘ladi</td><td>StandardScaler yoki MinMaxScaler</td></tr>
+    <tr><td>Nomutanosib sinflarda faqat accuracy’ga qarash</td><td>Ozchilik sinfni umuman topmaydigan model «a’lo» ko‘rinadi</td><td>Recall, precision, F1, ROC-AUC; stratify bilan bo‘lish</td></tr>
+    <tr><td>Logistik regressiyani sonli bashorat uchun ishlatish</td><td>U ehtimol/sinf beradi, son emas</td><td>Sonli natija uchun — chiziqli/polinomial regressiya</td></tr>
+    <tr><td>Polinom darajasini «qancha yuqori — shuncha aniq» deb tanlash</td><td>Ortiqcha moslashish, ekstrapolyatsiyada «portlash»</td><td>Darajani test/kross-validatsiya xatosi bo‘yicha tanlang</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Tasniflash — sinf, regressiya — son; o‘qitish → test → qo‘llash.</li>
+    <li>Daraxt: H = −Σ p log₂ p, Gain = H(D) − Σ |D<sub>v</sub>|/|D| · H(D<sub>v</sub>), Gini = 1 − Σ p²; kesish bilan overfitting’dan himoya.</li>
+    <li>K-NN: masofa + k ovoz; normallashtirish shart; k kichik — shovqin, katta — silliq.</li>
+    <li>SVM: maksimal margin 2/‖w‖, tayanch vektorlar, C va yadro (RBF, γ).</li>
+    <li>Logistik: p = σ(z), e<sup>w</sup> — odds nisbati; chiziqli/polinomial regressiya: OLS, R², RMSE, darajani test xatosi bo‘yicha tanlash.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-karta:</span><b>Humo / bank skoring</b>Logistik regressiya va gradient boosting — kreditni qaytarish ehtimoli; talqin oson bo‘lgani uchun regulyatorlar ham tushunadi.</div>
+    <div><span class="e">:ik-qidiruv:</span><b>hh.uz</b>Rezyume va vakansiya o‘xshashligi bo‘yicha K-NN — «sizga mos vakansiyalar».</div>
+    <div><span class="e">:ik-grafik:</span><b>Uzum</b>Regressiya — keyingi hafta buyurtmalar soni; ombor va kuryerlar sonini rejalashtirish.</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"Logistik regressiya — regressiya (sonli bashorat) modeli.","a":false,"e":"U tasniflash modeli: sinf ehtimolini beradi."},
+   {"s":"K-NN o‘qitish bosqichida deyarli hech narsa hisoblamaydi.","a":true,"e":"«Dangasa o‘quvchi»: barcha hisob bashorat paytida."},
+   {"s":"SVM’da chegarani faqat tayanch vektorlar belgilaydi.","a":true,"e":"Qolgan nuqtalarni olib tashlasak ham, chegara o‘zgarmaydi."},
+   {"s":"Polinomial regressiya koeffitsientlarga nisbatan chiziqli emas.","a":false,"e":"U x, x², … belgilar ustida chiziqli model; shuning uchun OLS bilan yechiladi."},
+   {"s":"Toza tugunning Gini indeksi 0 ga teng.","a":true,"e":"Bitta sinf: 1 − 1² = 0."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="10-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"Qaysi masala regressiya hisoblanadi?","o":["Keyingi oy buyurtmalar sonini bashorat qilish","Tranzaksiya firibgarlikmi yoki yo‘q","Xat spammi","Talaba sessiyadan o‘tadimi"],"a":0,"e":"Natija — uzluksiz son."},
+   {"q":"Tugunda 6 ta «Ha» va 2 ta «Yo‘q» bor. Gini = ?","o":["0,375","0,25","0,811","0,5"],"a":0,"e":"1 − (0,75² + 0,25²) = 1 − 0,625 = 0,375."},
+   {"q":"ID3 algoritmi bo‘lish uchun atributni qanday tanlaydi?","o":["Axborot yutug‘i eng katta atributni","Gini eng katta atributni","Qiymatlari eng ko‘p atributni","Tasodifiy"],"a":0,"e":"C4.5 — yutuq nisbati, CART — Gini."},
+   {"q":"Nima uchun C4.5 yutuq nisbatidan (gain ratio) foydalanadi?","o":["Ko‘p qiymatli atributlarga (masalan, ID raqam) noxolis tanlovni kamaytirish uchun","Hisoblashni tezlashtirish uchun","Sonli atributlarni o‘chirish uchun","Daraxtni chuqurlashtirish uchun"],"a":0,"e":"SplitInfo ko‘p qiymatli bo‘linishga «jarima» beradi."},
+   {"q":"K-NN da k = 1 bo‘lsa, odatda nima kuzatiladi?","o":["Shovqinga sezgir, ortiqcha moslashgan chegara","Juda silliq chegara","Model o‘qitilmaydi","Bashorat har doim ko‘pchilik sinf"],"a":0,"e":"Har bir nuqta o‘z «orolcha»sini yaratadi."},
+   {"q":"SVM’da margin kengligi qanday ifodalanadi?","o":["2 / ‖w‖","‖w‖","1 / C","b / ‖w‖"],"a":0,"e":"Shuning uchun ½‖w‖² minimallashtiriladi."},
+   {"q":"RBF yadroli SVM’da γ juda katta bo‘lsa?","o":["Chegara juda egri bo‘lib, overfitting xavfi oshadi","Model chiziqli bo‘lib qoladi","Tayanch vektorlar yo‘qoladi","Hech narsa o‘zgarmaydi"],"a":0,"e":"Har nuqtaning ta’sir radiusi kichrayadi."},
+   {"q":"Logistik regressiyada w₁ = 0,693 bo‘lsa, x₁ bir birlikka oshganda odds qanday o‘zgaradi?","o":["Taxminan 2 marta oshadi","0,693 ga oshadi","Ikki marta kamayadi","O‘zgarmaydi"],"a":0,"e":"e^0,693 ≈ 2."},
+   {"q":"R² = 0,85 nimani bildiradi?","o":["Model natijaning dispersiyasining 85% ini tushuntiradi","Model 85% hollarda to‘g‘ri sinfni topadi","Xato 15 birlik","Korrelyatsiya 0,15"],"a":0,"e":"R² — tushuntirilgan dispersiya ulushi."},
+   {"q":"10 000 tranzaksiyadan 20 tasi firibgarlik. «Hammasi normal» deydigan modelning recall’i (firibgarlik sinfi uchun)?","o":["0","99,8%","50%","100%"],"a":0,"e":"TP = 0 → recall = 0, garchi accuracy 99,8% bo‘lsa ham."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Tasniflash va bashoratlash (regressiya) masalalarining farqi nimada? Misollar keltiring.</summary><p>Tasniflash — diskret sinf (kredit ha/yo‘q, spam/emas); regressiya — uzluksiz son (savdo hajmi, narx, yo‘lovchilar soni).</p></details>
+    <details class="qa"><summary>Nazorat ostida o‘qitishning ikki bosqichi va test to‘plamining roli qanday?</summary><p>O‘qitish to‘plamida model quriladi, test to‘plamida baholanadi; test — model ko‘rmagan ma’lumotdagi haqiqiy sifatni ko‘rsatadi. Kross-validatsiya bahoni barqarorroq qiladi.</p></details>
+    <details class="qa"><summary>Entropiya, axborot yutug‘i va Gini indeksini ta’riflang.</summary><p>H = −Σ p log₂ p — aralashganlik; Gain = H(D) − Σ |D<sub>v</sub>|/|D| H(D<sub>v</sub>) — bo‘lingandan keyingi kamayish; Gini = 1 − Σ p² — CART mezoni.</p></details>
+    <details class="qa"><summary>Qaror daraxtida ortiqcha moslashishdan qanday himoyalaniladi?</summary><p>Oldindan kesish (max_depth, min_samples_leaf), keyin kesish (ccp_alpha), ansambllar (Random Forest, boosting).</p></details>
+    <details class="qa"><summary>K-NN qanday ishlaydi va nima uchun normallashtirish talab qiladi?</summary><p>Yangi obyektga eng yaqin k ta obyektning ko‘pchilik sinfi olinadi. Masofa shkalaga bog‘liq — katta shkalali belgi masofani egallab oladi.</p></details>
+    <details class="qa"><summary>SVM’dagi margin, tayanch vektorlar, C parametri va yadro hiylasini tushuntiring.</summary><p>Margin — sinflar orasidagi yo‘lak (2/‖w‖), tayanch vektorlar — uning chetidagi nuqtalar; C — xatolarga jarima; yadro — yuqori o‘lchovli fazodagi skalyar ko‘paytmani K(x, x′) bilan hisoblab, egri chegaralar qurish.</p></details>
+    <details class="qa"><summary>Logistik regressiya ehtimolni qanday hisoblaydi va koeffitsient qanday talqin qilinadi?</summary><p>p = 1 / (1 + e<sup>−z</sup>), z — chiziqli kombinatsiya. e<sup>w<sub>j</sub></sup> — x<sub>j</sub> bir birlikka oshganda odds necha marta o‘zgarishi.</p></details>
+    <details class="qa"><summary>Chiziqli va polinomial regressiya qanday yechiladi va baholanadi?</summary><p>OLS: w = (XᵀX)<sup>−1</sup>Xᵀy; polinomialda X ga x², …, x<sup>d</sup> ustunlari qo‘shiladi. Baholash: MSE, RMSE, MAE, R².</p></details>
+    <details class="qa"><summary>Underfitting va overfitting qanday aniqlanadi?</summary><p>Underfitting — o‘qitish va test xatosi ikkalasi ham katta; overfitting — o‘qitish xatosi kichik, test xatosi katta.</p></details>
+    <details class="qa"><summary>Nomutanosib sinflarda nega accuracy yetarli emas va qaysi metrikalar kerak?</summary><p>Ko‘pchilik sinfni bashorat qilish yuqori accuracy beradi, lekin ozchilik sinf topilmaydi. Precision, recall, F1, ROC-AUC va chalkashlik matritsasi qaraladi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzulari: <b>«Data miningda klassifikatsiya usullari: Decision Tree va Naive Bayes usullaridan foydalanib dasturlar tuzish.»</b> (5 soat) va <b>«Neural tarmoqlar va ularning data miningdagi roli.Regression tahlilining data miningda qo‘llash va model ishlab chiqish.»</b> (5 soat).</p>
+  <ol class="num-list">
+    <li>Variantingiz bo‘yicha kamida 60 qatorli jadval tuzing (kamida 4 ta belgi va sinf ustuni) yoki sun’iy ravishda generatsiya qiling.</li>
+    <li>Ildiz tugun uchun entropiya, axborot yutug‘i va Gini’ni qo‘lda (yoki oddiy Python’da) hisoblang; sklearn’da <code>DecisionTreeClassifier</code> va <code>GaussianNB</code> / <code>CategoricalNB</code> (Naive Bayes) modellarini quring.</li>
+    <li>Shu ma’lumotda K-NN, SVM va logistik regressiyani ham o‘qitib, 5-fold kross-validatsiya bilan accuracy va F1 ni jadvalda solishtiring.</li>
+    <li>Variantingizdagi sonli ko‘rsatkich uchun chiziqli va polinomial (d = 1…5) regressiya hamda <code>MLPRegressor</code> (oddiy neyron tarmoq) quring; test RMSE va R² bo‘yicha eng yaxshi modelni tanlab, xulosa yozing.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq: masala"><script type="application/json">
+  ["Humo: mikroqarz qaytariladimi (sinf) va qarz summasi (son)","Uzum: buyurtma qaytariladimi (sinf) va yetkazish vaqti (son)","hh.uz: nomzod suhbatga chaqiriladimi (sinf) va taklif qilinadigan maosh (son)","Universitet: talaba sessiyadan o‘tadimi (sinf) va yakuniy ball (son)","Payme: tranzaksiya firibgarlikmi (sinf) va tranzaksiya summasi (son)","Mobil operator: abonent ketib qoladimi — churn (sinf) va oylik trafik (son)","Poliklinika: bemorda qandli diabet xavfi (sinf) va qondagi glyukoza (son)","Korzinka: mijoz aksiyaga javob beradimi (sinf) va chek summasi (son)","Toshkent metro: bekatda tirbandlik bo‘ladimi (sinf) va soatlik yo‘lovchilar (son)","Taksi: buyurtma bekor qilinadimi (sinf) va safar narxi (son)","my.gov.uz: ariza rad etiladimi (sinf) va ko‘rib chiqish muddati (son)","Ko‘chmas mulk: kvartira 30 kunda sotiladimi (sinf) va narxi (son)"]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Ma’lumot tayyorlangan, o‘qitish/test to‘g‘ri bo‘lingan</td><td>1</td></tr>
+    <tr><td>Entropiya, Gain, Gini qo‘lda hisoblangan; Decision Tree va Naive Bayes dasturlari ishlaydi</td><td>1</td></tr>
+    <tr><td>K-NN, SVM, logistik regressiya kross-validatsiya bilan solishtirilgan</td><td>1</td></tr>
+    <tr><td>Regressiya va neyron tarmoq modellari, RMSE va R² tahlili</td><td>1</td></tr>
+    <tr><td>Xulosa: eng yaxshi model tanlovi asoslangan</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Ikki masala</b>Tasniflash — sinf, regressiya — son; o‘qitish → test → qo‘llash.</div>
+    <div><b>Qaror daraxti</b>Entropiya/Gain (ID3), Gain ratio (C4.5), Gini (CART); kesish shart.</div>
+    <div><b>K-NN</b>Qo‘shnilar ovozi; k tanlovi va normallashtirish hal qiluvchi.</div>
+    <div><b>SVM</b>Maksimal margin, tayanch vektorlar, C va yadro (RBF).</div>
+    <div><b>Logistik regressiya</b>p = σ(z), koeffitsient — odds nisbati logarifmi.</div>
+    <div><b>Chiziqli / polinomial</b>OLS; daraja oshsa — overfitting; Ridge/Lasso.</div>
+    <div><b>Baholash</b>Chalkashlik matritsasi, precision, recall, F1; RMSE, MAE, R².</div>
+    <div><b>Asosiy qoida</b>Modelni faqat ko‘rmagan ma’lumotda baholang va Pipeline bilan ma’lumot sizishining oldini oling.</div>
+  </div>
+</section>

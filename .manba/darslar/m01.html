@@ -1,0 +1,645 @@
+<!--meta
+{
+  "lead": "Uzum Market har kuni yuz minglab buyurtma, Payme millionlab tranzaksiya, Toshkent metrosi esa son-sanoqsiz turniket yozuvini yig‘adi. Bu — <b>xom ruda</b>. Undan «oltin» — qaror qabul qilishga yaraydigan bilim — olish uchun ikki asbob kerak: ma’lumotlarni tartibli saqlaydigan <b>ma’lumotlar ombori (Data Warehouse)</b> va ulardagi yashirin qonuniyatlarni qazib oluvchi <b>Data Mining</b>. Bu darsda shaxtaning umumiy xaritasini chizamiz: tushunchalar, tarix va ma’lumot turlari.",
+  "goals": [
+    "Data Warehouse va Data Mining tushunchalarini ta’riflab, ularning maqsad va vazifalarini farqlay olasiz",
+    "Inmon bo‘yicha ma’lumotlar omborining 4 xususiyatini (subject-oriented, integrated, time-variant, non-volatile) misollar bilan tushuntira olasiz",
+    "KDD jarayonining bosqichlarini tartib bilan sanab, har birida nima bo‘lishini ayta olasiz",
+    "ma’lumotlar tahlili evolyutsiyasini (fayl tizimlaridan lakehouse va AI’gacha) va tahlil turlarini (descriptive → prescriptive) izohlay olasiz",
+    "strukturali, yarim strukturali, strukturasiz (tabiiy) va murakkab ma’lumotlarni farqlab, har biriga mos saqlash va tahlil usulini tanlay olasiz",
+    "brauzerda SQL (yulduzsimon sxema) va Python (JSON) bilan ilk tahliliy so‘rovlarni bajara olasiz"
+  ],
+  "z": "Rudadan oltingacha",
+  "pyto": "Men — Kon-bot. Bu fanda ma’lumot — ruda, ombor — shaxta, Data Mining — qazish, bilim esa — oltin. Har bir SQL va Python blokini o‘zgartirib ko‘ring: buzilsa, <b>↺ Asl kod</b> tugmasi hammasini joyiga qaytaradi."
+}
+-->
+<div class="hook"><b class="q">Nega Korzinka kassasidagi chek direktor uchun «oltin» bo‘lishi mumkin?</b><p>Bitta chek — shunchaki qog‘oz: «non, sut, 2 ta yogurt». Lekin bir yil davomidagi <b>barcha filiallar</b> cheklari bir joyga yig‘ilsa, savollar paydo bo‘ladi: qaysi hududda yogurt savdosi qishda tushadi? Non bilan birga nima ko‘p olinadi? Qaysi filialda navbat shanba kuni 18:00 da cho‘qqiga chiqadi? Bu savollarga javob berish uchun ma’lumot avval <b>omborga</b> tartib bilan joylanadi, so‘ng undan <b>qonuniyatlar qazib olinadi</b>. Ana shu ikki jarayon — fanimizning nomi.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval atamaning ma’nosini o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Ma’lumotlar ombori (Data Warehouse, DW)","d":"Qaror qabul qilishni qo‘llab-quvvatlash uchun turli manbalardan yig‘ilgan, mavzu bo‘yicha tashkil etilgan, integratsiyalashgan, vaqtga bog‘langan va o‘zgarmas ma’lumotlar to‘plami (W. Inmon)."},
+   {"t":"Data Mining (ma’lumotlarni intellektual tahlil qilish)","d":"Katta hajmdagi ma’lumotlardan oldindan noma’lum, foydali va tushunarli qonuniyatlarni (pattern) avtomatik yoki yarim avtomatik qidirib topish."},
+   {"t":"KDD (Knowledge Discovery in Databases)","d":"Ma’lumotlardan bilim olishning to‘liq jarayoni: tozalash → integratsiya → tanlash → transformatsiya → data mining → baholash → taqdimot. Data mining — uning bitta (markaziy) bosqichi."},
+   {"t":"OLTP (Online Transaction Processing)","d":"Kundalik operatsiyalarga xizmat qiluvchi tizim: to‘lov, buyurtma, ro‘yxatdan o‘tish. Ko‘p, qisqa INSERT/UPDATE tranzaksiyalari."},
+   {"t":"OLAP (Online Analytical Processing)","d":"Tahliliy tizim: katta hajmdagi tarixiy ma’lumot ustida agregatsiya, kesim, taqqoslash. Asosan o‘qish (SELECT … GROUP BY)."},
+   {"t":"Fakt jadvali (fact table)","d":"Yulduzsimon sxema markazidagi jadval: o‘lchanadigan qiymatlar (summa, soni) va o‘lchov jadvallariga tashqi kalitlar."},
+   {"t":"O‘lchov jadvali (dimension table)","d":"Faktni tavsiflovchi kontekst: vaqt, do‘kon, mahsulot, mijoz. «Kim? Qayerda? Qachon? Nima?» savollariga javob."},
+   {"t":"Yarim strukturali ma’lumot (semi-structured)","d":"Qat’iy jadval sxemasi yo‘q, lekin teglar yoki kalitlar bilan belgilangan ma’lumot: JSON, XML, log yozuvlari."},
+   {"t":"Strukturasiz (tabiiy) ma’lumot","d":"Oldindan belgilangan modeli yo‘q ma’lumot: tabiiy tildagi matn, nutq, rasm, video. Tahlil uchun avval xususiyatlar ajratib olinadi."},
+   {"t":"Pattern (qonuniyat)","d":"Ma’lumotdagi takrorlanuvchi, foydali tuzilma: «non olganlarning 40% i sut ham oladi», «tungi 3 da 5 mln so‘mlik to‘lov — shubhali»."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="DW va DM tushunchasi" data-sub="1.1-mavzu">
+  <h2>Data Warehousing and Data Mining tushunchasi, maqsadi va vazifalari</h2>
+  <p class="lead-p">Fan nomi ikki qismdan iborat va ular bir-birini to‘ldiradi: <b>Data Warehousing</b> — ma’lumotni yig‘ish, tozalash va tahlil uchun qulay shaklda saqlash san’ati; <b>Data Mining</b> — shu saqlangan ma’lumotdan bilim qazib olish. Ombor bo‘lmasa, qazish tartibsiz; qazish bo‘lmasa, ombor — shunchaki qimmat arxiv.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif (W. Inmon, 1992)</span><p><strong>Ma’lumotlar ombori</strong> — boshqaruv qarorlarini qo‘llab-quvvatlash uchun mo‘ljallangan <b>mavzuga yo‘naltirilgan</b> (subject-oriented), <b>integratsiyalashgan</b> (integrated), <b>vaqtga bog‘langan</b> (time-variant) va <b>o‘zgarmas</b> (non-volatile) ma’lumotlar to‘plami.</p></div>
+
+  <div class="grid c2">
+    <div class="feature"><div class="ic">1</div><h4>Mavzuga yo‘naltirilgan</h4><p>Ombor ilovalar atrofida emas, biznes mavzulari atrofida quriladi: «savdo», «mijoz», «mahsulot». Uzum’ning savat, to‘lov va yetkazish modullari alohida — ombor esa «Savdo» mavzusini yaxlit ko‘rsatadi.</p></div>
+    <div class="feature"><div class="ic">2</div><h4>Integratsiyalashgan</h4><p>Turli manbalar yagona formatga keltiriladi: bir tizimda sana <code>27.11.2026</code>, boshqasida <code>2026-11-27</code>; birida jins «E/A», boshqasida «M/F» — omborda hammasi bir xil.</p></div>
+    <div class="feature"><div class="ic">3</div><h4>Vaqtga bog‘langan</h4><p>Har bir yozuv vaqt belgisiga ega va tarix saqlanadi (5–10 yil). OLTP «hozir balans qancha?» deydi, ombor — «balans 3 yil davomida qanday o‘zgardi?».</p></div>
+    <div class="feature"><div class="ic">4</div><h4>O‘zgarmas</h4><p>Omborga ma’lumot asosan yuklanadi va o‘qiladi; kundalik UPDATE/DELETE yo‘q. Xato tuzatilsa ham, odatda yangi versiya qo‘shiladi.</p></div>
+  </div>
+
+  <div class="callout def"><span class="ct">Ta’rif (Fayyad, Piatetsky-Shapiro, Smyth, 1996)</span><p><strong>KDD</strong> — ma’lumotlarda <b>yaroqli, yangi, potentsial foydali va oxir-oqibat tushunarli</b> qonuniyatlarni aniqlashning notrivial jarayoni. <strong>Data Mining</strong> — KDD ichidagi qonuniyatlarni topish algoritmlarini qo‘llash bosqichi. Amaliyotda ikkala atama ko‘pincha sinonim sifatida ishlatiladi.</p></div>
+
+  <h3>Fanning maqsadi va vazifalari</h3>
+  <p>Fan dasturiga ko‘ra maqsad — ma’lumotlarni <b>izlash, to‘plash, saralash, klassifikatsiyalash, taqsimlash</b> masalalarini intellektual yondashuvlar bilan yechishni o‘rganish. Buni aniq vazifalarga ajratamiz:</p>
+  <div class="table-wrap"><div class="cap">1.1-jadval. Data Warehousing va Data Mining vazifalari</div>
+  <table><thead><tr><th>Yo‘nalish</th><th>Vazifa</th><th>Hayotiy misol</th><th>Qaysi darsda chuqurlashadi</th></tr></thead><tbody>
+    <tr><td rowspan="4"><b>Warehousing</b></td><td>Turli manbalardan yig‘ish (Extract)</td><td>Payme, Click, bank kartalari tranzaksiyalari</td><td>3, 5-ma’ruza</td></tr>
+    <tr><td>Tozalash va unifikatsiya (Transform)</td><td>«Toshkent», «Tashkent», «toshkent » → bitta qiymat</td><td>4, 5-ma’ruza</td></tr>
+    <tr><td>Tahliliy modelda saqlash (Load)</td><td>Yulduzsimon sxema: fakt + o‘lchovlar</td><td>6-ma’ruza</td></tr>
+    <tr><td>Ko‘p o‘lchovli tahlil (OLAP)</td><td>Viloyat × oy × kategoriya kesimida savdo</td><td>7, 8-ma’ruza</td></tr>
+    <tr><td rowspan="5"><b>Mining</b></td><td>Assotsiatsiya (frequent patterns)</td><td>«Non + sut» birga olinadi</td><td>9-ma’ruza</td></tr>
+    <tr><td>Klassifikatsiya va bashorat</td><td>Kredit qaytariladimi? Talaba sessiyadan o‘tadimi?</td><td>10-ma’ruza</td></tr>
+    <tr><td>Klasterlash (segmentatsiya)</td><td>Uzum mijozlarini xarid uslubi bo‘yicha guruhlash</td><td>11-ma’ruza</td></tr>
+    <tr><td>Anomaliyalarni aniqlash (outlier)</td><td>Humo kartasida tungi g‘ayrioddiy to‘lov</td><td>4, 12-ma’ruza</td></tr>
+    <tr><td>Vaqt qatori va graf tahlili</td><td>Metro yo‘lovchi oqimi prognozi; Telegram guruhlaridagi ta’sir</td><td>13, 14-ma’ruza</td></tr>
+  </tbody></table></div>
+
+  <figure class="fig">
+    <svg viewBox="0 0 760 230" role="img" aria-label="Ma’lumot manbalaridan bilimgacha: ombor va mining">
+      <defs>
+        <linearGradient id="m01g1" x1="0" x2="1"><stop offset="0" stop-color="#F5B83D"/><stop offset="1" stop-color="#4FD1C5"/></linearGradient>
+        <marker id="m01ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#C8BEA8"/></marker>
+      </defs>
+      <g font-family="Work Sans, sans-serif" font-size="13" fill="#F4EEE2">
+        <rect x="10" y="20" width="150" height="40" rx="8" fill="#1D1912" stroke="#8C836F"/><text x="85" y="45" text-anchor="middle">Uzum buyurtmalari</text>
+        <rect x="10" y="70" width="150" height="40" rx="8" fill="#1D1912" stroke="#8C836F"/><text x="85" y="95" text-anchor="middle">Payme to‘lovlari</text>
+        <rect x="10" y="120" width="150" height="40" rx="8" fill="#1D1912" stroke="#8C836F"/><text x="85" y="145" text-anchor="middle">Metro turniket logi</text>
+        <rect x="10" y="170" width="150" height="40" rx="8" fill="#1D1912" stroke="#8C836F"/><text x="85" y="195" text-anchor="middle">hh.uz vakansiyalari</text>
+        <path d="M160 40 L235 110 M160 90 L235 112 M160 140 L235 116 M160 190 L235 118" stroke="#C8BEA8" fill="none" marker-end="url(#m01ar)"/>
+        <rect x="240" y="80" width="90" height="70" rx="10" fill="#1D1912" stroke="#F5B83D" stroke-width="2"/><text x="285" y="112" text-anchor="middle" fill="#F5B83D" font-weight="700">ETL</text><text x="285" y="130" text-anchor="middle" font-size="11" fill="#C8BEA8">tozalash</text>
+        <path d="M330 115 L375 115" stroke="#C8BEA8" marker-end="url(#m01ar)"/>
+        <rect x="380" y="60" width="140" height="110" rx="12" fill="rgba(245,184,61,.12)" stroke="#F5B83D" stroke-width="2"/>
+        <text x="450" y="95" text-anchor="middle" fill="#F5B83D" font-weight="700">Ma’lumotlar</text><text x="450" y="113" text-anchor="middle" fill="#F5B83D" font-weight="700">ombori (DW)</text>
+        <text x="450" y="140" text-anchor="middle" font-size="11" fill="#C8BEA8">fakt + o‘lchovlar</text>
+        <path d="M520 95 L575 60 M520 135 L575 170" stroke="#C8BEA8" fill="none" marker-end="url(#m01ar)"/>
+        <rect x="580" y="30" width="170" height="55" rx="10" fill="#1D1912" stroke="#4FD1C5"/><text x="665" y="55" text-anchor="middle" fill="#4FD1C5" font-weight="700">OLAP / BI</text><text x="665" y="73" text-anchor="middle" font-size="11" fill="#C8BEA8">«nima bo‘ldi?»</text>
+        <rect x="580" y="145" width="170" height="55" rx="10" fill="#1D1912" stroke="#4FD1C5"/><text x="665" y="170" text-anchor="middle" fill="#4FD1C5" font-weight="700">Data Mining</text><text x="665" y="188" text-anchor="middle" font-size="11" fill="#C8BEA8">«nega? nima bo‘ladi?»</text>
+        <rect x="380" y="200" width="140" height="6" rx="3" fill="url(#m01g1)"/>
+      </g>
+    </svg>
+    <figcaption><b>1.1-rasm.</b> Fanning «katta xaritasi»: manbalar → ETL → ombor → OLAP va Data Mining</figcaption>
+  </figure>
+
+  <h3>Ilk tajriba: yulduzsimon sxemadan savol so‘rash</h3>
+  <p>Quyida Korzinka’ga o‘xshash tarmoqning kichik ombori: markazda <code>fakt_sotuv</code> (har bir chek qatori), atrofida <code>dim_dokon</code> va <code>dim_mahsulot</code> o‘lchovlari. Bu — 6-ma’ruzada chuqur o‘rganiladigan <b>yulduzsimon sxema</b> (star schema). Hozircha uni «ishlatib» ko‘ramiz: so‘rov viloyatlar bo‘yicha tushumni hisoblaydi.</p>
+  <div class="w-sql" data-title="Ombordan birinchi tahliliy so‘rov" data-desc="▶ ni bosing. Keyin GROUP BY ga m.kategoriya ni qo‘shib, viloyat × kategoriya kesimini oling." data-rows="8">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_dokon(dokon_id INTEGER PRIMARY KEY, nomi TEXT, viloyat TEXT);
+CREATE TABLE dim_mahsulot(mahsulot_id INTEGER PRIMARY KEY, nomi TEXT, kategoriya TEXT);
+CREATE TABLE fakt_sotuv(id INTEGER PRIMARY KEY, sana TEXT, dokon_id INTEGER, mahsulot_id INTEGER, soni INTEGER, summa INTEGER);
+INSERT INTO dim_dokon VALUES (1,'Chilonzor-1','Toshkent'),(2,'Yunusobod','Toshkent'),(3,'Andijon-Markaz','Andijon'),(4,'Samarqand-Registon','Samarqand');
+INSERT INTO dim_mahsulot VALUES (1,'Non','Oziq-ovqat'),(2,'Sut 1L','Oziq-ovqat'),(3,'Yogurt','Oziq-ovqat'),(4,'Kir yuvish kukuni','Maishiy'),(5,'Quloqchin','Elektronika');
+INSERT INTO fakt_sotuv VALUES
+(1,'2026-10-01',1,1,3,12000),(2,'2026-10-01',1,2,2,26000),(3,'2026-10-01',2,5,1,189000),(4,'2026-10-02',3,1,5,20000),
+(5,'2026-10-02',3,3,4,36000),(6,'2026-10-02',4,4,1,54000),(7,'2026-10-03',2,2,3,39000),(8,'2026-10-03',3,5,2,378000),
+(9,'2026-10-03',4,1,2,8000),(10,'2026-10-04',1,3,6,54000),(11,'2026-10-04',4,5,1,189000),(12,'2026-10-04',2,4,2,108000);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT d.viloyat,
+       COUNT(*)      AS cheklar,
+       SUM(f.soni)   AS dona,
+       SUM(f.summa)  AS tushum
+FROM fakt_sotuv f
+JOIN dim_dokon d    ON d.dokon_id = f.dokon_id
+JOIN dim_mahsulot m ON m.mahsulot_id = f.mahsulot_id
+GROUP BY d.viloyat
+ORDER BY tushum DESC;
+  </script></div>
+
+  <div class="callout tip"><span class="ct">E’tibor bering</span><p>So‘rovda «qanday qilib chek yozildi» degan savol yo‘q — faqat «qayerda, nima, qancha». Bu ombor tafakkuri: <b>faktlar</b> (summa, soni) va ularni <b>kesadigan o‘lchovlar</b> (viloyat, kategoriya, sana). Keyingi qadam — Data Mining: «Andijonda elektronika ulushi nega yuqori va bu keyingi oyda davom etadimi?»</p></div>
+
+  <h3>KDD konveyeri: rudadan oltingacha</h3>
+  <p>Data Mining bir martalik «sehrli tugma» emas, balki ketma-ket bosqichlar zanjiri. Quyidagi simulyatorda Uzum Market’ning 10 ta xom buyurtmasi KDD bosqichlaridan o‘tadi. Har bir bosqichda jadval qanday o‘zgarishini kuzating: qaysi qatorlar «chiqindi» sifatida tashlanadi, qaysi ustunlar qo‘shiladi.</p>
+
+  <div class="card" id="m01-kdd">
+    <style>
+      #m01-kdd .m01-steps{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+      #m01-kdd .m01-st{border:1px solid var(--line-2);background:var(--surface);color:var(--text);border-radius:999px;padding:6px 12px;font:600 .85rem var(--f-body);cursor:pointer}
+      #m01-kdd .m01-st.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+      #m01-kdd .m01-st.done{border-color:var(--accent-2);color:var(--accent-2)}
+      #m01-kdd .m01-desc{padding:10px 14px;border-left:3px solid var(--accent);background:var(--surface-2);border-radius:8px;margin-bottom:10px}
+      #m01-kdd table{width:100%;border-collapse:collapse;font:.82rem var(--f-mono)}
+      #m01-kdd th,#m01-kdd td{padding:5px 7px;border-bottom:1px solid var(--line);text-align:left}
+      #m01-kdd tr.m01-del td{text-decoration:line-through;color:var(--bad);opacity:.75}
+      #m01-kdd td.m01-new{color:var(--accent-2);font-weight:600}
+      #m01-kdd .m01-gold{margin-top:10px;padding:12px 14px;border-radius:12px;border:1px solid var(--accent);background:rgba(245,184,61,.1)}
+      #m01-kdd .m01-bar{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .5s}
+      #m01-kdd .m01-meta{display:flex;gap:16px;flex-wrap:wrap;font:600 .85rem var(--f-mono);color:var(--text-2);margin:8px 0}
+    </style>
+    <h4 style="margin-top:0">:ik-zavod: KDD konveyeri — Uzum buyurtmalari</h4>
+    <div class="m01-steps"></div>
+    <div class="m01-desc"></div>
+    <div class="m01-meta"><span class="m01-rows"></span><span class="m01-cols"></span></div>
+    <div class="m01-bar" style="width:0%"></div>
+    <div class="table-wrap" style="margin-top:10px"><table><thead></thead><tbody></tbody></table></div>
+    <div class="m01-gold" hidden></div>
+    <div class="row" style="margin-top:10px"><button class="btn sm m01-prev" type="button">← Orqaga</button> <button class="btn sm primary m01-next" type="button">Keyingi bosqich →</button></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m01-kdd'); if(!w) return;
+    var raw=[
+      {id:101,mijoz:'M7',shahar:'Andijon',kat:'Elektronika',summa:420000,manba:'ilova'},
+      {id:102,mijoz:'M2',shahar:'toshkent ',kat:'Kiyim',summa:185000,manba:'sayt'},
+      {id:103,mijoz:'M7',shahar:'Andijon',kat:'Elektronika',summa:420000,manba:'ilova'},
+      {id:104,mijoz:'M5',shahar:'Tashkent',kat:'Oziq-ovqat',summa:64000,manba:'ilova'},
+      {id:105,mijoz:'M9',shahar:'',kat:'Kiyim',summa:230000,manba:'sayt'},
+      {id:106,mijoz:'M3',shahar:'Andijon',kat:'Elektronika',summa:1250000,manba:'sayt'},
+      {id:107,mijoz:'M4',shahar:'Samarqand',kat:'Oziq-ovqat',summa:-50000,manba:'ilova'},
+      {id:108,mijoz:'M1',shahar:'Toshkent',kat:'Elektronika',summa:310000,manba:'ilova'},
+      {id:109,mijoz:'M6',shahar:'Andijon',kat:'Kiyim',summa:99000,manba:'ilova'},
+      {id:110,mijoz:'M8',shahar:'Samarqand',kat:'Elektronika',summa:560000,manba:'sayt'}
+    ];
+    var mijozShahar={M9:'Samarqand'};
+    var yosh={M1:'18-24',M2:'25-34',M3:'25-34',M4:'35-44',M5:'18-24',M6:'35-44',M7:'18-24',M8:'25-34',M9:'18-24'};
+    function norm(s){s=(s||'').trim().toLowerCase(); if(s==='tashkent'||s==='toshkent') return 'Toshkent'; return s? s.charAt(0).toUpperCase()+s.slice(1):'';}
+    var B=[
+      {n:'0. Xom ma’lumot',d:'Ikki manbadan (ilova va sayt) kelgan 10 ta buyurtma. Ko‘zga tashlanadi: <b>takror</b> yozuv (101 va 103), <b>har xil yozilgan</b> shahar nomlari, <b>bo‘sh</b> shahar va <b>manfiy</b> summa.'},
+      {n:'1. Tozalash',d:'Cleaning: takror yozuv (103) va mantiqan imkonsiz qator (107: summa &lt; 0) olib tashlanadi; shahar nomlari bir xil yozuvga keltiriladi (trim + yagona lug‘at).'},
+      {n:'2. Integratsiya',d:'Integration: CRM bazasidagi mijoz ma’lumoti bilan birlashtiramiz (JOIN). 105-buyurtmaning bo‘sh shahri mijoz profilidan to‘ldirildi, har bir qatorga <b>yosh guruhi</b> qo‘shildi.'},
+      {n:'3. Tanlash',d:'Selection: tahlil maqsadi — «qaysi hududda qaysi kategoriya ko‘p sotiladi». Keraksiz ustunlar (id, mijoz, manba) tashlanadi — kamroq shovqin, tezroq hisob.'},
+      {n:'4. Transformatsiya',d:'Transformation: qatorlar shahar × kategoriya bo‘yicha agregatsiya qilinadi (SUM), ulush (%) hisoblanadi. Bu — OLAP’dagi roll-up’ning kichik ko‘rinishi.'},
+      {n:'5. Data Mining',d:'Mining: algoritm (bu yerda — sodda qoida qidiruvi) har bir shahar uchun ustun kategoriyani va uning ulushini topadi.'},
+      {n:'6. Baholash va taqdimot',d:'Evaluation &amp; presentation: topilgan qonuniyat foydalimi va ishonchlimi? Oz ma’lumot (8 ta buyurtma) — gipoteza, hali qat’iy xulosa emas. Natija biznesga tushunarli tilda beriladi.'}
+    ];
+    var i=0, steps=w.querySelector('.m01-steps');
+    B.forEach(function(b,k){var x=document.createElement('button');x.type='button';x.className='m01-st';x.textContent=b.n;x.onclick=function(){i=k;draw();};steps.appendChild(x);});
+    function clean(){return raw.filter(function(r){return r.id!==103&&r.summa>=0;}).map(function(r){var o={};for(var k in r)o[k]=r[k];o.shahar=norm(r.shahar);return o;});}
+    function integ(){return clean().map(function(r){if(!r.shahar)r.shahar=mijozShahar[r.mijoz]||'?';r.yosh=yosh[r.mijoz];return r;});}
+    function agg(){var m={},tot={};integ().forEach(function(r){var k=r.shahar+'|'+r.kat;m[k]=(m[k]||0)+r.summa;tot[r.shahar]=(tot[r.shahar]||0)+r.summa;});
+      return Object.keys(m).sort().map(function(k){var p=k.split('|');return {shahar:p[0],kat:p[1],summa:m[k],ulush:Math.round(m[k]*100/tot[p[0]])+'%'};});}
+    function fmt(v){return typeof v==='number'?v.toLocaleString('ru-RU').replace(/ /g,' '):v;}
+    function table(cols,rows,opt){opt=opt||{};
+      w.querySelector('thead').innerHTML='<tr>'+cols.map(function(c){return '<th>'+c+'</th>';}).join('')+'</tr>';
+      w.querySelector('tbody').innerHTML=rows.map(function(r){var del=opt.del&&opt.del(r);
+        return '<tr class="'+(del?'m01-del':'')+'">'+cols.map(function(c){var nw=opt.nw&&opt.nw(r,c);return '<td class="'+(nw?'m01-new':'')+'">'+fmt(r[c])+'</td>';}).join('')+'</tr>';}).join('');
+      w.querySelector('.m01-rows').textContent='Qatorlar: '+rows.filter(function(r){return !(opt.del&&opt.del(r));}).length;
+      w.querySelector('.m01-cols').textContent='Ustunlar: '+cols.length;}
+    function draw(){
+      [].forEach.call(steps.children,function(b,k){b.className='m01-st'+(k===i?' on':(k<i?' done':''));});
+      w.querySelector('.m01-desc').innerHTML=B[i].d;
+      w.querySelector('.m01-bar').style.width=(i*100/6)+'%';
+      var g=w.querySelector('.m01-gold'); g.hidden=true;
+      if(i===0) table(['id','mijoz','shahar','kat','summa','manba'],raw,{nw:function(r,c){return (c==='shahar'&&(r.shahar===''||r.shahar!==norm(r.shahar)))||(c==='summa'&&r.summa<0)||(c==='id'&&r.id===103);}});
+      if(i===1) table(['id','mijoz','shahar','kat','summa','manba'],raw.map(function(r){var o={};for(var k in r)o[k]=r[k];o.shahar=norm(r.shahar);return o;}),{del:function(r){return r.id===103||r.summa<0;}});
+      if(i===2) table(['id','mijoz','shahar','yosh','kat','summa'],integ(),{nw:function(r,c){return c==='yosh'||(c==='shahar'&&r.id===105);}});
+      if(i===3) table(['shahar','yosh','kat','summa'],integ());
+      if(i===4) table(['shahar','kat','summa','ulush'],agg(),{nw:function(r,c){return c==='ulush';}});
+      if(i>=5){var a=agg(),best={};a.forEach(function(r){if(!best[r.shahar]||r.summa>best[r.shahar].summa)best[r.shahar]=r;});
+        var rows=Object.keys(best).map(function(s){return best[s];});
+        table(['shahar','kat','summa','ulush'],rows,{nw:function(r,c){return c==='kat';}});
+        g.hidden=false;
+        g.innerHTML=i===5?':ik-qidiruv: <b>Topilgan qonuniyat:</b> '+rows.map(function(r){return r.shahar+' — '+r.kat+' ('+r.ulush+')';}).join('; ')
+          :':ik-kubok: <b>Oltin (bilim):</b> Andijonda elektronika tushumning asosiy qismini beradi va 18–34 yoshli mijozlar ustun. <i>Tavsiya:</i> Andijon uchun quloqchin va smartfon aksiyasini sinab ko‘rish (A/B test). <br><small>Ogohlantirish: 8 ta yozuv — faqat gipoteza; real xulosa uchun ming-minglab buyurtma va statistik tekshiruv kerak.</small>';}
+      w.querySelector('.m01-prev').disabled=i===0; w.querySelector('.m01-next').disabled=i===6;
+    }
+    w.querySelector('.m01-prev').onclick=function(){if(i>0){i--;draw();}};
+    w.querySelector('.m01-next').onclick=function(){if(i<6){i++;draw();}};
+    draw();
+  })();
+  </script>
+
+  <div class="w-order" data-title="KDD bosqichlarini tartiblang" data-desc="Han va Kamber kitobidagi klassik KDD jarayoni bo‘yicha."><script type="application/json">
+  ["Ma’lumotlarni tozalash (cleaning)","Ma’lumotlarni integratsiyalash (integration)","Ma’lumotlarni tanlash (selection)","Transformatsiya (transformation)","Data Mining","Qonuniyatlarni baholash (evaluation)","Bilimni taqdim etish (presentation)"]
+  </script></div>
+
+  <div class="w-tf" data-title="Tez tekshiruv: 1.1-mavzu"><script type="application/json">
+  [{"s":"Ma’lumotlar omborida kundalik UPDATE va DELETE amallari asosiy ish turi hisoblanadi.","a":false,"e":"Ombor <b>o‘zgarmas</b> (non-volatile): ma’lumot asosan yuklanadi va o‘qiladi. Kundalik o‘zgartirishlar — OLTP tizimlarining ishi."},
+   {"s":"Data Mining — KDD jarayonining bir bosqichi.","a":true,"e":"KDD — to‘liq zanjir (tozalashdan taqdimotgacha), Data Mining — qonuniyat qidirish algoritmlari qo‘llanadigan markaziy bosqich."},
+   {"s":"«Integratsiyalashgan» xususiyati turli manbalardagi formatlar va kodlar omborda yagona ko‘rinishga keltirilishini bildiradi.","a":true,"e":"Masalan, sana formatlari, valyuta, jins kodlari, shahar nomlari bir xil standartga keltiriladi."},
+   {"s":"Agar so‘rov natijasi oldindan aniq bo‘lsa (masalan, «oktyabrdagi jami tushum»), bu Data Mining hisoblanadi.","a":false,"e":"Bu oddiy so‘rov yoki hisobot (OLAP/BI). Data Mining — <b>oldindan noma’lum</b> qonuniyatlarni topish."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ehtiyoj va evolyutsiya" data-sub="1.2-mavzu">
+  <h2>Ma’lumotlar tahliliga bo‘lgan ehtiyoj va uning rivojlanish bosqichlari</h2>
+  <p class="lead-p">«Biz ma’lumotga cho‘kyapmiz, lekin bilimga tashnamiz» — data mining adabiyotida tez-tez keltiriladigan bu fikr muammoni aniq ifodalaydi. Ma’lumot yig‘ish arzonlashdi, uni tushunish esa qimmatligicha qoldi. Ehtiyoj qanday paydo bo‘lganini va texnologiyalar qanday rivojlanganini ko‘rib chiqamiz.</p>
+
+  <h3>Nega tahlil kerak bo‘ldi? To‘rt sabab</h3>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">:ik-osish: Hajm portlashi</h4><p>Har bir smartfon, kassa, turniket va sensor uzluksiz yozuv yaratadi. Inson bu hajmni qo‘lda ko‘rib chiqa olmaydi — avtomatlashtirilgan tahlil yagona yo‘l.</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-tarozi: Raqobat</h4><p>Uzum, Wildberries, Yandex Market kabi platformalar orasida g‘olib — mijozni yaxshiroq tushungani: tavsiyalar, shaxsiy narx, yetkazish vaqti prognozi.</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-qalqon: Xavf va firibgarlik</h4><p>Bank va to‘lov tizimlari (Payme, Click, Humo) firibgarlikni soniyalar ichida aniqlashi kerak — buni faqat modellar qila oladi.</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-bino: Davlat va jamiyat</h4><p>my.gov.uz murojaatlari, soliq, tibbiyot ma’lumotlari asosida xizmatlarni yaxshilash, resurslarni rejalashtirish — dalilga asoslangan boshqaruv.</p></div>
+  </div>
+
+  <h3>Texnologiyalar evolyutsiyasi</h3>
+  <p>J. Han va M. Kamber’ning «Data Mining: Concepts and Techniques» kitobidagi klassik sxemani bugungi kun bilan to‘ldirsak, quyidagi zanjir hosil bo‘ladi. Har bir bosqich oldingisining cheklovini yechgan.</p>
+  <div class="table-wrap"><div class="cap">1.2-jadval. Ma’lumotlarni boshqarish va tahlil qilish texnologiyalarining rivojlanishi</div>
+  <table><thead><tr><th>Davr</th><th>Bosqich</th><th>Asosiy g‘oya va texnologiyalar</th><th>Qanday savolga javob berardi</th></tr></thead><tbody>
+    <tr><td>1960-yillar</td><td>Ma’lumot yig‘ish, fayl tizimlari</td><td>Magnit lentalar, fayllar, ierarxik va tarmoqli modellar</td><td>«Ma’lumot saqlanganmi?»</td></tr>
+    <tr><td>1970-yillar – 1980-yillar boshi</td><td>Relyatsion MBBT</td><td>E. Codd’ning relyatsion modeli (1970), SQL, tranzaksiyalar, OLTP</td><td>«Mijoz №123 ning balansi qancha?»</td></tr>
+    <tr><td>1980-yillar o‘rtasi</td><td>Kengaytirilgan MBBT</td><td>Obyektga yo‘naltirilgan, fazoviy, deduktiv bazalar</td><td>«Murakkab obyektni qanday saqlaymiz?»</td></tr>
+    <tr><td>1980-yillar oxiri – 1990-yillar</td><td>Ma’lumotlar ombori va Data Mining</td><td>Inmon va Kimball yondashuvlari, OLAP, KDD (1989-yildagi birinchi KDD seminari), Apriori (1994)</td><td>«Oxirgi 3 yilda hududlar bo‘yicha savdo qanday o‘zgardi va nega?»</td></tr>
+    <tr><td>2000-yillar</td><td>Veb va oqimli tahlil</td><td>Web mining, tavsiya tizimlari, data stream, matn tahlili</td><td>«Foydalanuvchi qaysi sahifadan keyin xaridni tashlaydi?»</td></tr>
+    <tr><td>2010-yillar</td><td>Big Data</td><td>Hadoop, MapReduce, Spark, NoSQL, bulutli omborlar</td><td>«Petabaytlab logni qanday tez tahlil qilamiz?»</td></tr>
+    <tr><td>2020-yillar</td><td>Lakehouse va AI</td><td>Data lake + DW birlashuvi, real vaqtli pipeline’lar, AutoML, katta til modellari</td><td>«Model o‘zi o‘rgansin va qarorni avtomatik taklif qilsin»</td></tr>
+  </tbody></table></div>
+
+  <h3>Tahlilning to‘rt darajasi: «nima?» dan «nima qilish kerak?» gacha</h3>
+  <p>Analitikada ko‘p ishlatiladigan model tahlilni qiymat va murakkablik bo‘yicha to‘rt darajaga ajratadi. Toshkent metrosi misolida ko‘ramiz:</p>
+  <div class="table-wrap"><div class="cap">1.3-jadval. Tahlil darajalari</div>
+  <table><thead><tr><th>Daraja</th><th>Savol</th><th>Metro misoli</th><th>Asosiy vosita</th></tr></thead><tbody>
+    <tr><td><b>Tavsifiy</b> (descriptive)</td><td>Nima bo‘ldi?</td><td>Kecha «Chilonzor» liniyasidan nechta yo‘lovchi o‘tdi?</td><td>SQL, OLAP, dashboard</td></tr>
+    <tr><td><b>Diagnostik</b> (diagnostic)</td><td>Nega bo‘ldi?</td><td>Nega dushanba 8:00 da oqim 30% oshdi? (yangi bekat ochildimi, ob-havomi?)</td><td>Drill-down, korrelyatsiya</td></tr>
+    <tr><td><b>Bashoratli</b> (predictive)</td><td>Nima bo‘ladi?</td><td>Ertaga 8:00 da qancha yo‘lovchi bo‘ladi?</td><td>Regressiya, vaqt qatori modellari</td></tr>
+    <tr><td><b>Tavsiyaviy</b> (prescriptive)</td><td>Nima qilish kerak?</td><td>Qaysi intervalda poyezdlar sonini oshirish kerak?</td><td>Optimallashtirish, simulyatsiya</td></tr>
+  </tbody></table></div>
+  <div class="callout info"><span class="ct">Bilasizmi?</span><p>Ombor (Warehousing) asosan <b>tavsifiy va diagnostik</b> tahlilni ta’minlaydi, Data Mining esa <b>bashoratli va tavsiyaviy</b> darajalarga yo‘l ochadi. Shuning uchun fan ikkalasini birga o‘rgatadi: ishonchli ombor bo‘lmasa, model «axlat kirdi — axlat chiqdi» (Garbage In, Garbage Out) tamoyili bo‘yicha ishlaydi.</p></div>
+
+  <div class="w-match" data-title="Savolni tahlil darajasi bilan moslang"><script type="application/json">
+  [["«Oktyabrda Uzum’da nechta buyurtma bekor qilindi?»","Tavsifiy"],["«Nega Andijonda bekor qilishlar ko‘paydi?»","Diagnostik"],["«Keyingi haftada nechta buyurtma bekor qilinadi?»","Bashoratli"],["«Bekor qilishni kamaytirish uchun qaysi kurer marshrutini o‘zgartirish kerak?»","Tavsiyaviy"]]
+  </script></div>
+
+  <h3>Python bilan kichik tarixiy tahlil</h3>
+  <p>Talabalar ballari jadvali — har bir universitetda bor «xom ruda». Quyidagi kod tavsifiy tahlil (o‘rtacha, eng yuqori) va oddiy diagnostikani (qaysi guruh past) bajaradi. Hali kutubxonasiz — sof Python.</p>
+  <div class="w-py" data-title="Tavsifiy va diagnostik tahlil" data-desc="Ishga tushiring, keyin ballar ro‘yxatiga o‘z qiymatlaringizni qo‘shing.">
+  <script type="text/plain" class="kod">
+ballar = {
+    "KI-101": [78, 85, 62, 91, 70],
+    "KI-102": [55, 60, 48, 72, 66],
+    "KI-103": [88, 92, 79, 95, 84],
+}
+# Tavsifiy: nima bo‘ldi?
+for guruh, b in ballar.items():
+    ortacha = sum(b) / len(b)
+    print(f"{guruh}: o‘rtacha={ortacha:.1f}, max={max(b)}, min={min(b)}")
+
+# Diagnostik: qaysi guruh umumiy o‘rtachadan past va nega?
+hammasi = [x for b in ballar.values() for x in b]
+umumiy = sum(hammasi) / len(hammasi)
+print(f"\nUmumiy o‘rtacha: {umumiy:.1f}")
+for guruh, b in ballar.items():
+    past = [x for x in b if x < 55]
+    if sum(b) / len(b) < umumiy:
+        print(f"{guruh} o‘rtachadan past; 55 dan past ballar soni: {len(past)}")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ma’lumot turlari" data-sub="1.3-mavzu">
+  <h2>Tabiiy, yarim strukturali va murakkab ma’lumotlar bilan ishlash</h2>
+  <p class="lead-p">Shaxtada ruda turlicha bo‘ladi: toza quyma, aralash tosh va chuqur qatlamdagi murakkab konlar. Ma’lumot ham shunday. Uning <b>tuzilishiga</b> qarab saqlash joyi ham, qazish usuli ham o‘zgaradi.</p>
+
+  <div class="table-wrap"><div class="cap">1.4-jadval. Ma’lumotlarning tuzilishi bo‘yicha turlari</div>
+  <table><thead><tr><th>Tur</th><th>Belgisi</th><th>Misollar (O‘zbekiston)</th><th>Saqlash</th><th>Tahlil usuli</th></tr></thead><tbody>
+    <tr><td><b>Strukturali</b></td><td>Qat’iy sxema: qator va ustunlar, turlar oldindan ma’lum</td><td>Payme tranzaksiyalari jadvali, talabalar ballari, Korzinka cheklari</td><td>Relyatsion MBBT, DW</td><td>SQL, OLAP, klassik ML</td></tr>
+    <tr><td><b>Yarim strukturali</b></td><td>Sxema ma’lumot ichida: teglar, kalitlar; maydonlar soni o‘zgaruvchan</td><td>Uzum API’ning JSON javoblari, soliq XML hisobotlari, server loglari</td><td>Hujjatli NoSQL (MongoDB), data lake, JSON ustunlar</td><td>Parsing, «yassilash» (flatten), keyin SQL/ML</td></tr>
+    <tr><td><b>Strukturasiz (tabiiy)</b></td><td>Oldindan modeli yo‘q, inson tabiiy ravishda yaratgan</td><td>Telegram xabarlari, hh.uz vakansiya matni, call-markaz audiosi, rasm, video</td><td>Obyektli saqlash (S3), data lake</td><td>NLP, kompyuter ko‘rishi, embedding’lar</td></tr>
+    <tr><td><b>Murakkab</b></td><td>Maxsus tuzilma: vaqt, fazo, bog‘lanish yoki uzluksiz oqim</td><td>Metro oqimi (vaqt qatori), taksi GPS treklari (fazoviy), Telegram obuna grafi, IoT sensor oqimi</td><td>Time-series DB, grafli DB (Neo4j), oqim platformalari (Kafka)</td><td>Vaqt qatori modellari, graf algoritmlari, stream mining</td></tr>
+  </tbody></table></div>
+
+  <div class="callout note"><span class="ct">Terminologiya</span><p>Fan dasturidagi <b>«tabiiy ma’lumot»</b> deganda inson va tabiat jarayonlari bevosita yaratgan, oldindan jadvalga solinmagan ma’lumot tushuniladi: tabiiy tildagi matn (natural language), nutq, tasvir. Ingliz adabiyotida ular odatda <i>unstructured data</i> deb ataladi. Mutaxassislar hisob-kitobiga ko‘ra, korxonalardagi ma’lumotlarning katta qismi aynan shunday — strukturasiz ko‘rinishda.</p></div>
+
+  <h3>Yarim strukturali ma’lumotni «yassilash»</h3>
+  <p>Uzum API’si buyurtmani JSON ko‘rinishida qaytaradi: ichma-ich obyektlar, har xil sondagi mahsulotlar, ba’zan umuman yo‘q maydonlar. Omborga yuklash uchun uni jadval qatorlariga aylantirish — <b>flatten</b> — kerak. Ishga tushiring va natija qanday jadvalga aylanganini ko‘ring:</p>
+  <div class="w-py" data-title="JSON → jadval qatorlari" data-desc="Uchinchi buyurtmada promo-kod yo‘q, ikkinchisida mahsulotlar ko‘p. Kod bunga qanday chidaydi?">
+  <script type="text/plain" class="kod">
+import json
+
+javob = '''
+[
+ {"id": 5001, "mijoz": {"ism": "Aziz", "shahar": "Andijon"},
+  "mahsulotlar": [{"nomi": "Quloqchin", "narx": 189000, "soni": 1}],
+  "promo": "KUZ10"},
+ {"id": 5002, "mijoz": {"ism": "Malika", "shahar": "Toshkent"},
+  "mahsulotlar": [{"nomi": "Kitob", "narx": 45000, "soni": 2},
+                  {"nomi": "Ruchka", "narx": 5000, "soni": 5}],
+  "promo": null},
+ {"id": 5003, "mijoz": {"ism": "Bobur"},
+  "mahsulotlar": [{"nomi": "Krossovka", "narx": 520000, "soni": 1}]}
+]
+'''
+buyurtmalar = json.loads(javob)
+qatorlar = []
+for b in buyurtmalar:
+    for m in b["mahsulotlar"]:
+        qatorlar.append((
+            b["id"],
+            b["mijoz"]["ism"],
+            b["mijoz"].get("shahar", "NOMA’LUM"),   # maydon bo‘lmasligi mumkin!
+            m["nomi"],
+            m["narx"] * m["soni"],
+            b.get("promo") or "-",
+        ))
+print(f"{'id':<6}{'mijoz':<8}{'shahar':<10}{'mahsulot':<11}{'summa':>8}  promo")
+for q in qatorlar:
+    print(f"{q[0]:<6}{q[1]:<8}{q[2]:<10}{q[3]:<11}{q[4]:>8}  {q[5]}")
+print("\n3 ta JSON hujjat ->", len(qatorlar), "ta jadval qatori")
+  </script></div>
+
+  <h3>Strukturasiz matndan xususiyat olish</h3>
+  <p>hh.uz’dagi vakansiya matni — tabiiy til. Uni modelga berish uchun avval <b>xususiyatlarga</b> (features) aylantirish kerak: so‘zlar chastotasi, kalit ko‘nikmalar bor-yo‘qligi. Bu — text mining’ning eng sodda ko‘rinishi («so‘zlar xaltasi», bag of words).</p>
+  <div class="w-py" data-title="Vakansiya matnidan ko‘nikmalarni ajratish" data-desc="Matnni o‘zgartiring yoki ko‘nikmalar ro‘yxatiga «docker» qo‘shing.">
+  <script type="text/plain" class="kod">
+import re
+from collections import Counter
+
+vakansiya = """Toshkentdagi fintech kompaniyaga Data Analyst kerak.
+Talablar: SQL (PostgreSQL), Python (pandas, numpy), Power BI.
+Afzallik: Airflow va ETL tajribasi, statistika bilimi. SQL — majburiy!"""
+
+sozlar = re.findall(r"[a-zA-Z]+", vakansiya.lower())
+print("Eng ko‘p uchragan so‘zlar:", Counter(sozlar).most_common(4))
+
+konikmalar = ["sql", "python", "pandas", "numpy", "power", "airflow", "etl", "spark"]
+vektor = [1 if k in sozlar else 0 for k in konikmalar]
+print("\nXususiyatlar vektori (bor=1, yo‘q=0):")
+for k, v in zip(konikmalar, vektor):
+    print(f"  {k:<8} {v}")
+# Endi bu vektor jadvalning bitta qatori — uni klasterlash yoki tasniflash mumkin
+  </script></div>
+
+  <h3>Murakkab ma’lumot: vaqt va bog‘lanish</h3>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">:ik-soat: Vaqt qatori</h4><p>Metro turniketlari har soatda yo‘lovchilar sonini yozadi. Qiymat <b>tartibga bog‘liq</b>: qatorlarni aralashtirib yuborsangiz, ma’no yo‘qoladi. Trend va mavsumiylik — 13-ma’ruzada.</p><pre class="code">soat:  07  08  09  10  11
+oqim: 410 980 760 380 300</pre></div>
+    <div class="card"><h4 style="margin-top:0">:ik-tarmoq: Graf</h4><p>Telegram kanallari bir-birini qayta ulashadi — tugunlar (kanallar) va qirralar (repost). Muhim savol: «kim eng ta’sirchan?». Markazlik o‘lchovlari — 14-ma’ruzada.</p><pre class="code">A → B, A → C, B → C, D → A
+A: 2 chiquvchi, 1 kiruvchi</pre></div>
+  </div>
+
+  <h3>O‘yin: rudani saralang</h3>
+  <p>Har bir ma’lumot namunasini to‘g‘ri «vagon»ga joylang. Xato qilsangiz, Kon-bot tushuntiradi.</p>
+  <div class="card" id="m01-sort">
+    <style>
+      #m01-sort .m01-item{font:600 1.05rem var(--f-body);padding:14px;border-radius:12px;background:var(--surface-2);border:1px dashed var(--line-2);margin:8px 0;min-height:56px}
+      #m01-sort .m01-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+      @media (max-width:640px){#m01-sort .m01-btns{grid-template-columns:1fr 1fr}}
+      #m01-sort .m01-fb{margin-top:10px;min-height:44px;font-size:.92rem}
+      #m01-sort .m01-score{font:700 .95rem var(--f-mono);color:var(--accent)}
+    </style>
+    <h4 style="margin-top:0">:ik-oyin: Ruda saralash</h4>
+    <div class="m01-score"></div>
+    <div class="m01-item"></div>
+    <div class="m01-btns">
+      <button class="btn sm" type="button" data-k="s">Strukturali</button>
+      <button class="btn sm" type="button" data-k="y">Yarim strukturali</button>
+      <button class="btn sm" type="button" data-k="t">Strukturasiz (tabiiy)</button>
+      <button class="btn sm" type="button" data-k="m">Murakkab</button>
+    </div>
+    <div class="m01-fb"></div>
+    <div class="row"><button class="btn sm primary m01-again" type="button" hidden>:ik-takror: Qaytadan</button></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m01-sort'); if(!w) return;
+    var D=[
+      ['Payme’dagi «tranzaksiyalar» jadvali: id, sana, summa, karta_turi','s','Ustunlar va turlar oldindan belgilangan — klassik relyatsion jadval.'],
+      ['Uzum API javobi: {"id":5001,"mijoz":{"ism":"Aziz"},"mahsulotlar":[…]}','y','JSON: kalitlar bor, lekin maydonlar soni va ichma-ichligi o‘zgaruvchan.'],
+      ['Call-markazga qo‘ng‘iroqning audio yozuvi','t','Nutq — tabiiy ma’lumot; tahlil uchun avval matnga o‘giriladi (speech-to-text).'],
+      ['Toshkent metrosi: har 5 daqiqadagi turniket hisoblagichi','m','Vaqt qatori — qiymatlar tartibi muhim, bu murakkab ma’lumot turi.'],
+      ['Nginx server logi: 10.0.0.5 - - [27/Nov/2026:10:01:22] "GET /pay HTTP/1.1" 200','y','Log satrining o‘z formati bor (IP, vaqt, so‘rov, kod) — uni regex bilan ajratish mumkin.'],
+      ['Telegram’dagi foydalanuvchilar «kim kimga obuna» munosabatlari','m','Graf — tugunlar va qirralar; tahlil uchun graf algoritmlari kerak.'],
+      ['hh.uz’dagi vakansiyaning erkin matni','t','Tabiiy tildagi matn — oldindan modeli yo‘q, NLP usullari bilan qayta ishlanadi.'],
+      ['Soliq qo‘mitasiga topshirilgan XML hisobot','y','XML teglar bilan belgilangan — yarim strukturali.'],
+      ['Talabalarning reyting daftarchasi: talaba_id, fan, ball','s','Qat’iy sxemali jadval.'],
+      ['Yandex Go taksilarining GPS treklari (kenglik, uzunlik, vaqt)','m','Fazoviy-vaqtli (spatio-temporal) ma’lumot — murakkab tur.'],
+      ['Instagram’ga yuklangan mahsulot rasmi','t','Tasvir — piksellar massivi, ma’nosi oldindan belgilanmagan.'],
+      ['Korzinka filiallari ro‘yxati: filial_id, nomi, viloyat, maydon_m2','s','Oddiy relyatsion jadval.']
+    ];
+    var nom={s:'Strukturali',y:'Yarim strukturali',t:'Strukturasiz (tabiiy)',m:'Murakkab'};
+    var order,i,ok,lock;
+    function start(){order=D.map(function(_,k){return k;}).sort(function(){return Math.random()-.5;});i=0;ok=0;lock=false;w.querySelector('.m01-again').hidden=true;show();}
+    function show(){
+      w.querySelector('.m01-score').textContent='Namuna '+(i+1)+' / '+D.length+'   ·   to‘g‘ri: '+ok;
+      w.querySelector('.m01-item').textContent=D[order[i]][0]; w.querySelector('.m01-fb').innerHTML='';lock=false;}
+    [].forEach.call(w.querySelectorAll('[data-k]'),function(b){b.onclick=function(){
+      if(lock||i>=D.length) return; lock=true; var d=D[order[i]], fb=w.querySelector('.m01-fb');
+      if(b.getAttribute('data-k')===d[1]){ok++;fb.innerHTML='<span style="color:var(--ok)">:ik-ok: To‘g‘ri!</span> '+d[2];}
+      else fb.innerHTML='<span style="color:var(--bad)">:ik-xato: Bu — «'+nom[d[1]]+'».</span> '+d[2];
+      setTimeout(function(){i++; if(i<D.length) show(); else {
+        w.querySelector('.m01-score').textContent='Natija: '+ok+' / '+D.length;
+        w.querySelector('.m01-item').textContent=ok>=10?'Ajoyib! Siz rudani professional geolog kabi ajratdingiz.':(ok>=7?'Yaxshi natija. Xato qilgan turlaringizni jadvaldan qayta ko‘ring.':'1.4-jadvalni yana bir bor o‘qib, qaytadan urinib ko‘ring.');
+        w.querySelector('.m01-again').hidden=false;}},1600);
+    };});
+    w.querySelector('.m01-again').onclick=start; start();
+  })();
+  </script>
+
+  <h3>Big Data’ning «V» lari</h3>
+  <p>Ma’lumot qachon «katta» bo‘ladi? Faqat hajm bilan emas. Ko‘p ishlatiladigan model beshta xususiyatni ajratadi:</p>
+  <div class="table-wrap"><div class="cap">1.5-jadval. Big Data’ning 5V modeli</div>
+  <table><thead><tr><th>V</th><th>Ma’nosi</th><th>Misol</th></tr></thead><tbody>
+    <tr><td><b>Volume</b> (hajm)</td><td>Bitta serverga sig‘maydigan miqdor</td><td>Yillar davomidagi barcha to‘lov tranzaksiyalari</td></tr>
+    <tr><td><b>Velocity</b> (tezlik)</td><td>Ma’lumot oqimining tezligi</td><td>Soniyada minglab karta to‘lovlari</td></tr>
+    <tr><td><b>Variety</b> (xilma-xillik)</td><td>Har xil tuzilishdagi ma’lumot</td><td>Jadval + JSON + rasm + audio birga</td></tr>
+    <tr><td><b>Veracity</b> (ishonchlilik)</td><td>Ma’lumot sifati va noaniqligi</td><td>Xato kiritilgan manzillar, bot trafigi</td></tr>
+    <tr><td><b>Value</b> (qiymat)</td><td>Undan olinadigan foyda</td><td>Firibgarlikning oldi olingan summa</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Noto‘g‘ri tushuncha</th><th>Nega xato</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>«Ma’lumotlar ombori — bu shunchaki katta ma’lumotlar bazasi»</td><td>Hajm emas, maqsad va tuzilish farq qiladi</td><td>Ombor — tahlil uchun integratsiyalashgan, tarixiy, mavzuli model (odatda yulduzsimon)</td></tr>
+    <tr><td>«Data Mining = SQL so‘rov yozish»</td><td>SQL javobi oldindan aniq savolga beriladi</td><td>Mining oldindan noma’lum qonuniyatni qidiradi (klasterlar, qoidalar, modellar)</td></tr>
+    <tr><td>«Algoritm yaxshi bo‘lsa, tozalash shart emas»</td><td>GIGO: axlat kirdi — axlat chiqdi</td><td>KDD vaqtining katta qismi tozalash va tayyorlashga ketadi</td></tr>
+    <tr><td>«JSON — strukturasiz ma’lumot»</td><td>JSON kalitlari tuzilmani bildiradi</td><td>JSON, XML, loglar — yarim strukturali</td></tr>
+    <tr><td>«Kichik namunadagi qonuniyat — haqiqat»</td><td>Tasodifiy moslik bo‘lishi mumkin</td><td>Topilma statistik tekshirilishi va yangi ma’lumotda sinalishi kerak</td></tr>
+    <tr><td>«Ombor real vaqtda OLTP’ni almashtiradi»</td><td>Ombor tahlil uchun optimallashgan</td><td>Operatsion ish OLTP’da qoladi, ombor ularning nusxasidan oziqlanadi</td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-bug data-title="Xatoni toping: tahliliy so‘rov" data-desc="So‘rov har bir kategoriya bo‘yicha tushumni chiqarishi kerak, lekin xato beradi yoki noto‘g‘ri ishlaydi. Ikki xatoni tuzating." data-rows="7">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_mahsulot(mahsulot_id INTEGER PRIMARY KEY, nomi TEXT, kategoriya TEXT);
+CREATE TABLE fakt_sotuv(id INTEGER PRIMARY KEY, mahsulot_id INTEGER, summa INTEGER);
+INSERT INTO dim_mahsulot VALUES (1,'Non','Oziq-ovqat'),(2,'Sut','Oziq-ovqat'),(3,'Quloqchin','Elektronika');
+INSERT INTO fakt_sotuv VALUES (1,1,12000),(2,2,26000),(3,3,189000),(4,1,8000),(5,3,378000);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT m.kategoriya, SUM(f.summa) AS tushum
+FROM fakt_sotuv f
+JOIN dim_mahsulot m ON m.mahsulot_id = f.id
+ORDER BY tushum DESC;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT m.kategoriya, SUM(f.summa) AS tushum
+FROM fakt_sotuv f
+JOIN dim_mahsulot m ON m.mahsulot_id = f.mahsulot_id
+GROUP BY m.kategoriya
+ORDER BY tushum DESC;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li><b>DW</b> — mavzuli, integratsiyalashgan, vaqtga bog‘langan, o‘zgarmas ma’lumotlar to‘plami (Inmon).</li>
+    <li><b>Data Mining</b> — oldindan noma’lum, foydali, tushunarli qonuniyatlarni topish; KDD’ning markaziy bosqichi.</li>
+    <li><b>KDD</b>: tozalash → integratsiya → tanlash → transformatsiya → mining → baholash → taqdimot.</li>
+    <li>Tahlil darajalari: tavsifiy → diagnostik → bashoratli → tavsiyaviy.</li>
+    <li>Ma’lumot turlari: strukturali, yarim strukturali (JSON/XML/log), strukturasiz (matn, audio, rasm), murakkab (vaqt qatori, graf, fazoviy, oqim).</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-savat:</span><b>Uzum Market</b>Buyurtmalar omborda, tavsiya bloki («bu bilan birga olishadi») — mining natijasi.</div>
+    <div><span class="e">:ik-karta:</span><b>Payme / Humo</b>Tranzaksiyalar ombori + firibgarlikni aniqlovchi model real vaqtda ishlaydi.</div>
+    <div><span class="e">:ik-avtobus:</span><b>Toshkent metrosi</b>Turniket loglari vaqt qatori: soatbay oqim prognozi poyezdlar jadvaliga ta’sir qiladi.</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"Yulduzsimon sxemada o‘lchanadigan qiymatlar (summa, soni) o‘lchov jadvallarida saqlanadi.","a":false,"e":"O‘lchanadigan qiymatlar — <b>fakt</b> jadvalida; o‘lchov jadvallari kontekstni (vaqt, joy, mahsulot) beradi."},
+   {"s":"XML soliq hisoboti — yarim strukturali ma’lumot.","a":true,"e":"Teglar tuzilmani beradi, lekin sxema qat’iy jadval emas."},
+   {"s":"«Ertaga nechta yo‘lovchi bo‘ladi?» — tavsifiy tahlil savoli.","a":false,"e":"Kelajak haqidagi savol — <b>bashoratli</b> tahlil."},
+   {"s":"Relyatsion model E. Codd tomonidan 1970-yilda taklif qilingan.","a":true,"e":"Bu OLTP va keyinchalik omborlarning asosiga aylandi."},
+   {"s":"Big Data’ning Veracity xususiyati ma’lumot hajmini bildiradi.","a":false,"e":"Veracity — ishonchlilik, sifat. Hajm — Volume."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Kod topshiriqlari" data-sub="Amaliyot">
+  <h2>Kod topshiriqlari</h2>
+  <p class="lead-p">Har bir topshiriqni yozing va <b>Tekshirish</b> tugmasini bosing. SQL topshiriqlarida natija jadvali yechim bilan solishtiriladi; Python’da chiqish matni namunadagidek bo‘lishi shart.</p>
+  <div class="w-sql" data-title="1. Har bir do‘konning tushumi" data-desc="dim_dokon nomi va jami summani (tushum) chiqaring, tushum bo‘yicha kamayish tartibida." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_dokon(dokon_id INTEGER PRIMARY KEY, nomi TEXT, viloyat TEXT);
+CREATE TABLE fakt_sotuv(id INTEGER PRIMARY KEY, sana TEXT, dokon_id INTEGER, summa INTEGER);
+INSERT INTO dim_dokon VALUES (1,'Chilonzor-1','Toshkent'),(2,'Yunusobod','Toshkent'),(3,'Andijon-Markaz','Andijon');
+INSERT INTO fakt_sotuv VALUES (1,'2026-10-01',1,120000),(2,'2026-10-01',2,260000),(3,'2026-10-02',3,90000),(4,'2026-10-02',1,45000),(5,'2026-10-03',3,310000),(6,'2026-10-03',2,15000);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT d.nomi, SUM(f.summa) AS tushum
+FROM fakt_sotuv f
+-- JOIN va GROUP BY ni yozing
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT d.nomi, SUM(f.summa) AS tushum
+FROM fakt_sotuv f
+JOIN dim_dokon d ON d.dokon_id = f.dokon_id
+GROUP BY d.nomi
+ORDER BY tushum DESC;
+  </script></div>
+
+  <div class="w-sql" data-title="2. Kunlik dinamika (vaqtga bog‘langanlik)" data-desc="Har bir sana uchun cheklar sonini (cheklar) va tushumni (tushum) sana bo‘yicha o‘sish tartibida chiqaring." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE fakt_sotuv(id INTEGER PRIMARY KEY, sana TEXT, dokon_id INTEGER, summa INTEGER);
+INSERT INTO fakt_sotuv VALUES (1,'2026-10-01',1,120000),(2,'2026-10-01',2,260000),(3,'2026-10-02',3,90000),(4,'2026-10-02',1,45000),(5,'2026-10-03',3,310000),(6,'2026-10-03',2,15000),(7,'2026-10-03',1,70000);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT sana
+FROM fakt_sotuv;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT sana, COUNT(*) AS cheklar, SUM(summa) AS tushum
+FROM fakt_sotuv
+GROUP BY sana
+ORDER BY sana;
+  </script></div>
+
+  <div class="w-py" data-title="3. Log satrini ajratish (yarim strukturali)" data-desc="Kiritiladigan har bir qator — metro turniketi logi: «BEKAT;VAQT;KARTA». Birinchi qatorda loglar soni n, keyin n ta log. Har bir bekat nomini va undan o‘tganlar sonini bekat nomi bo‘yicha alifbo tartibida «Bekat: son» ko‘rinishida chiqaring." data-stdin="4\nChilonzor;07:58;H-1\nOybek;08:01;H-2\nChilonzor;08:03;U-7\nChilonzor;08:10;H-9">
+  <script type="text/plain" class="kod">
+n = int(input())
+# davom ettiring
+  </script>
+  <script type="application/json" class="testlar">[{"in":"4\nChilonzor;07:58;H-1\nOybek;08:01;H-2\nChilonzor;08:03;U-7\nChilonzor;08:10;H-9","out":"Chilonzor: 3\nOybek: 1","nom":"4 ta log"},{"in":"5\nYunusobod;09:00;A\nBodomzor;09:01;B\nYunusobod;09:02;C\nBodomzor;09:03;D\nAmir Temur xiyoboni;09:04;E","out":"Amir Temur xiyoboni: 1\nBodomzor: 2\nYunusobod: 2","nom":"5 ta log"},{"in":"1\nOybek;10:00;X","out":"Oybek: 1","nom":"bitta log"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+sanoq = {}
+for _ in range(n):
+    bekat, vaqt, karta = input().split(";")
+    sanoq[bekat] = sanoq.get(bekat, 0) + 1
+for bekat in sorted(sanoq):
+    print(f"{bekat}: {sanoq[bekat]}")
+  </script></div>
+
+  <div class="boss">
+    <h3>Boss level: mini-KDD</h3>
+    <p>Kiritish: birinchi qatorda n, keyin n ta buyurtma «shahar,summa». Shahar nomlari turlicha yozilgan bo‘lishi mumkin (bo‘sh joy, katta-kichik harf, «tashkent»). Summasi manfiy yoki 0 bo‘lgan qatorlarni tashlang (tozalash), shaharni bosh harfi katta ko‘rinishga keltiring, «Tashkent» ni «Toshkent» deb hisoblang (integratsiya), har bir shahar bo‘yicha jami summani hisoblang (transformatsiya) va <b>eng katta tushumli shaharni</b> «Lider: Shahar (summa)» ko‘rinishida chiqaring (mining). <span class="xp">+60 XP</span></p>
+    <div class="w-py" data-title="Mini-KDD" data-stdin="5\n toshkent ,120000\nAndijon,300000\nTashkent,250000\nandijon,-5000\nSAMARQAND,90000">
+    <script type="text/plain" class="kod">
+n = int(input())
+jami = {}
+for _ in range(n):
+    shahar, summa = input().split(",")
+    # tozalang, integratsiya qiling, yig‘ing
+  </script>
+    <script type="application/json" class="testlar">[{"in":"5\n toshkent ,120000\nAndijon,300000\nTashkent,250000\nandijon,-5000\nSAMARQAND,90000","out":"Lider: Toshkent (370000)","nom":"Tashkent birlashadi"},{"in":"4\nandijon,100\nAndijon ,200\nNamangan,250\nnamangan,0","out":"Lider: Andijon (300)","nom":"0 tashlanadi"},{"in":"3\nbuxoro,50\nXiva,-10\nBUXORO,5","out":"Lider: Buxoro (55)","nom":"manfiy tashlanadi"}]</script>
+    <script type="text/plain" class="yechim">
+n = int(input())
+jami = {}
+for _ in range(n):
+    shahar, summa = input().split(",")
+    summa = int(summa)
+    if summa <= 0:
+        continue
+    shahar = shahar.strip().capitalize()
+    if shahar == "Tashkent":
+        shahar = "Toshkent"
+    jami[shahar] = jami.get(shahar, 0) + summa
+lider = max(jami, key=jami.get)
+print(f"Lider: {lider} ({jami[lider]})")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="1-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"Inmon ta’rifiga ko‘ra ma’lumotlar omborining xususiyatlari qaysi qatorda to‘g‘ri berilgan?","o":["Mavzuga yo‘naltirilgan, integratsiyalashgan, vaqtga bog‘langan, o‘zgarmas","Tranzaksion, normallashgan, real vaqtli, o‘zgaruvchan","Taqsimlangan, shifrlangan, siqilgan, zaxiralangan","Relyatsion, obyektli, grafli, hujjatli"],"a":0,"e":"Subject-oriented, integrated, time-variant, non-volatile."},
+   {"q":"KDD jarayonida Data Mining bosqichidan bevosita OLDIN qaysi bosqich keladi?","o":["Transformatsiya","Baholash","Taqdimot","Ma’lumot yig‘ish"],"a":0,"e":"… tanlash → transformatsiya → data mining → baholash → taqdimot."},
+   {"q":"Data Mining’ning oddiy SQL so‘rovdan asosiy farqi nimada?","o":["Oldindan noma’lum qonuniyatlarni qidiradi","Faqat katta jadvallarda ishlaydi","SQL ishlatmaydi","Natijasi har doim raqam bo‘ladi"],"a":0,"e":"SQL aniq savolga javob beradi; mining esa yashirin, oldindan noma’lum pattern topadi."},
+   {"q":"Yulduzsimon sxemaning markazida qaysi jadval turadi?","o":["Fakt jadvali","O‘lchov jadvali","Staging jadvali","Metadata jadvali"],"a":0,"e":"Fakt jadvali o‘lchovlar va o‘lchov jadvallariga kalitlarni saqlaydi."},
+   {"q":"Server loglari qaysi turga kiradi?","o":["Yarim strukturali","Strukturali","Strukturasiz","Grafli"],"a":0,"e":"Log satrlarining o‘z formati bor (vaqt, IP, kod), lekin bu qat’iy jadval emas."},
+   {"q":"«Nega dushanba kuni metroda oqim oshdi?» savoli qaysi tahlil darajasiga mos?","o":["Diagnostik","Tavsifiy","Bashoratli","Tavsiyaviy"],"a":0,"e":"«Nega?» — sabab izlash, diagnostik tahlil."},
+   {"q":"Relyatsion ma’lumotlar modeli qaysi davrda paydo bo‘ldi?","o":["1970-yillar","1950-yillar","1990-yillar","2010-yillar"],"a":0,"e":"E. Codd’ning maqolasi — 1970-yil."},
+   {"q":"Big Data’ning «Variety» xususiyati nimani bildiradi?","o":["Ma’lumotlarning turli-tumanligi (jadval, JSON, rasm, audio)","Ma’lumot oqimining tezligi","Ma’lumotlar hajmi","Ma’lumot sifati"],"a":0,"e":"Variety — xilma-xillik."},
+   {"q":"Ombordagi «vaqtga bog‘langanlik» (time-variant) nimani anglatadi?","o":["Tarixiy ma’lumotlar vaqt belgisi bilan uzoq muddat saqlanadi","Ma’lumot har soniyada yangilanadi","So‘rovlar tezligi vaqtga bog‘liq","Ma’lumot ma’lum vaqtdan keyin o‘chiriladi"],"a":0,"e":"Ombor tarixni saqlaydi: «qanday o‘zgardi?» savoliga javob beradi."},
+   {"q":"«Garbage In, Garbage Out» tamoyili nimani ta’kidlaydi?","o":["Sifatsiz kiruvchi ma’lumot sifatsiz natija beradi","Eski ma’lumotlarni o‘chirish kerak","Algoritm ma’lumotni o‘zi tozalaydi","Ma’lumot qancha ko‘p bo‘lsa, shuncha yaxshi"],"a":0,"e":"Shuning uchun KDD’da tozalash va tayyorlash eng ko‘p vaqt oladigan bosqichlardan."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Ma’lumotlar omborining Inmon bo‘yicha ta’rifini keltiring va har bir xususiyatini misol bilan izohlang.</summary><p>Mavzuga yo‘naltirilgan (savdo, mijoz), integratsiyalashgan (yagona formatlar), vaqtga bog‘langan (tarix saqlanadi), o‘zgarmas (asosan yuklash va o‘qish) — qarorlarni qo‘llab-quvvatlash uchun ma’lumotlar to‘plami.</p></details>
+    <details class="qa"><summary>Data Mining va KDD tushunchalari qanday bog‘langan?</summary><p>KDD — ma’lumotdan bilim olishning to‘liq jarayoni; Data Mining — uning qonuniyat qidirish algoritmlari qo‘llanadigan bosqichi. Amaliyotda atamalar ko‘pincha sinonim sifatida ishlatiladi.</p></details>
+    <details class="qa"><summary>KDD bosqichlarini tartib bilan sanang.</summary><p>Tozalash, integratsiya, tanlash, transformatsiya, data mining, qonuniyatlarni baholash, bilimni taqdim etish.</p></details>
+    <details class="qa"><summary>Data Warehousing va Data Mining nega bitta fanda o‘rganiladi?</summary><p>Ombor tozalangan, integratsiyalashgan, tarixiy ma’lumotni beradi — mining sifati unga bog‘liq; mining esa ombordagi ma’lumotga qo‘shimcha qiymat (bashorat, segment, qoida) qo‘shadi.</p></details>
+    <details class="qa"><summary>Ma’lumotlar tahliliga ehtiyojni keltirib chiqargan omillarni sanang.</summary><p>Hajmning keskin o‘sishi, raqobat (mijozni tushunish), firibgarlik va xavflarni boshqarish, davlat xizmatlarini dalilga asoslab boshqarish.</p></details>
+    <details class="qa"><summary>Ma’lumotlarni boshqarish texnologiyalarining asosiy rivojlanish bosqichlarini ayting.</summary><p>Fayl tizimlari (1960) → relyatsion MBBT va OLTP (1970–80) → kengaytirilgan MBBT → ombor, OLAP, data mining (1980-oxiri – 1990) → veb va oqim tahlili (2000) → Big Data, NoSQL, bulut (2010) → lakehouse va AI (2020).</p></details>
+    <details class="qa"><summary>Tahlilning to‘rt darajasini misol bilan tushuntiring.</summary><p>Tavsifiy (nima bo‘ldi?), diagnostik (nega?), bashoratli (nima bo‘ladi?), tavsiyaviy (nima qilish kerak?) — masalan, metro oqimi bo‘yicha.</p></details>
+    <details class="qa"><summary>Strukturali, yarim strukturali va strukturasiz ma’lumotlarning farqi nimada?</summary><p>Strukturali — qat’iy sxemali jadval; yarim strukturali — sxema ma’lumot ichida (JSON, XML, log); strukturasiz — oldindan modeli yo‘q (matn, audio, rasm).</p></details>
+    <details class="qa"><summary>Murakkab ma’lumot turlariga misollar keltiring va ularning tahlil usullarini ayting.</summary><p>Vaqt qatorlari (trend, mavsumiylik modellari), graflar (markazlik, jamoalar), fazoviy ma’lumot (GPS — fazoviy klasterlash), oqimlar (sliding window, stream mining).</p></details>
+    <details class="qa"><summary>Yarim strukturali ma’lumotni omborga yuklashda qanday muammolar bo‘ladi?</summary><p>Ichma-ich obyektlar, o‘zgaruvchan maydonlar soni, yo‘q maydonlar, turlar mos kelmasligi — shuning uchun parsing, yassilash (flatten) va standart qiymatlar bilan to‘ldirish kerak.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Data Warehousing tushunchasi va uning asosiy komponentlarini o‘rganish va tahlil qilish.»</b> (5 soat).</p>
+  <ol class="num-list">
+    <li>Ma’lumotlar omborining asosiy komponentlarini (manbalar, ETL/staging, ombor ma’lumotlar bazasi, metadata, data mart’lar, OLAP/BI va mining vositalari) bitta sxemada chizing va har biriga 2–3 gapli izoh yozing.</li>
+    <li>Inmon va Kimball yondashuvlarini (top-down va bottom-up) qisqa jadvalda solishtiring.</li>
+    <li>Variantingizdagi tashkilot uchun ombor «mavzulari»ni, kamida 3 ta ma’lumot manbasini va har birining turini (strukturali / yarim / strukturasiz / murakkab) aniqlang.</li>
+    <li>Shu tashkilot uchun tahlilning 4 darajasiga bittadan savol tuzing.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq: tashkilot uchun ombor konsepsiyasi"><script type="application/json">
+  ["Uzum Market: buyurtmalar, qaytarishlar va kurer yetkazishi.","Korzinka supermarketlar tarmog‘i: kassa cheklari va ombor qoldiqlari.","Payme to‘lov tizimi: tranzaksiyalar va firibgarlik signallari.","Toshkent metrosi: turniket loglari va poyezdlar harakati.","Andijon davlat universiteti: talabalar ballari, davomat va kontrakt to‘lovlari.","hh.uz: vakansiyalar, rezyumelar va arizalar.","my.gov.uz: davlat xizmatlariga murojaatlar va ularning holati.","Humo kartalari protsessingi: karta operatsiyalari va bankomatlar.","Makro supermarketlari: yetkazib beruvchilar va narx o‘zgarishlari.","Viloyat ko‘p tarmoqli shifoxonasi: bemorlar qabuli va tashxislar (anonimlashtirilgan).","Yandex Go taksi xizmati: safarlar, GPS treklar va baholar.","Mobil operator: qo‘ng‘iroqlar, internet trafigi va tarif o‘zgarishlari."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Komponentlar sxemasi to‘liq va to‘g‘ri bog‘langan</td><td>2</td></tr>
+    <tr><td>Inmon va Kimball solishtirmasi aniq</td><td>1</td></tr>
+    <tr><td>Manbalar va ularning turlari to‘g‘ri aniqlangan</td><td>1</td></tr>
+    <tr><td>4 darajadagi savollar mantiqiy va tashkilotga mos</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Ombor (DW)</b>Mavzuli, integratsiyalashgan, vaqtga bog‘langan, o‘zgarmas — tahlil uchun tayyor ma’lumot.</div>
+    <div><b>Data Mining</b>Oldindan noma’lum, foydali, tushunarli qonuniyatlarni topish.</div>
+    <div><b>KDD</b>Tozalash → integratsiya → tanlash → transformatsiya → mining → baholash → taqdimot.</div>
+    <div><b>Yulduz sxema</b>Markazda fakt (summa, soni), atrofida o‘lchovlar (vaqt, joy, mahsulot).</div>
+    <div><b>Evolyutsiya</b>Fayllar → RDBMS/OLTP → DW/OLAP/Mining → veb/oqim → Big Data → lakehouse va AI.</div>
+    <div><b>4 daraja</b>Nima bo‘ldi? Nega? Nima bo‘ladi? Nima qilish kerak?</div>
+    <div><b>Ma’lumot turlari</b>Strukturali, yarim strukturali, strukturasiz (tabiiy), murakkab — har biriga o‘z saqlash va tahlil usuli.</div>
+    <div><b>GIGO</b>Sifatsiz ruda — sifatsiz oltin: tozalash bosqichini hech qachon tashlab ketmang.</div>
+  </div>
+</section>

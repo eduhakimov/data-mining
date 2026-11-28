@@ -1,0 +1,625 @@
+<!--meta
+{
+  "lead": "Shaxtaning xaritasi bo‘lmasa, konchilar adashadi. Ma’lumotlar omborining «xaritasi» — uning sxemasi. Bugun Korzinka, Makro va Havas cheklaridan to‘laqonli <b>yulduzsimon sxema</b> (star schema) quramiz: markazda savdo fakti, atrofida sana, do‘kon, mahsulot va mijoz o‘lchovlari. Surrogat kalitlar, «donadorlik» (grain), sana o‘lchovini SQL bilan generatsiya qilish va mijoz ko‘chib ketganda tarixni saqlovchi <b>SCD 2-tur</b> — barchasi brauzerdagi SQLite’da.",
+  "goals": [
+    "Kimball’ning to‘rt qadamli o‘lchovli loyihalash usulini (biznes jarayon → grain → o‘lchovlar → faktlar) qo‘llay olasiz",
+    "yassi chek jadvalidagi atributlarni fakt va o‘lchov jadvallariga to‘g‘ri ajrata olasiz",
+    "surrogat kalitli o‘lchov jadvallarini va to‘liq sana o‘lchovini (rekursiv CTE bilan) yarata olasiz",
+    "staging jadvalidan fakt jadvalini o‘lchovlardagi kalitlarni qidirib (lookup) yuklay olasiz",
+    "yulduzsimon sxema ustida JOIN + GROUP BY analitik so‘rovlarini yoza olasiz",
+    "sekin o‘zgaruvchan o‘lchovlarning (SCD) 1- va 2-turini farqlab, 2-turni SQL’da amalga oshira olasiz"
+  ],
+  "z": "Markazda fakt, atrofida o‘lchov",
+  "pyto": "Loyihalashni hech qachon jadvallardan boshlamang. Avval bitta gapni yozing: <b>«Fakt jadvalining bitta qatori — bu …»</b>. Masalan: «bitta chekdagi bitta mahsulot pozitsiyasi». Bu gap (grain) aniq bo‘lmaguncha, qolgan hamma narsa qumga qurilgan uy."
+}
+-->
+<div class="hook"><b class="q">Nega bitta 50 ustunli jadval o‘rniga 5 ta jadval?</b><p>Barcha cheklarni do‘kon manzili, mahsulot tavsifi va mijoz ma’lumotlari bilan bitta katta jadvalda saqlash mumkin. Lekin u holda «Toshkentdagi Korzinka» yozuvi millionlab qatorda takrorlanadi, do‘kon formati o‘zgarsa — millionlab qatorni yangilash kerak, analitik esa 50 ta ustun orasida adashadi. Yulduzsimon sxema bu muammoni nafis hal qiladi: <b>raqamlar</b> (soni, summa) markaziy fakt jadvalida, <b>kontekst</b> (qachon, qayerda, nima, kim) esa atrofdagi o‘lchov jadvallarida. Natija — tez, tushunarli va BI vositalari «yaxshi ko‘radigan» ombor.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Yulduzsimon sxema (star schema)","d":"Markazda bitta fakt jadvali va unga to‘g‘ridan-to‘g‘ri bog‘langan denormallashgan o‘lchov jadvallari. So‘rovlar oddiy: fakt + bir qavatli JOIN’lar."},
+   {"t":"Fakt jadvali","d":"Biznes jarayonning o‘lchanadigan hodisalari: soni, summa, chegirma. Ustunlari — o‘lchovlarga tashqi kalitlar va sonli ko‘rsatkichlar (measures). Eng katta jadval."},
+   {"t":"O‘lchov jadvali (dimension)","d":"Faktlarga kontekst beruvchi tavsiflovchi atributlar: sana (oy, chorak, hafta kuni), do‘kon (shahar, format), mahsulot (kategoriya, brend). Filtrlash va guruhlash shu yerda."},
+   {"t":"Donadorlik (grain)","d":"Fakt jadvalidagi bitta qator nimani anglatishi: «chekdagi bitta mahsulot pozitsiyasi». Eng past (atomar) donadorlik tavsiya etiladi — undan har qanday agregat olish mumkin."},
+   {"t":"Surrogat kalit","d":"Ombor ichida yaratiladigan ma’nosiz butun son kalit (1, 2, 3…). Manba tizimining tabiiy kalitidan (karta raqami, SKU) mustaqil — manba o‘zgarsa ham, tarix saqlansa ham ishlaydi."},
+   {"t":"Additiv, yarim additiv, noadditiv","d":"Additiv (summa, soni) — har qanday o‘lchov bo‘yicha qo‘shiladi; yarim additiv (ombor qoldig‘i, hisob balansi) — vaqt bo‘yicha qo‘shilmaydi; noadditiv (narx, foiz) — umuman qo‘shilmaydi."},
+   {"t":"SCD (Slowly Changing Dimension)","d":"Sekin o‘zgaruvchan o‘lchov. 1-tur — eski qiymat ustidan yoziladi (tarix yo‘q). 2-tur — yangi versiya qatori qo‘shiladi (valid_from, valid_to, joriy belgisi) — tarix saqlanadi."},
+   {"t":"Snowflake (qor parchasi) sxemasi","d":"O‘lchovlar normallashtirilgan: mahsulot → kategoriya → bo‘lim alohida jadvallarda. Joy tejaladi, lekin JOIN’lar ko‘payadi. Galaxy — bir nechta fakt jadvali umumiy o‘lchovlarni bo‘lishadi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>R. Kimball va M. Ross «The Data Warehouse Toolkit» kitobida o‘lchovli loyihalashni to‘rt qadamga ajratadi. Bugun aynan shu qadamlar bo‘yicha ishlaymiz:</p>
+  <div class="table-wrap"><div class="cap">6.1-jadval. Kimball’ning 4 qadami — Korzinka misolida</div>
+  <table><thead><tr><th>Qadam</th><th>Savol</th><th>Bizning javob</th></tr></thead><tbody>
+    <tr><td>1. Biznes jarayon</td><td>Qaysi faoliyatni o‘lchaymiz?</td><td>Do‘konlardagi chakana savdo (kassa cheklari)</td></tr>
+    <tr><td>2. Donadorlik (grain)</td><td>Fakt qatori nima?</td><td>Bitta chekdagi bitta mahsulot pozitsiyasi</td></tr>
+    <tr><td>3. O‘lchovlar</td><td>Qachon, qayerda, nima, kim?</td><td>dim_sana, dim_dokon, dim_mahsulot, dim_mijoz</td></tr>
+    <tr><td>4. Faktlar</td><td>Nimani o‘lchaymiz?</td><td>soni, summa (additiv); chek_id — degenerativ o‘lchov</td></tr>
+  </tbody></table></div>
+  <figure class="fig">
+    <svg viewBox="0 0 680 300" role="img" aria-label="Korzinka savdosi uchun yulduzsimon sxema">
+      <g font-family="JetBrains Mono, monospace" font-size="11">
+        <g stroke="#8C836F" stroke-width="2"><line x1="340" y1="150" x2="120" y2="60"/><line x1="340" y1="150" x2="560" y2="60"/><line x1="340" y1="150" x2="120" y2="245"/><line x1="340" y1="150" x2="560" y2="245"/></g>
+        <rect x="250" y="88" width="180" height="128" rx="10" fill="#241d10" stroke="#F5B83D" stroke-width="2"/>
+        <text x="340" y="106" fill="#F5B83D" text-anchor="middle" font-weight="700">fakt_savdo</text>
+        <text x="262" y="126" fill="#C8BEA8">sana_key  (FK)</text><text x="262" y="141" fill="#C8BEA8">dokon_key (FK)</text><text x="262" y="156" fill="#C8BEA8">mahsulot_key (FK)</text><text x="262" y="171" fill="#C8BEA8">mijoz_key (FK)</text>
+        <text x="262" y="187" fill="#8C836F">chek_id (degen.)</text><text x="262" y="204" fill="#4FD1C5">soni, summa</text>
+        <rect x="20" y="20" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="120" y="38" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_sana</text><text x="32" y="56" fill="#C8BEA8">sana_key (PK) 20260403</text><text x="32" y="72" fill="#C8BEA8">oy, chorak, yil</text><text x="32" y="88" fill="#C8BEA8">hafta_kuni, dam_olish</text>
+        <rect x="460" y="20" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="560" y="38" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_dokon</text><text x="472" y="56" fill="#C8BEA8">dokon_key (PK)</text><text x="472" y="72" fill="#C8BEA8">nom, shahar</text><text x="472" y="88" fill="#C8BEA8">format</text>
+        <rect x="20" y="205" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="120" y="223" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_mahsulot</text><text x="32" y="241" fill="#C8BEA8">mahsulot_key (PK)</text><text x="32" y="257" fill="#C8BEA8">nom, kategoriya</text><text x="32" y="273" fill="#C8BEA8">brend</text>
+        <rect x="460" y="205" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="560" y="223" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_mijoz (SCD2)</text><text x="472" y="241" fill="#C8BEA8">mijoz_key (PK), karta</text><text x="472" y="257" fill="#C8BEA8">ism, shahar</text><text x="472" y="273" fill="#C8BEA8">valid_from/to, joriy</text>
+      </g>
+    </svg>
+    <figcaption>6.1-rasm. Chakana savdo uchun yulduzsimon sxema: fakt markazda, to‘rtta o‘lchov «nurlarda».</figcaption>
+  </figure>
+  <div class="callout info"><span class="ct">Bilasizmi?</span><p>Sana o‘lchovi deyarli har bir omborda bor va u <b>oldindan generatsiya qilinadi</b> (masalan, 2000–2040 yillar uchun ~15 000 qator). Unda bayramlar (Navro‘z, Mustaqillik kuni), moliyaviy yil, Ramazon kunlari kabi biznes uchun muhim belgilar ham saqlanadi — SQL’da ularni sanadan hisoblab bo‘lmaydi.</p></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Fakt jadvalida odatda o‘lchov jadvallariga qaraganda ancha ko‘p qator bo‘ladi.","a":true,"e":"Millionlab cheklar, lekin bir necha yuz do‘kon va o‘n minglab mahsulot."},
+   {"s":"Mahsulot narxi (birlik narxi) to‘liq additiv ko‘rsatkich.","a":false,"e":"Narxlarni qo‘shish ma’nosiz (noadditiv). Additiv — summa = soni × narx."},
+   {"s":"Surrogat kalit sifatida karta raqami yoki SKU ishlatilsa ham bo‘ladi, farqi yo‘q.","a":false,"e":"Tabiiy kalitlar o‘zgarishi, qayta ishlatilishi, turli tizimlarda farqlanishi mumkin; SCD 2 da bitta karta uchun bir nechta versiya qatori bo‘ladi — ularni faqat surrogat kalit farqlaydi."},
+   {"s":"Yulduzsimon sxemada o‘lchov jadvallari odatda denormallashgan bo‘ladi.","a":true,"e":"Kategoriya va brend mahsulot jadvalining o‘zida — JOIN soni kam, so‘rov sodda."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yulduzsimon sxema" data-sub="6-amaliy">
+  <h2>Ma’lumotlar omborini loyihalash va yulduzsimon sxema (Star Schema) yaratish</h2>
+  <p class="lead-p">Ish rejasi: (1) sxema quruvchida atributlarni ajratish, (2) jadvallarni yaratish, (3) staging’dan o‘lchovlar va faktni yuklash, (4) analitik so‘rovlar, (5) SCD 2. Har bir qadam — alohida vidjet.</p>
+
+  <h3>Laboratoriya: sxema quruvchi</h3>
+  <p>Quyida kassa chekidan olingan 15 ta atribut. Har birini fakt yoki to‘rt o‘lchovdan biriga joylashtiring. «Tekshirish» bosilganda sizning sxemangiz chiziladi — noto‘g‘ri joylashganlar qizil. Maslahat: atribut «son va qo‘shiladimi?» — fakt; «tavsif va bo‘yicha guruhlaymizmi?» — o‘lchov.</p>
+  <div class="card" id="a06-sx">
+    <style>
+      #a06-sx .a06-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px}
+      #a06-sx .a06-a{display:flex;justify-content:space-between;align-items:center;gap:6px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:6px 8px;font:12px var(--f-mono)}
+      #a06-sx .a06-a.ok{border-color:var(--ok)} #a06-sx .a06-a.no{border-color:var(--bad);background:rgba(251,113,133,.1)}
+      #a06-sx select{background:var(--bg-2);color:var(--text);border:1px solid var(--line-2);border-radius:6px;font-size:.75rem;padding:2px}
+      #a06-sx svg{width:100%;max-width:700px;display:block;margin:10px auto 0}
+      #a06-sx .a06-res{margin-top:8px;font-weight:600}
+      #a06-sx .a06-hint{font-size:.86rem;color:var(--text-2);margin-top:6px}
+    </style>
+    <h4 style="margin-top:0">:ik-pazl: Sxema quruvchi: Korzinka cheki → yulduz</h4>
+    <div class="a06-g"></div>
+    <div class="row" style="margin-top:10px"><button class="btn sm primary a06-chk" type="button">:ik-tekshir: Tekshirish va chizish</button> <button class="btn sm a06-ans" type="button">:ik-yechim: To‘g‘ri sxema</button></div>
+    <div class="a06-res"></div>
+    <div class="a06-hint"></div>
+    <svg viewBox="0 0 700 330" aria-label="siz qurgan sxema"></svg>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a06-sx'); if(!w) return;
+    var T=['Fakt','dim_sana','dim_dokon','dim_mahsulot','dim_mijoz'];
+    var A=[['soni','Fakt','Hodisa o‘lchovi, additiv'],['summa','Fakt','Additiv ko‘rsatkich'],['chegirma_summa','Fakt','Additiv ko‘rsatkich'],['chek_id','Fakt','Degenerativ o‘lchov: o‘z jadvali yo‘q, faktda qoladi'],
+      ['sana','dim_sana',''],['oy_nomi','dim_sana','Sana atributi'],['hafta_kuni','dim_sana','Sana atributi'],['bayram_belgisi','dim_sana','Sanadan hisoblab bo‘lmaydi — o‘lchovda saqlanadi'],
+      ['dokon_nomi','dim_dokon',''],['shahar','dim_dokon','Do‘kon joylashuvi (mijoz shahri emas!)'],['dokon_maydoni_m2','dim_dokon','Son, lekin do‘konning xususiyati — qo‘shilmaydi'],
+      ['mahsulot_nomi','dim_mahsulot',''],['kategoriya','dim_mahsulot','Denormallashgan: mahsulot jadvalida'],['birlik_narxi','dim_mahsulot','Noadditiv; joriy narx — mahsulot atributi (sotuv narxi faktda summa orqali)'],
+      ['mijoz_yosh_guruhi','dim_mijoz','Mijoz atributi']];
+    var g=w.querySelector('.a06-g');
+    A.forEach(function(a,i){ var d=document.createElement('div'); d.className='a06-a'; d.innerHTML='<span>'+a[0]+'</span><select aria-label="'+a[0]+'"><option value="">—</option>'+T.map(function(t){return '<option>'+t+'</option>';}).join('')+'</select>'; g.appendChild(d); });
+    var svg=w.querySelector('svg');
+    var POS={'Fakt':[260,105,180,150],'dim_sana':[20,10,200,120],'dim_dokon':[480,10,200,120],'dim_mahsulot':[20,200,200,125],'dim_mijoz':[480,200,200,125]};
+    function draw(sel){
+      var h='<g stroke="#8C836F" stroke-width="2">';
+      ['dim_sana','dim_dokon','dim_mahsulot','dim_mijoz'].forEach(function(t){ var p=POS[t]; h+='<line x1="350" y1="180" x2="'+(p[0]+p[2]/2)+'" y2="'+(p[1]+p[3]/2)+'"/>'; });
+      h+='</g>';
+      T.forEach(function(t){
+        var p=POS[t], f=t==='Fakt';
+        h+='<rect x="'+p[0]+'" y="'+p[1]+'" width="'+p[2]+'" height="'+p[3]+'" rx="10" fill="'+(f?'#241d10':'#10201f')+'" stroke="'+(f?'#F5B83D':'#4FD1C5')+'" stroke-width="2"/>';
+        h+='<text x="'+(p[0]+p[2]/2)+'" y="'+(p[1]+17)+'" fill="'+(f?'#F5B83D':'#4FD1C5')+'" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">'+(f?'fakt_savdo':t)+'</text>';
+        var y=p[1]+33, items=A.filter(function(a,i){return sel[i]===t;});
+        if(f){ ['sana_key','dokon_key','mahsulot_key','mijoz_key'].forEach(function(k){ h+='<text x="'+(p[0]+10)+'" y="'+y+'" fill="#8C836F" font-family="JetBrains Mono, monospace" font-size="10">'+k+' (FK)</text>'; y+=12; }); }
+        else { h+='<text x="'+(p[0]+10)+'" y="'+y+'" fill="#8C836F" font-family="JetBrains Mono, monospace" font-size="10">'+t.replace('dim_','')+'_key (PK)</text>'; y+=13; }
+        items.forEach(function(a){ var ok=a[1]===t; h+='<text x="'+(p[0]+10)+'" y="'+y+'" fill="'+(ok?'#F4EEE2':'#FB7185')+'" font-family="JetBrains Mono, monospace" font-size="11">'+a[0]+(ok?'':' ✗')+'</text>'; y+=13; });
+      });
+      svg.innerHTML=h;
+    }
+    function get(){ return Array.prototype.map.call(g.querySelectorAll('select'),function(s){return s.value;}); }
+    w.querySelector('.a06-chk').addEventListener('click',function(){
+      var sel=get(), ok=0, hints=[];
+      g.querySelectorAll('.a06-a').forEach(function(d,i){ var good=sel[i]===A[i][1]; d.className='a06-a '+(good?'ok':'no'); if(good) ok++; else if(sel[i]&&A[i][2]) hints.push('<b>'+A[i][0]+'</b>: '+A[i][2]); });
+      var r=w.querySelector('.a06-res'); r.textContent=ok+' / '+A.length+' to‘g‘ri.'+(ok===A.length?' Zo‘r — bu Kimball uslubidagi yulduz!':''); r.style.color=ok===A.length?'var(--ok)':'var(--warn)';
+      w.querySelector('.a06-hint').innerHTML=hints.slice(0,4).join('<br>');
+      draw(sel);
+    });
+    w.querySelector('.a06-ans').addEventListener('click',function(){ g.querySelectorAll('select').forEach(function(s,i){ s.value=A[i][1]; }); w.querySelector('.a06-chk').click(); w.querySelector('.a06-hint').innerHTML=A.filter(function(a){return a[2];}).slice(0,6).map(function(a){return '<b>'+a[0]+'</b>: '+a[2];}).join('<br>'); });
+    draw(A.map(function(){return '';}));
+  })();
+  </script>
+
+  <h3>Namunaviy topshiriq 1. Jadvallarni yaratish va staging’dan yuklash</h3>
+  <p><b>Vaziyat:</b> kassalardan kelgan yassi <code>stg_chek</code> jadvali bor. Undan o‘lchovlarni (noyob qiymatlar, surrogat kalit bilan) va faktni (o‘lchov kalitlarini «qidirib») yuklaymiz.</p>
+  <ol class="steps">
+    <li><div class="st-title">O‘lchovlar — avval</div><p>Fakt o‘lchov kalitlariga murojaat qiladi, shuning uchun tartib: o‘lchovlar → fakt. <code>INTEGER PRIMARY KEY</code> SQLite’da avtomatik o‘suvchi surrogat kalit beradi.</p></li>
+    <li><div class="st-title">Noyob qiymatlar</div><p><code>SELECT DISTINCT dokon, shahar FROM stg_chek</code> — har bir do‘kon bir marta.</p></li>
+    <li><div class="st-title">«Noma’lum» qator</div><p>Kartasiz xaridlar uchun <code>mijoz_key = 0</code> «Noma’lum mijoz» qatori. Faktda NULL tashqi kalit bo‘lmasin — aks holda INNER JOIN’li hisobotlardan qatorlar yo‘qoladi.</p></li>
+    <li><div class="st-title">Kalit qidirish (lookup)</div><p>Fakt yuklashda staging’dagi tabiiy qiymatlar (do‘kon nomi, karta) o‘lchovlar bilan JOIN qilinib, surrogat kalitlarga almashtiriladi.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna 1: yulduzni qurish va yuklash" data-rows="30">
+  <script type="text/plain" class="baza">
+CREATE TABLE stg_chek(chek_id INTEGER, sana TEXT, dokon TEXT, shahar TEXT, mahsulot TEXT, kategoriya TEXT, brend TEXT, karta TEXT, soni INTEGER, narx INTEGER);
+INSERT INTO stg_chek VALUES
+(101,'2026-04-03','Korzinka Chilonzor','Toshkent','Guruch 5kg','Bakaleya','Lazer','K-001',2,78000),
+(101,'2026-04-03','Korzinka Chilonzor','Toshkent','Choy 100g','Ichimliklar','Ahmad','K-001',1,18000),
+(102,'2026-04-03','Makro Andijon','Andijon','Yog‘ 1L','Bakaleya','Oltin','K-002',3,21000),
+(103,'2026-04-04','Korzinka Yunusobod','Toshkent','Sharbat 1L','Ichimliklar','Bliss','K-003',4,15000),
+(104,'2026-04-04','Makro Andijon','Andijon','Guruch 5kg','Bakaleya','Lazer',NULL,1,75000),
+(105,'2026-04-05','Havas Samarqand','Samarqand','Choy 100g','Ichimliklar','Ahmad','K-004',2,17000),
+(105,'2026-04-05','Havas Samarqand','Samarqand','Sovun','Maishiy','Duru','K-004',5,6000),
+(106,'2026-04-05','Korzinka Chilonzor','Toshkent','Sovun','Maishiy','Duru','K-002',2,6500),
+(107,'2026-04-06','Korzinka Yunusobod','Toshkent','Guruch 5kg','Bakaleya','Lazer','K-001',1,78000),
+(108,'2026-04-06','Makro Andijon','Andijon','Sharbat 1L','Ichimliklar','Bliss','K-005',6,14000),
+(109,'2026-04-07','Havas Samarqand','Samarqand','Yog‘ 1L','Bakaleya','Oltin',NULL,2,20500),
+(110,'2026-04-07','Korzinka Chilonzor','Toshkent','Yog‘ 1L','Bakaleya','Oltin','K-003',1,22000);
+  </script>
+  <script type="text/plain" class="kod">
+-- 1) o‘lchovlar
+CREATE TABLE dim_dokon(dokon_key INTEGER PRIMARY KEY, nom TEXT UNIQUE, shahar TEXT);
+CREATE TABLE dim_mahsulot(mahsulot_key INTEGER PRIMARY KEY, nom TEXT UNIQUE, kategoriya TEXT, brend TEXT);
+CREATE TABLE dim_mijoz(mijoz_key INTEGER PRIMARY KEY, karta TEXT UNIQUE);
+INSERT INTO dim_dokon(nom, shahar) SELECT DISTINCT dokon, shahar FROM stg_chek ORDER BY dokon;
+INSERT INTO dim_mahsulot(nom, kategoriya, brend) SELECT DISTINCT mahsulot, kategoriya, brend FROM stg_chek ORDER BY mahsulot;
+INSERT INTO dim_mijoz VALUES (0, 'NOMA’LUM');
+INSERT INTO dim_mijoz(karta) SELECT DISTINCT karta FROM stg_chek WHERE karta IS NOT NULL ORDER BY karta;
+
+-- 2) fakt: tabiiy qiymatlar -> surrogat kalitlar
+CREATE TABLE fakt_savdo(chek_id INTEGER, sana_key INTEGER, dokon_key INTEGER, mahsulot_key INTEGER, mijoz_key INTEGER, soni INTEGER, summa INTEGER);
+INSERT INTO fakt_savdo
+SELECT s.chek_id, CAST(REPLACE(s.sana, '-', '') AS INTEGER), d.dokon_key, m.mahsulot_key,
+       COALESCE(mj.mijoz_key, 0), s.soni, s.soni * s.narx
+FROM stg_chek s
+JOIN dim_dokon d    ON d.nom = s.dokon
+JOIN dim_mahsulot m ON m.nom = s.mahsulot
+LEFT JOIN dim_mijoz mj ON mj.karta = s.karta;
+
+-- 3) sog‘lom fikr: staging va fakt summalari teng bo‘lishi kerak
+SELECT (SELECT SUM(soni * narx) FROM stg_chek) AS staging, (SELECT SUM(summa) FROM fakt_savdo) AS fakt,
+       (SELECT COUNT(*) FROM fakt_savdo) AS qatorlar;
+  </script></div>
+
+  <h3>Namunaviy topshiriq 2. Yulduz ustida analitik so‘rov</h3>
+  <p>Endi biznes savoli: <b>«Dam olish kunlarida qaysi kategoriya qaysi shaharda ko‘proq sotiladi?»</b> — uchta o‘lchov bilan bitta so‘rov. Fakt markazda, o‘lchovlar JOIN orqali, filtr va guruhlash — o‘lchov atributlari bo‘yicha. Barcha yulduzsimon so‘rovlar shu «qolip» bilan yoziladi.</p>
+  <div class="w-sql" data-title="Namuna 2: yulduzsimon so‘rov qolipi" data-rows="12">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_sana(sana_key INTEGER PRIMARY KEY, sana TEXT, oy INTEGER, chorak INTEGER, yil INTEGER, hafta_kuni TEXT, dam_olish INTEGER);
+INSERT INTO dim_sana VALUES (20260403,'2026-04-03',4,2,2026,'Juma',0),(20260404,'2026-04-04',4,2,2026,'Shanba',1),(20260405,'2026-04-05',4,2,2026,'Yakshanba',1),(20260406,'2026-04-06',4,2,2026,'Dushanba',0),(20260407,'2026-04-07',4,2,2026,'Seshanba',0);
+CREATE TABLE dim_dokon(dokon_key INTEGER PRIMARY KEY, nom TEXT, shahar TEXT, format TEXT);
+INSERT INTO dim_dokon VALUES (1,'Korzinka Chilonzor','Toshkent','supermarket'),(2,'Korzinka Yunusobod','Toshkent','supermarket'),(3,'Makro Andijon','Andijon','gipermarket'),(4,'Havas Samarqand','Samarqand','diskaunter');
+CREATE TABLE dim_mahsulot(mahsulot_key INTEGER PRIMARY KEY, nom TEXT, kategoriya TEXT, brend TEXT);
+INSERT INTO dim_mahsulot VALUES (1,'Guruch 5kg','Bakaleya','Lazer'),(2,'Yog‘ 1L','Bakaleya','Oltin'),(3,'Choy 100g','Ichimliklar','Ahmad'),(4,'Sharbat 1L','Ichimliklar','Bliss'),(5,'Sovun','Maishiy','Duru');
+CREATE TABLE fakt_savdo(chek_id INTEGER, sana_key INTEGER, dokon_key INTEGER, mahsulot_key INTEGER, mijoz_key INTEGER, soni INTEGER, summa INTEGER);
+INSERT INTO fakt_savdo VALUES (101,20260403,1,1,1,2,156000),(101,20260403,1,3,1,1,18000),(102,20260403,3,2,2,3,63000),(103,20260404,2,4,3,4,60000),(104,20260404,3,1,0,1,75000),(105,20260405,4,3,4,2,34000),(105,20260405,4,5,4,5,30000),(106,20260405,1,5,2,2,13000),(107,20260406,2,1,1,1,78000),(108,20260406,3,4,5,6,84000),(109,20260407,4,2,0,2,41000),(110,20260407,1,2,3,1,22000);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT d.shahar, m.kategoriya, SUM(f.summa) AS tushum
+FROM fakt_savdo f
+JOIN dim_sana s     ON s.sana_key = f.sana_key
+JOIN dim_dokon d    ON d.dokon_key = f.dokon_key
+JOIN dim_mahsulot m ON m.mahsulot_key = f.mahsulot_key
+WHERE s.dam_olish = 1
+GROUP BY d.shahar, m.kategoriya
+ORDER BY tushum DESC;
+  </script></div>
+
+  <h3>Namunaviy topshiriq 3. SCD 2-tur: mijoz boshqa shaharga ko‘chdi</h3>
+  <p><b>Vaziyat:</b> K-002 kartali Malika 5-aprelda Andijondan Toshkentga ko‘chdi. Agar shaharni oddiy UPDATE qilsak (SCD 1), uning 3-apreldagi Andijondagi xaridi ham «Toshkentniki» bo‘lib qoladi — tarix buziladi. SCD 2 da eski versiya yopiladi va yangi versiya qatori qo‘shiladi; faktlar sotuv paytidagi versiyaga ishora qiladi.</p>
+  <ol class="steps">
+    <li><div class="st-title">Eski versiyani yopish</div><p><code>UPDATE dim_mijoz SET valid_to = '2026-04-04', joriy = 0 WHERE karta = 'K-002' AND joriy = 1</code>.</p></li>
+    <li><div class="st-title">Yangi versiya</div><p>Yangi surrogat kalit bilan: <code>valid_from = '2026-04-05'</code>, <code>valid_to = '9999-12-31'</code>, <code>joriy = 1</code>.</p></li>
+    <li><div class="st-title">Yangi faktlar</div><p>Yuklashda kalit qidirish sotuv sanasi bo‘yicha: <code>s.sana BETWEEN valid_from AND valid_to</code>.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna 3: SCD 2 versiyalari" data-rows="12">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_mijoz(mijoz_key INTEGER PRIMARY KEY, karta TEXT, ism TEXT, shahar TEXT, valid_from TEXT, valid_to TEXT, joriy INTEGER);
+INSERT INTO dim_mijoz VALUES (0,'—','Noma’lum','—','1900-01-01','9999-12-31',1),(1,'K-001','Aziz','Toshkent','2025-01-10','9999-12-31',1),(2,'K-002','Malika','Andijon','2025-03-02','9999-12-31',1);
+  </script>
+  <script type="text/plain" class="kod">
+UPDATE dim_mijoz SET valid_to = '2026-04-04', joriy = 0
+WHERE karta = 'K-002' AND joriy = 1;
+
+INSERT INTO dim_mijoz(karta, ism, shahar, valid_from, valid_to, joriy)
+VALUES ('K-002', 'Malika', 'Toshkent', '2026-04-05', '9999-12-31', 1);
+
+-- qaysi versiya 2026-04-03 da amalda edi? 2026-04-06 da-chi?
+SELECT mijoz_key, karta, shahar, valid_from, valid_to, joriy,
+       CASE WHEN '2026-04-03' BETWEEN valid_from AND valid_to THEN '← 3-aprel' ELSE '' END AS izoh
+FROM dim_mijoz WHERE karta = 'K-002';
+  </script></div>
+  <div class="callout tip"><span class="ct">SCD turlari qisqacha</span><p><b>0-tur</b> — hech qachon o‘zgarmaydi (tug‘ilgan sana). <b>1-tur</b> — ustidan yozish (xatoni tuzatish, telefon). <b>2-tur</b> — yangi qator (shahar, tarif, lavozim — tahlilda tarix muhim). <b>3-tur</b> — «oldingi_shahar» ustuni (faqat bitta oldingi qiymat). Amalda bitta o‘lchovda turli ustunlarga turli tur qo‘llanadi.</p></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"NULL tashqi kalit","task":"<p>Faktda 12 qator, ulardan 2 tasida <code>mijoz_key</code> NULL (kartasiz xarid).</p><pre class=\"code\">SELECT SUM(f.summa) FROM fakt_savdo f\nJOIN dim_mijoz m ON m.mijoz_key = f.mijoz_key;</pre>","predict":{"q":"Natija umumiy tushumga tengmi?","o":["Ha","Yo‘q — 2 ta qator tushib qoladi","Xato chiqadi","NULL qaytaradi"],"a":1},"result":"Tushum kamayadi","why":"NULL hech narsaga teng emas — INNER JOIN kartasiz xaridlarni tashlab yuboradi.","more":"Shuning uchun «Noma’lum» qatori (mijoz_key = 0) yaratiladi va faktda NULL o‘rniga 0 yoziladi."},
+   {"t":"Grain aralashuvi","task":"<p>fakt_savdo ga chek qatorlaridan tashqari har kuni «kunlik jami» qatori ham yozildi (mahsulot_key = NULL).</p><pre class=\"code\">SELECT SUM(summa) FROM fakt_savdo;</pre>","predict":{"q":"Natija qanday?","o":["To‘g‘ri tushum","Taxminan 2 baravar ko‘p","Taxminan yarmi","NULL"],"a":1},"result":"≈ 2 × haqiqiy tushum","why":"Har bir so‘m ikki marta sanaldi: chek qatorida va kunlik jamida. Bitta fakt jadvali — bitta grain!","more":"Kunlik agregatlar kerak bo‘lsa — alohida agregat jadvali (keyingi amaliyot: OLAP kub)."},
+   {"t":"SCD 1 va tarix","task":"<p>Malikaning 3-apreldagi xaridi Andijonda bo‘lgan. 5-aprelda <code>UPDATE dim_mijoz SET shahar = 'Toshkent' WHERE karta = 'K-002'</code> bajarildi.</p>","predict":{"q":"«Mijoz shahri bo‘yicha savdo» hisobotida 3-aprel xaridi qayerda ko‘rinadi?","o":["Andijon","Toshkent","Ikkalasida","Ko‘rinmaydi"],"a":1},"result":"<b>Toshkent</b>","why":"SCD 1 tarixni o‘chiradi: barcha eski faktlar yangi qiymatga «ko‘chadi».","more":"Agar tahlil uchun tarix muhim bo‘lsa — SCD 2."},
+   {"t":"Rekursiv CTE","task":"<pre class=\"code\">WITH RECURSIVE k(d) AS (\n  SELECT date('2026-02-26')\n  UNION ALL\n  SELECT date(d, '+1 day') FROM k WHERE d &lt; '2026-03-02'\n)\nSELECT COUNT(*) FROM k;</pre>","predict":{"q":"Nechta sana?","o":["4","5","6","7"],"a":1},"result":"<code>5</code>","why":"26, 27, 28-fevral (2026 — kabisa emas), 1 va 2-mart. date() funksiyasi oy oxirini o‘zi hisoblaydi.","more":"Shu usulda butun yillik sana o‘lchovini bitta so‘rov bilan generatsiya qilish mumkin (1-topshiriq)."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq: o‘lchovlarni yaratish → faktni yuklash → yulduz so‘rovlari → SCD 2 → Python’da sana o‘lchovi generatori.</p>
+
+  <div class="w-sql" data-title="1. Sana o‘lchovini generatsiya qilish" data-desc="2026-yil aprel oyining barcha kunlari uchun dim_sana(sana_key, sana, kun, oy, chorak, hafta_kuni_n, dam_olish) jadvalini yarating va to‘ldiring (WITH RECURSIVE). sana_key = YYYYMMDD (INTEGER), hafta_kuni_n = strftime('%w') (0 — yakshanba), dam_olish = 1 shanba va yakshanba uchun, aks holda 0; chorak = (oy + 2) / 3." data-tekshir="SELECT COUNT(*), SUM(dam_olish), MIN(sana_key), MAX(sana_key), SUM(chorak), SUM(hafta_kuni_n), SUM(kun) FROM dim_sana" data-rows="14">
+  <script type="text/plain" class="baza">
+-- bo‘sh baza: hamma narsani o‘zingiz yaratasiz
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TABLE dim_sana(sana_key INTEGER PRIMARY KEY, sana TEXT, kun INTEGER, oy INTEGER, chorak INTEGER, hafta_kuni_n INTEGER, dam_olish INTEGER);
+
+INSERT INTO dim_sana
+WITH RECURSIVE k(d) AS (
+  SELECT date('2026-04-01')
+  UNION ALL
+  SELECT date(d, '+1 day') FROM k WHERE d < '2026-04-30'
+)
+SELECT CAST(strftime('%Y%m%d', d) AS INTEGER), d, ...
+FROM k;
+
+SELECT * FROM dim_sana;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE dim_sana(sana_key INTEGER PRIMARY KEY, sana TEXT, kun INTEGER, oy INTEGER, chorak INTEGER, hafta_kuni_n INTEGER, dam_olish INTEGER);
+INSERT INTO dim_sana
+WITH RECURSIVE k(d) AS (
+  SELECT date('2026-04-01')
+  UNION ALL
+  SELECT date(d, '+1 day') FROM k WHERE d < '2026-04-30'
+)
+SELECT CAST(strftime('%Y%m%d', d) AS INTEGER), d,
+       CAST(strftime('%d', d) AS INTEGER), CAST(strftime('%m', d) AS INTEGER),
+       (CAST(strftime('%m', d) AS INTEGER) + 2) / 3,
+       CAST(strftime('%w', d) AS INTEGER),
+       CASE WHEN strftime('%w', d) IN ('0', '6') THEN 1 ELSE 0 END
+FROM k;
+SELECT * FROM dim_sana;
+  </script></div>
+
+  <div class="w-sql" data-title="2. Mahsulot o‘lchovini yuklash" data-desc="stg_chek dan dim_mahsulot(mahsulot_key INTEGER PRIMARY KEY, nom, kategoriya, brend) ni to‘ldiring: har bir mahsulot bir marta, surrogat kalitlar mahsulot nomi bo‘yicha alifbo tartibida 1 dan beriladi (INSERT … SELECT DISTINCT … ORDER BY)." data-tekshir="SELECT mahsulot_key, nom, kategoriya, brend FROM dim_mahsulot ORDER BY mahsulot_key" data-rows="8">
+  <script type="text/plain" class="baza">
+CREATE TABLE stg_chek(chek_id INTEGER, sana TEXT, dokon TEXT, shahar TEXT, mahsulot TEXT, kategoriya TEXT, brend TEXT, karta TEXT, soni INTEGER, narx INTEGER);
+INSERT INTO stg_chek VALUES
+(101,'2026-04-03','Korzinka Chilonzor','Toshkent','Guruch 5kg','Bakaleya','Lazer','K-001',2,78000),
+(101,'2026-04-03','Korzinka Chilonzor','Toshkent','Choy 100g','Ichimliklar','Ahmad','K-001',1,18000),
+(102,'2026-04-03','Makro Andijon','Andijon','Yog‘ 1L','Bakaleya','Oltin','K-002',3,21000),
+(103,'2026-04-04','Korzinka Yunusobod','Toshkent','Sharbat 1L','Ichimliklar','Bliss','K-003',4,15000),
+(104,'2026-04-04','Makro Andijon','Andijon','Guruch 5kg','Bakaleya','Lazer',NULL,1,75000),
+(105,'2026-04-05','Havas Samarqand','Samarqand','Sovun','Maishiy','Duru','K-004',5,6000),
+(110,'2026-04-07','Korzinka Chilonzor','Toshkent','Yog‘ 1L','Bakaleya','Oltin','K-003',1,22000);
+CREATE TABLE dim_mahsulot(mahsulot_key INTEGER PRIMARY KEY, nom TEXT UNIQUE, kategoriya TEXT, brend TEXT);
+  </script>
+  <script type="text/plain" class="kod">
+INSERT INTO dim_mahsulot(nom, kategoriya, brend)
+SELECT ...;
+SELECT * FROM dim_mahsulot;
+  </script>
+  <script type="text/plain" class="yechim">
+INSERT INTO dim_mahsulot(nom, kategoriya, brend)
+SELECT DISTINCT mahsulot, kategoriya, brend FROM stg_chek ORDER BY mahsulot;
+SELECT * FROM dim_mahsulot;
+  </script></div>
+
+  <div class="w-sql" data-title="3. Fakt jadvalini yuklash (kalit qidirish)" data-desc="O‘lchovlar tayyor. stg_chek dan fakt_savdo(chek_id, sana_key, dokon_key, mahsulot_key, mijoz_key, soni, summa) ni yuklang: sana_key = YYYYMMDD butun son, kalitlar — o‘lchovlardan nom/karta bo‘yicha, kartasiz xaridlarda mijoz_key = 0, summa = soni × narx." data-tekshir="SELECT chek_id, sana_key, dokon_key, mahsulot_key, mijoz_key, soni, summa FROM fakt_savdo ORDER BY chek_id, mahsulot_key" data-rows="12">
+  <script type="text/plain" class="baza">
+CREATE TABLE stg_chek(chek_id INTEGER, sana TEXT, dokon TEXT, shahar TEXT, mahsulot TEXT, kategoriya TEXT, brend TEXT, karta TEXT, soni INTEGER, narx INTEGER);
+INSERT INTO stg_chek VALUES
+(101,'2026-04-03','Korzinka Chilonzor','Toshkent','Guruch 5kg','Bakaleya','Lazer','K-001',2,78000),
+(101,'2026-04-03','Korzinka Chilonzor','Toshkent','Choy 100g','Ichimliklar','Ahmad','K-001',1,18000),
+(102,'2026-04-03','Makro Andijon','Andijon','Yog‘ 1L','Bakaleya','Oltin','K-002',3,21000),
+(104,'2026-04-04','Makro Andijon','Andijon','Guruch 5kg','Bakaleya','Lazer',NULL,1,75000),
+(106,'2026-04-05','Korzinka Chilonzor','Toshkent','Sovun','Maishiy','Duru','K-002',2,6500);
+CREATE TABLE dim_dokon(dokon_key INTEGER PRIMARY KEY, nom TEXT, shahar TEXT);
+INSERT INTO dim_dokon VALUES (1,'Korzinka Chilonzor','Toshkent'),(3,'Makro Andijon','Andijon');
+CREATE TABLE dim_mahsulot(mahsulot_key INTEGER PRIMARY KEY, nom TEXT, kategoriya TEXT, brend TEXT);
+INSERT INTO dim_mahsulot VALUES (1,'Guruch 5kg','Bakaleya','Lazer'),(2,'Yog‘ 1L','Bakaleya','Oltin'),(3,'Choy 100g','Ichimliklar','Ahmad'),(5,'Sovun','Maishiy','Duru');
+CREATE TABLE dim_mijoz(mijoz_key INTEGER PRIMARY KEY, karta TEXT);
+INSERT INTO dim_mijoz VALUES (0,'NOMA’LUM'),(1,'K-001'),(2,'K-002');
+CREATE TABLE fakt_savdo(chek_id INTEGER, sana_key INTEGER, dokon_key INTEGER, mahsulot_key INTEGER, mijoz_key INTEGER, soni INTEGER, summa INTEGER);
+  </script>
+  <script type="text/plain" class="kod">
+INSERT INTO fakt_savdo
+SELECT s.chek_id, ...
+FROM stg_chek s
+JOIN dim_dokon d ON d.nom = s.dokon;
+SELECT * FROM fakt_savdo;
+  </script>
+  <script type="text/plain" class="yechim">
+INSERT INTO fakt_savdo
+SELECT s.chek_id, CAST(REPLACE(s.sana, '-', '') AS INTEGER), d.dokon_key, m.mahsulot_key,
+       COALESCE(mj.mijoz_key, 0), s.soni, s.soni * s.narx
+FROM stg_chek s
+JOIN dim_dokon d ON d.nom = s.dokon
+JOIN dim_mahsulot m ON m.nom = s.mahsulot
+LEFT JOIN dim_mijoz mj ON mj.karta = s.karta;
+SELECT * FROM fakt_savdo;
+  </script></div>
+
+  <div class="w-sql" data-title="4. Shahar × kategoriya" data-desc="Yulduz ustida: har bir (shahar, kategoriya) juftligi uchun tushum va sotilgan soni. Shahar, keyin tushum (kamayish) bo‘yicha saralang." data-rows="8">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_sana(sana_key INTEGER PRIMARY KEY, sana TEXT, oy INTEGER, chorak INTEGER, yil INTEGER, hafta_kuni TEXT, dam_olish INTEGER);
+INSERT INTO dim_sana VALUES (20260403,'2026-04-03',4,2,2026,'Juma',0),(20260404,'2026-04-04',4,2,2026,'Shanba',1),(20260405,'2026-04-05',4,2,2026,'Yakshanba',1),(20260406,'2026-04-06',4,2,2026,'Dushanba',0),(20260407,'2026-04-07',4,2,2026,'Seshanba',0);
+CREATE TABLE dim_dokon(dokon_key INTEGER PRIMARY KEY, nom TEXT, shahar TEXT, format TEXT);
+INSERT INTO dim_dokon VALUES (1,'Korzinka Chilonzor','Toshkent','supermarket'),(2,'Korzinka Yunusobod','Toshkent','supermarket'),(3,'Makro Andijon','Andijon','gipermarket'),(4,'Havas Samarqand','Samarqand','diskaunter');
+CREATE TABLE dim_mahsulot(mahsulot_key INTEGER PRIMARY KEY, nom TEXT, kategoriya TEXT, brend TEXT);
+INSERT INTO dim_mahsulot VALUES (1,'Guruch 5kg','Bakaleya','Lazer'),(2,'Yog‘ 1L','Bakaleya','Oltin'),(3,'Choy 100g','Ichimliklar','Ahmad'),(4,'Sharbat 1L','Ichimliklar','Bliss'),(5,'Sovun','Maishiy','Duru');
+CREATE TABLE fakt_savdo(chek_id INTEGER, sana_key INTEGER, dokon_key INTEGER, mahsulot_key INTEGER, mijoz_key INTEGER, soni INTEGER, summa INTEGER);
+INSERT INTO fakt_savdo VALUES (101,20260403,1,1,1,2,156000),(101,20260403,1,3,1,1,18000),(102,20260403,3,2,2,3,63000),(103,20260404,2,4,3,4,60000),(104,20260404,3,1,0,1,75000),(105,20260405,4,3,4,2,34000),(105,20260405,4,5,4,5,30000),(106,20260405,1,5,2,2,13000),(107,20260406,2,1,1,1,78000),(108,20260406,3,4,5,6,84000),(109,20260407,4,2,0,2,41000),(110,20260407,1,2,3,1,22000);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT d.shahar, m.kategoriya, SUM(f.summa) AS tushum, SUM(f.soni) AS soni
+FROM fakt_savdo f
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT d.shahar, m.kategoriya, SUM(f.summa) AS tushum, SUM(f.soni) AS soni
+FROM fakt_savdo f
+JOIN dim_dokon d ON d.dokon_key = f.dokon_key
+JOIN dim_mahsulot m ON m.mahsulot_key = f.mahsulot_key
+GROUP BY d.shahar, m.kategoriya
+ORDER BY d.shahar, tushum DESC;
+  </script></div>
+
+  <div class="w-sql" data-title="5. O‘rtacha chek: ish kuni va dam olish" data-desc="dam_olish (0/1) bo‘yicha: cheklar soni (COUNT(DISTINCT chek_id)), tushum va o‘rtacha chek = tushum / cheklar soni (butun son, CAST(… AS INTEGER)). dam_olish bo‘yicha saralang. Diqqat: o‘rtacha chek — AVG(summa) emas (u chek qatorining o‘rtachasi)!" data-rows="8">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_sana(sana_key INTEGER PRIMARY KEY, sana TEXT, oy INTEGER, chorak INTEGER, yil INTEGER, hafta_kuni TEXT, dam_olish INTEGER);
+INSERT INTO dim_sana VALUES (20260403,'2026-04-03',4,2,2026,'Juma',0),(20260404,'2026-04-04',4,2,2026,'Shanba',1),(20260405,'2026-04-05',4,2,2026,'Yakshanba',1),(20260406,'2026-04-06',4,2,2026,'Dushanba',0),(20260407,'2026-04-07',4,2,2026,'Seshanba',0);
+CREATE TABLE fakt_savdo(chek_id INTEGER, sana_key INTEGER, dokon_key INTEGER, mahsulot_key INTEGER, mijoz_key INTEGER, soni INTEGER, summa INTEGER);
+INSERT INTO fakt_savdo VALUES (101,20260403,1,1,1,2,156000),(101,20260403,1,3,1,1,18000),(102,20260403,3,2,2,3,63000),(103,20260404,2,4,3,4,60000),(104,20260404,3,1,0,1,75000),(105,20260405,4,3,4,2,34000),(105,20260405,4,5,4,5,30000),(106,20260405,1,5,2,2,13000),(107,20260406,2,1,1,1,78000),(108,20260406,3,4,5,6,84000),(109,20260407,4,2,0,2,41000),(110,20260407,1,2,3,1,22000);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT s.dam_olish,
+       COUNT(DISTINCT f.chek_id) AS cheklar,
+FROM fakt_savdo f
+JOIN dim_sana s ON s.sana_key = f.sana_key
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT s.dam_olish,
+       COUNT(DISTINCT f.chek_id) AS cheklar,
+       SUM(f.summa) AS tushum,
+       CAST(SUM(f.summa) / COUNT(DISTINCT f.chek_id) AS INTEGER) AS ortacha_chek
+FROM fakt_savdo f
+JOIN dim_sana s ON s.sana_key = f.sana_key
+GROUP BY s.dam_olish
+ORDER BY s.dam_olish;
+  </script></div>
+
+  <div class="w-sql" data-title="6. SCD 2: tarifni yangilash" data-desc="Click abonenti C-77 ning tarifi 2026-04-10 dan «Premium» ga o‘zgardi. dim_abonent jadvalida SCD 2 ni bajaring: joriy versiyani 2026-04-09 sanasi bilan yoping (joriy = 0) va yangi versiyani (yangi surrogat kalit, valid_from = '2026-04-10', valid_to = '9999-12-31', joriy = 1) qo‘shing. Boshqa abonentlarga tegmang." data-tekshir="SELECT abonent_key, kod, tarif, valid_from, valid_to, joriy FROM dim_abonent ORDER BY kod, valid_from" data-rows="10">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_abonent(abonent_key INTEGER PRIMARY KEY, kod TEXT, tarif TEXT, valid_from TEXT, valid_to TEXT, joriy INTEGER);
+INSERT INTO dim_abonent VALUES (1,'C-77','Standart','2025-06-01','2025-12-31',0),(2,'C-77','Biznes','2026-01-01','9999-12-31',1),(3,'C-90','Standart','2025-09-15','9999-12-31',1);
+  </script>
+  <script type="text/plain" class="kod">
+UPDATE dim_abonent SET ...
+WHERE kod = 'C-77' AND joriy = 1;
+
+INSERT INTO dim_abonent(kod, tarif, valid_from, valid_to, joriy)
+VALUES (...);
+
+SELECT * FROM dim_abonent ORDER BY kod, valid_from;
+  </script>
+  <script type="text/plain" class="yechim">
+UPDATE dim_abonent SET valid_to = '2026-04-09', joriy = 0
+WHERE kod = 'C-77' AND joriy = 1;
+INSERT INTO dim_abonent(kod, tarif, valid_from, valid_to, joriy)
+VALUES ('C-77', 'Premium', '2026-04-10', '9999-12-31', 1);
+SELECT * FROM dim_abonent ORDER BY kod, valid_from;
+  </script></div>
+
+  <div class="w-sql" data-title="7. SCD 2 bilan tarixiy hisobot" data-desc="Faktlarda tranzaksiya sanasi va abonent kodi bor (soddalashtirilgan). Har bir tranzaksiyani UNING sanasida amalda bo‘lgan tarif bilan bog‘lang (sana BETWEEN valid_from AND valid_to) va tarif bo‘yicha tranzaksiyalar soni va summasini chiqaring, tarif nomi bo‘yicha saralang." data-rows="10">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_abonent(abonent_key INTEGER PRIMARY KEY, kod TEXT, tarif TEXT, valid_from TEXT, valid_to TEXT, joriy INTEGER);
+INSERT INTO dim_abonent VALUES (1,'C-77','Standart','2025-06-01','2025-12-31',0),(2,'C-77','Biznes','2026-01-01','2026-04-09',0),(3,'C-90','Standart','2025-09-15','9999-12-31',1),(4,'C-77','Premium','2026-04-10','9999-12-31',1);
+CREATE TABLE tranz(id INTEGER, kod TEXT, sana TEXT, summa INTEGER);
+INSERT INTO tranz VALUES (1,'C-77','2025-11-20',50000),(2,'C-77','2026-02-14',120000),(3,'C-90','2026-02-15',30000),(4,'C-77','2026-04-09',90000),(5,'C-77','2026-04-10',200000),(6,'C-90','2026-04-11',45000),(7,'C-77','2026-04-12',150000);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT a.tarif, COUNT(*) AS soni, SUM(t.summa) AS summa
+FROM tranz t
+JOIN dim_abonent a ON a.kod = t.kod
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT a.tarif, COUNT(*) AS soni, SUM(t.summa) AS summa
+FROM tranz t
+JOIN dim_abonent a ON a.kod = t.kod AND t.sana BETWEEN a.valid_from AND a.valid_to
+GROUP BY a.tarif
+ORDER BY a.tarif;
+  </script></div>
+
+  <div class="w-py" data-title="8. Sana o‘lchovi generatori (Python)" data-desc="Ikki qatorda boshlanish va tugash sanasi (YYYY-MM-DD, ikkalasi kiradi). Har bir kun uchun «sana_key;sana;hafta_kuni;chorak;dam_olish» qatorini chiqaring. hafta_kuni — o‘zbekcha nom (Dushanba … Yakshanba), dam_olish — 1 (shanba/yakshanba) yoki 0. Oxirida «Kunlar: n, dam olish: k»." data-stdin="2026-04-03\n2026-04-06">
+  <script type="text/plain" class="kod">
+from datetime import date, timedelta
+KUNLAR = ["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba", "Yakshanba"]
+a = date.fromisoformat(input())
+b = date.fromisoformat(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"2026-04-03\n2026-04-06","out":"20260403;2026-04-03;Juma;2;0\n20260404;2026-04-04;Shanba;2;1\n20260405;2026-04-05;Yakshanba;2;1\n20260406;2026-04-06;Dushanba;2;0\nKunlar: 4, dam olish: 2"},{"in":"2026-03-31\n2026-04-01","out":"20260331;2026-03-31;Seshanba;1;0\n20260401;2026-04-01;Chorshanba;2;0\nKunlar: 2, dam olish: 0","nom":"chorak chegarasi"},{"in":"2026-12-31\n2027-01-01","out":"20261231;2026-12-31;Payshanba;4;0\n20270101;2027-01-01;Juma;1;0\nKunlar: 2, dam olish: 0","nom":"yil chegarasi"}]</script>
+  <script type="text/plain" class="yechim">
+from datetime import date, timedelta
+KUNLAR = ["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba", "Yakshanba"]
+a = date.fromisoformat(input())
+b = date.fromisoformat(input())
+n = k = 0
+d = a
+while d <= b:
+    dam = 1 if d.weekday() >= 5 else 0
+    print(f"{d.strftime('%Y%m%d')};{d.isoformat()};{KUNLAR[d.weekday()]};{(d.month + 2) // 3};{dam}")
+    n += 1
+    k += dam
+    d += timedelta(days=1)
+print(f"Kunlar: {n}, dam olish: {k}")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Grain aniqlanmagan yoki aralash</td><td>Ikki marta sanash, noto‘g‘ri agregatlar</td><td>Bitta fakt jadvali — bitta grain; eng past daraja</td></tr>
+    <tr><td>Faktda NULL tashqi kalit</td><td>INNER JOIN’li hisobotlardan qatorlar yo‘qoladi</td><td>«Noma’lum» qatori (kalit 0 yoki −1)</td></tr>
+    <tr><td>Tabiiy kalit (SKU, karta) PK sifatida</td><td>SCD 2 mumkin emas; manba o‘zgarsa ombor buziladi</td><td>Surrogat kalit + tabiiy kalit alohida ustunda</td></tr>
+    <tr><td>Noadditiv ko‘rsatkichni yig‘ish (narx, foiz)</td><td>Ma’nosiz sonlar</td><td>Additiv komponentlarni saqlash (summa, soni) va nisbatni so‘rovda hisoblash</td></tr>
+    <tr><td>O‘rtacha chek = AVG(summa)</td><td>Chek qatorining o‘rtachasi chiqadi</td><td>SUM(summa) / COUNT(DISTINCT chek_id)</td></tr>
+    <tr><td>Tarix muhim atributga SCD 1</td><td>Eski faktlar yangi qiymatga «ko‘chadi»</td><td>SCD 2 (valid_from, valid_to, joriy)</td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-bug data-title="Bug hunt: brendlar reytingi" data-desc="So‘rov har bir brend bo‘yicha tushumni (barcha xaridlar, kartasizlari ham) chiqarishi va kamayish tartibida saralashi kerak. Unda 3 ta xato bor." data-rows="8">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_mahsulot(mahsulot_key INTEGER PRIMARY KEY, nom TEXT, kategoriya TEXT, brend TEXT);
+INSERT INTO dim_mahsulot VALUES (1,'Guruch 5kg','Bakaleya','Lazer'),(2,'Yog‘ 1L','Bakaleya','Oltin'),(3,'Choy 100g','Ichimliklar','Ahmad'),(4,'Sharbat 1L','Ichimliklar','Bliss'),(5,'Sovun','Maishiy','Duru');
+CREATE TABLE dim_mijoz(mijoz_key INTEGER PRIMARY KEY, karta TEXT);
+INSERT INTO dim_mijoz VALUES (1,'K-001'),(2,'K-002'),(3,'K-003'),(4,'K-004'),(5,'K-005');
+CREATE TABLE fakt_savdo(chek_id INTEGER, sana_key INTEGER, dokon_key INTEGER, mahsulot_key INTEGER, mijoz_key INTEGER, soni INTEGER, summa INTEGER);
+INSERT INTO fakt_savdo VALUES (101,20260403,1,1,1,2,156000),(101,20260403,1,3,1,1,18000),(102,20260403,3,2,2,3,63000),(103,20260404,2,4,3,4,60000),(104,20260404,3,1,NULL,1,75000),(105,20260405,4,3,4,2,34000),(105,20260405,4,5,4,5,30000),(106,20260405,1,5,2,2,13000),(107,20260406,2,1,1,1,78000),(108,20260406,3,4,5,6,84000),(109,20260407,4,2,NULL,2,41000),(110,20260407,1,2,3,1,22000);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT m.brend, SUM(f.soni) * AVG(f.summa) AS tushum
+FROM fakt_savdo f
+JOIN dim_mahsulot m ON m.mahsulot_key = f.mahsulot_key
+JOIN dim_mijoz mj ON mj.mijoz_key = f.mijoz_key
+GROUP BY m.brend
+ORDER BY tushum;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT m.brend, SUM(f.summa) AS tushum
+FROM fakt_savdo f
+JOIN dim_mahsulot m ON m.mahsulot_key = f.mahsulot_key
+GROUP BY m.brend
+ORDER BY tushum DESC;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: «Uzum Market uchun yulduz» <span class="xp">+120 XP</span></h3>
+    <p>Uzum Market buyurtmalari yassi <code>stg_uzum</code> jadvalida. Grain: <b>buyurtmadagi bitta mahsulot pozitsiyasi</b>. Quyidagilarni bitta skriptda bajaring:</p>
+    <ul class="checklist">
+      <li data-pts="1"><code>dim_sotuvchi(sotuvchi_key INTEGER PRIMARY KEY, nom, viloyat)</code> — sotuvchi nomi bo‘yicha alifbo tartibida yuklang;</li>
+      <li data-pts="1"><code>dim_kategoriya(kategoriya_key INTEGER PRIMARY KEY, nom)</code> — alifbo tartibida;</li>
+      <li data-pts="1"><code>dim_sana(sana_key INTEGER PRIMARY KEY, sana, oy)</code> — staging’dagi noyob sanalar (sana_key = YYYYMMDD, oy = 'YYYY-MM');</li>
+      <li data-pts="1"><code>fakt_buyurtma(buyurtma_id, sana_key, sotuvchi_key, kategoriya_key, soni, summa)</code> — summa = soni × narx, faqat holat = 'yetkazildi' bo‘lganlar (qaytarilganlar faktga kirmaydi);</li>
+      <li data-pts="1">tekshiruv so‘rovi (avtomatik): oy, sotuvchi viloyati va kategoriya bo‘yicha tushum.</li>
+    </ul>
+    <div class="w-sql" data-title="Uzum yulduzi" data-tekshir="SELECT s.oy, d.viloyat, k.nom, SUM(f.summa), COUNT(*) FROM fakt_buyurtma f JOIN dim_sana s ON s.sana_key = f.sana_key JOIN dim_sotuvchi d ON d.sotuvchi_key = f.sotuvchi_key JOIN dim_kategoriya k ON k.kategoriya_key = f.kategoriya_key GROUP BY s.oy, d.viloyat, k.nom ORDER BY s.oy, d.viloyat, k.nom" data-rows="24">
+    <script type="text/plain" class="baza">
+CREATE TABLE stg_uzum(buyurtma_id INTEGER, sana TEXT, sotuvchi TEXT, viloyat TEXT, kategoriya TEXT, soni INTEGER, narx INTEGER, holat TEXT);
+INSERT INTO stg_uzum VALUES
+(5001,'2026-03-28','TechMart','Toshkent','Elektronika',1,2400000,'yetkazildi'),
+(5001,'2026-03-28','TechMart','Toshkent','Aksessuarlar',2,85000,'yetkazildi'),
+(5002,'2026-03-30','Andijon Textile','Andijon','Kiyim',3,120000,'yetkazildi'),
+(5003,'2026-04-01','TechMart','Toshkent','Elektronika',1,3100000,'qaytarildi'),
+(5004,'2026-04-02','Bolajon','Samarqand','Bolalar uchun',4,65000,'yetkazildi'),
+(5005,'2026-04-02','Andijon Textile','Andijon','Kiyim',1,150000,'yetkazildi'),
+(5006,'2026-04-05','TechMart','Toshkent','Aksessuarlar',5,40000,'yetkazildi'),
+(5007,'2026-04-05','Bolajon','Samarqand','Kiyim',2,90000,'yetkazildi'),
+(5008,'2026-04-06','Andijon Textile','Andijon','Kiyim',2,120000,'qaytarildi');
+    </script>
+    <script type="text/plain" class="kod">
+-- 1) o‘lchovlar
+CREATE TABLE dim_sotuvchi(sotuvchi_key INTEGER PRIMARY KEY, nom TEXT, viloyat TEXT);
+
+-- 2) fakt
+
+-- 3) tekshiruv
+    </script>
+    <script type="text/plain" class="yechim">
+CREATE TABLE dim_sotuvchi(sotuvchi_key INTEGER PRIMARY KEY, nom TEXT, viloyat TEXT);
+INSERT INTO dim_sotuvchi(nom, viloyat) SELECT DISTINCT sotuvchi, viloyat FROM stg_uzum ORDER BY sotuvchi;
+CREATE TABLE dim_kategoriya(kategoriya_key INTEGER PRIMARY KEY, nom TEXT);
+INSERT INTO dim_kategoriya(nom) SELECT DISTINCT kategoriya FROM stg_uzum ORDER BY kategoriya;
+CREATE TABLE dim_sana(sana_key INTEGER PRIMARY KEY, sana TEXT, oy TEXT);
+INSERT INTO dim_sana SELECT DISTINCT CAST(REPLACE(sana, '-', '') AS INTEGER), sana, substr(sana, 1, 7) FROM stg_uzum;
+CREATE TABLE fakt_buyurtma(buyurtma_id INTEGER, sana_key INTEGER, sotuvchi_key INTEGER, kategoriya_key INTEGER, soni INTEGER, summa INTEGER);
+INSERT INTO fakt_buyurtma
+SELECT s.buyurtma_id, CAST(REPLACE(s.sana, '-', '') AS INTEGER), d.sotuvchi_key, k.kategoriya_key, s.soni, s.soni * s.narx
+FROM stg_uzum s
+JOIN dim_sotuvchi d ON d.nom = s.sotuvchi
+JOIN dim_kategoriya k ON k.nom = s.kategoriya
+WHERE s.holat = 'yetkazildi';
+SELECT s.oy, d.viloyat, k.nom AS kategoriya, SUM(f.summa) AS tushum
+FROM fakt_buyurtma f
+JOIN dim_sana s ON s.sana_key = f.sana_key
+JOIN dim_sotuvchi d ON d.sotuvchi_key = f.sotuvchi_key
+JOIN dim_kategoriya k ON k.kategoriya_key = f.kategoriya_key
+GROUP BY s.oy, d.viloyat, k.nom
+ORDER BY s.oy, d.viloyat, k.nom;
+    </script></div>
+    <p><b>Mulohaza:</b> qaytarilgan buyurtmalarni faktdan butunlay chiqarib tashlash o‘rniga, ko‘pincha alohida <code>fakt_qaytarish</code> jadvali (galaxy sxemasi) yuritiladi — «qaytarishlar ulushi» ham muhim biznes ko‘rsatkichi.</p>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Kimball: jarayon → <b>grain</b> → o‘lchovlar → faktlar.</li>
+    <li>Fakt: FK’lar + additiv ko‘rsatkichlar; o‘lchov: surrogat PK + tavsiflovchi atributlar (denormallashgan).</li>
+    <li>Yuklash tartibi: o‘lchovlar → fakt (kalit qidirish); NULL o‘rniga «Noma’lum» qatori.</li>
+    <li>Sana o‘lchovi oldindan generatsiya qilinadi (WITH RECURSIVE yoki Python).</li>
+    <li>SCD 1 — ustidan yozish; SCD 2 — yangi versiya qatori, faktlar o‘z davridagi versiyaga bog‘lanadi.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-savat:</span><b>Chakana savdo</b>Korzinka, Makro kabi tarmoqlarning ombori aynan «chek pozitsiyasi» grain’li yulduz atrofida quriladi.</div>
+    <div><span class="e">:ik-telefon:</span><b>Telekom</b>Abonent tarifi — klassik SCD 2: har bir qo‘ng‘iroq o‘sha paytdagi tarif bo‘yicha tahlil qilinadi.</div>
+    <div><span class="e">:ik-grafik:</span><b>Power BI / Tableau</b>BI vositalari yulduzsimon modelni avtomatik «tushunadi»: o‘lchovlar — filtrlar, faktlar — grafiklar.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Korzinka savdosi uchun eng to‘g‘ri grain qaysi?","o":["Chekdagi bitta mahsulot pozitsiyasi","Do‘konning kunlik jami","Oylik hisobot","Mahsulot kategoriyasi"],"a":0,"e":"Eng past (atomar) daraja — undan har qanday agregat olinadi, teskarisi esa mumkin emas."},
+   {"q":"«Ombor qoldig‘i» qanday ko‘rsatkich?","o":["Yarim additiv (vaqt bo‘yicha qo‘shilmaydi)","To‘liq additiv","Noadditiv","O‘lchov atributi"],"a":0,"e":"Do‘konlar bo‘yicha qo‘shish mumkin, lekin dushanba va seshanba qoldiqlarini qo‘shish ma’nosiz."},
+   {"q":"chek_id fakt jadvalida qanday rol o‘ynaydi?","o":["Degenerativ o‘lchov","Additiv fakt","Surrogat kalit","SCD atributi"],"a":0,"e":"O‘z o‘lchov jadvali yo‘q identifikator; chek bo‘yicha guruhlash uchun faktda qoladi."},
+   {"q":"Mijoz shahri o‘zgarganda eski xaridlar eski shaharda qolishi kerak. Qaysi SCD turi?","o":["2-tur","1-tur","0-tur","Hech qaysi"],"a":0,"e":"2-tur: yangi versiya qatori, eski faktlar eski versiyaga bog‘langan."},
+   {"q":"Snowflake sxemaning yulduzdan asosiy farqi?","o":["O‘lchovlar normallashtirilgan (qo‘shimcha jadvallarga ajratilgan)","Fakt jadvali yo‘q","Bir nechta fakt jadvali bor","Surrogat kalitlar ishlatilmaydi"],"a":0,"e":"Mahsulot → kategoriya → bo‘lim alohida jadvallar: kam takror, lekin ko‘proq JOIN. Bir nechta fakt umumiy o‘lchovlar bilan — galaxy."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Yulduzsimon sxema nima va uning afzalliklari qanday?</summary><p>Markaziy fakt jadvali va unga bevosita bog‘langan denormallashgan o‘lchov jadvallari. Afzalliklari: sodda va tushunarli so‘rovlar, kam JOIN, tez agregatsiya, BI vositalari bilan yaxshi moslik.</p></details>
+    <details class="qa"><summary>Kimball’ning to‘rt qadamini tushuntiring.</summary><p>1) biznes jarayonni tanlash; 2) grain’ni e’lon qilish; 3) o‘lchovlarni aniqlash (qachon, qayerda, nima, kim, qanday); 4) faktlarni (o‘lchanadigan ko‘rsatkichlarni) aniqlash.</p></details>
+    <details class="qa"><summary>Grain nima uchun eng muhim qaror hisoblanadi?</summary><p>U fakt qatorining ma’nosini, qaysi o‘lchovlar va faktlar mumkinligini belgilaydi. Aralash grain ikki marta sanashga, juda yuqori grain esa batafsil savollarga javob bera olmaslikka olib keladi.</p></details>
+    <details class="qa"><summary>Surrogat kalit nima va nega tabiiy kalit yetarli emas?</summary><p>Ombor ichidagi ma’nosiz butun son. Tabiiy kalitlar o‘zgarishi, qayta ishlatilishi, turli manbalarda farqlanishi mumkin; SCD 2 da bitta tabiiy kalitning bir nechta versiyasini faqat surrogat kalit farqlaydi; butun son JOIN’lari tezroq.</p></details>
+    <details class="qa"><summary>Additiv, yarim additiv va noadditiv faktlarga misol keltiring.</summary><p>Additiv — summa, soni; yarim additiv — ombor qoldig‘i, hisob balansi; noadditiv — narx, foiz, nisbat (ular additiv komponentlardan so‘rovda hisoblanadi).</p></details>
+    <details class="qa"><summary>Sana o‘lchovi qanday tuziladi va unda qanday atributlar bo‘ladi?</summary><p>Oldindan generatsiya qilinadi (har kun — bitta qator). Atributlar: sana_key (YYYYMMDD), sana, kun, hafta kuni, hafta raqami, oy, oy nomi, chorak, yil, dam olish/bayram belgisi, moliyaviy davr.</p></details>
+    <details class="qa"><summary>SCD 1, 2 va 3-turlarini solishtiring.</summary><p>1 — ustidan yozish, tarix yo‘q; 2 — har bir o‘zgarishda yangi qator (valid_from/valid_to/joriy), to‘liq tarix; 3 — «oldingi qiymat» ustuni, faqat bitta qadam tarix.</p></details>
+    <details class="qa"><summary>Yulduz, snowflake va galaxy sxemalarining farqi nimada?</summary><p>Yulduz — denormallashgan o‘lchovlar; snowflake — o‘lchovlar normallashtirilgan ierarxik jadvallarga bo‘lingan; galaxy (fakt yulduzlari turkumi) — bir nechta fakt jadvali umumiy (conformed) o‘lchovlarni bo‘lishadi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Ma’lumotlar omborini loyihalashning yulduz (Star schema) modelini ishlab chiqish.»</b> (5 soat). Variantingiz bo‘yicha: (1) Kimball’ning 4 qadamini yozma bajaring (jarayon, grain, o‘lchovlar, faktlar); (2) yulduzsimon sxema diagrammasini chizing (kamida 4 o‘lchov, har birida kamida 3 atribut); (3) SQLite’da jadvallarni yarating, staging jadvalidan (kamida 20 qator) o‘lchov va faktlarni yuklang; (4) kamida 4 ta analitik so‘rov yozing, ulardan biri SCD 2 bilan ishlasin.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Korzinka: chakana savdo (chek pozitsiyasi) — sana, do‘kon, mahsulot, mijoz, aksiya.",
+   "Uzum Market: buyurtmalar (buyurtma pozitsiyasi) — sana, sotuvchi, kategoriya, mijoz hududi, yetkazish usuli.",
+   "Payme: to‘lovlar (bitta tranzaksiya) — sana-vaqt, merchant, xizmat turi, karta turi, foydalanuvchi.",
+   "Toshkent metrosi: o‘tishlar (bitta turniket o‘tishi) — sana, soat, bekat (liniya), to‘lov turi, yo‘lovchi toifasi.",
+   "hh.uz: arizalar (vakansiyaga bitta ariza) — sana, vakansiya, kompaniya, nomzod, kanal.",
+   "Universitet: baholar (talaba-fan-nazorat) — semestr, talaba (SCD 2: guruh), fan, o‘qituvchi, nazorat turi.",
+   "Poliklinika: qabullar (bitta qabul) — sana, shifokor, bo‘lim, bemor (SCD 2: manzil), tashxis guruhi.",
+   "Yandex Go: safarlar (bitta safar) — sana-vaqt, haydovchi (SCD 2: avtomobil), tarif, tuman, to‘lov usuli.",
+   "Makro: ombor harakati (kirim/chiqim) — sana, ombor, mahsulot, yetkazib beruvchi, harakat turi.",
+   "Telekom (Ucell/Beeline): qo‘ng‘iroqlar — sana, abonent (SCD 2: tarif), yo‘nalish, xizmat turi.",
+   "my.gov.uz: davlat xizmatlari — ariza sanasi, xizmat, idora, hudud, natija.",
+   "Mehmonxona: bronlar — kirish sanasi, xona turi, mijoz mamlakati, kanal (Booking, sayt), tarif."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Kimball 4 qadami va grain aniq e’lon qilingan</td><td>1</td></tr>
+    <tr><td>Sxema diagrammasi: fakt/o‘lchovlar, kalitlar, additivlik to‘g‘ri</td><td>1</td></tr>
+    <tr><td>SQL: jadvallar, staging’dan yuklash, «Noma’lum» qatori, sana o‘lchovi</td><td>2</td></tr>
+    <tr><td>4 ta analitik so‘rov, shu jumladan SCD 2</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Yulduz</b>Fakt markazda, denormallashgan o‘lchovlar atrofda — sodda va tez so‘rovlar.</div>
+    <div><b>Grain</b>Loyihaning eng muhim qarori; bitta fakt — bitta grain.</div>
+    <div><b>Kalitlar</b>Surrogat PK, tabiiy kalit atribut sifatida; «Noma’lum» qatori NULL o‘rniga.</div>
+    <div><b>Yuklash</b>O‘lchovlar → fakt; kalit qidirish JOIN orqali; summalarni staging bilan solishtirish.</div>
+    <div><b>Sana o‘lchovi</b>Oldindan generatsiya: WITH RECURSIVE yoki Python.</div>
+    <div><b>SCD 2</b>valid_from / valid_to / joriy — tarix saqlanadi, faktlar o‘z davriga bog‘lanadi.</div>
+    <div><b>Keyingi qadam</b>Yulduz tayyor — endi undan OLAP kub quramiz (7-amaliyot).</div>
+  </div>
+</section>

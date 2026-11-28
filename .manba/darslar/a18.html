@@ -1,0 +1,737 @@
+<!--meta
+{
+  "lead": "Toshkent metrosi — bekatlar va ular orasidagi yo‘llar; Telegram — foydalanuvchilar va obunalar; Payme — kartalar va pul o‘tkazmalari. Bularning barchasi <b>graf</b>. Bugun graf ma’lumotlarini uch xil modellashtirasiz (qo‘shnilik ro‘yxati, matritsa, omborda qirralar jadvali) va ular ustida asosiy tahlillarni noldan yozasiz: daraja, BFS va Dijkstra yo‘llari, bog‘lamli komponentlar, yaqinlik (closeness), oraliq (betweenness) markazlik va klaster koeffitsienti.",
+  "goals": [
+    "graf ma’lumotlarini qo‘shnilik ro‘yxati (dict), qo‘shnilik matritsasi (numpy) va qirralar jadvali (SQL) ko‘rinishida modellashtira olasiz",
+    "BFS bilan eng qisqa yo‘lni (qadamlar bo‘yicha) va Dijkstra bilan vaznli eng qisqa yo‘lni topa olasiz",
+    "bog‘lamli komponentlarni aniqlab, tarmoqning «zaif nuqtalari»ni baholay olasiz",
+    "daraja, yaqinlik va oraliq markazlikni hisoblab, natijalarni talqin qila olasiz",
+    "lokal klaster koeffitsientini va uchburchaklar sonini hisoblay olasiz",
+    "SQL’da daraja va rekursiv CTE bilan «k qadamda yetib boriladigan» tugunlarni topa olasiz"
+  ],
+  "z": "Hammasi bog‘langan",
+  "pyto": "Graf masalasini yechishdan oldin uch savol: <b>yo‘nalganmi</b> (obuna — ha, do‘stlik — yo‘q)? <b>vaznlimi</b> (masofa, vaqt, summa)? <b>qanchalik katta</b> (matritsa n² xotira oladi — million tugunda faqat ro‘yxat yoki jadval)?"
+}
+-->
+<div class="hook"><b class="q">Agar «Paxtakor» bekati bir kunga yopilsa, metro tarmog‘i qanchalik zarar ko‘radi?</b><p>Javob bekatdagi yo‘lovchilar soniga emas, uning <b>tarmoqdagi o‘rniga</b> bog‘liq. Ba’zi bekatlar orqali juda ko‘p eng qisqa yo‘llar o‘tadi — ular «ko‘prik» vazifasini bajaradi. Graf nazariyasida bu <b>oraliq markazlik</b> (betweenness centrality) deyiladi. Xuddi shu o‘lchov bilan firibgarlar tarmog‘idagi «pul yuvuvchi» kartani, Telegram’dagi xabarlarni guruhlar orasida tarqatuvchi foydalanuvchini yoki elektr tarmog‘idagi eng xavfli podstansiyani topish mumkin. Bugun bu hisoblarni o‘zingiz yozasiz va metro xaritasida sinaysiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Graf G = (V, E)","d":"Tugunlar (vertex, node) to‘plami V va ular orasidagi qirralar (edge) to‘plami E. Yo‘nalgan (obuna) yoki yo‘nalmagan (do‘stlik), vaznli (vaqt, summa) yoki vaznsiz bo‘ladi."},
+   {"t":"Qo‘shnilik ro‘yxati","d":"Har bir tugun uchun qo‘shnilari ro‘yxati: <code>{\"Chorsu\": [\"Tinchlik\", \"G‘afur G‘ulom\"]}</code>. Siyrak graflar uchun tejamkor — xotira O(V + E)."},
+   {"t":"Qo‘shnilik matritsasi","d":"n×n matritsa A, A[i][j] = 1 agar i–j qirra bo‘lsa. Xotira O(n²), lekin chiziqli algebra imkoniyati: A² — 2 qadamli yo‘llar soni."},
+   {"t":"Daraja (degree)","d":"Tugunga tegishli qirralar soni. Yo‘nalgan grafda kiruvchi (in-degree) va chiquvchi (out-degree) darajalar farqlanadi."},
+   {"t":"BFS / Dijkstra","d":"BFS — vaznsiz grafda eng kam qadamli yo‘l; Dijkstra — manfiy bo‘lmagan vaznli grafda eng qisqa (eng arzon) yo‘l, ustuvor navbat (heap) bilan."},
+   {"t":"Yaqinlik markazligi (closeness)","d":"<code>C(v) = (n−1) / Σ d(v, u)</code> — tugun boshqalarga o‘rtacha qanchalik yaqin. Katta qiymat — markazda joylashgan."},
+   {"t":"Oraliq markazlik (betweenness)","d":"<code>B(v) = Σ σ<sub>st</sub>(v)/σ<sub>st</sub></code> — v orqali o‘tadigan eng qisqa yo‘llar ulushi yig‘indisi. «Ko‘prik» tugunlarni topadi (Brandes algoritmi)."},
+   {"t":"Klaster koeffitsienti","d":"Tugun qo‘shnilari orasidagi mavjud qirralar ulushi: <code>C(v) = 2L / (k(k−1))</code>. «Do‘stlarimning do‘stlari ham do‘stmi?»"}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>14-ma’ruzada subgraf, markazlik va klaster koeffitsienti tushunchalarini ko‘rdik. Amaliyotda birinchi qaror — grafni <b>qanday saqlash</b>:</p>
+  <div class="table-wrap"><div class="cap">18.1-jadval. Graf ma’lumotlarini modellashtirish usullari</div>
+  <table><thead><tr><th>Ko‘rinish</th><th>Python / SQL</th><th>Xotira</th><th>Qulay amallar</th></tr></thead><tbody>
+    <tr><td>Qirralar ro‘yxati</td><td><code>[(a, b, w), …]</code> / jadval <code>yol(a, b, vaqt)</code></td><td>O(E)</td><td>saqlash, import, SQL agregatlar</td></tr>
+    <tr><td>Qo‘shnilik ro‘yxati</td><td><code>dict[str, list]</code></td><td>O(V + E)</td><td>BFS, DFS, Dijkstra, qo‘shnilarni sanash</td></tr>
+    <tr><td>Qo‘shnilik matritsasi</td><td><code>numpy.ndarray</code> n×n</td><td>O(V²)</td><td>A<sup>k</sup>, spektral tahlil, uchburchaklar (trace(A³)/6)</td></tr>
+    <tr><td>Graf ma’lumotlar bazasi</td><td>Neo4j (Cypher), Amazon Neptune</td><td>tugun + munosabat</td><td>ko‘p qadamli so‘rovlar, naqsh qidirish</td></tr>
+  </tbody></table></div>
+  <p>Ushbu darsda Toshkent metrosining <b>soddalashtirilgan</b> sxemasidan foydalanamiz: uch liniya (Chilonzor, O‘zbekiston, Yunusobod) va ular orasidagi uchta o‘tish joyi — Paxtakor ↔ Alisher Navoiy, Amir Temur xiyoboni ↔ Yunus Rajabiy, Oybek ↔ Ming O‘rik. Halqa liniyasi va oxirgi yillarda ochilgan bekatlar soddalik uchun kiritilmagan.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 640 190" role="img" aria-label="Grafni saqlashning uch usuli">
+      <g font-family="JetBrains Mono, monospace" font-size="12">
+        <g stroke="#C8BEA8" stroke-width="2"><line x1="40" y1="60" x2="120" y2="40"/><line x1="40" y1="60" x2="90" y2="130"/><line x1="120" y1="40" x2="90" y2="130"/><line x1="90" y1="130" x2="160" y2="150"/></g>
+        <g fill="#F5B83D"><circle cx="40" cy="60" r="13"/><circle cx="120" cy="40" r="13"/><circle cx="90" cy="130" r="13"/><circle cx="160" cy="150" r="13"/></g>
+        <g fill="#14110C" text-anchor="middle" font-weight="700"><text x="40" y="64">A</text><text x="120" y="44">B</text><text x="90" y="134">C</text><text x="160" y="154">D</text></g>
+        <text x="100" y="182" fill="#C8BEA8" text-anchor="middle">graf</text>
+        <text x="230" y="40" fill="#4FD1C5">qo‘shnilik ro‘yxati</text>
+        <text x="230" y="64" fill="#F4EEE2">A: [B, C]</text><text x="230" y="84" fill="#F4EEE2">B: [A, C]</text><text x="230" y="104" fill="#F4EEE2">C: [A, B, D]</text><text x="230" y="124" fill="#F4EEE2">D: [C]</text>
+        <text x="430" y="40" fill="#4FD1C5">matritsa A</text>
+        <text x="430" y="64" fill="#8C836F">   A B C D</text>
+        <text x="430" y="84" fill="#F4EEE2">A  0 1 1 0</text><text x="430" y="104" fill="#F4EEE2">B  1 0 1 0</text><text x="430" y="124" fill="#F4EEE2">C  1 1 0 1</text><text x="430" y="144" fill="#F4EEE2">D  0 0 1 0</text>
+      </g>
+    </svg>
+    <figcaption><b>18.1-rasm.</b> Bitta graf — ikki xil xotiradagi ko‘rinish. Matritsa simmetrik: graf yo‘nalmagan</figcaption>
+  </figure>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Yo‘nalmagan grafda barcha tugunlar darajalari yig‘indisi qirralar sonining ikki baravariga teng.","a":true,"e":"Har bir qirra ikki uchining har biriga bittadan daraja qo‘shadi (qo‘l siqishish lemmasi)."},
+   {"s":"Million foydalanuvchili ijtimoiy tarmoq uchun qo‘shnilik matritsasi eng tejamkor ko‘rinish.","a":false,"e":"10¹² katakning deyarli hammasi 0 — siyrak graflar uchun ro‘yxat yoki siyrak matritsa (CSR) kerak."},
+   {"s":"BFS vaznli grafda ham eng qisqa (eng kam vaqtli) yo‘lni topadi.","a":false,"e":"BFS qadamlar sonini kamaytiradi. Vaznlar turlicha bo‘lsa — Dijkstra."},
+   {"s":"Klaster koeffitsienti 1 bo‘lgan tugunning barcha qo‘shnilari o‘zaro bog‘langan.","a":true,"e":"Ya’ni tugun va qo‘shnilari to‘liq subgraf (klika) hosil qiladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Graf tahlili" data-sub="18-amaliy">
+  <h2>Grafik ma’lumotlarni modellashtirish va grafiklar asosida tahlil qilish</h2>
+  <p class="lead-p">Ish tartibi: (1) grafni omborda jadval sifatida saqlash va SQL’da tahlil; (2) Python’da qo‘shnilik ro‘yxati va BFS; (3) markazlik ko‘rsatkichlari; (4) matritsa usuli. Keyin — metro simulyatori va mustaqil topshiriqlar.</p>
+
+  <h3>Namunaviy topshiriq 1. Graf omborda: qirralar jadvali va SQL tahlili</h3>
+  <p><b>Shart:</b> metro bo‘laklari <code>yol(a, b, vaqt)</code> jadvalida (vaqt — daqiqa, yo‘nalmagan), bekatlar esa <code>bekat(nom, liniya)</code> jadvalida. Har bir bekatning darajasini va o‘tish bekatlarini toping.</p>
+  <ol class="steps">
+    <li><div class="st-title">Yo‘nalmagan qirrani «ikki tomonlama» qilish</div><p><code>SELECT a, b FROM yol UNION ALL SELECT b, a FROM yol</code> — har qirra ikki yo‘nalishda. Shundan keyin <code>GROUP BY</code> daraja beradi.</p></li>
+    <li><div class="st-title">O‘tish qirralari</div><p>Ikki uchi turli liniyada bo‘lgan qirra — o‘tish (transfer). Buni <code>bekat</code> jadvali bilan ikki marta JOIN qilib topamiz.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna 1: daraja va o‘tishlar">
+  <script type="text/plain" class="baza">
+CREATE TABLE bekat(nom TEXT PRIMARY KEY, liniya TEXT);
+INSERT INTO bekat VALUES
+('Chorsu','O‘zbekiston'),('G‘afur G‘ulom','O‘zbekiston'),('Alisher Navoiy','O‘zbekiston'),('O‘zbekiston','O‘zbekiston'),('Kosmonavtlar','O‘zbekiston'),('Oybek','O‘zbekiston'),
+('Bunyodkor','Chilonzor'),('Paxtakor','Chilonzor'),('Mustaqillik maydoni','Chilonzor'),('Amir Temur xiyoboni','Chilonzor'),('Hamid Olimjon','Chilonzor'),
+('Abdulla Qodiriy','Yunusobod'),('Yunus Rajabiy','Yunusobod'),('Ming O‘rik','Yunusobod');
+CREATE TABLE yol(a TEXT, b TEXT, vaqt INTEGER);
+INSERT INTO yol VALUES
+('Chorsu','G‘afur G‘ulom',2),('G‘afur G‘ulom','Alisher Navoiy',2),('Alisher Navoiy','O‘zbekiston',2),('O‘zbekiston','Kosmonavtlar',2),('Kosmonavtlar','Oybek',2),
+('Bunyodkor','Paxtakor',2),('Paxtakor','Mustaqillik maydoni',2),('Mustaqillik maydoni','Amir Temur xiyoboni',2),('Amir Temur xiyoboni','Hamid Olimjon',2),
+('Abdulla Qodiriy','Yunus Rajabiy',2),('Yunus Rajabiy','Ming O‘rik',2),
+('Paxtakor','Alisher Navoiy',4),('Amir Temur xiyoboni','Yunus Rajabiy',4),('Oybek','Ming O‘rik',4);
+  </script>
+  <script type="text/plain" class="kod">
+-- 1) daraja: har bir bekatdan nechta yo'l chiqadi
+WITH ikki AS (SELECT a AS u, b AS v FROM yol UNION ALL SELECT b, a FROM yol)
+SELECT u AS bekat, COUNT(*) AS daraja
+FROM ikki GROUP BY u ORDER BY daraja DESC, bekat;
+
+-- 2) o'tish qirralari (oxirgi SELECT natijasi ko'rsatiladi)
+SELECT y.a, ba.liniya AS liniya_a, y.b, bb.liniya AS liniya_b, y.vaqt
+FROM yol y
+JOIN bekat ba ON ba.nom = y.a
+JOIN bekat bb ON bb.nom = y.b
+WHERE ba.liniya <> bb.liniya;
+  </script></div>
+
+  <h3>Namunaviy topshiriq 2. Python: qo‘shnilik ro‘yxati, BFS va komponentlar</h3>
+  <p><b>Shart:</b> qirralar ro‘yxatidan qo‘shnilik lug‘atini quring, Chorsu’dan barcha bekatlargacha qadamlar sonini BFS bilan toping. So‘ng «Paxtakor» va «Amir Temur xiyoboni» yopilsa, tarmoq nechta komponentga bo‘linishini tekshiring.</p>
+  <ol class="steps">
+    <li><div class="st-title">dict + setdefault</div><p>Yo‘nalmagan graf: har qirrani ikki tomonga yozamiz.</p></li>
+    <li><div class="st-title">BFS — navbat (deque)</div><p>Manbadan qatlam-qatlam kengayamiz: avval 1 qadamdagilar, keyin 2 qadamdagilar… Birinchi marta ko‘rilgan masofa — eng qisqasi.</p></li>
+    <li><div class="st-title">Komponentlar</div><p>Hali ko‘rilmagan har bir tugundan yangi BFS — yangi komponent.</p></li>
+  </ol>
+  <div class="w-py" data-title="Namuna 2: BFS va komponentlar" data-desc="yopiq to‘plamiga boshqa bekatlarni qo‘shib, komponentlar qanday o‘zgarishini kuzating.">
+  <script type="text/plain" class="kod">
+from collections import deque
+
+yollar = [("Chorsu","G'afur G'ulom"),("G'afur G'ulom","Alisher Navoiy"),("Alisher Navoiy","O'zbekiston"),
+          ("O'zbekiston","Kosmonavtlar"),("Kosmonavtlar","Oybek"),("Bunyodkor","Paxtakor"),
+          ("Paxtakor","Mustaqillik maydoni"),("Mustaqillik maydoni","Amir Temur xiyoboni"),
+          ("Amir Temur xiyoboni","Hamid Olimjon"),("Abdulla Qodiriy","Yunus Rajabiy"),
+          ("Yunus Rajabiy","Ming O'rik"),("Paxtakor","Alisher Navoiy"),
+          ("Amir Temur xiyoboni","Yunus Rajabiy"),("Oybek","Ming O'rik")]
+
+def graf(yollar, yopiq=()):
+    g = {}
+    for a, b in yollar:
+        for x in (a, b):
+            if x not in yopiq:
+                g.setdefault(x, [])          # yakkalanib qolgan bekat ham tugun
+        if a in yopiq or b in yopiq:
+            continue
+        g.setdefault(a, []).append(b)
+        g.setdefault(b, []).append(a)
+    return g
+
+def bfs(g, s):
+    d = {s: 0}
+    nav = deque([s])
+    while nav:
+        v = nav.popleft()
+        for u in g[v]:
+            if u not in d:
+                d[u] = d[v] + 1
+                nav.append(u)
+    return d
+
+g = graf(yollar)
+for bekat, q in sorted(bfs(g, "Chorsu").items(), key=lambda x: x[1]):
+    print(f"{q} qadam: {bekat}")
+
+def komponentlar(g):
+    korilgan, natija = set(), []
+    for v in g:
+        if v not in korilgan:
+            c = set(bfs(g, v))
+            korilgan |= c
+            natija.append(sorted(c))
+    return natija
+
+yopiq = {"Paxtakor", "Amir Temur xiyoboni"}
+print("\nYopiq:", yopiq)
+for i, c in enumerate(komponentlar(graf(yollar, yopiq)), 1):
+    print(f"Komponent {i}: {c}")
+  </script></div>
+
+  <h3>Laboratoriya: metro tarmog‘i markazlik simulyatori</h3>
+  <p>Quyida soddalashtirilgan metro grafi (31 bekat). Yuqoridagi tugmalar bilan rejimni tanlang:</p>
+  <ul>
+    <li><b>Markazlik</b>: daraja, yaqinlik yoki oraliq markazlik bo‘yicha tugun o‘lchami va rangi o‘zgaradi; o‘ngda top-5.</li>
+    <li><b>Yo‘l topish</b>: ikki bekatni bosing — BFS eng kam bekatli yo‘lni ko‘rsatadi.</li>
+    <li><b>Bekatni yopish</b>: bekatni bosib yoping/oching — markazliklar, komponentlar soni va o‘rtacha yo‘l uzunligi qayta hisoblanadi. Qaysi bekat yopilganda tarmoq ikkiga bo‘linadi?</li>
+  </ul>
+  <div class="card" id="a18-mt">
+    <style>
+      #a18-mt .a18-wrap{display:grid;grid-template-columns:minmax(0,3fr) minmax(180px,1fr);gap:12px}
+      @media (max-width:760px){#a18-mt .a18-wrap{grid-template-columns:1fr}}
+      #a18-mt svg{width:100%;height:auto;background:var(--code-bg);border-radius:12px;display:block}
+      #a18-mt svg text{font:9px 'JetBrains Mono',monospace;fill:#C8BEA8;pointer-events:none}
+      #a18-mt svg circle{cursor:pointer;transition:r .25s}
+      #a18-mt .a18-side{background:var(--surface-2);border-radius:12px;padding:10px 12px;font:.82rem/1.55 var(--f-mono)}
+      #a18-mt .a18-side b{color:var(--accent)}
+      #a18-mt .row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+      #a18-mt .btn.on{background:var(--accent);color:var(--bg)}
+      #a18-mt .a18-msg{margin-top:10px;padding:8px 12px;border-radius:10px;background:var(--surface-2);font:.85rem var(--f-mono)}
+    </style>
+    <h4 style="margin-top:0">:ik-tarmoq: Toshkent metrosi: markazlik, yo‘llar va zaif nuqtalar</h4>
+    <div class="row">
+      <button class="btn sm on" type="button" data-m="deg">Daraja</button><button class="btn sm" type="button" data-m="clo">Yaqinlik</button><button class="btn sm" type="button" data-m="bet">Oraliq</button>
+      <span style="width:12px"></span>
+      <button class="btn sm on" type="button" data-r="info">Ko‘rish</button><button class="btn sm" type="button" data-r="yol">Yo‘l topish</button><button class="btn sm" type="button" data-r="yop">Bekatni yopish</button>
+      <button class="btn sm a18-rs" type="button">↺ Hammasini ochish</button>
+    </div>
+    <div class="a18-wrap">
+      <svg viewBox="0 0 700 440" aria-label="Metro grafi"></svg>
+      <div class="a18-side"></div>
+    </div>
+    <div class="a18-msg">Rejimni tanlang va bekatlarni bosing.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a18-mt'); if(!w) return;
+    var NS='http://www.w3.org/2000/svg', svg=w.querySelector('svg');
+    var L={C:['#FB7185',[['Olmazor',55,420],['Chilonzor',95,392],['Mirzo Ulug‘bek',135,364],['Novza',175,336],['Milliy bog‘',215,308],['Bunyodkor',258,280],['Paxtakor',305,250],['Mustaqillik maydoni',365,222],['Amir Temur xiyoboni',430,200],['Hamid Olimjon',525,178],['Pushkin',585,160],['Buyuk Ipak Yo‘li',645,142]]],
+           O:['#60A5FA',[['Beruniy',40,70],['Tinchlik',95,100],['Chorsu',150,130],['G‘afur G‘ulom',205,160],['Alisher Navoiy',265,205],['O‘zbekiston',330,300],['Kosmonavtlar',385,325],['Oybek',445,345],['Toshkent',510,365],['Mashinasozlar',570,385],['Do‘stlik',630,405]]],
+           Y:['#34D399',[['Turkiston',480,18],['Yunusobod',480,44],['Shahriston',480,70],['Bodomzor',480,96],['Minor',480,122],['Abdulla Qodiriy',480,150],['Yunus Rajabiy',470,228],['Ming O‘rik',465,318]]]};
+    var N=[],idx={},E=[],k;
+    for(k in L){ L[k][1].forEach(function(s,i){ idx[s[0]]=N.length; N.push({n:s[0],x:s[1],y:s[2],c:L[k][0]}); if(i>0) E.push([idx[L[k][1][i-1][0]],idx[s[0]],0]); }); }
+    [['Paxtakor','Alisher Navoiy'],['Amir Temur xiyoboni','Yunus Rajabiy'],['Oybek','Ming O‘rik']].forEach(function(p){E.push([idx[p[0]],idx[p[1]],1]);});
+    var closed={}, metric='deg', mode='info', sel=[], path=[];
+    function adj(){var A=N.map(function(){return [];}); E.forEach(function(e){ if(closed[e[0]]||closed[e[1]]) return; A[e[0]].push(e[1]); A[e[1]].push(e[0]); }); return A;}
+    function bfs(A,s){var d=N.map(function(){return -1;}),p=N.map(function(){return -1;}),q=[s];d[s]=0;while(q.length){var v=q.shift();A[v].forEach(function(u){if(d[u]<0){d[u]=d[v]+1;p[u]=v;q.push(u);}});}return [d,p];}
+    function metrics(A){
+      var n=N.length,deg=[],clo=[],bet=N.map(function(){return 0;}),s,i;
+      for(i=0;i<n;i++) deg.push(closed[i]?0:A[i].length);
+      for(s=0;s<n;s++){ if(closed[s]){clo.push(0);continue;} var d=bfs(A,s)[0],sm=0,r=0; d.forEach(function(x){if(x>0){sm+=x;r++;}}); clo.push(sm?r/sm:0); }
+      for(s=0;s<n;s++){ if(closed[s]) continue;
+        var S=[],P=N.map(function(){return [];}),sg=N.map(function(){return 0;}),dd=N.map(function(){return -1;}),Q=[s]; sg[s]=1; dd[s]=0;
+        while(Q.length){var v=Q.shift();S.push(v);A[v].forEach(function(u){if(dd[u]<0){dd[u]=dd[v]+1;Q.push(u);} if(dd[u]===dd[v]+1){sg[u]+=sg[v];P[u].push(v);}});}
+        var de=N.map(function(){return 0;}); while(S.length){var u=S.pop(); P[u].forEach(function(v){de[v]+=sg[v]/sg[u]*(1+de[u]);}); if(u!==s) bet[u]+=de[u];}
+      }
+      bet=bet.map(function(x){return x/2;});
+      return {deg:deg,clo:clo,bet:bet};
+    }
+    function comps(A){var seen={},c=0,i; for(i=0;i<N.length;i++){ if(closed[i]||seen[i]) continue; c++; var d=bfs(A,i)[0]; d.forEach(function(x,j){if(x>=0) seen[j]=1;}); } return c;}
+    function avgpath(A){var sm=0,c=0; for(var s=0;s<N.length;s++){ if(closed[s]) continue; bfs(A,s)[0].forEach(function(x){if(x>0){sm+=x;c++;}}); } return c?sm/c:0;}
+    function el(t,a){var e=document.createElementNS(NS,t); for(var k in a) e.setAttribute(k,a[k]); return e;}
+    function draw(){
+      var A=adj(), M=metrics(A), v=M[metric], mx=Math.max.apply(null,v)||1;
+      while(svg.firstChild) svg.removeChild(svg.firstChild);
+      var onp={}; for(var i=0;i+1<path.length;i++){onp[path[i]+'-'+path[i+1]]=1;onp[path[i+1]+'-'+path[i]]=1;}
+      E.forEach(function(e){var a=N[e[0]],b=N[e[1]],off=closed[e[0]]||closed[e[1]],hp=onp[e[0]+'-'+e[1]];
+        svg.appendChild(el('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:hp?'#F5B83D':(e[2]?'#C8BEA8':a.c),'stroke-width':hp?6:(e[2]?2:4),'stroke-dasharray':e[2]?'5 4':'','stroke-opacity':off?0.15:(hp?1:0.75)}));});
+      N.forEach(function(nd,i){
+        var r=closed[i]?5:5+11*v[i]/mx, c=el('circle',{cx:nd.x,cy:nd.y,r:r,fill:closed[i]?'#3a3428':nd.c,stroke:sel.indexOf(i)>=0||path.indexOf(i)>=0?'#F5B83D':'#14110C','stroke-width':sel.indexOf(i)>=0?3:1.5,'fill-opacity':closed[i]?1:0.35+0.65*v[i]/mx});
+        c.addEventListener('click',function(){click(i);}); var tt=el('title',{}); tt.textContent=nd.n+' — '+(metric==='clo'?v[i].toFixed(3):v[i].toFixed(1)); c.appendChild(tt); svg.appendChild(c);
+        var t=el('text',{x:nd.x+(nd.x>600?-8:9),y:nd.y-7,'text-anchor':nd.x>600?'end':'start'}); t.textContent=nd.n; if(closed[i]) t.setAttribute('style','text-decoration:line-through;opacity:.5'); svg.appendChild(t);
+      });
+      var ord=N.map(function(_,i){return i;}).filter(function(i){return !closed[i];}).sort(function(a,b){return v[b]-v[a]||(N[a].n<N[b].n?-1:1);}).slice(0,5);
+      var nm={deg:'Daraja',clo:'Yaqinlik',bet:'Oraliq'}[metric];
+      w.querySelector('.a18-side').innerHTML='<b>Top-5: '+nm+'</b><br>'+ord.map(function(i,j){return (j+1)+'. '+N[i].n+' — '+(metric==='clo'?v[i].toFixed(3):v[i].toFixed(metric==='bet'?1:0));}).join('<br>')+
+        '<br><br><b>Tarmoq</b><br>Ochiq bekatlar: '+N.filter(function(_,i){return !closed[i];}).length+'<br>Qirralar: '+E.filter(function(e){return !closed[e[0]]&&!closed[e[1]];}).length+'<br>Komponentlar: '+comps(A)+'<br>O‘rtacha yo‘l: '+avgpath(A).toFixed(2)+' bekat';
+    }
+    function msg(s){w.querySelector('.a18-msg').textContent=s;}
+    function click(i){
+      if(mode==='yop'){ closed[i]=!closed[i]; path=[]; sel=[]; var A=adj(); msg(N[i].n+(closed[i]?' yopildi.':' ochildi.')+' Komponentlar: '+comps(A)+'.'); draw(); return; }
+      if(mode==='yol'){ if(closed[i]) return; sel.push(i); if(sel.length>2) sel=[i]; path=[];
+        if(sel.length===2){ var r=bfs(adj(),sel[0]); if(r[0][sel[1]]<0){msg('Yo‘l yo‘q: bekatlar turli komponentlarda.');} else { var x=sel[1]; while(x>=0){path.unshift(x); x=r[1][x];} msg('Eng kam bekatli yo‘l ('+(path.length-1)+' oraliq): '+path.map(function(j){return N[j].n;}).join(' → ')); } }
+        else msg('Ikkinchi bekatni tanlang. Boshlanish: '+N[i].n);
+        draw(); return; }
+      var M=metrics(adj()); msg(N[i].n+': daraja '+M.deg[i]+', yaqinlik '+M.clo[i].toFixed(3)+', oraliq '+M.bet[i].toFixed(1));
+    }
+    w.querySelectorAll('[data-m]').forEach(function(b){b.addEventListener('click',function(){w.querySelectorAll('[data-m]').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); metric=b.getAttribute('data-m'); draw();});});
+    w.querySelectorAll('[data-r]').forEach(function(b){b.addEventListener('click',function(){w.querySelectorAll('[data-r]').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); mode=b.getAttribute('data-r'); sel=[]; path=[]; msg({info:'Bekatni bosing — uning ko‘rsatkichlari chiqadi.',yol:'Boshlanish bekatini bosing.',yop:'Yopmoqchi bo‘lgan bekatni bosing.'}[mode]); draw();});});
+    w.querySelector('.a18-rs').addEventListener('click',function(){closed={};sel=[];path=[];msg('Barcha bekatlar ochiq.');draw();});
+    draw();
+  })();
+  </script>
+  <div class="callout note"><span class="ct">Kuzatish</span><p>Daraja bo‘yicha o‘tish bekatlari (daraja 3) yetakchi, lekin oraliq markazlikda farq kattaroq: liniyalarni bog‘lovchi bekatlar orqali juda ko‘p eng qisqa yo‘l o‘tadi. Uchta o‘tish joyi markazda bitta halqa (sikl) hosil qiladi: Paxtakor → Amir Temur xiyoboni → Yunus Rajabiy → Ming O‘rik → Oybek → Alisher Navoiy → Paxtakor. Shu halqadagi bekatni yopsangiz, tarmoq bo‘linmaydi — yo‘lovchilar aylanib o‘tadi (o‘rtacha yo‘l uzayadi). Halqadan tashqaridagi istalgan oraliq bekatni yopish esa tarmoqni ikkiga bo‘ladi: muqobil yo‘l yo‘q. Graf nazariyasida bunday tugun <b>artikulyatsiya nuqtasi</b> (cut vertex) deyiladi. Real metroda Halqa liniyasi aynan shunday zaifliklarni kamaytiradi.</p></div>
+
+  <h3>Namunaviy topshiriq 3. Matritsa usuli: numpy bilan yo‘llar va uchburchaklar</h3>
+  <p><b>Shart:</b> 6 kishilik talabalar guruhidagi do‘stlik grafi. Qo‘shnilik matritsasi A orqali: darajalar (qator yig‘indisi), A² (2 qadamli yo‘llar soni — «umumiy do‘stlar»), uchburchaklar soni <code>trace(A³)/6</code> va global klaster koeffitsienti (tranzitivlik).</p>
+  <div class="w-py" data-title="Namuna 3: qo‘shnilik matritsasi" data-desc="Matritsaga yangi do‘stlik qo‘shib (simmetrik!), uchburchaklar soni qanday o‘zgarishini kuzating.">
+  <script type="text/plain" class="kod">
+import numpy as np
+
+ismlar = ["Aziz", "Malika", "Bekzod", "Dilnoza", "Sardor", "Zarina"]
+A = np.array([[0, 1, 1, 0, 0, 0],
+              [1, 0, 1, 1, 0, 0],
+              [1, 1, 0, 1, 0, 0],
+              [0, 1, 1, 0, 1, 1],
+              [0, 0, 0, 1, 0, 1],
+              [0, 0, 0, 1, 1, 0]])
+assert (A == A.T).all(), "yo'nalmagan graf matritsasi simmetrik bo'lishi kerak"
+
+daraja = A.sum(axis=1)
+A2 = A @ A
+A3 = A2 @ A
+uchburchak = int(np.trace(A3) // 6)
+juftlar = int((daraja * (daraja - 1) / 2).sum())        # «ochiq uchliklar» markazlari
+print("Darajalar:", dict(zip(ismlar, daraja.tolist())))
+print("Aziz va Dilnozaning umumiy do'stlari:", A2[0, 3])
+print("Uchburchaklar soni:", uchburchak)
+print(f"Tranzitivlik = 3*uchburchak / uchliklar = {3 * uchburchak / juftlar:.3f}")
+lokal = np.diag(A3) / np.where(daraja > 1, daraja * (daraja - 1), 1)
+for ism, c in zip(ismlar, lokal):
+    print(f"  {ism:8s} lokal C = {c:.2f}")
+  </script></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Darajalar yig‘indisi","task":"<p>Yo‘nalmagan grafda 14 ta qirra bor. Barcha darajalar yig‘indisi nechaga teng?</p>","predict":{"q":"Javob?","o":["28","14","7","196"],"a":0},"result":"<code>28</code>","why":"Har qirra ikki tugun darajasiga 1 dan qo‘shadi: Σdeg = 2|E|.","more":"Shuning uchun SQL’dagi UNION ALL dan keyingi qatorlar soni ham 2|E|."},
+   {"t":"A² diagonali","task":"<p>Yo‘nalmagan grafning A matritsasi uchun (A²)<sub>ii</sub> nimaga teng?</p>","predict":{"q":"Javob?","o":["i tugunning darajasiga","0 ga","uchburchaklar soniga","1 ga"],"a":0},"result":"daraja(i)","why":"i dan chiqib, qo‘shniga borib, yana i ga qaytadigan 2 qadamli yo‘llar soni — qo‘shnilar soni.","more":"(A³)<sub>ii</sub> esa i qatnashgan uchburchaklar sonining 2 barobari."},
+   {"t":"Zanjirning o‘rtasi","task":"<p>A – B – C – D – E zanjir graf. Qaysi tugunning oraliq markazligi eng katta va u nechaga teng?</p>","predict":{"q":"Javob?","o":["C, 4","B, 3","C, 6","barchasi teng"],"a":0},"result":"C: 4 (A–D, A–E, B–D, B–E juftliklari)","why":"C orqali o‘tadigan juftliklar: chap tomondagi {A, B} × o‘ng tomondagi {D, E} = 4 ta.","more":"B va D uchun: 3 tadan (masalan, B: A–C, A–D, A–E)."},
+   {"t":"Dijkstra va manfiy vazn","task":"<p>Grafda manfiy vaznli qirra bor (masalan, keshbek −5). Dijkstra natijasi?</p>","predict":{"q":"Javob?","o":["Noto‘g‘ri bo‘lishi mumkin","Har doim to‘g‘ri","Xato beradi","Cheksiz sikl"],"a":0},"result":"Kafolatlanmaydi","why":"Dijkstra yopilgan tugunni keyin arzonroq yo‘l topilmaydi deb faraz qiladi.","more":"Manfiy vaznlar uchun Bellman–Ford algoritmi ishlatiladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq. Python’da grafni <b>lug‘at</b> sifatida o‘zingiz quring (networkx ishlatmang — algoritmni tushunish maqsad). Qirralar kiritishda: 1-qatorda qirralar soni m, keyin m qatorda <code>a b</code> (bekat nomlari probelsiz).</p>
+
+  <div class="w-py" data-title="1. Darajalar reytingi" data-desc="Yo‘nalmagan graf qirralari kiritiladi (bir qirra takrorlanishi mumkin — u bir marta hisoblansin). Har bir tugun va uning darajasini daraja kamayishi, teng bo‘lsa nom bo‘yicha alifbo tartibida chiqaring: «nom daraja»." data-stdin="4\nA B\nA C\nA D\nC D">
+  <script type="text/plain" class="kod">
+m = int(input())
+qoshni = {}
+  </script>
+  <script type="application/json" class="testlar">[{"in":"4\nA B\nA C\nA D\nC D","out":"A 3\nC 2\nD 2\nB 1"},{"in":"3\nChorsu Paxtakor\nPaxtakor Novza\nChorsu Paxtakor","out":"Paxtakor 2\nChorsu 1\nNovza 1","nom":"takroriy qirra"},{"in":"1\nX Y","out":"X 1\nY 1"}]</script>
+  <script type="text/plain" class="yechim">
+m = int(input())
+qoshni = {}
+for _ in range(m):
+    a, b = input().split()
+    qoshni.setdefault(a, set()).add(b)
+    qoshni.setdefault(b, set()).add(a)
+for v in sorted(qoshni, key=lambda v: (-len(qoshni[v]), v)):
+    print(v, len(qoshni[v]))
+  </script></div>
+
+  <div class="w-py" data-title="2. BFS: eng kam qadamli yo‘l" data-desc="Qirralardan keyin oxirgi qatorda manba va manzil. «Masofa: k» va yo‘lni «A -> B -> C» ko‘rinishida chiqaring. Yo‘l bo‘lmasa — «Yo‘l yo‘q»." data-stdin="5\nA B\nB C\nC D\nA E\nE D\nA D">
+  <script type="text/plain" class="kod">
+from collections import deque
+m = int(input())
+qoshni = {}
+  </script>
+  <script type="application/json" class="testlar">[{"in":"5\nA B\nB C\nC D\nA E\nE D\nA D","out":"Masofa: 2\nA -> E -> D"},{"in":"3\nA B\nC D\nD E\nA E","out":"Yo‘l yo‘q","nom":"turli komponentlar"},{"in":"2\nX Y\nY Z\nX X","out":"Masofa: 0\nX","nom":"manba = manzil"}]</script>
+  <script type="text/plain" class="yechim">
+from collections import deque
+m = int(input())
+qoshni = {}
+for _ in range(m):
+    a, b = input().split()
+    qoshni.setdefault(a, []).append(b)
+    qoshni.setdefault(b, []).append(a)
+s, t = input().split()
+ota = {s: None}
+nav = deque([s])
+while nav:
+    v = nav.popleft()
+    if v == t:
+        break
+    for u in qoshni.get(v, []):
+        if u not in ota:
+            ota[u] = v
+            nav.append(u)
+if t not in ota:
+    print("Yo‘l yo‘q")
+else:
+    yol = []
+    while t is not None:
+        yol.append(t)
+        t = ota[t]
+    yol.reverse()
+    print("Masofa:", len(yol) - 1)
+    print(" -> ".join(yol))
+  </script></div>
+
+  <div class="w-py" data-title="3. Bog‘lamli komponentlar" data-desc="1-qatorda tugunlar soni n (tugunlar 1..n), 2-qatorda qirralar soni m, keyin m qatorda «a b». Komponentlar sonini va ularning o‘lchamlarini kamayish tartibida chiqaring (yakkalangan tugun ham komponent)." data-stdin="6\n3\n1 2\n2 3\n4 5">
+  <script type="text/plain" class="kod">
+n = int(input())
+m = int(input())
+qoshni = {i: [] for i in range(1, n + 1)}
+  </script>
+  <script type="application/json" class="testlar">[{"in":"6\n3\n1 2\n2 3\n4 5","out":"Komponentlar: 3\nO‘lchamlar: 3 2 1"},{"in":"4\n0","out":"Komponentlar: 4\nO‘lchamlar: 1 1 1 1","nom":"qirrasiz graf"},{"in":"5\n4\n1 2\n2 3\n3 4\n4 5","out":"Komponentlar: 1\nO‘lchamlar: 5","nom":"zanjir"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+m = int(input())
+qoshni = {i: [] for i in range(1, n + 1)}
+for _ in range(m):
+    a, b = map(int, input().split())
+    qoshni[a].append(b)
+    qoshni[b].append(a)
+korilgan = set()
+olcham = []
+for v in range(1, n + 1):
+    if v in korilgan:
+        continue
+    stek = [v]
+    korilgan.add(v)
+    c = 0
+    while stek:
+        x = stek.pop()
+        c += 1
+        for u in qoshni[x]:
+            if u not in korilgan:
+                korilgan.add(u)
+                stek.append(u)
+    olcham.append(c)
+print("Komponentlar:", len(olcham))
+print("O‘lchamlar:", " ".join(map(str, sorted(olcham, reverse=True))))
+  </script></div>
+
+  <div class="w-py" data-title="4. Yaqinlik markazligi (closeness)" data-desc="Bog‘lamli yo‘nalmagan graf qirralari. Har bir tugun uchun C(v) = (yetib boriladigan tugunlar soni) / (ularning masofalari yig‘indisi) ni BFS bilan hisoblab, nom bo‘yicha alifbo tartibida «nom: 0.000» ko‘rinishida chiqaring." data-stdin="4\nA B\nB C\nC D\nB E">
+  <script type="text/plain" class="kod">
+from collections import deque
+m = int(input())
+qoshni = {}
+  </script>
+  <script type="application/json" class="testlar">[{"in":"4\nA B\nB C\nC D\nB E","out":"A: 0.500\nB: 0.800\nC: 0.667\nD: 0.444\nE: 0.500"},{"in":"3\nA B\nA C\nA D","out":"A: 1.000\nB: 0.600\nC: 0.600\nD: 0.600","nom":"yulduz"},{"in":"3\nA B\nB C\nC A","out":"A: 1.000\nB: 1.000\nC: 1.000","nom":"uchburchak"}]</script>
+  <script type="text/plain" class="yechim">
+from collections import deque
+m = int(input())
+qoshni = {}
+for _ in range(m):
+    a, b = input().split()
+    qoshni.setdefault(a, []).append(b)
+    qoshni.setdefault(b, []).append(a)
+
+def closeness(s):
+    d = {s: 0}
+    nav = deque([s])
+    while nav:
+        v = nav.popleft()
+        for u in qoshni[v]:
+            if u not in d:
+                d[u] = d[v] + 1
+                nav.append(u)
+    jami = sum(d.values())
+    return (len(d) - 1) / jami if jami else 0.0
+
+for v in sorted(qoshni):
+    print(f"{v}: {closeness(v):.3f}")
+  </script></div>
+
+  <div class="w-py" data-title="5. Lokal klaster koeffitsienti" data-desc="Yo‘nalmagan graf qirralari. Har bir tugun uchun C(v) = 2L / (k(k−1)) (k — daraja, L — qo‘shnilar orasidagi qirralar; k &lt; 2 bo‘lsa C = 0) ni alifbo tartibida «nom: 0.000» ko‘rinishida, oxirida «O‘rtacha: 0.000» chiqaring." data-stdin="5\nA B\nA C\nB C\nC D\nA D">
+  <script type="text/plain" class="kod">
+m = int(input())
+qoshni = {}
+  </script>
+  <script type="application/json" class="testlar">[{"in":"5\nA B\nA C\nB C\nC D\nA D","out":"A: 0.667\nB: 1.000\nC: 0.667\nD: 1.000\nO‘rtacha: 0.833"},{"in":"3\nA B\nB C\nC A","out":"A: 1.000\nB: 1.000\nC: 1.000\nO‘rtacha: 1.000","nom":"klika"},{"in":"3\nA B\nA C\nA D","out":"A: 0.000\nB: 0.000\nC: 0.000\nD: 0.000\nO‘rtacha: 0.000","nom":"yulduz — uchburchaksiz"}]</script>
+  <script type="text/plain" class="yechim">
+m = int(input())
+qoshni = {}
+for _ in range(m):
+    a, b = input().split()
+    qoshni.setdefault(a, set()).add(b)
+    qoshni.setdefault(b, set()).add(a)
+jami = 0
+for v in sorted(qoshni):
+    k = len(qoshni[v])
+    if k < 2:
+        c = 0.0
+    else:
+        q = list(qoshni[v])
+        L = sum(1 for i in range(k) for j in range(i + 1, k) if q[j] in qoshni[q[i]])
+        c = 2 * L / (k * (k - 1))
+    jami += c
+    print(f"{v}: {c:.3f}")
+print(f"O‘rtacha: {jami / len(qoshni):.3f}")
+  </script></div>
+
+  <div class="w-py" data-title="6. Dijkstra: eng tez metro yo‘li" data-desc="1-qatorda m, keyin m qatorda «a b daqiqa» (yo‘nalmagan), oxirida «manba manzil». heapq bilan Dijkstra: «Vaqt: X daqiqa» va yo‘l «A -> B -> C». Yo‘l bo‘lmasa — «Yo‘l yo‘q»." data-stdin="5\nChorsu Paxtakor 6\nPaxtakor Mustaqillik 2\nChorsu Navoiy 4\nNavoiy Mustaqillik 7\nMustaqillik AmirTemur 2\nChorsu AmirTemur">
+  <script type="text/plain" class="kod">
+import heapq
+m = int(input())
+qoshni = {}
+  </script>
+  <script type="application/json" class="testlar">[{"in":"5\nChorsu Paxtakor 6\nPaxtakor Mustaqillik 2\nChorsu Navoiy 4\nNavoiy Mustaqillik 7\nMustaqillik AmirTemur 2\nChorsu AmirTemur","out":"Vaqt: 10 daqiqa\nChorsu -> Paxtakor -> Mustaqillik -> AmirTemur"},{"in":"3\nA B 5\nB C 5\nA C 12\nA C","out":"Vaqt: 10 daqiqa\nA -> B -> C","nom":"to‘g‘ri yo‘l uzunroq"},{"in":"1\nA B 3\nA Z","out":"Yo‘l yo‘q","nom":"manzil yo‘q"}]</script>
+  <script type="text/plain" class="yechim">
+import heapq
+m = int(input())
+qoshni = {}
+for _ in range(m):
+    a, b, w = input().split()
+    qoshni.setdefault(a, []).append((b, int(w)))
+    qoshni.setdefault(b, []).append((a, int(w)))
+s, t = input().split()
+d = {s: 0}
+ota = {s: None}
+uyum = [(0, s)]
+while uyum:
+    dv, v = heapq.heappop(uyum)
+    if dv > d[v]:
+        continue
+    if v == t:
+        break
+    for u, w in qoshni.get(v, []):
+        if u not in d or dv + w < d[u]:
+            d[u] = dv + w
+            ota[u] = v
+            heapq.heappush(uyum, (d[u], u))
+if t not in d:
+    print("Yo‘l yo‘q")
+else:
+    yol = []
+    x = t
+    while x is not None:
+        yol.append(x)
+        x = ota[x]
+    print(f"Vaqt: {d[t]} daqiqa")
+    print(" -> ".join(reversed(yol)))
+  </script></div>
+
+  <div class="w-sql" data-title="7. SQL: o‘tkazmalar grafida daraja" data-desc="otkazma(kimdan, kimga, summa) — Click orqali kartalararo o‘tkazmalar (yo‘nalgan graf). Har bir karta uchun chiquvchi daraja (chiq — nechta turli kartaga yuborgan) va kiruvchi daraja (kir — nechta turli kartadan olgan) ni chiqaring. Barcha kartalar bo‘lsin (o‘tkazmasi bo‘lmagan yo‘nalish 0). Ustunlar: karta, chiq, kir; karta bo‘yicha tartib.">
+  <script type="text/plain" class="baza">
+CREATE TABLE otkazma(id INTEGER PRIMARY KEY, kimdan TEXT, kimga TEXT, summa INTEGER);
+INSERT INTO otkazma(kimdan, kimga, summa) VALUES
+('K1','K2',200000),('K1','K3',150000),('K1','K2',50000),('K2','K3',90000),
+('K4','K1',500000),('K5','K1',480000),('K6','K1',510000),('K3','K7',70000);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT kimdan AS karta, COUNT(DISTINCT kimga) AS chiq
+FROM otkazma GROUP BY kimdan;
+  </script>
+  <script type="text/plain" class="yechim">
+WITH kartalar AS (SELECT kimdan AS karta FROM otkazma UNION SELECT kimga FROM otkazma),
+chiq AS (SELECT kimdan AS karta, COUNT(DISTINCT kimga) AS n FROM otkazma GROUP BY kimdan),
+kir AS (SELECT kimga AS karta, COUNT(DISTINCT kimdan) AS n FROM otkazma GROUP BY kimga)
+SELECT k.karta, COALESCE(c.n, 0) AS chiq, COALESCE(i.n, 0) AS kir
+FROM kartalar k
+LEFT JOIN chiq c ON c.karta = k.karta
+LEFT JOIN kir i ON i.karta = k.karta
+ORDER BY k.karta;
+  </script></div>
+
+  <div class="w-sql" data-title="8. SQL: rekursiv CTE — necha bekatda yetib boriladi" data-desc="yol(a, b) — yo‘nalmagan metro bo‘laklari. Chorsu’dan 3 tagacha oraliqda yetib boriladigan barcha bekatlar va eng kam oraliqlar sonini chiqaring (Chorsu’ning o‘zi 0). Ustunlar: bekat, hop; tartib: hop, so‘ng bekat. Maslahat: WITH RECURSIVE q(bekat, hop) … WHERE q.hop &lt; 3, keyin GROUP BY bekat va MIN(hop).">
+  <script type="text/plain" class="baza">
+CREATE TABLE yol(a TEXT, b TEXT);
+INSERT INTO yol VALUES
+('Beruniy','Tinchlik'),('Tinchlik','Chorsu'),('Chorsu','G‘afur G‘ulom'),('G‘afur G‘ulom','Alisher Navoiy'),
+('Alisher Navoiy','O‘zbekiston'),('Alisher Navoiy','Paxtakor'),('Paxtakor','Bunyodkor'),('Paxtakor','Mustaqillik maydoni'),
+('Mustaqillik maydoni','Amir Temur xiyoboni');
+  </script>
+  <script type="text/plain" class="kod">
+WITH RECURSIVE q(bekat, hop) AS (
+    SELECT 'Chorsu', 0
+    UNION
+    SELECT CASE WHEN y.a = q.bekat THEN y.b ELSE y.a END, q.hop + 1
+    FROM q JOIN yol y ON q.bekat IN (y.a, y.b)
+    WHERE q.hop < 3
+)
+SELECT * FROM q;
+  </script>
+  <script type="text/plain" class="yechim">
+WITH RECURSIVE q(bekat, hop) AS (
+    SELECT 'Chorsu', 0
+    UNION
+    SELECT CASE WHEN y.a = q.bekat THEN y.b ELSE y.a END, q.hop + 1
+    FROM q JOIN yol y ON q.bekat IN (y.a, y.b)
+    WHERE q.hop < 3
+)
+SELECT bekat, MIN(hop) AS hop
+FROM q
+GROUP BY bekat
+ORDER BY hop, bekat;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Yo‘nalmagan qirrani faqat bir tomonga yozish</td><td>BFS yarim grafni ko‘radi, darajalar noto‘g‘ri</td><td><code>g[a].append(b); g[b].append(a)</code></td></tr>
+    <tr><td>BFS da <code>list.pop(0)</code></td><td>har bir olish O(n) — katta grafda sekin</td><td><code>collections.deque.popleft()</code></td></tr>
+    <tr><td>«Ko‘rilgan» belgisini navbatdan chiqarganda qo‘yish</td><td>bir tugun navbatga ko‘p marta tushadi</td><td>navbatga qo‘shganda belgilash</td></tr>
+    <tr><td>Vaznli grafda BFS</td><td>kam bekatli, lekin uzoqroq vaqtli yo‘l</td><td>Dijkstra (heapq)</td></tr>
+    <tr><td>Rekursiv CTE’da chegara yo‘q</td><td>siklli grafda cheksiz rekursiya</td><td><code>WHERE hop &lt; k</code> yoki UNION (takrorlarni olib tashlaydi)</td></tr>
+    <tr><td>Katta grafni n×n matritsada saqlash</td><td>xotira yetmaydi</td><td>qo‘shnilik ro‘yxati, siyrak matritsa (scipy.sparse)</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: BFS masofalari" data-desc="Dastur yo‘nalmagan grafda 1-tugundan barcha tugunlargacha masofalarni (tugun raqami tartibida, «tugun: masofa») chiqarishi kerak; yetib bo‘lmaydigan tugun — «-1». 1-qatorda n va m, keyin m ta qirra. Kodda 3 ta xato bor." data-stdin="5 4\n1 2\n2 3\n1 4\n4 3">
+  <script type="text/plain" class="kod">
+from collections import deque
+n, m = map(int, input().split())
+g = {i: [] for i in range(1, n + 1)}
+for _ in range(m):
+    a, b = map(int, input().split())
+    g[a].append(b)
+d = {1: 0}
+nav = deque([1])
+while nav:
+    v = nav.pop()
+    for u in g[v]:
+        if u not in d:
+            d[u] = d[v] + 1
+            nav.append(u)
+for v in range(1, n + 1):
+    print(f"{v}: {d[v]}")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"5 4\n1 2\n2 3\n1 4\n4 3","out":"1: 0\n2: 1\n3: 2\n4: 1\n5: -1"},{"in":"4 3\n2 1\n3 2\n4 3","out":"1: 0\n2: 1\n3: 2\n4: 3","nom":"teskari yozilgan qirralar"},{"in":"6 6\n1 2\n2 3\n3 4\n4 5\n5 6\n1 6","out":"1: 0\n2: 1\n3: 2\n4: 3\n5: 2\n6: 1","nom":"sikl"}]</script>
+  <script type="text/plain" class="yechim">
+from collections import deque
+n, m = map(int, input().split())
+g = {i: [] for i in range(1, n + 1)}
+for _ in range(m):
+    a, b = map(int, input().split())
+    g[a].append(b)
+    g[b].append(a)
+d = {1: 0}
+nav = deque([1])
+while nav:
+    v = nav.popleft()
+    for u in g[v]:
+        if u not in d:
+            d[u] = d[v] + 1
+            nav.append(u)
+for v in range(1, n + 1):
+    print(f"{v}: {d.get(v, -1)}")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: Brandes algoritmi — oraliq markazlik</h3>
+    <p>Yo‘nalmagan vaznsiz graf qirralari kiritiladi (1-qatorda m). Har bir tugunning oraliq markazligini <b>Brandes algoritmi</b> bilan hisoblang (normallashtirilmagan; yo‘nalmagan graf bo‘lgani uchun oxirida 2 ga bo‘ling) va eng katta 3 tasini <code>nom: 0.00</code> ko‘rinishida chiqaring (qiymat kamayishi, teng bo‘lsa nom bo‘yicha) <span class="xp">+70 XP</span></p>
+    <p><b>Algoritm (har bir manba s uchun):</b> BFS davomida σ (eng qisqa yo‘llar soni), P (oldingilar ro‘yxati) va tugunlar stekini yig‘ing; so‘ng stekdan teskari tartibda <code>δ[v] += σ[v]/σ[u] · (1 + δ[u])</code> ni har bir <code>v ∈ P[u]</code> uchun hisoblang va <code>u ≠ s</code> bo‘lsa <code>CB[u] += δ[u]</code>.</p>
+    <div class="w-py" data-title="Brandes: betweenness" data-stdin="6\nA B\nA C\nB C\nC D\nD E\nD F" data-rows="20">
+    <script type="text/plain" class="kod">
+from collections import deque
+m = int(input())
+qoshni = {}
+for _ in range(m):
+    a, b = input().split()
+    qoshni.setdefault(a, []).append(b)
+    qoshni.setdefault(b, []).append(a)
+CB = {v: 0.0 for v in qoshni}
+# Brandes algoritmini yozing
+    </script>
+    <script type="application/json" class="testlar">[{"in":"6\nA B\nA C\nB C\nC D\nD E\nD F","out":"D: 7.00\nC: 6.00\nA: 0.00","nom":"ikki klaster va ko‘prik"},{"in":"4\nA B\nB C\nC D\nB E","out":"B: 5.00\nC: 3.00\nA: 0.00","nom":"daraxt"},{"in":"4\nA B\nB D\nA C\nC D","out":"A: 0.50\nB: 0.50\nC: 0.50","nom":"to‘rtburchak — teng yo‘llar"}]</script>
+    <script type="text/plain" class="yechim">
+from collections import deque
+m = int(input())
+qoshni = {}
+for _ in range(m):
+    a, b = input().split()
+    qoshni.setdefault(a, []).append(b)
+    qoshni.setdefault(b, []).append(a)
+CB = {v: 0.0 for v in qoshni}
+for s in qoshni:
+    stek = []
+    P = {v: [] for v in qoshni}
+    sigma = {v: 0 for v in qoshni}
+    sigma[s] = 1
+    d = {v: -1 for v in qoshni}
+    d[s] = 0
+    nav = deque([s])
+    while nav:
+        v = nav.popleft()
+        stek.append(v)
+        for u in qoshni[v]:
+            if d[u] < 0:
+                d[u] = d[v] + 1
+                nav.append(u)
+            if d[u] == d[v] + 1:
+                sigma[u] += sigma[v]
+                P[u].append(v)
+    delta = {v: 0.0 for v in qoshni}
+    while stek:
+        u = stek.pop()
+        for v in P[u]:
+            delta[v] += sigma[v] / sigma[u] * (1 + delta[u])
+        if u != s:
+            CB[u] += delta[u]
+for v in CB:
+    CB[v] /= 2
+for v in sorted(CB, key=lambda v: (-CB[v], v))[:3]:
+    print(f"{v}: {CB[v]:.2f}")
+    </script></div>
+    <p class="muted" style="margin-bottom:0">Tekshirish: kompyuteringizda <code>networkx.betweenness_centrality(G, normalized=False)</code> xuddi shu qiymatlarni beradi. Brandes algoritmining murakkabligi O(V·E) — sodda O(V³) usuldan ancha tez.</p>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Saqlash: qirralar jadvali (ombor), qo‘shnilik ro‘yxati (algoritmlar), matritsa (chiziqli algebra, kichik graf).</li>
+    <li>BFS (deque) — qadamlar; Dijkstra (heapq) — vaznlar; DFS/BFS — komponentlar.</li>
+    <li>Daraja — mahalliy ahamiyat; closeness = (n−1)/Σd — markazga yaqinlik; betweenness — ko‘prik rol.</li>
+    <li>Klaster koeffitsienti 2L/(k(k−1)); uchburchaklar = trace(A³)/6.</li>
+    <li>SQL: UNION ALL bilan ikki tomonlama qirralar; WITH RECURSIVE bilan k qadamli yetib borish.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-avtobus:</span><b>Transport</b>Metro va avtobus tarmog‘idagi «ko‘prik» bekatlar — ta’mirlash rejasini tuzishda birinchi navbatda hisobga olinadi.</div>
+    <div><span class="e">:ik-karta:</span><b>Moliyaviy monitoring</b>O‘tkazmalar grafida ko‘p kartadan pul yig‘ib, tez tarqatadigan «hub» kartalar — shubhali sxema belgisi.</div>
+    <div><span class="e">:ik-tarmoq:</span><b>Telekom</b>Qo‘ng‘iroqlar grafida markaziy abonentlar — tarif takliflari va churn tahlilida muhim.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Vaqt (daqiqa) vaznli metro grafida eng tez yo‘lni qaysi algoritm topadi?","o":["Dijkstra","BFS","DFS","Apriori"],"a":0,"e":"Manfiy bo‘lmagan vaznlar uchun Dijkstra."},
+   {"q":"Yulduz grafda (markaz + 5 barg) markazning oraliq markazligi (normallashtirilmagan)?","o":["10","5","4","0"],"a":0,"e":"Barglar juftliklari C(5,2) = 10, barchasi markaz orqali o‘tadi."},
+   {"q":"Tugunning 4 ta qo‘shnisi bor, ular orasida 3 ta qirra. Klaster koeffitsienti?","o":["0.5","0.75","0.25","1"],"a":0,"e":"2·3 / (4·3) = 0.5."},
+   {"q":"Qo‘shnilik matritsasi A bo‘lsa, (A²)<sub>ij</sub> nimani bildiradi?","o":["i dan j ga 2 qadamli yo‘llar sonini","i va j orasidagi masofani","j ning darajasini","uchburchaklar sonini"],"a":0,"e":"Yo‘nalmagan grafda — i va j ning umumiy qo‘shnilari soni."},
+   {"q":"Siklli grafda rekursiv CTE cheksiz aylanmasligi uchun nima qilinadi?","o":["Chuqurlik chegarasi (WHERE hop &lt; k) yoki UNION","ORDER BY","LIMIT 1","DISTINCT tashqi so‘rovda"],"a":0,"e":"Chegara yoki takrorlanuvchi qatorlarni tashlab ketish rekursiyani to‘xtatadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Graf ma’lumotlarini saqlashning qanday usullari bor va qachon qaysi biri qulay?</summary><p>Qirralar ro‘yxati/jadvali — omborda saqlash va SQL agregatlar; qo‘shnilik ro‘yxati — siyrak graflarda algoritmlar; matritsa — kichik yoki zich graflarda chiziqli algebra; graf ma’lumotlar bazasi (Neo4j) — ko‘p qadamli naqsh so‘rovlari.</p></details>
+    <details class="qa"><summary>BFS va Dijkstra algoritmlarining farqi nimada?</summary><p>BFS vaznsiz grafda qadamlar soni bo‘yicha eng qisqa yo‘lni navbat bilan topadi, O(V + E). Dijkstra manfiy bo‘lmagan vaznlarda eng kichik yig‘indili yo‘lni ustuvor navbat bilan topadi, O((V + E) log V).</p></details>
+    <details class="qa"><summary>Bog‘lamli komponent nima? Uni qanday topasiz?</summary><p>Ichidagi istalgan ikki tugun yo‘l bilan bog‘langan maksimal tugunlar to‘plami. Har bir hali ko‘rilmagan tugundan BFS/DFS boshlash orqali topiladi.</p></details>
+    <details class="qa"><summary>Daraja, yaqinlik va oraliq markazlik nimani o‘lchaydi?</summary><p>Daraja — to‘g‘ridan-to‘g‘ri aloqalar soni; yaqinlik — barcha boshqalarga o‘rtacha masofaning teskarisi; oraliq — tugun orqali o‘tadigan eng qisqa yo‘llar ulushi, ya’ni «vositachilik» roli.</p></details>
+    <details class="qa"><summary>Brandes algoritmining g‘oyasini tushuntiring.</summary><p>Har bir manbadan BFS bilan eng qisqa yo‘llar soni σ va oldingilar P hisoblanadi; so‘ng teskari tartibda «bog‘liqlik» δ to‘planadi. Natijada barcha juftliklarni alohida sanamasdan O(V·E) da betweenness olinadi.</p></details>
+    <details class="qa"><summary>Klaster koeffitsienti va tranzitivlik qanday hisoblanadi?</summary><p>Lokal: C(v) = 2L/(k(k−1)). Global tranzitivlik: 3·(uchburchaklar soni)/(bog‘langan uchliklar soni); matritsa orqali uchburchaklar = trace(A³)/6.</p></details>
+    <details class="qa"><summary>Artikulyatsiya nuqtasi nima va u nima uchun muhim?</summary><p>Olib tashlanganda grafni ko‘proq komponentga bo‘ladigan tugun. Infratuzilmada (metro, elektr, internet) bunday tugunlar yagona nosozlik nuqtasi hisoblanadi.</p></details>
+    <details class="qa"><summary>SQL’da grafni qanday tahlil qilish mumkin?</summary><p>Qirralar jadvali bilan: UNION ALL orqali darajalar, self-JOIN orqali 2 qadamli aloqalar, WITH RECURSIVE orqali yetib borish va qadamlar soni; katta graflar uchun ixtisoslashgan graf bazalari afzal.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Data miningda social network analysis (SNA). Data miningda ma’lumotlar maxfiyligi va xavfsizligi muammolari barataraf etish.»</b> (5 soat).</p>
+  <p>Variantingizdagi grafni modellashtiring (jadval + Python lug‘ati), asosiy ko‘rsatkichlarni (daraja, komponentlar, closeness, betweenness, klaster koeffitsienti) hisoblang va natijani talqin qiling. Alohida bo‘limda <b>maxfiylik</b>ni yoriting: graf ma’lumotlarida shaxsni qayta aniqlash (de-anonimizatsiya) xavfi, ismlarni psevdonimlash, kichik darajali tugunlarni umumlashtirish, O‘zbekiston Respublikasining «Shaxsga doir ma’lumotlar to‘g‘risida»gi qonuni talablari va himoya choralari.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Toshkent metrosi (uch liniya): betweenness bo‘yicha eng muhim 5 bekat va artikulyatsiya nuqtalari.",
+   "Guruhdoshlar do‘stlik grafi (25 kishi, sintetik): klaster koeffitsienti va «yetakchi» talabalar.",
+   "Click o‘tkazmalari grafi (yo‘nalgan): kiruvchi/chiquvchi daraja bo‘yicha shubhali hub kartalar.",
+   "Telegram kanallari o‘rtasidagi repost grafi: eng ta’sirli kanallar (daraja, closeness).",
+   "Viloyat markazlari avtomobil yo‘llari grafi (vazn — km): Dijkstra bilan eng qisqa yo‘llar matritsasi.",
+   "Kafedra o‘qituvchilarining hammualliflik grafi: komponentlar va ilmiy «ko‘priklar».",
+   "Elektr tarmog‘i (podstansiyalar): qaysi tugun ishdan chiqsa eng ko‘p iste’molchi uziladi.",
+   "Uzum Market: «birga sotib olingan mahsulotlar» grafi (vazn — chastota), markaziy mahsulotlar.",
+   "hh.uz: ko‘nikmalar grafi (bir vakansiyada uchragan ko‘nikmalar bog‘lanadi), eng markaziy ko‘nikmalar.",
+   "Shahar avtobus yo‘nalishlari grafi: o‘tish bekatlari va o‘rtacha yo‘l uzunligi.",
+   "Wikipedia’ning o‘zbekcha 30 ta maqolasi orasidagi havolalar grafi (yo‘nalgan): kiruvchi daraja reytingi.",
+   "Kompaniya ichki e-pochta grafi (sintetik, anonimlashtirilgan): bo‘limlararo kommunikatsiya va maxfiylik xavflari."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Graf to‘g‘ri modellashtirilgan (SQL jadvali va Python tuzilmasi)</td><td>1</td></tr>
+    <tr><td>Kamida 4 ta ko‘rsatkich hisoblangan va talqin qilingan</td><td>2</td></tr>
+    <tr><td>Maxfiylik va xavfsizlik bo‘limi (xavflar, anonimlashtirish, qonunchilik)</td><td>1</td></tr>
+    <tr><td>Vizualizatsiya va xulosa</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Modellashtirish</b>Jadval — saqlash, lug‘at — algoritm, matritsa — algebra.</div>
+    <div><b>Yo‘llar</b>BFS — qadamlar, Dijkstra — vaznlar; yo‘l ota-ona lug‘atidan tiklanadi.</div>
+    <div><b>Komponentlar</b>Tarmoq yaxlitligi; artikulyatsiya nuqtalari — zaif joylar.</div>
+    <div><b>Markazlik</b>Daraja, closeness, betweenness — har biri «muhimlik»ning boshqa ma’nosi.</div>
+    <div><b>Klasterlash</b>Klaster koeffitsienti va uchburchaklar — jamoa zichligi.</div>
+    <div><b>SQL’da graf</b>UNION ALL, self-JOIN, WITH RECURSIVE — ombordagi graf tahlili.</div>
+    <div><b>Keyingi qadam</b>19-amaliy mashg‘ulotda xuddi shu usullar ijtimoiy tarmoq foydalanuvchilari va ta’sir tarqalishiga qo‘llanadi.</div>
+  </div>
+</section>

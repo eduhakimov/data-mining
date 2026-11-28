@@ -1,0 +1,591 @@
+<!--meta
+{
+  "lead": "Ma’ruzada intellektual tahlil statistika, ehtimollik nazariyasi, mashinaviy o‘rganish, ma’lumotlar bazalari va informatikaning kesishmasida turishini ko‘rdingiz. Bugun har bir sohadan <b>bittadan haqiqiy masala</b> yechamiz: talabalar baholari statistikasi, Payme’dagi firibgarlik signalining Bayes tahlili, hh.uz maoshlari uchun regressiya, tranzaksiyalar bazasidan SQL orqali ehtimollik va noldan yozilgan k-NN klassifikatori.",
+  "goals": [
+    "o‘rtacha, dispersiya, standart chetlanish va z-ballni qo‘lda va numpy’da hisoblab, ularni talqin qila olasiz",
+    "Pirson korrelyatsiya koeffitsientini hisoblab, «korrelyatsiya — sabab emas» tamoyilini misolda tushuntira olasiz",
+    "Bayes teoremasi yordamida signal (alert) ishonchliligini baholay olasiz va asos chastotasi xatosini (base rate fallacy) aniqlay olasiz",
+    "eng kichik kvadratlar usuli bilan chiziqli regressiya koeffitsientlarini formuladan topa olasiz",
+    "SQL agregatlari bilan shartli ehtimollik va dispersiyani bevosita ombor ichida hisoblay olasiz",
+    "masofa va ko‘pchilik ovozi asosida oddiy k-NN klassifikatorini noldan yoza olasiz"
+  ],
+  "z": "Bir masala — besh soha",
+  "pyto": "Har bir masalani yechishdan oldin o‘zingizga savol bering: <b>bu qaysi sohaning savoli?</b> «Qancha?» — statistika, «qanchalik ishonchli?» — ehtimollik, «keyingisi nima bo‘ladi?» — mashinaviy o‘rganish, «qayerda va qanday tez?» — ma’lumotlar bazasi va informatika."
+}
+-->
+<div class="hook"><b class="q">Bank tizimi «firibgarlik ehtimoli yuqori!» deb kartangizni blokladi. Haqiqatan firibgarlik bo‘lish ehtimoli qancha?</b><p>Tizimning aniqligi 99% deb e’lon qilingan. Ko‘pchilik «demak, 99%» deydi. Lekin agar tranzaksiyalarning atigi 0,1% i firibgarlik bo‘lsa, signal chiqqan holatlarning <b>atigi taxminan 9%</b> idagina haqiqiy firibgarlik bo‘ladi. Ishonmayapsizmi? Bugun buni Bayes kalkulyatorida o‘z ko‘zingiz bilan ko‘rasiz. Data mining — bu faqat «model qurish» emas; bu statistika, ehtimollik, algoritm va bazalarni birga ishlata bilish san’ati.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Dispersiya va standart chetlanish","d":"Dispersiya — qiymatlarning o‘rtachadan chetlanishlari kvadratlarining o‘rtachasi; std — uning kvadrat ildizi. Tanlanma uchun n−1 ga bo‘linadi (Bessel tuzatmasi)."},
+   {"t":"z-ball (standartlashtirilgan qiymat)","d":"z = (x − μ) / σ. Qiymat o‘rtachadan necha standart chetlanish uzoqda ekanini ko‘rsatadi. |z| &gt; 2 yoki 3 — odatda «g‘ayrioddiy»."},
+   {"t":"Pirson korrelyatsiyasi (r)","d":"Ikki o‘zgaruvchi orasidagi chiziqli bog‘liqlik kuchi: −1 ≤ r ≤ 1. r = cov(x, y) / (σx · σy). Sabab-oqibatni isbotlamaydi."},
+   {"t":"Bayes teoremasi","d":"P(A|B) = P(B|A) · P(A) / P(B). Yangi dalil (B) olingandan keyin gipoteza (A) ehtimolini yangilash qoidasi."},
+   {"t":"Asos chastotasi xatosi (base rate fallacy)","d":"Hodisaning umumiy (apriori) uchrash chastotasini e’tiborsiz qoldirib, faqat testning aniqligiga qarab xulosa chiqarish xatosi."},
+   {"t":"Eng kichik kvadratlar usuli (OLS)","d":"y = a + b·x chiziqni xatolar kvadratlari yig‘indisi Σ(y − ŷ)² minimal bo‘ladigan qilib tanlash. b = cov(x, y) / var(x), a = ȳ − b·x̄."},
+   {"t":"MSE va R²","d":"MSE — o‘rtacha kvadratik xato. R² — model tushuntirgan dispersiya ulushi: R² = 1 − SSres / SStot. Oddiy chiziqli regressiyada R² = r²."},
+   {"t":"k-NN (k eng yaqin qo‘shni)","d":"Yangi obyektni o‘qitish to‘plamidagi eng yaqin k ta obyektning ko‘pchilik sinfiga tegishli deb hisoblovchi «dangasa» (lazy) algoritm."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>Bitta biznes savoli bir nechta sohaning vositalarini talab qiladi. Masalan, «Payme’da firibgarlikni qanday kamaytiramiz?» savoli quyidagicha bo‘linadi:</p>
+  <div class="table-wrap"><div class="cap">2.1-jadval. Sohalar va ular beradigan vositalar</div>
+  <table><thead><tr><th>Soha</th><th>Savol</th><th>Vosita</th><th>Bugungi masala</th></tr></thead><tbody>
+    <tr><td><b>Statistika</b></td><td>Odatdagi tranzaksiya qanday? Qaysi biri g‘ayrioddiy?</td><td>o‘rtacha, std, z-ball, korrelyatsiya</td><td>Talabalar baholari, metro oqimi</td></tr>
+    <tr><td><b>Ehtimollik nazariyasi</b></td><td>Signal chiqsa, firibgarlik ehtimoli qancha?</td><td>Bayes teoremasi, shartli ehtimollik</td><td>Payme signali</td></tr>
+    <tr><td><b>Mashinaviy o‘rganish</b></td><td>Yangi tranzaksiya qaysi sinfga tegishli? Maosh qancha bo‘ladi?</td><td>regressiya, k-NN, daraxtlar</td><td>hh.uz maoshi, Humo kartasi</td></tr>
+    <tr><td><b>Ma’lumotlar bazalari</b></td><td>Milliardlab qatordan statistikani qanday tez olamiz?</td><td>SQL agregatlari, indekslar, ombor</td><td>SQL’da P(firibgar | tun)</td></tr>
+    <tr><td><b>Informatika / SI</b></td><td>Algoritm qancha vaqt va xotira oladi?</td><td>murakkablik O(·), ma’lumot tuzilmalari, qidiruv</td><td>k-NN: O(n·d) har bir so‘rovga</td></tr>
+  </tbody></table></div>
+  <p>Bugun kerak bo‘ladigan formulalar:</p>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">Statistika</h4><p>x̄ = Σx / n<br>s² = Σ(x − x̄)² / (n − 1)<br>z = (x − x̄) / s<br>r = Σ(x − x̄)(y − ȳ) / √(Σ(x − x̄)² · Σ(y − ȳ)²)</p></div>
+    <div class="card"><h4 style="margin-top:0">Ehtimollik va regressiya</h4><p>P(F | S) = P(S | F)·P(F) / [P(S | F)·P(F) + P(S | ¬F)·P(¬F)]<br>b = Σ(x − x̄)(y − ȳ) / Σ(x − x̄)²<br>a = ȳ − b·x̄<br>R² = 1 − Σ(y − ŷ)² / Σ(y − ȳ)²</p></div>
+  </div>
+  <div class="callout warn"><span class="ct">Diqqat</span><p>Populyatsiya dispersiyasi n ga, tanlanma dispersiyasi n − 1 ga bo‘linadi. numpy’da <code>np.std(a)</code> sukut bo‘yicha <b>n</b> ga (ddof=0), pandas’da <code>s.std()</code> esa <b>n − 1</b> ga (ddof=1) bo‘ladi. Ikki kutubxona bir xil ma’lumotga turli javob berishi mumkin!</p></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"r = 0.9 bo‘lsa, x ning o‘zgarishi y ni o‘zgartiradi deb aniq aytish mumkin.","a":false,"e":"Korrelyatsiya sabab-oqibatni isbotlamaydi. Masalan, yozda muzqaymoq savdosi va suvga cho‘kish holatlari birga o‘sadi — ikkalasining sababi issiq havo."},
+   {"s":"z = −2.5 bo‘lgan qiymat o‘rtachadan 2.5 standart chetlanish pastda.","a":true,"e":"Manfiy ishora — o‘rtachadan kichik."},
+   {"s":"Test 99% aniq bo‘lsa, ijobiy natijaning to‘g‘ri bo‘lish ehtimoli doim 99%.","a":false,"e":"Bu ehtimol hodisaning asos chastotasiga kuchli bog‘liq. Kam uchraydigan hodisada u ancha past bo‘ladi."},
+   {"s":"Oddiy chiziqli regressiyada R² korrelyatsiya koeffitsientining kvadratiga teng.","a":true,"e":"Bitta x bo‘lganda R² = r². Ko‘p o‘zgaruvchili regressiyada bu tenglik bevosita ishlamaydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Sohalar bo‘yicha masalalar" data-sub="2-amaliy">
+  <h2>Ma’lumotlarni intellektual tahlil qilish sohalari bo‘yicha amaliy masalalarni yechish</h2>
+  <p class="lead-p">To‘rtta namunaviy masala — to‘rt soha. Har birida: savol → formula → kod → talqin. Oxirida sohalarni savollar bilan moslashtirish mashqi.</p>
+
+  <h3>Namunaviy masala 1 (statistika). Kim guruhda «g‘ayrioddiy»?</h3>
+  <p><b>Shart:</b> magistratura guruhidagi 10 nafar talabaning «Data mining» fanidan oraliq nazorat ballari berilgan. O‘rtacha, standart chetlanish va har bir talabaning z-ballini toping; |z| &gt; 1.5 bo‘lganlarni ajrating.</p>
+  <ol class="steps">
+    <li><div class="st-title">Markaz</div><p>x̄ = Σx / n. Bu guruhning «tipik» bali.</p></li>
+    <li><div class="st-title">Tarqoqlik</div><p>s = √(Σ(x − x̄)² / (n − 1)). Ballar o‘rtacha atrofida qanchalik «sochilgan»?</p></li>
+    <li><div class="st-title">Standartlashtirish</div><p>z = (x − x̄) / s. Endi turli fanlar ballarini ham solishtirish mumkin: matematikadan z = 1.2 va tarixdan z = 0.4 — matematikadagi natija nisbatan kuchliroq.</p></li>
+    <li><div class="st-title">Talqin</div><p>|z| &gt; 1.5 — e’tibor talab qiladigan talaba: yoki juda kuchli (olimpiadaga!), yoki yordam kerak.</p></li>
+  </ol>
+  <div class="w-py" data-title="Namuna 1: z-ballar" data-desc="Ishga tushiring, keyin ballardan birini 30 ga o‘zgartirib, x̄ va s qanday o‘zgarishini kuzating.">
+  <script type="text/plain" class="kod">
+ballar = {"Aziz": 78, "Malika": 92, "Sardor": 65, "Nodira": 88, "Bekzod": 71,
+          "Laylo": 95, "Jasur": 54, "Dilnoza": 83, "Otabek": 76, "Zarina": 80}
+x = list(ballar.values())
+n = len(x)
+ort = sum(x) / n
+s = (sum((v - ort) ** 2 for v in x) / (n - 1)) ** 0.5
+print(f"o‘rtacha = {ort:.1f}, std = {s:.2f}")
+for ism, b in ballar.items():
+    z = (b - ort) / s
+    belgi = "  <-- e’tibor!" if abs(z) > 1.5 else ""
+    print(f"{ism:8} {b:3}  z = {z:+.2f}{belgi}")
+  </script></div>
+
+  <h3>Namunaviy masala 2 (ehtimollik). Payme signali qanchalik ishonchli?</h3>
+  <p><b>Shart:</b> tranzaksiyalarning 0,5% i firibgarlik (P(F) = 0.005). Tizim firibgarlikni 95% holatda ushlaydi (sezgirlik, P(S|F) = 0.95), lekin halol tranzaksiyalarning 2% iga ham noto‘g‘ri signal beradi (P(S|¬F) = 0.02). Signal chiqdi. Firibgarlik ehtimoli qancha?</p>
+  <ol class="steps">
+    <li><div class="st-title">To‘liq ehtimollik</div><p>P(S) = 0.95 · 0.005 + 0.02 · 0.995 = 0.00475 + 0.0199 = 0.02465.</p></li>
+    <li><div class="st-title">Bayes</div><p>P(F | S) = 0.00475 / 0.02465 ≈ 0.193, ya’ni <b>≈ 19%</b>. Har 5 ta signaldan 4 tasi — yolg‘on!</p></li>
+    <li><div class="st-title">Chastotalar tilida</div><p>100 000 tranzaksiya: 500 firibgar → 475 ushlanadi; 99 500 halol → 1 990 ta yolg‘on signal. Jami 2 465 signal, shundan 475 tasi haqiqiy.</p></li>
+    <li><div class="st-title">Amaliy xulosa</div><p>Kartani darhol bloklash o‘rniga SMS-tasdiqlash so‘rash — mijozlarni bezovta qilmaslik va firibgarlarni to‘xtatish o‘rtasidagi murosa.</p></li>
+  </ol>
+  <p><b>Laboratoriya: Bayes kalkulyatori.</b> Slayderlarni suring. Katakchalar — 1000 ta tranzaksiya. Qizil — ushlangan firibgarlik (TP), to‘q qizil — o‘tkazib yuborilgan (FN), sariq — yolg‘on signal (FP), kulrang — halol va signalsiz (TN). Signal chiqqanlar ichida qizilning ulushi — bu P(F | S).</p>
+
+  <div class="card" id="a02-bay">
+    <style>
+      #a02-bay .a02-g{display:grid;grid-template-columns:260px 1fr;gap:16px;align-items:start}
+      @media (max-width:700px){#a02-bay .a02-g{grid-template-columns:1fr}}
+      #a02-bay label{display:block;font-size:.88rem;margin-top:8px}
+      #a02-bay label b{font-family:var(--f-mono);color:var(--accent)}
+      #a02-bay input[type=range]{width:100%;accent-color:var(--accent)}
+      #a02-bay canvas{width:100%;max-width:520px;border-radius:10px;background:var(--bg-2);border:1px solid var(--line)}
+      #a02-bay .a02-big{font:700 2rem var(--f-mono);color:var(--accent-2);margin:6px 0}
+      #a02-bay .a02-leg{display:flex;flex-wrap:wrap;gap:10px;font-size:.8rem;margin-top:6px}
+      #a02-bay .a02-leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+      #a02-bay .a02-tx{font-size:.88rem;color:var(--text-2);margin-top:8px}
+      #a02-bay .a02-pre{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+    </style>
+    <h4 style="margin-top:0">:ik-qalqon: Bayes kalkulyatori: firibgarlik signali</h4>
+    <div class="a02-g">
+      <div>
+        <label>Asos chastota P(F): <b class="a02-vp">0.5%</b><input type="range" class="a02-p" min="1" max="200" value="10" aria-label="asos chastota"></label>
+        <label>Sezgirlik P(S|F): <b class="a02-vs">95%</b><input type="range" class="a02-s" min="50" max="999" value="950" aria-label="sezgirlik"></label>
+        <label>Yolg‘on signal P(S|¬F): <b class="a02-vf">2%</b><input type="range" class="a02-f" min="1" max="200" value="40" aria-label="yolg‘on signal ulushi"></label>
+        <div class="a02-pre">
+          <button class="btn sm" type="button" data-p="2" data-s="990" data-f="20">«99% aniq» tizim</button>
+          <button class="btn sm" type="button" data-p="10" data-s="950" data-f="40">Namuna 2</button>
+          <button class="btn sm" type="button" data-p="200" data-s="900" data-f="100">Xavfli segment</button>
+        </div>
+        <div style="margin-top:12px">P(F | S) =</div>
+        <div class="a02-big">—</div>
+        <div class="a02-tx"></div>
+      </div>
+      <div>
+        <canvas width="520" height="330" aria-label="1000 ta tranzaksiya katakchalari"></canvas>
+        <div class="a02-leg"><span><i style="background:#FB7185"></i>TP — ushlandi</span><span><i style="background:#9F1239"></i>FN — o‘tib ketdi</span><span><i style="background:#FBBF24"></i>FP — yolg‘on signal</span><span><i style="background:#4B5563"></i>TN — halol</span></div>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a02-bay'); if(!w) return;
+    var P=w.querySelector('.a02-p'), S=w.querySelector('.a02-s'), F=w.querySelector('.a02-f'), cv=w.querySelector('canvas'), cx=cv.getContext('2d');
+    function pct(x,d){ return (x*100).toFixed(d)+'%'; }
+    function draw(){
+      var p=P.value/2000, s=S.value/1000, f=F.value/2000;
+      w.querySelector('.a02-vp').textContent=pct(p,2); w.querySelector('.a02-vs').textContent=pct(s,1); w.querySelector('.a02-vf').textContent=pct(f,2);
+      var tp=s*p, fn=(1-s)*p, fp=f*(1-p), post=tp/(tp+fp);
+      w.querySelector('.a02-big').textContent=pct(post,1);
+      var N=100000;
+      w.querySelector('.a02-tx').innerHTML='100 000 tranzaksiyadan: <b>'+Math.round(N*p)+'</b> firibgar, signal: <b>'+Math.round(N*(tp+fp))+'</b> ta, shundan haqiqiy — <b>'+Math.round(N*tp)+'</b>, yolg‘on — <b>'+Math.round(N*fp)+'</b>. O‘tkazib yuborilgan firibgarlar: '+Math.round(N*fn)+'.'+(post<0.5?'<br>Signallarning ko‘pchiligi yolg‘on: avtomatik bloklash o‘rniga qo‘shimcha tasdiqlash kerak.':'<br>Signal ishonchli: avtomatik choralar oqlanadi.');
+      var cTP=Math.round(1000*tp), cFN=Math.round(1000*fn), cFP=Math.round(1000*fp);
+      if(tp>0&&cTP===0) cTP=1; if(fp>0&&cFP===0) cFP=1;
+      var cols=40, sz=13, gap=2; cx.clearRect(0,0,cv.width,cv.height);
+      for(var i=0;i<1000;i++){
+        var c = i<cTP?'#FB7185': i<cTP+cFN?'#9F1239': i<cTP+cFN+cFP?'#FBBF24':'#4B5563';
+        cx.fillStyle=c; cx.fillRect((i%cols)*sz+gap, Math.floor(i/cols)*sz+gap, sz-gap, sz-gap);
+      }
+    }
+    [P,S,F].forEach(function(e){ e.addEventListener('input',draw); });
+    w.querySelectorAll('.a02-pre button').forEach(function(b){ b.addEventListener('click',function(){ P.value=b.dataset.p; S.value=b.dataset.s; F.value=b.dataset.f; draw(); }); });
+    draw();
+  })();
+  </script>
+  <div class="callout info"><span class="ct">Sinab ko‘ring</span><p>«99% aniq» tizim tugmasini bosing: asos chastota 0,1%, sezgirlik 99%, yolg‘on signal 1%. P(F|S) taxminan <b>9%</b> chiqadi — kirish qismidagi «sir» shu. Endi «Xavfli segment»ni bosing: firibgarlik 10% bo‘lgan segmentda (masalan, yangi ochilgan kartalar va xorijiy saytlar) xuddi shunga yaqin tizim ancha ishonchli bo‘ladi. Shuning uchun real tizimlar <b>segmentlarga ajratib</b> ishlaydi.</p></div>
+
+  <h3>Namunaviy masala 3 (mashinaviy o‘rganish). Tajriba → maosh</h3>
+  <p><b>Shart:</b> hh.uz’dagi 8 ta data analyst vakansiyasi bo‘yicha tajriba (yil) va maosh (mln so‘m) berilgan. y = a + b·x chiziqni toping va 4 yillik tajribali mutaxassis maoshini bashorat qiling.</p>
+  <ol class="steps">
+    <li><div class="st-title">O‘rtachalar</div><p>x̄ va ȳ ni hisoblang.</p></li>
+    <li><div class="st-title">Qiyalik</div><p>b = Σ(x − x̄)(y − ȳ) / Σ(x − x̄)² — har bir qo‘shimcha yil uchun maosh o‘sishi.</p></li>
+    <li><div class="st-title">Kesishma</div><p>a = ȳ − b·x̄ — tajribasiz mutaxassisning «bazaviy» maoshi.</p></li>
+    <li><div class="st-title">Sifat</div><p>R² modelning tushuntirish kuchi. Keyin xuddi shu natijani scikit-learn bilan tekshiramiz.</p></li>
+  </ol>
+  <div class="w-py" data-title="Namuna 3: OLS qo‘lda va sklearn bilan" data-rows="22" data-desc="sklearn birinchi marta yuklanayotganda biroz kuting.">
+  <script type="text/plain" class="kod">
+x = [0, 1, 1, 2, 3, 3, 5, 6]          # tajriba, yil
+y = [5, 7, 8, 9, 12, 11, 16, 18]      # maosh, mln so‘m
+n = len(x)
+xo, yo = sum(x) / n, sum(y) / n
+sxy = sum((a - xo) * (b - yo) for a, b in zip(x, y))
+sxx = sum((a - xo) ** 2 for a in x)
+b = sxy / sxx
+a = yo - b * xo
+yhat = [a + b * v for v in x]
+ss_res = sum((v - h) ** 2 for v, h in zip(y, yhat))
+ss_tot = sum((v - yo) ** 2 for v in y)
+print(f"Qo‘lda:  maosh = {a:.3f} + {b:.3f} * tajriba,  R² = {1 - ss_res / ss_tot:.4f}")
+print(f"4 yil tajriba -> {a + b * 4:.2f} mln so‘m")
+
+from sklearn.linear_model import LinearRegression
+import numpy as np
+m = LinearRegression().fit(np.array(x).reshape(-1, 1), y)
+print(f"sklearn: maosh = {m.intercept_:.3f} + {m.coef_[0]:.3f} * tajriba,  R² = {m.score(np.array(x).reshape(-1, 1), y):.4f}")
+  </script></div>
+  <p><b>Laboratoriya: regressiya maydonchasi.</b> Maydonchaga bosib nuqta qo‘shing (o‘ng tugma yoki Shift+bosish — eng yaqin nuqtani o‘chiradi). Chiziq, r va R² darhol qayta hisoblanadi. Bitta chetlanuvchi nuqta chiziqni qanchalik «burishini» sinab ko‘ring — OLS kvadratlar sababli chetlanishlarga juda sezgir.</p>
+  <div class="card" id="a02-reg">
+    <style>
+      #a02-reg canvas{width:100%;max-width:620px;display:block;border-radius:10px;background:var(--bg-2);border:1px solid var(--line);cursor:crosshair;touch-action:manipulation}
+      #a02-reg .a02-st{font-family:var(--f-mono);font-size:.92rem;margin-top:8px}
+      #a02-reg .a02-st b{color:var(--accent-2)}
+    </style>
+    <h4 style="margin-top:0">:ik-grafik: Regressiya maydonchasi</h4>
+    <canvas width="620" height="320" aria-label="nuqtalar va regressiya chizig‘i"></canvas>
+    <div class="row" style="margin-top:8px"><button class="btn sm a02-ns" type="button">hh.uz namunasi</button> <button class="btn sm a02-out" type="button">Chetlanuvchi qo‘shish</button> <button class="btn sm a02-cl" type="button">Tozalash</button></div>
+    <div class="a02-st">—</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a02-reg'); if(!w) return;
+    var cv=w.querySelector('canvas'), cx=cv.getContext('2d'), st=w.querySelector('.a02-st'), pts=[];
+    var X0=40, Y0=290, SX=55, SY=12;   // 0..10 yil, 0..22 mln
+    function toPx(p){ return [X0+p[0]*SX, Y0-p[1]*SY]; }
+    function fromPx(px,py){ return [Math.max(0,Math.min(10,(px-X0)/SX)), Math.max(0,Math.min(23,(Y0-py)/SY))]; }
+    function sample(){ pts=[[0,5],[1,7],[1,8],[2,9],[3,12],[3,11],[5,16],[6,18]]; draw(); }
+    function draw(){
+      cx.clearRect(0,0,cv.width,cv.height);
+      cx.strokeStyle='rgba(200,190,168,.25)'; cx.fillStyle='#8C836F'; cx.font='11px JetBrains Mono, monospace'; cx.lineWidth=1;
+      for(var i=0;i<=10;i++){ var p=toPx([i,0]); cx.beginPath(); cx.moveTo(p[0],Y0); cx.lineTo(p[0],20); cx.stroke(); cx.fillText(i,p[0]-3,Y0+14); }
+      for(var j=0;j<=22;j+=4){ var q=toPx([0,j]); cx.beginPath(); cx.moveTo(X0,q[1]); cx.lineTo(X0+10*SX,q[1]); cx.stroke(); cx.fillText(j,10,q[1]+4); }
+      cx.fillText('tajriba (yil)',X0+10*SX-80,Y0+28>318?314:Y0+28); cx.fillText('maosh (mln)',X0+4,14);
+      pts.forEach(function(p){ var q=toPx(p); cx.beginPath(); cx.arc(q[0],q[1],5,0,7); cx.fillStyle='#F5B83D'; cx.fill(); });
+      if(pts.length<2){ st.innerHTML='Kamida 2 ta nuqta qo‘ying.'; return; }
+      var n=pts.length, mx=0,my=0; pts.forEach(function(p){mx+=p[0];my+=p[1];}); mx/=n; my/=n;
+      var sxy=0,sxx=0,syy=0; pts.forEach(function(p){ sxy+=(p[0]-mx)*(p[1]-my); sxx+=(p[0]-mx)*(p[0]-mx); syy+=(p[1]-my)*(p[1]-my); });
+      if(sxx===0){ st.innerHTML='Barcha nuqtalarning x qiymati bir xil — qiyalikni aniqlab bo‘lmaydi.'; return; }
+      var b=sxy/sxx, a=my-b*mx, r=syy>0?sxy/Math.sqrt(sxx*syy):0, mse=0;
+      pts.forEach(function(p){ var e=p[1]-(a+b*p[0]); mse+=e*e; }); mse/=n;
+      var A=toPx([0,a]), B=toPx([10,a+b*10]); cx.strokeStyle='#4FD1C5'; cx.lineWidth=2.5; cx.beginPath(); cx.moveTo(A[0],A[1]); cx.lineTo(B[0],B[1]); cx.stroke();
+      st.innerHTML='n = <b>'+n+'</b> · ŷ = <b>'+a.toFixed(2)+'</b> + <b>'+b.toFixed(2)+'</b>·x · r = <b>'+r.toFixed(3)+'</b> · R² = <b>'+(r*r).toFixed(3)+'</b> · MSE = <b>'+mse.toFixed(2)+'</b> · 4 yil → <b>'+(a+b*4).toFixed(1)+'</b> mln';
+    }
+    function pos(e){ var r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]; }
+    function del(px){ if(!pts.length) return; var bi=0,bd=1e9; pts.forEach(function(p,i){ var q=toPx(p), d=Math.hypot(q[0]-px[0],q[1]-px[1]); if(d<bd){bd=d;bi=i;} }); pts.splice(bi,1); draw(); }
+    cv.addEventListener('click',function(e){ var p=pos(e); if(e.shiftKey){ del(p); return; } pts.push(fromPx(p[0],p[1])); draw(); });
+    cv.addEventListener('contextmenu',function(e){ e.preventDefault(); del(pos(e)); });
+    w.querySelector('.a02-ns').addEventListener('click',sample);
+    w.querySelector('.a02-out').addEventListener('click',function(){ pts.push([9,4]); draw(); });
+    w.querySelector('.a02-cl').addEventListener('click',function(){ pts=[]; draw(); });
+    sample();
+  })();
+  </script>
+
+  <h3>Namunaviy masala 4 (ma’lumotlar bazasi). Ehtimollikni ombor ichida hisoblash</h3>
+  <p><b>Shart:</b> tranzaksiyalar jadvalida vaqt turi (kun/tun), xorijiy sayt belgisi va keyinchalik tasdiqlangan firibgarlik belgisi bor. Har bir vaqt turi uchun P(firibgar | vaqt) ni toping. Millionlab qatorni Python’ga yuklamasdan, hisobni <b>bazaning o‘zida</b> qilish — katta ma’lumotlar bilan ishlashning asosiy qoidasi.</p>
+  <div class="callout tip"><span class="ct">Hiyla</span><p>0/1 ustunning o‘rtachasi — bu ulush (ehtimollik bahosi): <code>AVG(firibgar)</code> = firibgarlar soni / jami. Bunday ustunlar «indikator» deyiladi.</p></div>
+  <div class="w-sql" data-title="Namuna 4: shartli ehtimollik SQL’da" data-rows="8">
+  <script type="text/plain" class="baza">
+CREATE TABLE tranz(id INTEGER PRIMARY KEY, karta TEXT, vaqt TEXT, xorijiy INTEGER, summa INTEGER, firibgar INTEGER);
+INSERT INTO tranz VALUES
+(1,'Humo','kun',0,85000,0),(2,'Uzcard','kun',0,120000,0),(3,'Humo','tun',1,2400000,1),(4,'Humo','kun',0,45000,0),
+(5,'Uzcard','tun',0,60000,0),(6,'Humo','tun',1,1900000,1),(7,'Uzcard','kun',1,350000,0),(8,'Humo','kun',0,30000,0),
+(9,'Humo','tun',0,75000,0),(10,'Uzcard','tun',1,3100000,1),(11,'Humo','kun',0,99000,0),(12,'Uzcard','kun',0,150000,0),
+(13,'Humo','kun',1,800000,1),(14,'Uzcard','tun',0,40000,0),(15,'Humo','kun',0,65000,0),(16,'Humo','tun',1,500000,0),
+(17,'Uzcard','kun',0,210000,0),(18,'Humo','kun',0,52000,0),(19,'Uzcard','tun',1,2750000,1),(20,'Humo','kun',0,47000,0);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT vaqt,
+       COUNT(*)                     AS jami,
+       SUM(firibgar)                AS firibgar_soni,
+       ROUND(AVG(firibgar), 3)      AS p_firibgar
+FROM tranz
+GROUP BY vaqt;
+  </script></div>
+
+  <h3>Moslashtiring: savol → soha</h3>
+  <div class="w-match" data-title="Qaysi soha javob beradi?"><script type="application/json">
+  [["Metro bekatidagi bugungi yo‘lovchilar soni odatdagidan qanchalik farq qiladi?","Statistika (z-ball)"],
+   ["Signal chiqdi — firibgarlik ehtimoli qancha?","Ehtimollik nazariyasi (Bayes)"],
+   ["Ertangi kun Korzinka filialida nechta non sotiladi?","Mashinaviy o‘rganish (regressiya)"],
+   ["2 milliard qatordan oylik hisobotni 3 soniyada olish","Ma’lumotlar bazasi (indeks, agregat, ombor)"],
+   ["Algoritm 10 marta ko‘p ma’lumotda necha marta sekinlashadi?","Informatika (murakkablik)"]]
+  </script></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"numpy va pandas std","task":"<pre class=\"code\">import numpy as np, pandas as pd\na = [2, 4, 4, 4, 5, 5, 7, 9]\nprint(np.std(a), pd.Series(a).std())</pre>","predict":{"q":"Ikki son bir xilmi?","o":["Ha, ikkalasi 2.0","Yo‘q: 2.0 va ≈2.14","Yo‘q: ≈2.14 va 2.0","Xato chiqadi"],"a":1},"result":"<code>2.0 2.138…</code>","why":"numpy sukut bo‘yicha ddof=0 (n ga bo‘ladi), pandas — ddof=1 (n − 1 ga).","more":"Hisobotda qaysi formulani ishlatganingizni yozing yoki <code>np.std(a, ddof=1)</code> deb aniq ko‘rsating."},
+   {"t":"Korrelyatsiya va siljish","task":"<p>x va y orasida r = 0.8. Endi har bir y ga 1 000 000 qo‘shildi va x 1000 ga ko‘paytirildi.</p>","predict":{"q":"Yangi r?","o":["0.8 — o‘zgarmaydi","0.8 · 1000","0","1"],"a":0,"e":""},"result":"<code>r = 0.8</code>","why":"Pirson korrelyatsiyasi chiziqli almashtirishlarga (siljish va musbat songa ko‘paytirish) nisbatan invariant.","more":"Manfiy songa ko‘paytirilsa — faqat ishora o‘zgaradi: r = −0.8."},
+   {"t":"Nol korrelyatsiya","task":"<pre class=\"code\">x = [-3, -2, -1, 0, 1, 2, 3]\ny = [v * v for v in x]\n# r(x, y) = ?</pre>","predict":{"q":"r qancha?","o":["≈ 1","0","≈ −1","0.5"],"a":1},"result":"<code>r = 0</code>","why":"y = x² — kuchli, lekin <b>chiziqli bo‘lmagan</b> bog‘liqlik. Simmetriya tufayli kovariatsiya nolga teng.","more":"r = 0 «bog‘liqlik yo‘q» degani emas, faqat «chiziqli bog‘liqlik yo‘q». Doim tarqoqlik grafigini (scatter) chizing."},
+   {"t":"AVG va NULL","task":"<pre class=\"code\">-- firibgar ustunida: 1, 0, NULL, 0\nSELECT AVG(firibgar) FROM t;</pre>","predict":{"q":"Natija?","o":["0.25","0.333…","NULL","0"],"a":1},"result":"<code>0.3333…</code>","why":"AVG NULL’ni hisobga olmaydi: 1/3. Hali tekshirilmagan (NULL) tranzaksiyalar ulushni oshirib yubordi!","more":"Ehtimollikni faqat belgisi aniq qatorlar bo‘yicha hisoblayotganingizni hisobotda aytib o‘ting."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq: statistika → ehtimollik → regressiya → SQL → numpy. Python topshiriqlarida <code>input()</code> taklifsiz; sonlar bitta qatorda bo‘sh joy bilan kiritiladi.</p>
+
+  <div class="w-py" data-title="1. Metro: g‘ayrioddiy kunlar" data-desc="Birinchi qatorda bekatning 7 yoki undan ko‘p kunlik yo‘lovchilar soni (bo‘sh joy bilan). Tanlanma o‘rtacha va std (n − 1) ni toping. «O‘rtacha: X» va «Std: S» (1 xona aniqlikda), keyin |z| &gt; 2 bo‘lgan kunlarni «N-kun: qiymat (z=Z)» ko‘rinishida chiqaring (kunlar 1 dan sanaladi, z 2 xona, ishorasi bilan, masalan z=+2.31). Bunday kun bo‘lmasa — «G‘ayrioddiy kun yo‘q»." data-stdin="5200 5100 5350 5000 5150 12800 5250 4950">
+  <script type="text/plain" class="kod">
+x = list(map(int, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in":"5200 5100 5350 5000 5150 12800 5250 4950","out":"O‘rtacha: 6100.0\nStd: 2710.3\n6-kun: 12800 (z=+2.47)","nom":"futbol o‘yini kuni"},{"in":"100 102 98 101 99 100 100","out":"O‘rtacha: 100.0\nStd: 1.3\nG‘ayrioddiy kun yo‘q"},{"in":"10 10 10 10 10 10 10 10 10 0","out":"O‘rtacha: 9.0\nStd: 3.2\n10-kun: 0 (z=-2.85)","nom":"metro yopilgan kun"}]</script>
+  <script type="text/plain" class="yechim">
+x = list(map(int, input().split()))
+n = len(x)
+ort = sum(x) / n
+s = (sum((v - ort) ** 2 for v in x) / (n - 1)) ** 0.5
+print(f"O‘rtacha: {ort:.1f}")
+print(f"Std: {s:.1f}")
+topildi = False
+for i, v in enumerate(x, 1):
+    z = (v - ort) / s
+    if abs(z) > 2:
+        print(f"{i}-kun: {v} (z={z:+.2f})")
+        topildi = True
+if not topildi:
+    print("G‘ayrioddiy kun yo‘q")
+  </script></div>
+
+  <div class="w-py" data-title="2. Pirson korrelyatsiyasi" data-desc="Ikki qatorda bir xil uzunlikdagi sonlar: 1-qator — talabalarning darsga qatnashgan soatlari, 2-qator — imtihon ballari. r ni 3 xona aniqlikda «r = 0.XXX» ko‘rinishida chiqaring, keyin: |r| ≥ 0.7 — «Kuchli», 0.3 ≤ |r| &lt; 0.7 — «O‘rtacha», aks holda — «Kuchsiz»; r &lt; 0 bo‘lsa qo‘shimcha « teskari» so‘zi (masalan «Kuchli teskari»)." data-stdin="20 25 30 35 40 45\n55 60 70 72 85 90">
+  <script type="text/plain" class="kod">
+x = list(map(float, input().split()))
+y = list(map(float, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in":"20 25 30 35 40 45\n55 60 70 72 85 90","out":"r = 0.988\nKuchli"},{"in":"1 2 3 4 5\n10 8 9 4 3","out":"r = -0.914\nKuchli teskari"},{"in":"1 2 3 4 5 6\n5 1 6 2 7 3","out":"r = 0.090\nKuchsiz"},{"in":"1 2 3 4\n2 1 4 3","out":"r = 0.600\nO‘rtacha"}]</script>
+  <script type="text/plain" class="yechim">
+x = list(map(float, input().split()))
+y = list(map(float, input().split()))
+n = len(x)
+mx, my = sum(x) / n, sum(y) / n
+sxy = sum((a - mx) * (b - my) for a, b in zip(x, y))
+sxx = sum((a - mx) ** 2 for a in x)
+syy = sum((b - my) ** 2 for b in y)
+r = sxy / (sxx * syy) ** 0.5
+print(f"r = {r:.3f}")
+kuch = "Kuchli" if abs(r) >= 0.7 else "O‘rtacha" if abs(r) >= 0.3 else "Kuchsiz"
+print(kuch + (" teskari" if r < 0 else ""))
+  </script></div>
+
+  <div class="w-py" data-title="3. Bayes: signal ishonchliligi" data-desc="Bitta qatorda uchta son (foizda): asos chastota, sezgirlik, yolg‘on signal ulushi. «P(F|S) = X%» (2 xona) chiqaring, keyin 100 000 tranzaksiya uchun «Signallar: A, haqiqiy: B» (butun songa yaxlitlangan, round)." data-stdin="0.5 95 2">
+  <script type="text/plain" class="kod">
+p, s, f = map(float, input().split())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"0.5 95 2","out":"P(F|S) = 19.27%\nSignallar: 2465, haqiqiy: 475","nom":"namuna 2"},{"in":"0.1 99 1","out":"P(F|S) = 9.02%\nSignallar: 1098, haqiqiy: 99","nom":"«99% aniq» tizim"},{"in":"10 90 5","out":"P(F|S) = 66.67%\nSignallar: 13500, haqiqiy: 9000","nom":"xavfli segment"}]</script>
+  <script type="text/plain" class="yechim">
+p, s, f = map(float, input().split())
+p, s, f = p / 100, s / 100, f / 100
+tp = s * p
+fp = f * (1 - p)
+print(f"P(F|S) = {100 * tp / (tp + fp):.2f}%")
+N = 100000
+print(f"Signallar: {round(N * (tp + fp))}, haqiqiy: {round(N * tp)}")
+  </script></div>
+
+  <div class="w-py" data-title="4. Eng kichik kvadratlar: chiziq va bashorat" data-desc="1-qatorda x lar, 2-qatorda y lar, 3-qatorda bashorat uchun x0. Chiqaring: «a = …, b = …» (3 xona), «R2 = …» (4 xona) va «y(x0) = …» (2 xona). Kutubxonasiz yozing." data-stdin="0 1 1 2 3 3 5 6\n5 7 8 9 12 11 16 18\n4">
+  <script type="text/plain" class="kod">
+x = list(map(float, input().split()))
+y = list(map(float, input().split()))
+x0 = float(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"0 1 1 2 3 3 5 6\n5 7 8 9 12 11 16 18\n4","out":"a = 5.105, b = 2.151\nR2 = 0.9905\ny(4.0) = 13.71","nom":"hh.uz namunasi"},{"in":"1 2 3\n2 4 6\n10","out":"a = 0.000, b = 2.000\nR2 = 1.0000\ny(10.0) = 20.00","nom":"ideal chiziq"},{"in":"1 2 3 4\n3 1 4 2\n5","out":"a = 2.500, b = 0.000\nR2 = 0.0000\ny(5.0) = 2.50","nom":"chiziqli bog‘liqlik yo‘q"}]</script>
+  <script type="text/plain" class="yechim">
+x = list(map(float, input().split()))
+y = list(map(float, input().split()))
+x0 = float(input())
+n = len(x)
+mx, my = sum(x) / n, sum(y) / n
+b = sum((a - mx) * (c - my) for a, c in zip(x, y)) / sum((a - mx) ** 2 for a in x)
+a = my - b * mx
+ss_res = sum((c - (a + b * v)) ** 2 for v, c in zip(x, y))
+ss_tot = sum((c - my) ** 2 for c in y)
+print(f"a = {a:.3f}, b = {b:.3f}")
+print(f"R2 = {1 - ss_res / ss_tot:.4f}")
+print(f"y({x0}) = {a + b * x0:.2f}")
+  </script></div>
+
+  <div class="w-sql" data-title="5. Karta turi bo‘yicha xavf" data-desc="Har bir karta turi (Humo, Uzcard) uchun: karta, tranzaksiyalar soni (jami), firibgarlar soni va firibgarlik ulushi p (ROUND(…, 3)). p bo‘yicha kamayish tartibida saralang." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE tranz(id INTEGER PRIMARY KEY, karta TEXT, vaqt TEXT, xorijiy INTEGER, summa INTEGER, firibgar INTEGER);
+INSERT INTO tranz VALUES
+(1,'Humo','kun',0,85000,0),(2,'Uzcard','kun',0,120000,0),(3,'Humo','tun',1,2400000,1),(4,'Humo','kun',0,45000,0),
+(5,'Uzcard','tun',0,60000,0),(6,'Humo','tun',1,1900000,1),(7,'Uzcard','kun',1,350000,0),(8,'Humo','kun',0,30000,0),
+(9,'Humo','tun',0,75000,0),(10,'Uzcard','tun',1,3100000,1),(11,'Humo','kun',0,99000,0),(12,'Uzcard','kun',0,150000,0),
+(13,'Humo','kun',1,800000,1),(14,'Uzcard','tun',0,40000,0),(15,'Humo','kun',0,65000,0),(16,'Humo','tun',1,500000,0),
+(17,'Uzcard','kun',0,210000,0),(18,'Humo','kun',0,52000,0),(19,'Uzcard','tun',1,2750000,1),(20,'Humo','kun',0,47000,0);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT karta,
+FROM tranz
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT karta, COUNT(*) AS jami, SUM(firibgar) AS firibgarlar, ROUND(AVG(firibgar), 3) AS p
+FROM tranz
+GROUP BY karta
+ORDER BY p DESC;
+  </script></div>
+
+  <div class="w-sql" data-title="6. Ikki shartli ehtimollik" data-desc="(vaqt, xorijiy) juftliklari bo‘yicha: vaqt, xorijiy, jami, p = ROUND(AVG(firibgar), 2). Faqat kamida 3 ta tranzaksiyasi bor guruhlarni qoldiring (HAVING). p bo‘yicha kamayish, teng bo‘lsa vaqt bo‘yicha alifbo tartibida saralang. Qaysi kombinatsiya eng xavfli?" data-rows="7">
+  <script type="text/plain" class="baza">
+CREATE TABLE tranz(id INTEGER PRIMARY KEY, karta TEXT, vaqt TEXT, xorijiy INTEGER, summa INTEGER, firibgar INTEGER);
+INSERT INTO tranz VALUES
+(1,'Humo','kun',0,85000,0),(2,'Uzcard','kun',0,120000,0),(3,'Humo','tun',1,2400000,1),(4,'Humo','kun',0,45000,0),
+(5,'Uzcard','tun',0,60000,0),(6,'Humo','tun',1,1900000,1),(7,'Uzcard','kun',1,350000,0),(8,'Humo','kun',0,30000,0),
+(9,'Humo','tun',0,75000,0),(10,'Uzcard','tun',1,3100000,1),(11,'Humo','kun',0,99000,0),(12,'Uzcard','kun',0,150000,0),
+(13,'Humo','kun',1,800000,1),(14,'Uzcard','tun',0,40000,0),(15,'Humo','kun',0,65000,0),(16,'Humo','tun',1,500000,0),
+(17,'Uzcard','kun',0,210000,0),(18,'Humo','kun',0,52000,0),(19,'Uzcard','tun',1,2750000,1),(20,'Humo','kun',0,47000,0);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT vaqt, xorijiy, COUNT(*) AS jami, ROUND(AVG(firibgar), 2) AS p
+FROM tranz
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT vaqt, xorijiy, COUNT(*) AS jami, ROUND(AVG(firibgar), 2) AS p
+FROM tranz
+GROUP BY vaqt, xorijiy
+HAVING COUNT(*) >= 3
+ORDER BY p DESC, vaqt;
+  </script></div>
+
+  <div class="w-sql" data-title="7. Dispersiya SQL’da" data-desc="SQLite’da tayyor VARIANCE funksiyasi yo‘q. Formuladan foydalaning: var = AVG(x²) − AVG(x)² (populyatsiya dispersiyasi). Har bir vaqt turi uchun: vaqt, o‘rtacha summa (ort) va dispersiya (var), ikkalasi ROUND(…, 0). vaqt bo‘yicha saralang." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE tranz(id INTEGER PRIMARY KEY, karta TEXT, vaqt TEXT, xorijiy INTEGER, summa INTEGER, firibgar INTEGER);
+INSERT INTO tranz VALUES
+(1,'Humo','kun',0,85000,0),(2,'Uzcard','kun',0,120000,0),(3,'Humo','tun',1,2400000,1),(4,'Humo','kun',0,45000,0),
+(5,'Uzcard','tun',0,60000,0),(6,'Humo','tun',1,1900000,1),(7,'Uzcard','kun',1,350000,0),(8,'Humo','kun',0,30000,0),
+(9,'Humo','tun',0,75000,0),(10,'Uzcard','tun',1,3100000,1),(11,'Humo','kun',0,99000,0),(12,'Uzcard','kun',0,150000,0),
+(13,'Humo','kun',1,800000,1),(14,'Uzcard','tun',0,40000,0),(15,'Humo','kun',0,65000,0),(16,'Humo','tun',1,500000,0),
+(17,'Uzcard','kun',0,210000,0),(18,'Humo','kun',0,52000,0),(19,'Uzcard','tun',1,2750000,1),(20,'Humo','kun',0,47000,0);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT vaqt,
+       ROUND(AVG(summa), 0) AS ort,
+       ROUND(... , 0) AS var
+FROM tranz
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT vaqt,
+       ROUND(AVG(summa), 0) AS ort,
+       ROUND(AVG(1.0 * summa * summa) - AVG(summa) * AVG(summa), 0) AS var
+FROM tranz
+GROUP BY vaqt
+ORDER BY vaqt;
+  </script></div>
+  <div class="callout warn"><span class="ct">Katta sonlar</span><p>Summa millionlarda bo‘lsa, summa² trillionlarga yetadi. SQLite INTEGER 64 bitli (≈ 9.2·10<sup>18</sup> gacha), lekin ehtiyot shart <code>1.0 *</code> bilan haqiqiy songa o‘tkazdik. Juda katta ma’lumotlarda AVG(x²) − AVG(x)² formulasi yaxlitlash xatolariga ham sezgir; sanoat tizimlari bir o‘tishli Welford algoritmidan foydalanadi.</p></div>
+
+  <div class="w-py" data-title="8. numpy: korrelyatsiya matritsasi" data-desc="3 qatorda bir xil uzunlikdagi uchta o‘zgaruvchi: harorat (°C), muzqaymoq savdosi (ming dona), issiq choy savdosi (ming dona). np.corrcoef yordamida korrelyatsiya matritsasini hisoblang va uchta juftlik uchun r ni 2 xona aniqlikda chiqaring: «harorat-muzqaymoq: …», «harorat-choy: …», «muzqaymoq-choy: …»." data-stdin="5 12 18 25 31 36\n2 4 7 11 15 18\n20 17 13 9 6 4">
+  <script type="text/plain" class="kod">
+import numpy as np
+h = np.array(input().split(), dtype=float)
+m = np.array(input().split(), dtype=float)
+c = np.array(input().split(), dtype=float)
+  </script>
+  <script type="application/json" class="testlar">[{"in":"5 12 18 25 31 36\n2 4 7 11 15 18\n20 17 13 9 6 4","out":"harorat-muzqaymoq: 0.99\nharorat-choy: -1.00\nmuzqaymoq-choy: -0.99"},{"in":"1 2 3 4\n2 4 6 8\n1 3 2 4","out":"harorat-muzqaymoq: 1.00\nharorat-choy: 0.80\nmuzqaymoq-choy: 0.80"}]</script>
+  <script type="text/plain" class="yechim">
+import numpy as np
+h = np.array(input().split(), dtype=float)
+m = np.array(input().split(), dtype=float)
+c = np.array(input().split(), dtype=float)
+R = np.corrcoef([h, m, c])
+print(f"harorat-muzqaymoq: {R[0, 1]:.2f}")
+print(f"harorat-choy: {R[0, 2]:.2f}")
+print(f"muzqaymoq-choy: {R[1, 2]:.2f}")
+  </script></div>
+  <div class="callout info"><span class="ct">Soxta korrelyatsiya</span><p>8-topshiriqda muzqaymoq va choy savdosi orasida kuchli manfiy korrelyatsiya chiqadi. Lekin choy savdosini oshirish uchun muzqaymoqni taqiqlash befoyda: ikkalasini ham <b>harorat</b> boshqaradi. Bunday uchinchi o‘zgaruvchi «yashirin omil» (confounder) deyiladi.</p></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Test aniqligini P(F|S) deb talqin qilish</td><td>Signal ishonchliligi ko‘p marta oshirib ko‘rsatiladi</td><td>Bayes: asos chastotani hisobga oling</td></tr>
+    <tr><td>Korrelyatsiyadan sabab xulosasi</td><td>Noto‘g‘ri biznes qarori</td><td>Eksperiment (A/B test) yoki yashirin omillarni tahlil qilish</td></tr>
+    <tr><td>numpy va pandas std’ini aralashtirish</td><td>Hisobotlarda farqli sonlar</td><td><code>ddof</code> ni aniq ko‘rsating</td></tr>
+    <tr><td>r = 0 → «bog‘liqlik yo‘q»</td><td>Chiziqli bo‘lmagan qonuniyat o‘tkazib yuboriladi</td><td>Scatter grafik, Spirmen korrelyatsiyasi</td></tr>
+    <tr><td>OLS’ni chetlanuvchi qiymatlar bilan ishlatish</td><td>Chiziq «buriladi»</td><td>Avval tozalash yoki robust regressiya</td></tr>
+    <tr><td>Millionlab qatorni Python’ga yuklab, keyin sanash</td><td>Xotira va vaqt isrofi</td><td>Agregatni bazada (SQL) hisoblang, natijani oling</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: z-ball hisoblagichi" data-desc="Bitta qatorda sonlar kiritiladi. Dastur tanlanma std (n − 1) bilan z-ballarni hisoblab, har birini «qiymat: z» (z 2 xona) ko‘rinishida chiqarishi kerak. Unda 3 ta xato bor." data-stdin="4 8 6 2">
+  <script type="text/plain" class="kod">
+x = input().split()
+n = len(x)
+ort = sum(x) / n
+s = (sum((v - ort) ** 2 for v in x) / n) ** 0.5
+for v in x:
+    print(f"{v}: {v - ort / s:.2f}")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"4 8 6 2","out":"4: -0.39\n8: 1.16\n6: 0.39\n2: -1.16"},{"in":"10 20","out":"10: -0.71\n20: 0.71"}]</script>
+  <script type="text/plain" class="yechim">
+x = list(map(int, input().split()))
+n = len(x)
+ort = sum(x) / n
+s = (sum((v - ort) ** 2 for v in x) / (n - 1)) ** 0.5
+for v in x:
+    print(f"{v}: {(v - ort) / s:.2f}")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: «Humo kartasi uchun k-NN qo‘riqchi» <span class="xp">+100 XP</span></h3>
+    <p>Bankning antifrod bo‘limi sizdan oddiy, lekin tushunarli model so‘radi. 1-qatorda n va k. Keyingi n qatorda o‘qitish to‘plami: <code>soat summa_mln belgi</code> (soat 0–23, summa — mln so‘mda, belgi — <code>F</code> firibgar yoki <code>H</code> halol). Keyingi qatorda m, keyin m ta yangi tranzaksiya: <code>soat summa_mln</code>.</p>
+    <ul class="checklist">
+      <li data-pts="1">masofa — Yevklid: √((Δsoat)² + (Δsumma)²) (soddalik uchun masshtablashsiz);</li>
+      <li data-pts="1">har bir yangi tranzaksiya uchun eng yaqin k ta qo‘shni (masofa teng bo‘lsa — kiritilgan tartibda oldin kelgani) va ko‘pchilik ovozi; ovozlar teng bo‘lsa — <code>F</code> (ehtiyotkorlik tamoyili);</li>
+      <li data-pts="1">chiqish: <code>soat summa -&gt; F (2/3)</code> — qavs ichida qo‘shnilar ichidagi F lar soni / k.</li>
+    </ul>
+    <div class="w-py" data-title="k-NN qo‘riqchi" data-stdin="8 3\n14 0.2 H\n10 0.5 H\n2 3.0 F\n3 2.5 F\n13 0.1 H\n1 4.0 F\n18 1.0 H\n23 2.0 F\n3\n2 2.8\n12 0.3\n20 1.5" data-rows="18">
+    <script type="text/plain" class="kod">
+n, k = map(int, input().split())
+toplam = []
+for _ in range(n):
+    s, m, b = input().split()
+    toplam.append((float(s), float(m), b))
+# yangi tranzaksiyalarni o‘qing va tasniflang
+    </script>
+    <script type="application/json" class="testlar">[{"in":"8 3\n14 0.2 H\n10 0.5 H\n2 3.0 F\n3 2.5 F\n13 0.1 H\n1 4.0 F\n18 1.0 H\n23 2.0 F\n3\n2 2.8\n12 0.3\n20 1.5","out":"2 2.8 -> F (3/3)\n12 0.3 -> H (0/3)\n20 1.5 -> H (1/3)","nom":"namuna"},{"in":"4 2\n1 1 F\n5 1 H\n9 1 H\n0 1 F\n1\n3 1","out":"3 1 -> F (1/2)","nom":"ovozlar teng — F"},{"in":"3 1\n0 0 H\n10 0 F\n20 0 H\n2\n4 0\n6 0","out":"4 0 -> H (0/1)\n6 0 -> F (1/1)","nom":"k = 1"}]</script>
+    <script type="text/plain" class="yechim">
+n, k = map(int, input().split())
+toplam = []
+for _ in range(n):
+    s, m, b = input().split()
+    toplam.append((float(s), float(m), b))
+q = int(input())
+for _ in range(q):
+    sa, su = input().split()
+    x, y = float(sa), float(su)
+    masofalar = sorted(range(n), key=lambda i: (((toplam[i][0] - x) ** 2 + (toplam[i][1] - y) ** 2) ** 0.5, i))
+    qoshni = [toplam[i][2] for i in masofalar[:k]]
+    f = qoshni.count("F")
+    javob = "F" if f >= k - f else "H"
+    print(f"{sa} {su} -> {javob} ({f}/{k})")
+    </script></div>
+    <p><b>Mulohaza:</b> masofada soat (0–23) va summa (0–5 mln) turli masshtabda — soat ustunlik qiladi. 4-amaliyotda normalizatsiya qilib, natija qanday o‘zgarishini ko‘rasiz. Shuningdek, 23:00 va 01:00 aslida yaqin (2 soat), lekin |23 − 1| = 22 — siklik belgilar uchun sin/cos kodlash ishlatiladi.</p>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Statistika: x̄, s (n − 1), z = (x − x̄)/s; |z| &gt; 2 — g‘ayrioddiy.</li>
+    <li>r — faqat <b>chiziqli</b> bog‘liqlik, sabab emas; yashirin omillarni qidiring.</li>
+    <li>Bayes: P(F|S) asos chastotaga kuchli bog‘liq — kam uchraydigan hodisada signallarning ko‘pi yolg‘on.</li>
+    <li>OLS: b = Sxy/Sxx, a = ȳ − b·x̄; oddiy regressiyada R² = r².</li>
+    <li>Katta ma’lumotda statistikani bazada hisoblang: AVG(indikator) = ulush.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-qalqon:</span><b>Bank antifrod</b>Har bir Humo/Uzcard tranzaksiyasi millisekundlarda qoidalar va modellar orqali baholanadi.</div>
+    <div><span class="e">:ik-avtobus:</span><b>Toshkent metrosi</b>Bekatlar oqimidagi z-ball sakrashlari — tadbirlar, ob-havo yoki nosozliklar signali.</div>
+    <div><span class="e">:ik-pul:</span><b>hh.uz</b>Tajriba, ko‘nikmalar va shahar bo‘yicha maosh regressiyasi — «adolatli maosh» kalkulyatorlarining asosi.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Hodisa 1% uchraydi, test sezgirligi 90%, yolg‘on ijobiy ulushi 9%. Ijobiy natijada hodisa ehtimoli taxminan qancha?","o":["≈ 9%","≈ 90%","≈ 50%","≈ 1%"],"a":0,"e":"0.9·0.01 / (0.9·0.01 + 0.09·0.99) = 0.009 / 0.0981 ≈ 0.092."},
+   {"q":"y = 3 + 2x regressiyada b = 2 nimani bildiradi?","o":["x bir birlikka oshsa, y o‘rtacha 2 birlikka oshadi","x = 0 da y = 2","y har doim 2 ga bo‘linadi","r = 2"],"a":0,"e":"Qiyalik — x ning bir birlik o‘zgarishiga mos y ning kutilgan o‘zgarishi."},
+   {"q":"Pirson r = −0.95 qanday bog‘liqlik?","o":["Kuchli teskari chiziqli","Kuchsiz to‘g‘ri","Bog‘liqlik yo‘q","Chiziqli bo‘lmagan"],"a":0,"e":"|r| yaqin 1 — kuchli, ishora manfiy — teskari."},
+   {"q":"SQL’da 0/1 indikator ustunning AVG qiymati nimani beradi?","o":["1 lar ulushini (ehtimollik bahosini)","Qatorlar sonini","Dispersiyani","Medianani"],"a":0,"e":"AVG = Σ / n = birlar soni / n."},
+   {"q":"k-NN da k = 1 dan k = 15 ga oshirilsa, odatda nima bo‘ladi?","o":["Chegara silliqlashadi, shovqinga sezgirlik kamayadi","Model har doim aniqroq bo‘ladi","O‘qitish vaqti 15 baravar oshadi","Hech narsa o‘zgarmaydi"],"a":0,"e":"Katta k — ko‘proq qo‘shni ovozi, shovqin ta’siri kamayadi, lekin juda katta k sinflar chegarasini «yuvib» yuboradi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Intellektual tahlil qaysi sohalarga tayanadi va har biri nima beradi?</summary><p>Statistika (ta’riflovchi ko‘rsatkichlar, gipotezalar), ehtimollik nazariyasi (noaniqlikni baholash, Bayes), mashinaviy o‘rganish (bashorat va tasniflash modellari), ma’lumotlar bazalari (saqlash, tez agregatsiya), informatika/SI (algoritmlar, murakkablik, qidiruv).</p></details>
+    <details class="qa"><summary>Tanlanma dispersiyasida nega n − 1 ga bo‘linadi?</summary><p>Tanlanma o‘rtachasi populyatsiya o‘rtachasidan farq qiladi va chetlanishlarni sun’iy kamaytiradi. n − 1 (erkinlik darajalari) bu siljishni tuzatadi — Bessel tuzatmasi.</p></details>
+    <details class="qa"><summary>z-ball nima va u qanday ishlatiladi?</summary><p>z = (x − x̄)/s — qiymatning o‘rtachadan necha std uzoqligi. Turli masshtabdagi ko‘rsatkichlarni solishtirish va g‘ayrioddiy qiymatlarni aniqlash uchun.</p></details>
+    <details class="qa"><summary>Asos chastotasi xatosini misol bilan tushuntiring.</summary><p>0,1% uchraydigan firibgarlikni 99% aniq tizim aniqlaydi; signallarning ko‘pi yolg‘on, chunki halol tranzaksiyalar soni juda katta va ularning 1% i ham firibgarlardan ko‘p bo‘ladi. P(F|S) ≈ 9%.</p></details>
+    <details class="qa"><summary>Korrelyatsiya nima uchun sabab-oqibatni isbotlamaydi?</summary><p>Bog‘liqlik tasodif, teskari sabab yoki yashirin uchinchi omil (confounder) tufayli bo‘lishi mumkin. Sababni aniqlash uchun boshqariladigan eksperiment kerak.</p></details>
+    <details class="qa"><summary>OLS koeffitsientlari qanday topiladi va R² nimani bildiradi?</summary><p>b = Σ(x − x̄)(y − ȳ)/Σ(x − x̄)², a = ȳ − b·x̄. R² — y dispersiyasining model tushuntirgan ulushi (0 dan 1 gacha).</p></details>
+    <details class="qa"><summary>Nega statistikani bazada (SQL) hisoblash afzal?</summary><p>Ma’lumot tarmoq orqali ko‘chirilmaydi, baza indekslar va parallel ishlovdan foydalanadi, natija — bir necha qator. Python’ga faqat agregatlangan natija olinadi.</p></details>
+    <details class="qa"><summary>k-NN qanday ishlaydi va uning kamchiliklari nimada?</summary><p>Yangi obyekt uchun eng yaqin k ta o‘qitish obyekti topiladi va ko‘pchilik sinfi tanlanadi. Kamchiliklari: har bir bashoratda barcha to‘plamni ko‘rib chiqish (O(n·d)), belgilar masshtabiga sezgirlik, ko‘p o‘lchovlilik «la’nati».</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Data warehousingda vaqt omilining ahamiyati. Data mining tushunchasi va asosiy maqsadlarini tahlil qilish.»</b> (5 soat). Variantingizdagi soha uchun: (1) data mining maqsadlarini (tavsiflash, bashorat, tasniflash, klasterlash, assotsiatsiya, anomaliya) shu soha misollarida tushuntiring; (2) nega ombordagi ma’lumot <b>vaqtga bog‘liq</b> (time-variant) bo‘lishi kerakligini va vaqt o‘lchovisiz qaysi savollarga javob berib bo‘lmasligini yozing; (3) kamida 20 ta yozuvli kichik ma’lumot to‘plamida bugungi beshta sohadan kamida uchtasining usulini qo‘llang (masalan, z-ball, Bayes, regressiya).</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Payme: oylik to‘lovlar dinamikasi va firibgarlik signallari — z-ball, Bayes, oylar bo‘yicha trend.",
+   "Korzinka: haftalik savdo — harorat va ichimliklar savdosi korrelyatsiyasi, regressiya, g‘ayrioddiy kunlar.",
+   "Toshkent metrosi: bekatlar oqimi — soatlar va hafta kunlari bo‘yicha profil, z-ball, oylik o‘sish.",
+   "hh.uz: vakansiyalar — tajriba va maosh regressiyasi, shaharlar bo‘yicha taqqoslash, oylar dinamikasi.",
+   "Universitet: talabalar baholari — davomat va ball korrelyatsiyasi, semestrlar bo‘yicha o‘zgarish, z-ball.",
+   "Uzum Market: buyurtmalar — yetkazish muddati va baho (reyting) korrelyatsiyasi, mavsumiylik.",
+   "Poliklinika: qabullar — yosh va tashrif chastotasi, gripp mavsumi, Bayes (test natijasi talqini).",
+   "Click: mobil to‘lovlar — operatorlar ulushining oyma-oy o‘zgarishi, k-NN bilan foydalanuvchi segmenti.",
+   "Yandex Go: safarlar — masofa va narx regressiyasi, tungi tarif ta’siri, g‘ayrioddiy narxlar.",
+   "my.gov.uz: arizalar — ko‘rib chiqish muddatlari statistikasi, viloyatlar taqqoslovi, oylik trend.",
+   "Elektr energiyasi (hududiy elektr tarmoqlari): kunlik iste’mol — harorat bilan korrelyatsiya, mavsumiylik, anomal kunlar.",
+   "Kutubxona: kitob berish — fakultetlar faolligi, imtihon davri ta’siri, qaytarish kechikishi uchun Bayes."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Data mining maqsadlari soha misollarida to‘g‘ri yoritilgan</td><td>1</td></tr>
+    <tr><td>Vaqt omili (time-variant) ahamiyati asoslangan, vaqt o‘lchovi bilan savollar keltirilgan</td><td>1</td></tr>
+    <tr><td>Kamida 3 ta sohaning usuli to‘g‘ri hisoblangan (kod + natija)</td><td>2</td></tr>
+    <tr><td>Natijalar talqini: xulosalar, cheklovlar (korrelyatsiya ≠ sabab, asos chastota)</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Besh soha</b>Statistika, ehtimollik, ML, bazalar, informatika — bitta masalada birga ishlaydi.</div>
+    <div><b>z-ball</b>Turli masshtabni solishtiradi va g‘ayrioddiy qiymatni ko‘rsatadi.</div>
+    <div><b>Korrelyatsiya</b>Faqat chiziqli bog‘liqlik; sabab uchun eksperiment kerak.</div>
+    <div><b>Bayes</b>Signal ishonchliligi asos chastotaga bog‘liq — «99% aniq» aldamchi bo‘lishi mumkin.</div>
+    <div><b>Regressiya</b>OLS formulasi va R²; chetlanishlarga sezgir.</div>
+    <div><b>SQL statistika</b>AVG(indikator) = ulush; var = AVG(x²) − AVG(x)².</div>
+    <div><b>k-NN</b>Oddiy va tushunarli, lekin masshtab va hisoblash narxiga e’tibor bering.</div>
+  </div>
+</section>

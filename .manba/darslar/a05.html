@@ -1,0 +1,595 @@
+<!--meta
+{
+  "lead": "Yuvilgan ruda endi eritish pechiga tushadi: turli shaxtalardan kelgan bo‘laklar <b>bitta quymaga</b> aylanadi. Ma’lumotlar omborida bu — integratsiya va transformatsiya: sanalar bir formatga, valyuta so‘mga, «Guruch Lazer 5kg» va «GURUCH LAZER 5 KG» bitta mahsulotga, oylar esa ustunlarga aylanadi. Bugun to‘liq <b>ETL</b> zanjirini — SQL’da INSERT…SELECT, UPSERT va pivot bilan, Python’da esa o‘zingizning mini-pipeline’ingiz bilan quramiz.",
+  "goals": [
+    "ETL ning uchta bosqichini (Extract, Transform, Load) va ELT farqini amaliy misolda tushuntira olasiz",
+    "manbalar sxemalarini moslashtirish (schema mapping) va xaritalash jadvali orqali obyektlarni bir xillashtira olasiz",
+    "sana formatlari, valyuta va o‘lchov birliklarini yagona standartga o‘tkaza olasiz",
+    "diskretizatsiya (teng kenglik va teng chastota), agregatsiya va pivot (CASE WHEN) transformatsiyalarini bajara olasiz",
+    "inkremental yuklashni UPSERT (INSERT … ON CONFLICT) bilan amalga oshira olasiz",
+    "rad etilgan yozuvlar jurnali bilan ishlaydigan kichik ETL konveyerini Python’da yoza olasiz"
+  ],
+  "z": "Turli ruda — bitta quyma",
+  "pyto": "ETL’da eng muhim savol — <b>«bu qator qayerdan keldi va unga nima qilindi?»</b>. Har bir transformatsiya qoidasini yozib qo‘ying, rad etilgan qatorlarni esa hech qachon jim tashlab yubormang: ular alohida jadvalga sababi bilan tushsin."
+}
+-->
+<div class="hook"><b class="q">Korzinka kassasi «03.04.2026», internet-do‘kon «2026-04-03», hamkor esa «04/03/2026» deb yozadi. Bu bitta kunmi?</b><p>Birinchi ikkitasi — ha. Uchinchisi Amerika formatida bo‘lsa — 3-aprel, Yevropa formatida bo‘lsa — 4-mart. Hamkor dollarda, kassa so‘mda, ombor esa «quti»da hisoblaydi. Agar bularni shundayligicha bitta jadvalga qo‘shsangiz, hisobot «ishlaydi», lekin yolg‘on gapiradi. Integratsiya va transformatsiya — omborning eng ko‘p vaqt va eng ko‘p aql talab qiladigan qismi. Uni yaxshi qilsangiz, keyingi barcha tahlillar ishonchli bo‘ladi.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"ETL (Extract, Transform, Load)","d":"Manbalardan ajratib olish, o‘zgartirish (tozalash, moslashtirish, agregatsiya) va omborga yuklash jarayoni. Transformatsiya ombordan tashqarida, alohida serverda bajariladi."},
+   {"t":"ELT","d":"Avval xom ma’lumot omborga (yoki data lake’ga) yuklanadi, transformatsiya esa omborning o‘zida SQL bilan bajariladi. Bulutli omborlarda (BigQuery, Snowflake) va dbt bilan keng tarqalgan."},
+   {"t":"Sxemalarni moslashtirish (schema mapping)","d":"Manba ustunlarini maqsad ustunlariga bog‘lash qoidalari: «summa_usd» → «summa_som» (× kurs), «sana (DD.MM.YYYY)» → «sana (ISO)»."},
+   {"t":"Xaritalash jadvali (mapping table)","d":"Manbadagi kod yoki nomni yagona (master) identifikatorga bog‘lovchi jadval: «GURUCH LAZER 5 KG» → mahsulot_id = 17."},
+   {"t":"Diskretizatsiya (binning)","d":"Uzluksiz qiymatni oraliqlarga ajratish: yosh → «18–24», «25–34»… Teng kenglik (bir xil oraliq) yoki teng chastota (har oraliqda bir xil sondagi yozuv)."},
+   {"t":"Pivot (ustunlarga yoyish)","d":"Qator qiymatlarini ustunlarga aylantirish: oylar → «yan», «fev», «mar» ustunlari. SQL’da SUM(CASE WHEN …), pandas’da pivot_table."},
+   {"t":"Inkremental yuklash va UPSERT","d":"Har safar hammasini emas, faqat yangi/o‘zgargan qatorlarni yuklash. UPSERT: kalit bo‘lmasa — INSERT, bo‘lsa — UPDATE (SQLite: INSERT … ON CONFLICT DO UPDATE)."},
+   {"t":"Rad etilgan yozuvlar jurnali (reject log)","d":"Validatsiyadan o‘tmagan qatorlar sababi bilan yoziladigan jadval. Manba egasi uni tuzatib, qayta yuborishi mumkin."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>5-ma’ruzada ko‘p manbali integratsiya usullari va ETL/pipeline tushunchasini ko‘rdik. Integratsiya paytida hal qilinadigan asosiy ziddiyatlar:</p>
+  <div class="table-wrap"><div class="cap">5.1-jadval. Integratsiya ziddiyatlari va transformatsiyalar</div>
+  <table><thead><tr><th>Ziddiyat</th><th>Misol</th><th>Transformatsiya</th></tr></thead><tbody>
+    <tr><td>Sxema (nomlar)</td><td><code>summa</code> / <code>amount</code> / <code>jami_narx</code></td><td>Ustunlarni qayta nomlash, mapping</td></tr>
+    <tr><td>Format</td><td>03.04.2026 / 2026-04-03 / 20260403</td><td>Sanani ISO 8601 ga keltirish</td></tr>
+    <tr><td>Birlik va valyuta</td><td>so‘m / USD; kg / g / quti</td><td>Kurs jadvali bilan konvertatsiya (sanasiga mos kurs!)</td></tr>
+    <tr><td>Obyekt identifikatsiyasi</td><td>«Guruch Lazer 5kg» / «GURUCH LAZER 5 KG» / kod 4780012</td><td>Xaritalash jadvali, master data</td></tr>
+    <tr><td>Granulyarlik (detallik)</td><td>Chek qatori / kunlik jami / oylik jami</td><td>Agregatsiya (eng past umumiy darajaga)</td></tr>
+    <tr><td>Qiymat ziddiyati</td><td>Bir mijozning ikki tizimda turli manzili</td><td>Ishonchli manba qoidasi (source priority), eng yangi qiymat</td></tr>
+  </tbody></table></div>
+  <figure class="fig">
+    <svg viewBox="0 0 680 150" role="img" aria-label="ETL va ELT taqqoslash sxemasi">
+      <g font-family="JetBrains Mono, monospace" font-size="12">
+        <text x="10" y="22" fill="#F5B83D">ETL:</text>
+        <rect x="60" y="8" width="110" height="26" rx="7" fill="rgba(255,255,255,.05)" stroke="#C8BEA8"/><text x="115" y="26" fill="#F4EEE2" text-anchor="middle">manbalar</text>
+        <rect x="200" y="8" width="170" height="26" rx="7" fill="rgba(245,184,61,.15)" stroke="#F5B83D"/><text x="285" y="26" fill="#F5B83D" text-anchor="middle">ETL server: T</text>
+        <rect x="400" y="8" width="130" height="26" rx="7" fill="rgba(79,209,197,.12)" stroke="#4FD1C5"/><text x="465" y="26" fill="#4FD1C5" text-anchor="middle">ombor (toza)</text>
+        <path d="M170 21h28M370 21h28" stroke="#8C836F" stroke-width="2"/>
+        <text x="10" y="92" fill="#4FD1C5">ELT:</text>
+        <rect x="60" y="78" width="110" height="26" rx="7" fill="rgba(255,255,255,.05)" stroke="#C8BEA8"/><text x="115" y="96" fill="#F4EEE2" text-anchor="middle">manbalar</text>
+        <rect x="200" y="78" width="170" height="26" rx="7" fill="rgba(79,209,197,.12)" stroke="#4FD1C5"/><text x="285" y="96" fill="#4FD1C5" text-anchor="middle">ombor: xom qatlam</text>
+        <rect x="400" y="78" width="200" height="26" rx="7" fill="rgba(79,209,197,.2)" stroke="#4FD1C5"/><text x="500" y="96" fill="#4FD1C5" text-anchor="middle">SQL T → toza qatlam</text>
+        <path d="M170 91h28M370 91h28" stroke="#8C836F" stroke-width="2"/>
+        <text x="60" y="135" fill="#8C836F" font-size="11">ETL: kam hajm, qat’iy sxema · ELT: bulut, katta hajm, xom ma’lumot saqlanadi</text>
+      </g>
+    </svg>
+    <figcaption>5.1-rasm. ETL va ELT: transformatsiya qayerda bajariladi?</figcaption>
+  </figure>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"ELT’da transformatsiya ombor ichida, odatda SQL bilan bajariladi.","a":true,"e":"Bulutli omborlarning hisoblash quvvati katta, shuning uchun xom ma’lumot avval yuklanadi."},
+   {"s":"Dollardagi savdolarni so‘mga o‘tkazishda bitta, bugungi kursni ishlatish to‘g‘ri.","a":false,"e":"Har bir tranzaksiya o‘z sanasidagi kurs bilan konvertatsiya qilinishi kerak — kurs jadvali sana bo‘yicha JOIN qilinadi."},
+   {"s":"Teng chastotali diskretizatsiyada har bir oraliqqa taxminan bir xil sondagi yozuv tushadi.","a":true,"e":"Oraliq chegaralari kvantillar bo‘yicha tanlanadi; kengliklar har xil bo‘ladi."},
+   {"s":"Inkremental yuklashda har safar butun jadvalni o‘chirib, qaytadan yuklash kerak.","a":false,"e":"Bu to‘liq (full) yuklash. Inkremental — faqat yangi va o‘zgargan qatorlar (UPSERT, CDC)."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Integratsiya va transformatsiya" data-sub="5-amaliy">
+  <h2>Ma’lumotlarni integratsiyalash va transformatsiya qilish</h2>
+  <p class="lead-p">Avval ETL simulyatorida butun jarayonni ko‘z bilan kuzatasiz. Keyin uchta namunaviy topshiriq: (1) valyuta va sana bilan INSERT…SELECT, (2) xaritalash jadvali, (3) pandas’da pivot va diskretizatsiya.</p>
+
+  <h3>Laboratoriya: ETL konveyeri simulyatori</h3>
+  <p>Uchta manbadan (Korzinka kassasi, internet-do‘kon, hamkor) 9 ta yozuv keladi. Transformatsiya qoidalarini yoqib-o‘chiring va «Qadam» tugmasi bilan har bir yozuvni konveyer bo‘ylab yuring. Qoidalar o‘chiq bo‘lsa, ombordagi «Jami tushum» qanday buzilishini kuzating. Qizil yozuvlar — rad etilganlar (sababi ko‘rsatiladi).</p>
+  <div class="card" id="a05-etl">
+    <style>
+      #a05-etl .a05-rules{display:flex;flex-wrap:wrap;gap:10px 16px;font-size:.86rem;margin-bottom:10px}
+      #a05-etl .a05-lanes{display:grid;grid-template-columns:1.1fr 1.2fr 1.1fr;gap:10px}
+      @media (max-width:760px){#a05-etl .a05-lanes{grid-template-columns:1fr}}
+      #a05-etl .a05-lane{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:8px;min-height:150px}
+      #a05-etl .a05-lane h5{margin:0 0 6px;font-family:var(--f-display);font-size:1rem;color:var(--accent)}
+      #a05-etl .a05-r{font:12px/1.35 var(--f-mono);padding:4px 6px;border-radius:6px;margin:3px 0;background:var(--surface);border-left:3px solid var(--line-2)}
+      #a05-etl .a05-r.k{border-left-color:#F5B83D}#a05-etl .a05-r.i{border-left-color:#4FD1C5}#a05-etl .a05-r.h{border-left-color:#60A5FA}
+      #a05-etl .a05-r.cur{outline:2px solid var(--accent);animation:a05p .6s ease}
+      #a05-etl .a05-r.rej{background:rgba(251,113,133,.15);border-left-color:#FB7185}
+      @keyframes a05p{from{transform:translateX(-8px);opacity:.3}to{transform:none;opacity:1}}
+      #a05-etl .a05-log{font:12px/1.4 var(--f-mono);color:var(--text-2);margin-top:8px;min-height:2.8em}
+      #a05-etl .a05-sum{font:700 1.1rem var(--f-mono);color:var(--accent-2);margin-top:8px}
+    </style>
+    <h4 style="margin-top:0">:ik-zavod: ETL konveyeri: 3 manba → ombor</h4>
+    <div class="a05-rules">
+      <label><input type="checkbox" class="a05-c" data-r="sana" checked> sanani ISO ga</label>
+      <label><input type="checkbox" class="a05-c" data-r="val" checked> USD → so‘m (sana kursi)</label>
+      <label><input type="checkbox" class="a05-c" data-r="map" checked> mahsulot xaritalash</label>
+      <label><input type="checkbox" class="a05-c" data-r="vld" checked> validatsiya (summa &gt; 0, sana to‘g‘ri)</label>
+    </div>
+    <div class="row"><button class="btn sm primary a05-step" type="button">:ik-oldinga: Qadam</button> <button class="btn sm a05-all" type="button">:ik-tez: Hammasini</button> <button class="btn sm a05-reset" type="button">:ik-takror: Qayta boshlash</button></div>
+    <div class="a05-lanes" style="margin-top:10px">
+      <div class="a05-lane"><h5>E: manbalar</h5><div class="a05-src"></div></div>
+      <div class="a05-lane"><h5>T: transformatsiya</h5><div class="a05-tr"></div><div class="a05-log">Qadam tugmasini bosing…</div></div>
+      <div class="a05-lane"><h5>L: ombor (fakt)</h5><div class="a05-dw"></div><div class="a05-sum"></div></div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a05-etl'); if(!w) return;
+    var KURS={'2026-04-01':12650,'2026-04-02':12700,'2026-04-03':12720};
+    var MAP={'guruch lazer 5kg':'Guruch 5kg','guruch lazer 5 kg':'Guruch 5kg','rice 5kg':'Guruch 5kg','yog‘ 1l':'Yog‘ 1L','oil 1l':'Yog‘ 1L','yog‘ 1 l':'Yog‘ 1L'};
+    var SRC=[
+      {m:'k',t:'kassa',sana:'01.04.2026',mah:'Guruch Lazer 5kg',sum:78000,val:'UZS'},
+      {m:'i',t:'internet',sana:'2026-04-01',mah:'Rice 5kg',sum:6.2,val:'USD'},
+      {m:'h',t:'hamkor',sana:'20260402',mah:'GURUCH LAZER 5 KG',sum:1560000,val:'UZS'},
+      {m:'k',t:'kassa',sana:'02.04.2026',mah:'Yog‘ 1L',sum:21000,val:'UZS'},
+      {m:'i',t:'internet',sana:'2026-04-02',mah:'Oil 1L',sum:1.7,val:'USD'},
+      {m:'h',t:'hamkor',sana:'20260403',mah:'Yog‘ 1 L',sum:-420000,val:'UZS'},
+      {m:'k',t:'kassa',sana:'31.04.2026',mah:'Guruch Lazer 5kg',sum:78000,val:'UZS'},
+      {m:'i',t:'internet',sana:'2026-04-03',mah:'Rice 5kg',sum:12.4,val:'USD'},
+      {m:'k',t:'kassa',sana:'03.04.2026',mah:'Yog‘ 1L',sum:42000,val:'UZS'}];
+    var i=0, out=[], rej=0;
+    function on(r){ return w.querySelector('.a05-c[data-r='+r+']').checked; }
+    function iso(s){
+      var m;
+      if((m=/^(\d{2})\.(\d{2})\.(\d{4})$/.exec(s))) return m[3]+'-'+m[2]+'-'+m[1];
+      if((m=/^(\d{4})(\d{2})(\d{2})$/.exec(s))) return m[1]+'-'+m[2]+'-'+m[3];
+      return s;
+    }
+    function okDate(d){ var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d); if(!m) return false; var dt=new Date(Date.UTC(+m[1],+m[2]-1,+m[3])); return dt.getUTCMonth()===+m[2]-1&&dt.getUTCDate()===+m[3]; }
+    function rec(r,cls,txt){ return '<div class="a05-r '+r.m+(cls?' '+cls:'')+'">'+txt+'</div>'; }
+    function render(){
+      w.querySelector('.a05-src').innerHTML=SRC.map(function(r,k){ return k<i?'':rec(r,k===i?'cur':'',r.t+' · '+r.sana+' · '+r.mah+' · '+r.sum+' '+r.val); }).join('');
+      w.querySelector('.a05-dw').innerHTML=out.map(function(o){ return rec(o.r,o.rej?'rej':'',o.txt); }).join('');
+      var tot=out.filter(function(o){return !o.rej;}).reduce(function(a,o){return a+o.som;},0);
+      var mah={}; out.forEach(function(o){ if(!o.rej) mah[o.mah]=1; });
+      w.querySelector('.a05-sum').innerHTML='Jami tushum: '+Math.round(tot).toLocaleString('ru-RU')+' so‘m<br><small style="color:var(--muted);font-weight:400">mahsulotlar: '+Object.keys(mah).length+' · rad etildi: '+rej+'</small>';
+    }
+    function step(){
+      if(i>=SRC.length){ w.querySelector('.a05-log').textContent='Barcha yozuvlar qayta ishlandi. Qoidalarni o‘zgartirib, «Qayta boshlash» bosing.'; return; }
+      var r=SRC[i], log=[], sana=r.sana, som=r.sum, mah=r.mah, why='';
+      if(on('sana')){ sana=iso(r.sana); if(sana!==r.sana) log.push('sana '+r.sana+' → '+sana); }
+      if(r.val==='USD'){ if(on('val')){ var k=KURS[sana]; if(k){ som=r.sum*k; log.push(r.sum+' USD × '+k+' = '+Math.round(som)); } else log.push('kurs topilmadi'); } else log.push('USD konvertatsiyasiz qo‘shildi!'); }
+      if(on('map')){ var key=r.mah.toLowerCase(); if(MAP[key]){ mah=MAP[key]; log.push('«'+r.mah+'» → «'+mah+'»'); } }
+      if(on('vld')){ if(som<=0) why='summa ≤ 0'; else if(!okDate(sana)) why='sana noto‘g‘ri ('+sana+')'; }
+      w.querySelector('.a05-tr').innerHTML=rec(r,'cur',(log.join('<br>')||'o‘zgarishsiz')+(why?'<br><b style="color:#FB7185">RAD: '+why+'</b>':''));
+      w.querySelector('.a05-log').textContent=why?'Yozuv reject jadvaliga tushdi — manba egasiga qaytariladi.':'Yozuv omborga yuklandi.';
+      if(why) rej++;
+      out.push({r:r,rej:!!why,som:som,mah:mah,txt:sana+' · '+mah+' · '+Math.round(som).toLocaleString('ru-RU')+(why?' · '+why:'')});
+      i++; render();
+    }
+    function reset(){ i=0; out=[]; rej=0; w.querySelector('.a05-tr').innerHTML=''; w.querySelector('.a05-log').textContent='Qadam tugmasini bosing…'; render(); }
+    w.querySelector('.a05-step').addEventListener('click',step);
+    w.querySelector('.a05-all').addEventListener('click',function(){ while(i<SRC.length) step(); });
+    w.querySelector('.a05-reset').addEventListener('click',reset);
+    w.querySelectorAll('.a05-c').forEach(function(c){ c.addEventListener('change',reset); });
+    reset();
+  })();
+  </script>
+  <div class="callout info"><span class="ct">Tajriba</span><p>Barcha qoidalar yoqiq bo‘lsa, ombor 7 ta yozuv, 2 ta mahsulot va 2 ta rad etilgan yozuvni ko‘rsatadi. «USD → so‘m» ni o‘chiring: 6,2 dollar 6,2 so‘m bo‘lib qo‘shiladi va tushum jim kamayadi. «Validatsiya»ni o‘chiring: −420 000 lik qaytarish va 31-aprel (mavjud bo‘lmagan sana) omborga kirib, hisobotni buzadi. «Xaritalash»siz esa bitta guruch uch xil mahsulotga «bo‘linadi».</p></div>
+
+  <h3>Namunaviy topshiriq 1. Valyuta va sana bilan INSERT…SELECT</h3>
+  <p><b>Vaziyat:</b> internet-do‘kon savdolari dollarda va <code>DD.MM.YYYY</code> formatida. Ularni ombordagi <code>fakt_savdo(sana ISO, mahsulot, summa_som)</code> ga, <b>har bir sananing o‘z kursi bilan</b> yuklaymiz.</p>
+  <ol class="steps">
+    <li><div class="st-title">Sanani o‘zgartirish</div><p><code>substr(s, 7, 4) || '-' || substr(s, 4, 2) || '-' || substr(s, 1, 2)</code> — «03.04.2026» → «2026-04-03».</p></li>
+    <li><div class="st-title">Kurs bilan JOIN</div><p>Kurs jadvali ham sana bo‘yicha. Transformatsiya qilingan sana JOIN kaliti bo‘ladi.</p></li>
+    <li><div class="st-title">Kursi yo‘q sanalar</div><p>INNER JOIN ularni jim tashlab yuboradi! Avval <code>LEFT JOIN … WHERE k.sana IS NULL</code> bilan tekshiring (2-so‘rov).</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna 1: ETL so‘rovi" data-rows="14">
+  <script type="text/plain" class="baza">
+CREATE TABLE onlayn(id INTEGER, sana TEXT, mahsulot TEXT, summa_usd REAL);
+CREATE TABLE kurs(sana TEXT PRIMARY KEY, usd INTEGER);
+CREATE TABLE fakt_savdo(sana TEXT, mahsulot TEXT, summa_som INTEGER, manba TEXT);
+INSERT INTO onlayn VALUES (1,'01.04.2026','Guruch 5kg',6.2),(2,'02.04.2026','Yog‘ 1L',1.7),(3,'03.04.2026','Guruch 5kg',12.4),(4,'04.04.2026','Shakar 1kg',1.1);
+INSERT INTO kurs VALUES ('2026-04-01',12650),('2026-04-02',12700),('2026-04-03',12720);
+  </script>
+  <script type="text/plain" class="kod">
+INSERT INTO fakt_savdo(sana, mahsulot, summa_som, manba)
+SELECT o.iso, o.mahsulot, CAST(ROUND(o.summa_usd * k.usd) AS INTEGER), 'onlayn'
+FROM (SELECT *, substr(sana,7,4) || '-' || substr(sana,4,2) || '-' || substr(sana,1,2) AS iso
+      FROM onlayn) o
+JOIN kurs k ON k.sana = o.iso;
+
+SELECT * FROM fakt_savdo;
+-- 2) kursi topilmagan yozuvlar (ular yuklanmadi!):
+-- SELECT o.* FROM onlayn o LEFT JOIN kurs k ON k.sana = substr(o.sana,7,4)||'-'||substr(o.sana,4,2)||'-'||substr(o.sana,1,2) WHERE k.sana IS NULL;
+  </script></div>
+
+  <h3>Namunaviy topshiriq 2. Xaritalash jadvali (master data)</h3>
+  <p><b>Vaziyat:</b> uch manba bir mahsulotni turlicha ataydi. Ma’lumot boshqaruvchisi (data steward) <code>xarita(manba_nomi, mahsulot_id)</code> jadvalini yuritadi. Yuklashda manba nomi normallashtirilib (<code>LOWER(TRIM())</code>), xarita orqali master mahsulotga bog‘lanadi. Xaritada yo‘q nomlar — yangi mahsulot yoki xato: ularni alohida ro‘yxatga chiqaramiz.</p>
+  <div class="w-sql" data-title="Namuna 2: xaritalash" data-rows="12">
+  <script type="text/plain" class="baza">
+CREATE TABLE mahsulot(id INTEGER PRIMARY KEY, nom TEXT, kategoriya TEXT);
+CREATE TABLE xarita(manba_nomi TEXT PRIMARY KEY, mahsulot_id INTEGER);
+CREATE TABLE xom(manba TEXT, nom TEXT, soni INTEGER);
+INSERT INTO mahsulot VALUES (17,'Guruch 5kg','Bakaleya'),(23,'Yog‘ 1L','Bakaleya'),(31,'Choy 100g','Ichimliklar');
+INSERT INTO xarita VALUES ('guruch lazer 5kg',17),('guruch lazer 5 kg',17),('rice 5kg',17),('yog‘ 1l',23),('oil 1l',23),('choy 100g',31);
+INSERT INTO xom VALUES ('kassa','Guruch Lazer 5kg',6),('onlayn','Rice 5kg',2),('hamkor','GURUCH LAZER 5 KG ',20),('kassa','Yog‘ 1L',10),('onlayn','Oil 1L',4),('kassa','Kofe 3v1',15),('hamkor','choy 100g',8);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT m.nom AS mahsulot, SUM(x.soni) AS jami_soni, COUNT(DISTINCT x.manba) AS manbalar
+FROM xom x
+JOIN xarita h ON h.manba_nomi = LOWER(TRIM(x.nom))
+JOIN mahsulot m ON m.id = h.mahsulot_id
+GROUP BY m.nom
+ORDER BY jami_soni DESC;
+-- xaritada yo‘q nomlar:
+-- SELECT x.* FROM xom x LEFT JOIN xarita h ON h.manba_nomi = LOWER(TRIM(x.nom)) WHERE h.manba_nomi IS NULL;
+  </script></div>
+  <div class="callout warn"><span class="ct">Diqqat: LOWER va o‘zbek harflari</span><p>SQLite’ning o‘rnatilgan <code>LOWER()</code> faqat ASCII harflarni o‘zgartiradi: «Ў», «Қ» kabi kirill harflari yoki «‘» belgisi bilan muammo bo‘lishi mumkin. Shuning uchun xaritalash kalitlari ko‘pincha Python’da (to‘liq Unicode qo‘llab-quvvatlovchi <code>str.lower()</code>/<code>casefold()</code> bilan) tayyorlanadi.</p></div>
+
+  <h3>Namunaviy topshiriq 3. pandas: pivot, diskretizatsiya, melt</h3>
+  <p>Uchta tez-tez kerak bo‘ladigan transformatsiya: <code>pd.cut</code> (teng kenglik yoki berilgan chegaralar), <code>pd.qcut</code> (teng chastota), <code>pivot_table</code> (oylar → ustunlar) va teskari amal <code>melt</code> (ustunlar → qatorlar).</p>
+  <div class="w-py" data-title="Namuna 3: pandas transformatsiyalari" data-rows="26" data-desc="pandas birinchi marta yuklanayotganda biroz kuting.">
+  <script type="text/plain" class="kod">
+import pandas as pd
+
+df = pd.DataFrame({
+    "mijoz": ["Aziz", "Malika", "Sardor", "Nodira", "Bekzod", "Laylo", "Jasur", "Zarina"],
+    "yosh":  [19, 23, 31, 45, 27, 52, 36, 22],
+    "oy":    ["yan", "yan", "fev", "fev", "mar", "mar", "mar", "yan"],
+    "summa": [120, 340, 560, 210, 450, 800, 300, 150],      # ming so‘m
+})
+
+df["yosh_guruh"] = pd.cut(df["yosh"], bins=[17, 24, 34, 44, 120], labels=["18–24", "25–34", "35–44", "45+"])
+df["summa_kvartil"] = pd.qcut(df["summa"], q=4, labels=["Q1", "Q2", "Q3", "Q4"])
+print(df[["mijoz", "yosh", "yosh_guruh", "summa", "summa_kvartil"]], "\n")
+
+pv = df.pivot_table(index="yosh_guruh", columns="oy", values="summa", aggfunc="sum",
+                    fill_value=0, observed=False)[["yan", "fev", "mar"]]
+print(pv, "\n")
+print(pv.reset_index().melt(id_vars="yosh_guruh", var_name="oy", value_name="summa").head(6))
+  </script></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Matn sifatidagi sanalarni saralash","task":"<pre class=\"code\">SELECT s FROM t ORDER BY s;\n-- qiymatlar: '03.04.2026', '15.03.2026', '01.05.2025'</pre>","predict":{"q":"Birinchi qaysi chiqadi?","o":["01.05.2025","15.03.2026","03.04.2026"],"a":0},"result":"<code>01.05.2025, 03.04.2026, 15.03.2026</code>","why":"Matn harfma-harf saralanadi: «01» &lt; «03» &lt; «15». Tasodifan birinchisi to‘g‘ri chiqdi, lekin 2026-yilning aprel sanasi martdan oldin turibdi — tartib buzilgan.","more":"ISO formati (YYYY-MM-DD) matn sifatida ham to‘g‘ri saralanadi — shuning uchun omborda sana doim ISO’da saqlanadi."},
+   {"t":"INNER JOIN va kursi yo‘q sana","task":"<p>onlayn: 4 ta savdo, kurs jadvalida 4-aprel kursi yo‘q (Namuna 1).</p><pre class=\"code\">SELECT COUNT(*) FROM onlayn o JOIN kurs k ON …;</pre>","predict":{"q":"Natija?","o":["4","3","0","Xato"],"a":1},"result":"<code>3</code>","why":"4-apreldagi savdo juftsiz — INNER JOIN uni jim tashlab yubordi. Hech qanday xato chiqmadi!","more":"Har bir ETL bosqichida «kirdi / chiqdi / rad etildi» sonlarini solishtiring (row count reconciliation)."},
+   {"t":"pd.cut chegarasi","task":"<pre class=\"code\">pd.cut([24, 25], bins=[17, 24, 34]).astype(str).tolist()</pre>","predict":{"q":"24 qaysi oraliqqa tushadi?","o":["(17, 24]","(24, 34]","NaN","[17, 24)"],"a":0},"result":"<code>['(17, 24]', '(24, 34]']</code>","why":"pd.cut sukut bo‘yicha o‘ngdan yopiq (right=True) oraliqlar yasaydi: 24 birinchi oraliqqa kiradi.","more":"Chap tomondan yopiq kerak bo‘lsa — <code>right=False</code>."},
+   {"t":"UPSERT","task":"<pre class=\"code\">CREATE TABLE m(id INTEGER PRIMARY KEY, tel TEXT);\nINSERT INTO m VALUES (1, '901');\nINSERT INTO m VALUES (1, '902')\n  ON CONFLICT(id) DO UPDATE SET tel = excluded.tel;\nSELECT * FROM m;</pre>","predict":{"q":"Natija?","o":["1 | 902","1 | 901","Ikki qator","UNIQUE constraint xatosi"],"a":0},"result":"<code>1 | 902</code>","why":"Kalit to‘qnashganda INSERT o‘rniga UPDATE bajarildi; <code>excluded</code> — kiritilmoqchi bo‘lgan qator.","more":"Bu — SCD 1-tur (eski qiymat ustidan yoziladi). Tarixni saqlash (SCD 2) keyingi amaliyotda."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq: 5 tasi SQL (ombor ichidagi transformatsiyalar — ELT uslubi), 3 tasi Python. Python’da <code>input()</code> taklifsiz.</p>
+
+  <div class="w-sql" data-title="1. Kassa eksportini yuklash" data-desc="kassa jadvalidagi sanalar «DD.MM.YYYY». Ularni fakt_savdo(sana, mahsulot, summa_som, manba) ga yuklang: sana — ISO formatda, summa_som = soni * narx, manba = 'kassa'. Faqat soni &gt; 0 bo‘lganlarni yuklang (qaytarishlar keyinroq alohida)." data-tekshir="SELECT sana, mahsulot, summa_som, manba FROM fakt_savdo ORDER BY sana, mahsulot" data-rows="10">
+  <script type="text/plain" class="baza">
+CREATE TABLE kassa(chek INTEGER, sana TEXT, mahsulot TEXT, soni INTEGER, narx INTEGER);
+CREATE TABLE fakt_savdo(sana TEXT, mahsulot TEXT, summa_som INTEGER, manba TEXT);
+INSERT INTO kassa VALUES (1,'01.04.2026','Guruch 5kg',2,78000),(1,'01.04.2026','Yog‘ 1L',3,21000),(2,'02.04.2026','Choy 100g',1,18000),
+(3,'02.04.2026','Guruch 5kg',-1,78000),(4,'03.04.2026','Yog‘ 1L',2,21000);
+  </script>
+  <script type="text/plain" class="kod">
+INSERT INTO fakt_savdo(sana, mahsulot, summa_som, manba)
+SELECT ...
+FROM kassa;
+SELECT * FROM fakt_savdo;
+  </script>
+  <script type="text/plain" class="yechim">
+INSERT INTO fakt_savdo(sana, mahsulot, summa_som, manba)
+SELECT substr(sana,7,4) || '-' || substr(sana,4,2) || '-' || substr(sana,1,2), mahsulot, soni * narx, 'kassa'
+FROM kassa
+WHERE soni > 0;
+SELECT * FROM fakt_savdo;
+  </script></div>
+
+  <div class="w-sql" data-title="2. Xaritada yo‘q nomlar" data-desc="xom jadvalidagi qaysi yozuvlar xarita orqali master mahsulotga bog‘lanmaydi? manba, nom (asl ko‘rinishda) va soni ni chiqaring, manba bo‘yicha saralang. Normallashtirish: LOWER(TRIM(nom))." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE xarita(manba_nomi TEXT PRIMARY KEY, mahsulot_id INTEGER);
+CREATE TABLE xom(manba TEXT, nom TEXT, soni INTEGER);
+INSERT INTO xarita VALUES ('guruch lazer 5kg',17),('guruch lazer 5 kg',17),('rice 5kg',17),('yog‘ 1l',23),('oil 1l',23),('choy 100g',31);
+INSERT INTO xom VALUES ('kassa','Guruch Lazer 5kg',6),('onlayn','Rice 5kg',2),('hamkor','GURUCH LAZER 5 KG ',20),('kassa','Yog‘ 1L',10),('onlayn','Oil 1L',4),('kassa','Kofe 3v1',15),('hamkor','choy 100g',8),('onlayn','Sugar 1kg',3);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT x.manba, x.nom, x.soni
+FROM xom x
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT x.manba, x.nom, x.soni
+FROM xom x
+LEFT JOIN xarita h ON h.manba_nomi = LOWER(TRIM(x.nom))
+WHERE h.manba_nomi IS NULL
+ORDER BY x.manba;
+  </script></div>
+
+  <div class="w-sql" data-title="3. Pivot: oylar ustunlarga" data-desc="Har bir filial uchun bitta qator: filial, yan, fev, mar — har bir oy tushumi (SUM(CASE WHEN …)), va jami. Filial bo‘yicha saralang. oy ustuni '2026-01' kabi ko‘rinishda." data-rows="9">
+  <script type="text/plain" class="baza">
+CREATE TABLE savdo(filial TEXT, oy TEXT, summa INTEGER);
+INSERT INTO savdo VALUES ('Andijon','2026-01',420),('Andijon','2026-02',380),('Andijon','2026-03',510),('Andijon','2026-03',40),
+('Toshkent','2026-01',950),('Toshkent','2026-02',1010),('Toshkent','2026-03',1200),('Namangan','2026-01',300),('Namangan','2026-03',350);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT filial,
+       SUM(CASE WHEN oy = '2026-01' THEN summa ELSE 0 END) AS yan,
+       -- fev, mar, jami
+FROM savdo
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT filial,
+       SUM(CASE WHEN oy = '2026-01' THEN summa ELSE 0 END) AS yan,
+       SUM(CASE WHEN oy = '2026-02' THEN summa ELSE 0 END) AS fev,
+       SUM(CASE WHEN oy = '2026-03' THEN summa ELSE 0 END) AS mar,
+       SUM(summa) AS jami
+FROM savdo
+GROUP BY filial
+ORDER BY filial;
+  </script></div>
+
+  <div class="w-sql" data-title="4. Diskretizatsiya: yosh guruhlari" data-desc="Har bir yosh guruhi uchun mijozlar soni va o‘rtacha chek (ROUND(…, 0)). Guruhlar: '18–24' (18–24), '25–34', '35–44', '45+'; 18 dan kichiklar — 'Noma’lum'. Guruh nomi bo‘yicha saralang. Diqqat: guruh nomlaridagi tire — «–» (en dash)." data-rows="10">
+  <script type="text/plain" class="baza">
+CREATE TABLE mijoz(id INTEGER PRIMARY KEY, yosh INTEGER, ortacha_chek INTEGER);
+INSERT INTO mijoz VALUES (1,19,120),(2,23,340),(3,31,560),(4,45,210),(5,27,450),(6,52,800),(7,36,300),(8,22,150),(9,12,90),(10,34,610),(11,44,280),(12,25,390);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT CASE
+         WHEN yosh BETWEEN 18 AND 24 THEN '18–24'
+         -- davom ettiring
+       END AS guruh,
+       COUNT(*) AS soni,
+       ROUND(AVG(ortacha_chek), 0) AS chek
+FROM mijoz
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT CASE
+         WHEN yosh BETWEEN 18 AND 24 THEN '18–24'
+         WHEN yosh BETWEEN 25 AND 34 THEN '25–34'
+         WHEN yosh BETWEEN 35 AND 44 THEN '35–44'
+         WHEN yosh >= 45 THEN '45+'
+         ELSE 'Noma’lum'
+       END AS guruh,
+       COUNT(*) AS soni,
+       ROUND(AVG(ortacha_chek), 0) AS chek
+FROM mijoz
+GROUP BY guruh
+ORDER BY guruh;
+  </script></div>
+
+  <div class="w-sql" data-title="5. Inkremental yuklash (UPSERT)" data-desc="dim_mijoz ombordagi mijozlar ma’lumotnomasi. yangi jadvalida CRM’dan kelgan bugungi o‘zgarishlar: yangi mijozlar va telefoni/shahri o‘zgarganlar. Bitta INSERT … SELECT … ON CONFLICT(id) DO UPDATE bilan yangilarini qo‘shing, mavjudlarining tel va shahar ini yangilang. Maslahat: SQLite’da SELECT bilan UPSERT’da noaniqlikni yo‘qotish uchun WHERE true yozish kerak." data-tekshir="SELECT id, ism, tel, shahar FROM dim_mijoz ORDER BY id" data-rows="10">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_mijoz(id INTEGER PRIMARY KEY, ism TEXT, tel TEXT, shahar TEXT);
+CREATE TABLE yangi(id INTEGER, ism TEXT, tel TEXT, shahar TEXT);
+INSERT INTO dim_mijoz VALUES (1,'Aziz','+998901234567','Andijon'),(2,'Malika','+998935551212','Toshkent'),(3,'Sardor','+998977000001','Namangan');
+INSERT INTO yangi VALUES (2,'Malika','+998935551212','Samarqand'),(3,'Sardor','+998991112233','Namangan'),(4,'Nodira','+998914442211','Andijon');
+  </script>
+  <script type="text/plain" class="kod">
+INSERT INTO dim_mijoz(id, ism, tel, shahar)
+SELECT id, ism, tel, shahar FROM yangi WHERE true
+ON CONFLICT(id) DO UPDATE SET
+  -- qaysi ustunlar yangilanadi?
+;
+SELECT * FROM dim_mijoz;
+  </script>
+  <script type="text/plain" class="yechim">
+INSERT INTO dim_mijoz(id, ism, tel, shahar)
+SELECT id, ism, tel, shahar FROM yangi WHERE true
+ON CONFLICT(id) DO UPDATE SET tel = excluded.tel, shahar = excluded.shahar;
+SELECT * FROM dim_mijoz;
+  </script></div>
+
+  <div class="w-py" data-title="6. Sanalarni ISO formatga keltirish" data-desc="1-qatorda n, keyin n ta sana uch formatdan birida: «DD.MM.YYYY», «YYYYMMDD» yoki «YYYY-MM-DD». Har birini «YYYY-MM-DD» ko‘rinishida chiqaring. Sana mavjud bo‘lmasa (31.04, 30.02, 13-oy) yoki format tanilmasa — «Xato: asl_qiymat». datetime modulidan foydalanishingiz mumkin." data-stdin="5\n03.04.2026\n20260402\n2026-04-01\n31.04.2026\n04/03/2026">
+  <script type="text/plain" class="kod">
+from datetime import datetime
+n = int(input())
+FORMATLAR = ["%d.%m.%Y", "%Y%m%d", "%Y-%m-%d"]
+  </script>
+  <script type="application/json" class="testlar">[{"in":"5\n03.04.2026\n20260402\n2026-04-01\n31.04.2026\n04/03/2026","out":"2026-04-03\n2026-04-02\n2026-04-01\nXato: 31.04.2026\nXato: 04/03/2026"},{"in":"3\n29.02.2028\n29.02.2026\n20261301","out":"2028-02-29\nXato: 29.02.2026\nXato: 20261301","nom":"kabisa yili"},{"in":"1\n01.01.2027","out":"2027-01-01"}]</script>
+  <script type="text/plain" class="yechim">
+from datetime import datetime
+n = int(input())
+FORMATLAR = ["%d.%m.%Y", "%Y%m%d", "%Y-%m-%d"]
+for _ in range(n):
+    s = input().strip()
+    natija = None
+    for f in FORMATLAR:
+        try:
+            natija = datetime.strptime(s, f).strftime("%Y-%m-%d")
+            break
+        except ValueError:
+            pass
+    print(natija if natija else f"Xato: {s}")
+  </script></div>
+
+  <div class="w-py" data-title="7. Teng kenglik va teng chastota" data-desc="1-qatorda k (oraliqlar soni), 2-qatorda butun sonlar. (a) Teng kenglik: min..max oraliq k ta teng qismga bo‘linadi, har bir qiymat indeksi = min(int((x − min) / kenglik), k − 1). (b) Teng chastota: saralangan qiymatlar tartib raqami i (0 dan) bo‘yicha indeks = i * k // n (teng qiymatlar ham alohida pozitsiya oladi). Ikki qatorda har bir oraliqdagi elementlar sonini chiqaring: «kenglik: a b c …» va «chastota: a b c …»." data-stdin="3\n1 2 2 3 4 5 9 15 30">
+  <script type="text/plain" class="kod">
+k = int(input())
+x = list(map(int, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\n1 2 2 3 4 5 9 15 30","out":"kenglik: 7 1 1\nchastota: 3 3 3","nom":"qiyshiq ma’lumot"},{"in":"2\n10 20 30 40","out":"kenglik: 2 2\nchastota: 2 2"},{"in":"4\n0 1 2 3 4 5 6 7 8 100","out":"kenglik: 9 0 0 1\nchastota: 3 2 3 2"}]</script>
+  <script type="text/plain" class="yechim">
+k = int(input())
+x = list(map(int, input().split()))
+mn, mx = min(x), max(x)
+kenglik = (mx - mn) / k
+a = [0] * k
+for v in x:
+    a[min(int((v - mn) / kenglik), k - 1)] += 1
+n = len(x)
+b = [0] * k
+for i, _ in enumerate(sorted(x)):
+    b[i * k // n] += 1
+print("kenglik:", *a)
+print("chastota:", *b)
+  </script></div>
+
+  <div class="w-py" data-title="8. Summalarni so‘mga keltirish" data-desc="1-qatorda USD kursi (butun son). 2-qatorda n, keyin n ta summa turli yozuvda: «1 250 000 so‘m», «$120», «95 USD», «1,5 mln», «2.3 mln so‘m», «870000». Qoidalar: $ yoki USD — dollar (× kurs); «mln» — × 1 000 000; kasr ajratuvchi vergul ham, nuqta ham bo‘lishi mumkin; bo‘sh joylar — mingliklar ajratuvchisi. Har birini butun so‘mda (round) chiqaring; tanib bo‘lmasa — «Xato»." data-stdin="12700\n6\n1 250 000 so‘m\n$120\n95 USD\n1,5 mln\n2.3 mln so‘m\nnarxi kelishilgan">
+  <script type="text/plain" class="kod">
+kurs = int(input())
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"12700\n6\n1 250 000 so‘m\n$120\n95 USD\n1,5 mln\n2.3 mln so‘m\nnarxi kelishilgan","out":"1250000\n1524000\n1206500\n1500000\n2300000\nXato"},{"in":"12650\n3\n870000\n$0.5\n12,5 USD","out":"870000\n6325\n158125","nom":"kasr dollar"}]</script>
+  <script type="text/plain" class="yechim">
+kurs = int(input())
+n = int(input())
+for _ in range(n):
+    s = input().strip().lower()
+    dollar = "$" in s or "usd" in s
+    mln = "mln" in s
+    t = s.replace("$", "").replace("usd", "").replace("mln", "").replace("so‘m", "").replace(" ", "").replace(",", ".")
+    try:
+        v = float(t)
+    except ValueError:
+        print("Xato")
+        continue
+    if mln:
+        v *= 1_000_000
+    if dollar:
+        v *= kurs
+    print(round(v))
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Bitta (bugungi) kurs bilan konvertatsiya</td><td>Tarixiy tushum noto‘g‘ri</td><td>Kurs jadvali sana bo‘yicha JOIN</td></tr>
+    <tr><td>INNER JOIN bilan transformatsiya</td><td>Juftsiz qatorlar jim yo‘qoladi</td><td>LEFT JOIN + rad etilganlar jurnali, qatorlar sonini solishtirish</td></tr>
+    <tr><td>Sana matn ko‘rinishida «DD.MM.YYYY»</td><td>Saralash va oraliq filtrlari buziladi</td><td>Omborda faqat ISO 8601</td></tr>
+    <tr><td>Turli granulyarlikni qo‘shish</td><td>Kunlik jami va chek qatorlari aralashadi — ikki marta sanash</td><td>Fakt jadvalining donadorligini (grain) aniq belgilash</td></tr>
+    <tr><td>Xaritasiz yangi nomlar</td><td>«Kofe 3v1» hisobotdan tushib qoladi</td><td>Xaritada yo‘q nomlar ro‘yxati va data steward</td></tr>
+    <tr><td>Har kuni to‘liq qayta yuklash</td><td>Uzoq va qimmat; tarix yo‘qoladi</td><td>Inkremental yuklash (UPSERT, CDC)</td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-bug data-title="Bug hunt: dollar savdolarini yuklash" data-desc="So‘rov onlayn savdolarni ISO sana va o‘z sanasining kursi bilan so‘mga o‘tkazib, BARCHA savdolarni chiqarishi kerak (kursi yo‘q savdoda summa_som NULL bo‘lsin), sana bo‘yicha saralangan. Unda 3 ta xato bor." data-rows="8">
+  <script type="text/plain" class="baza">
+CREATE TABLE onlayn(id INTEGER, sana TEXT, mahsulot TEXT, summa_usd REAL);
+CREATE TABLE kurs(sana TEXT PRIMARY KEY, usd INTEGER);
+INSERT INTO onlayn VALUES (1,'01.04.2026','Guruch 5kg',6.2),(2,'02.04.2026','Yog‘ 1L',1.7),(3,'03.04.2026','Guruch 5kg',12.4),(4,'04.04.2026','Shakar 1kg',1.1);
+INSERT INTO kurs VALUES ('2026-04-01',12650),('2026-04-02',12700),('2026-04-03',12720);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT substr(o.sana,7,4) || '-' || substr(o.sana,1,2) || '-' || substr(o.sana,4,2) AS iso,
+       o.mahsulot, o.summa_usd * (SELECT usd FROM kurs ORDER BY sana DESC LIMIT 1) AS summa_som
+FROM onlayn o
+JOIN kurs k ON k.sana = o.sana
+ORDER BY iso;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT substr(o.sana,7,4) || '-' || substr(o.sana,4,2) || '-' || substr(o.sana,1,2) AS iso,
+       o.mahsulot, o.summa_usd * k.usd AS summa_som
+FROM onlayn o
+LEFT JOIN kurs k ON k.sana = substr(o.sana,7,4) || '-' || substr(o.sana,4,2) || '-' || substr(o.sana,1,2)
+ORDER BY iso;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: «Mini-ETL: ikki do‘kon — bitta ombor» <span class="xp">+120 XP</span></h3>
+    <p>Korzinka kassasi va internet-do‘kon savdolarini omborga yuklaydigan konveyer yozing. 1-qatorda USD kursi. 2-qatorda n, keyin n qatorda yozuvlar:</p>
+    <ul class="checklist">
+      <li data-pts="1">kassa: <code>K;DD.MM.YYYY;mahsulot;soni;narx_som</code>; onlayn: <code>O;YYYY-MM-DD;mahsulot;soni;narx_usd</code> (narx_usd kasr bo‘lishi mumkin);</li>
+      <li data-pts="1">mahsulot nomini normallashtirish: kichik harf, bo‘sh joylarsiz (<code>"".join(nom.lower().split())</code>), so‘ng sinonimlar: <code>rice5kg</code> va <code>guruchlazer5kg</code> → <code>Guruch 5kg</code>; <code>oil1l</code> va <code>yog‘1l</code> → <code>Yog‘ 1L</code>; boshqa nomlar — rad (<code>noma’lum mahsulot</code>);</li>
+      <li data-pts="1">validatsiya: soni &gt; 0 (aks holda rad: <code>soni ≤ 0</code>), sana mavjud (aks holda rad: <code>sana xato</code>); tekshiruv tartibi: sana → mahsulot → soni;</li>
+      <li data-pts="1">yuklash: summa = soni × narx (onlaynda × kurs), round; kunlik va mahsulot bo‘yicha jamlang: <code>sana mahsulot: summa</code> (sana, keyin mahsulot bo‘yicha saralangan);</li>
+      <li data-pts="1">oxirida <code>Rad etildi: k</code> va har bir rad etilgan yozuv uchun <code>  #tartib_raqami: sabab</code> (tartib raqami 1 dan, kiritilgan tartibda).</li>
+    </ul>
+    <div class="w-py" data-title="Mini-ETL" data-stdin="12700\n6\nK;01.04.2026;Guruch Lazer 5kg;2;78000\nO;2026-04-01;Rice 5kg;1;6.2\nK;01.04.2026;Yog‘ 1L;3;21000\nO;2026-04-02;Oil 1L;0;1.7\nK;31.04.2026;Yog‘ 1L;1;21000\nO;2026-04-02;Kofe;1;3" data-rows="24">
+    <script type="text/plain" class="kod">
+from datetime import datetime
+kurs = int(input())
+n = int(input())
+SINONIM = {"rice5kg": "Guruch 5kg", "guruchlazer5kg": "Guruch 5kg", "oil1l": "Yog‘ 1L", "yog‘1l": "Yog‘ 1L"}
+    </script>
+    <script type="application/json" class="testlar">[{"in":"12700\n6\nK;01.04.2026;Guruch Lazer 5kg;2;78000\nO;2026-04-01;Rice 5kg;1;6.2\nK;01.04.2026;Yog‘ 1L;3;21000\nO;2026-04-02;Oil 1L;0;1.7\nK;31.04.2026;Yog‘ 1L;1;21000\nO;2026-04-02;Kofe;1;3","out":"2026-04-01 Guruch 5kg: 234740\n2026-04-01 Yog‘ 1L: 63000\nRad etildi: 3\n  #4: soni ≤ 0\n  #5: sana xato\n  #6: noma’lum mahsulot","nom":"namuna"},{"in":"12650\n3\nO;2026-04-03;OIL 1 L;2;1.5\nK;03.04.2026;yog‘ 1l;1;21000\nK;02.04.2026;GURUCH LAZER 5 KG;1;78000","out":"2026-04-02 Guruch 5kg: 78000\n2026-04-03 Yog‘ 1L: 58950\nRad etildi: 0","nom":"sinonimlar va saralash"},{"in":"12700\n2\nO;2026-02-30;Rice 5kg;1;6\nK;05.04.2026;Rice 5kg;-2;78000","out":"Rad etildi: 2\n  #1: sana xato\n  #2: soni ≤ 0","nom":"hammasi rad"}]</script>
+    <script type="text/plain" class="yechim">
+from datetime import datetime
+kurs = int(input())
+n = int(input())
+SINONIM = {"rice5kg": "Guruch 5kg", "guruchlazer5kg": "Guruch 5kg", "oil1l": "Yog‘ 1L", "yog‘1l": "Yog‘ 1L"}
+jami = {}
+rad = []
+for t in range(1, n + 1):
+    manba, sana, nom, soni, narx = input().split(";")
+    try:
+        fmt = "%d.%m.%Y" if manba == "K" else "%Y-%m-%d"
+        sana = datetime.strptime(sana, fmt).strftime("%Y-%m-%d")
+    except ValueError:
+        rad.append((t, "sana xato"))
+        continue
+    mah = SINONIM.get("".join(nom.lower().split()))
+    if mah is None:
+        rad.append((t, "noma’lum mahsulot"))
+        continue
+    soni = int(soni)
+    if soni <= 0:
+        rad.append((t, "soni ≤ 0"))
+        continue
+    summa = soni * float(narx) * (kurs if manba == "O" else 1)
+    jami[(sana, mah)] = jami.get((sana, mah), 0) + summa
+for (sana, mah) in sorted(jami):
+    print(f"{sana} {mah}: {round(jami[(sana, mah)])}")
+print("Rad etildi:", len(rad))
+for t, sabab in rad:
+    print(f"  #{t}: {sabab}")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>ETL: transformatsiya alohida serverda; ELT: omborning ichida SQL bilan.</li>
+    <li>Ziddiyatlar: sxema, format, birlik/valyuta, obyekt identifikatsiyasi, granulyarlik, qiymat.</li>
+    <li>Sana — ISO 8601; valyuta — <b>sanasining</b> kursi bilan; nomlar — xaritalash jadvali orqali.</li>
+    <li>Pivot = SUM(CASE WHEN …); diskretizatsiya = CASE yoki pd.cut/pd.qcut.</li>
+    <li>Inkremental yuklash — UPSERT; har bosqichda «kirdi / yuklandi / rad etildi» sonlari.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-savat:</span><b>Uzum Market</b>Minglab sotuvchilar mahsulotlarni turlicha nomlaydi — master katalog va xaritalash bo‘lmasa, qidiruv va hisobot ishlamaydi.</div>
+    <div><span class="e">:ik-pul:</span><b>Banklar</b>Valyuta operatsiyalari Markaziy bankning kunlik kursi bo‘yicha qayta hisoblanadi — kurs jadvali ombordagi eng muhim ma’lumotnomalardan biri.</div>
+    <div><span class="e">:ik-bino:</span><b>Davlat statistikasi</b>Viloyatlardan kelgan hisobotlar yagona klassifikatorlar (SOATO, OKED) orqali birlashtiriladi.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"ELT ning ETL dan asosiy farqi nimada?","o":["Transformatsiya ombor ichida, yuklashdan keyin bajariladi","Extract bosqichi yo‘q","Ma’lumot hech qachon o‘zgartirilmaydi","Faqat NoSQL’da ishlaydi"],"a":0,"e":"ELT’da xom ma’lumot avval yuklanadi, so‘ng omborning hisoblash quvvati bilan SQL’da transformatsiya qilinadi."},
+   {"q":"Turli manbalardagi bir mahsulot nomlarini yagona mahsulotga bog‘lash uchun nima ishlatiladi?","o":["Xaritalash (mapping) jadvali / master data","UNION","Diskretizatsiya","Pivot"],"a":0,"e":"Manba nomi → master ID moslik jadvali."},
+   {"q":"Teng chastotali diskretizatsiyaning afzalligi?","o":["Qiyshiq ma’lumotda ham har oraliqda yetarli yozuv bo‘ladi","Oraliqlar kengligi bir xil","Hisoblash eng tez","Chegaralar butun son bo‘ladi"],"a":0,"e":"Teng kenglikda qiyshiq ma’lumotning ko‘pi bitta oraliqqa tushadi (7-topshiriq: 7 1 1)."},
+   {"q":"<code>INSERT … ON CONFLICT(id) DO UPDATE SET tel = excluded.tel</code> nima qiladi?","o":["Mavjud id da telefonni yangilaydi, yangi id ni qo‘shadi","Har doim yangi qator qo‘shadi","Takroriy id da xato beradi","Jadvalni tozalaydi"],"a":0,"e":"UPSERT — inkremental yuklashning asosiy vositasi."},
+   {"q":"Dollar savdolarini so‘mga o‘tkazishda kurs jadvali qanday ishlatiladi?","o":["Har bir savdo o‘z sanasidagi kurs bilan JOIN qilinadi","Oxirgi kurs barcha savdolarga","O‘rtacha yillik kurs","Kurs kerak emas"],"a":0,"e":"Aks holda tarixiy hisobotlar har kuni «o‘zgarib» turadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>ETL jarayonining bosqichlarini va har bir bosqichdagi asosiy ishlarni sanang.</summary><p>Extract — manbalardan to‘liq yoki inkremental ajratish (CDC, vaqt belgisi bo‘yicha); Transform — tozalash, moslashtirish, konvertatsiya, xaritalash, agregatsiya, validatsiya; Load — staging va asosiy jadvallarga yuklash (to‘liq, inkremental, UPSERT), qatorlar sonini solishtirish.</p></details>
+    <details class="qa"><summary>ETL va ELT ning afzallik va kamchiliklarini solishtiring.</summary><p>ETL: omborga faqat toza ma’lumot, kam hajm, lekin alohida server va moslashuvchanlik kam. ELT: xom ma’lumot saqlanadi, transformatsiyani qayta bajarish oson, bulut quvvatidan foydalaniladi, lekin xom qatlam xavfsizligi va narxi masalasi bor.</p></details>
+    <details class="qa"><summary>Integratsiyada qanday ziddiyatlar uchraydi?</summary><p>Sxema (nomlar, turlar), format (sana, son), birlik va valyuta, obyekt identifikatsiyasi (sinonimlar, kodlar), granulyarlik, qiymatlar ziddiyati (bir obyekt — turli qiymatlar).</p></details>
+    <details class="qa"><summary>Xaritalash jadvali va master data nima uchun kerak?</summary><p>Turli manbalardagi kod va nomlarni yagona identifikatorga bog‘lash uchun. Ular data steward tomonidan yuritiladi; xaritada yo‘q nomlar alohida ko‘rib chiqiladi.</p></details>
+    <details class="qa"><summary>Teng kenglik va teng chastota diskretizatsiyasini solishtiring.</summary><p>Teng kenglik — oraliqlar uzunligi bir xil, talqin oson, lekin qiyshiq ma’lumotda ko‘p oraliqlar bo‘sh qoladi. Teng chastota — har oraliqda teng sondagi yozuv, lekin chegaralar «g‘alati» sonlar bo‘ladi.</p></details>
+    <details class="qa"><summary>Pivot va unpivot (melt) transformatsiyalari qachon kerak?</summary><p>Pivot — hisobotlarda (oylar ustunlarda), melt — tahlil va omborga yuklashda (uzun format: har bir o‘lchov alohida qator). Ombor fakt jadvallari odatda uzun formatda saqlanadi.</p></details>
+    <details class="qa"><summary>Inkremental yuklash qanday amalga oshiriladi?</summary><p>Yangi/o‘zgargan qatorlar aniqlanadi (o‘zgarish vaqti, CDC loglari, xesh solishtirish), keyin UPSERT (MERGE) bilan yuklanadi. Tarix saqlanishi kerak bo‘lsa — SCD 2-tur.</p></details>
+    <details class="qa"><summary>Rad etilgan yozuvlar bilan nima qilish kerak?</summary><p>Ular sababi, manbasi va vaqti bilan reject jadvaliga yoziladi, monitoring qilinadi va manba egasiga qaytariladi. Jim tashlab yuborish — eng xavfli amaliyot.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«ETL (Extract, Transform, Load) jarayonining bosqichlari va vositalari o‘rganish.»</b> (5 soat). Variantingiz bo‘yicha: (1) ETL bosqichlarini sxema ko‘rinishida tasvirlang; (2) sanoat vositalaridan ikkitasini (masalan, Apache Airflow, SSIS, Talend, Informatica, Pentaho, dbt, NiFi) solishtiring: arxitektura, litsenziya, afzallik va kamchiliklar; (3) variantingizdagi ikki manba uchun Python’da mini-ETL yozing: kamida 3 ta transformatsiya qoidasi, validatsiya va rad etilganlar jurnali; natijani SQLite omboriga yuklang.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Korzinka kassasi (DD.MM.YYYY, so‘m) + internet-do‘kon (ISO, USD) → kunlik savdo fakti.",
+   "Uzum Market buyurtmalari + yetkazib berish xizmati statuslari → buyurtma holati fakti.",
+   "Payme va Click tranzaksiyalari (turli JSON sxemalar) → yagona to‘lovlar fakti.",
+   "Toshkent metrosi turniketlari (2 format) + bekatlar ma’lumotnomasi → soatlik oqim fakti.",
+   "hh.uz va boshqa ish portali vakansiyalari (maosh matnda, valyutalar) → yagona vakansiyalar jadvali.",
+   "Universitet: HEMIS baholari + LMS test natijalari → talaba-fan natijalari fakti.",
+   "Makro: yetkazib beruvchilar nakladnoylari (kg/quti) + ombor qoldiqlari → mahsulot harakati fakti.",
+   "Poliklinika: qabullar + laboratoriya (turli birliklar mg/dL va mmol/L) → bemor tashriflari fakti.",
+   "Yandex Go va boshqa taksi xizmati safarlari (km/mil, so‘m/USD) → safarlar fakti.",
+   "my.gov.uz arizalari + vazirlik javoblari (turli sana formatlari) → xizmat ko‘rsatish fakti.",
+   "Ob-havo: 3 stansiya (°C/°F, turli vaqt zonalari) → soatlik harorat fakti.",
+   "Kutubxona: ARM tizimi + elektron kutubxona yuklab olishlari → kitobdan foydalanish fakti."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>ETL bosqichlari sxemasi va tavsifi</td><td>1</td></tr>
+    <tr><td>Ikki ETL vositasini asosli taqqoslash</td><td>1</td></tr>
+    <tr><td>Mini-ETL: transformatsiyalar va validatsiya to‘g‘ri ishlaydi</td><td>2</td></tr>
+    <tr><td>Rad etilganlar jurnali va qatorlar sonini solishtirish</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>ETL va ELT</b>Farq — transformatsiya qayerda bajarilishida; bulutda ELT ustunlik qilmoqda.</div>
+    <div><b>Standartlar</b>Sana — ISO, valyuta — sanasining kursi, birliklar — yagona.</div>
+    <div><b>Xaritalash</b>Master data + mapping jadvali — sinonimlar muammosining yechimi.</div>
+    <div><b>Transformatsiyalar</b>Diskretizatsiya, pivot/melt, agregatsiya — SQL’da ham, pandas’da ham.</div>
+    <div><b>Yuklash</b>Inkremental UPSERT; tarix kerak bo‘lsa — SCD 2 (keyingi amaliyot).</div>
+    <div><b>Nazorat</b>Har bosqichda qatorlar soni; INNER JOIN jim yo‘qotishiga ehtiyot bo‘ling.</div>
+    <div><b>Reject log</b>Rad etilgan yozuvlar sababi bilan saqlanadi va manbaga qaytariladi.</div>
+  </div>
+</section>

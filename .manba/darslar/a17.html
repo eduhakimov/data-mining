@@ -1,0 +1,593 @@
+<!--meta
+{
+  "lead": "O‘tgan darsda toza vaqt qatorini yasadik. Endi u bilan kelajakka qaraymiz: Korzinka filiali keyingi 2 haftada qancha sotadi, metro bekatiga ertaga necha kishi keladi? Bugun prognozlash modelini <b>to‘liq sikl</b> bo‘yicha qurasiz: vaqt bo‘yicha train/test, oddiy bazaviy modellar (naive, seasonal naive, drift), eksponensial silliqlash (SES, Holt, Holt–Winters), lag xususiyatli regressiya, MAE/RMSE/MAPE metrikalari va walk-forward validatsiya.",
+  "goals": [
+    "vaqt qatorini aralashtirmasdan train/test ga bo‘lib, prognoz gorizontini belgilay olasiz",
+    "naive, seasonal naive, drift va o‘rtacha bazaviy prognozlarini qura olasiz va solishtira olasiz",
+    "SES, Holt va Holt–Winters usullarini formulalari bo‘yicha dasturlay olasiz",
+    "lag xususiyatlari asosida chiziqli regressiya (AR) modelini eng kichik kvadratlar usuli bilan qura olasiz",
+    "MAE, RMSE, MAPE metrikalarini hisoblab, ularning farqini tushuntira olasiz",
+    "walk-forward (rolling origin) validatsiya bilan modelni halol baholay olasiz",
+    "ARIMA, Prophet va LSTM qachon kerakligini asoslab bera olasiz"
+  ],
+  "z": "Avval bazaviy, keyin murakkab",
+  "pyto": "Prognozlashning birinchi qoidasi: har qanday «aqlli» modelni <b>seasonal naive</b> bilan solishtiring. Agar LSTM o‘tgan haftaning shu kunini takrorlashdan yaxshiroq bo‘lmasa — u hech narsa o‘rganmagan."
+}
+-->
+<div class="hook"><b class="q">Murakkab neyron tarmoq «o‘tgan haftaning shu kuni» degan oddiy qoidadan yutqazishi mumkinmi?</b><p>Ha, va bu tez-tez uchraydi. Xalqaro M-prognozlash musobaqalarida oddiy statistik usullar va ularning kombinatsiyalari ko‘p yillar davomida murakkab modellar bilan teng raqobatlashgan; mashinali o‘qitish usullari faqat ehtiyotkorlik bilan sozlanganda va ko‘p qatorlarda birga o‘qitilganda ustunlik bergan. Saboq oddiy: avval <b>bazaviy model</b> va <b>halol validatsiya</b>, keyingina murakkablik. Bugun aynan shu tartibda ishlaymiz — va o‘z qo‘lingiz bilan «modellar turniri» o‘tkazasiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Prognoz gorizonti (h)","d":"Necha qadam oldinga bashorat qilinadi: ertangi kun (h = 1) yoki keyingi 14 kun (h = 14). Gorizont uzaygani sari xato odatda ortadi."},
+   {"t":"Seasonal naive","d":"Prognoz = o‘tgan mavsumning shu fazasi: <code>ŷ<sub>t+h</sub> = y<sub>t+h−s</sub></code>. Mavsumiy qatorlar uchun eng muhim bazaviy model."},
+   {"t":"Drift usuli","d":"Birinchi va oxirgi nuqtani tutashtiruvchi chiziq bo‘yicha davom ettirish: <code>ŷ = y<sub>n</sub> + h·(y<sub>n</sub> − y<sub>1</sub>)/(n − 1)</code>."},
+   {"t":"SES (oddiy eksponensial silliqlash)","d":"Daraja <code>l<sub>t</sub> = αy<sub>t</sub> + (1−α)l<sub>t−1</sub></code>; prognoz barcha h uchun l<sub>n</sub> — tekis chiziq."},
+   {"t":"Holt va Holt–Winters","d":"Holt — daraja + trend; Holt–Winters — daraja + trend + mavsumiy komponent (α, β, γ parametrlari)."},
+   {"t":"AR (avtoregressiya)","d":"Qiymatni o‘zining oldingi qiymatlari orqali ifodalash: <code>y<sub>t</sub> = c + φ<sub>1</sub>y<sub>t−1</sub> + … + φ<sub>p</sub>y<sub>t−p</sub> + ε</code>. ARIMA ning «AR» qismi."},
+   {"t":"MAE, RMSE, MAPE","d":"O‘rtacha mutlaq xato; o‘rta kvadratik xato ildizi (katta xatolarni jazolaydi); o‘rtacha mutlaq foiz xato (masshtabsiz, lekin y≈0 da beqaror)."},
+   {"t":"Walk-forward validatsiya","d":"Test davrini qadamma-qadam yurish: har qadamda faqat o‘tmish bilan prognoz, so‘ng haqiqiy qiymat tarixga qo‘shiladi. Vaqt qatori uchun «kross-validatsiya»."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>13-ma’ruzada ARIMA, Prophet va LSTM haqida gaplashdik. Ularning hammasi bitta savolga javob beradi: <b>o‘tmishdagi qonuniyatni kelajakka qanday cho‘zish kerak?</b> Farq — qonuniyat qanday ifodalanishida.</p>
+  <div class="table-wrap"><div class="cap">17.1-jadval. Prognozlash usullari xaritasi</div>
+  <table><thead><tr><th>Usul</th><th>Nimani hisobga oladi</th><th>Qachon yaxshi</th><th>Kamchiligi</th></tr></thead><tbody>
+    <tr><td>Naive / Seasonal naive</td><td>oxirgi qiymat / o‘tgan mavsum</td><td>bazaviy chiziq, qisqa gorizont</td><td>trendni ko‘rmaydi</td></tr>
+    <tr><td>SES</td><td>daraja</td><td>trend va mavsumsiz qator</td><td>tekis prognoz</td></tr>
+    <tr><td>Holt</td><td>daraja + trend</td><td>barqaror o‘sish/pasayish</td><td>uzoq gorizontda trendni oshirib yuboradi</td></tr>
+    <tr><td>Holt–Winters</td><td>daraja + trend + mavsum</td><td>savdo, transport, energetika</td><td>bitta mavsumiylik, parametr tanlash</td></tr>
+    <tr><td>ARIMA(p, d, q)</td><td>avtokorrelyatsiya, farq olish</td><td>statsionarlashtiriladigan qatorlar</td><td>identifikatsiya (p, d, q) mehnatli</td></tr>
+    <tr><td>Prophet</td><td>trend + bir nechta mavsum + bayramlar</td><td>kunlik biznes qatorlari, bayram effektlari</td><td>qisqa qatorlarda ortiqcha moslashish</td></tr>
+    <tr><td>Regressiya / gradient boosting (lag xususiyatlari)</td><td>lag’lar, kalendar, tashqi omillar</td><td>ko‘p qator, tashqi omillar (narx, ob-havo)</td><td>xususiyatlar muhandisligi kerak</td></tr>
+    <tr><td>LSTM / neyron tarmoqlar</td><td>murakkab nochiziqli bog‘liqlik</td><td>juda ko‘p qator, uzun tarix</td><td>ma’lumot va hisob talabi katta, interpretatsiya qiyin</td></tr>
+  </tbody></table></div>
+  <div class="callout def"><span class="ct">Holt–Winters (additiv) formulalari</span><p>
+  <code>l<sub>t</sub> = α(y<sub>t</sub> − s<sub>t−m</sub>) + (1−α)(l<sub>t−1</sub> + b<sub>t−1</sub>)</code><br>
+  <code>b<sub>t</sub> = β(l<sub>t</sub> − l<sub>t−1</sub>) + (1−β)b<sub>t−1</sub></code><br>
+  <code>s<sub>t</sub> = γ(y<sub>t</sub> − l<sub>t</sub>) + (1−γ)s<sub>t−m</sub></code><br>
+  Prognoz: <code>ŷ<sub>n+h</sub> = l<sub>n</sub> + h·b<sub>n</sub> + s<sub>n+h−m(k+1)</sub></code>, bu yerda k = ⌊(h−1)/m⌋, m — mavsum davri. SES — β = γ = 0 va trend/mavsumsiz holat; Holt — mavsumsiz holat.</p></div>
+  <div class="callout warn"><span class="ct">Eng muhim qoida</span><p>Vaqt qatorini <b>hech qachon tasodifiy aralashtirib</b> train/test ga bo‘lmang (<code>train_test_split(shuffle=True)</code> — xato!). Aks holda model kelajakdagi nuqtalarni «ko‘rib» o‘qiydi (ma’lumot sizishi, data leakage) va natija haqiqatdan ancha yaxshi chiqadi.</p></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"SES ning h = 1 va h = 10 qadamli prognozlari bir xil.","a":true,"e":"SES prognozi — oxirgi daraja l<sub>n</sub>, gorizontga bog‘liq emas (tekis chiziq)."},
+   {"s":"RMSE har doim MAE dan kichik yoki teng.","a":false,"e":"Aksincha: RMSE ≥ MAE. Tenglik barcha xatolar mutlaq qiymati bir xil bo‘lganda."},
+   {"s":"Holt–Winters parametrlarini test to‘plamidagi xato bo‘yicha tanlash halol baholash hisoblanadi.","a":false,"e":"Parametrlar faqat train (yoki validatsiya) bo‘yicha tanlanadi; test — faqat yakuniy baho uchun."},
+   {"s":"Haqiqiy qiymat 0 ga yaqin bo‘lgan qatorlarda MAPE beqaror.","a":true,"e":"MAPE da |y − ŷ|/|y| — maxraj nolga yaqinlashsa, foiz cheksiz kattalashadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Prognoz modeli" data-sub="17-amaliy">
+  <h2>Vaqt qatorlari asosida prognozlash modelini yaratish</h2>
+  <p class="lead-p">Ish rejasi: (1) ma’lumotni vaqt bo‘yicha bo‘lish; (2) bazaviy modellar; (3) eksponensial silliqlash; (4) lag regressiyasi (sklearn); (5) metrikalar va walk-forward; (6) modellar turniri. Barcha misollarda bir xil qator — Korzinka filialining 10 haftalik kunlik savdosi (mln so‘m, sintetik).</p>
+
+  <h3>Namunaviy topshiriq 1. Train/test va bazaviy modellar</h3>
+  <p><b>Shart:</b> oxirgi 14 kunni test sifatida ajrating. Naive, seasonal naive (s = 7), o‘rtacha va drift prognozlarini quring va MAE bo‘yicha solishtiring.</p>
+  <ol class="steps">
+    <li><div class="st-title">Vaqt bo‘yicha bo‘lish</div><p><code>train = y[:-14]</code>, <code>test = y[-14:]</code>. Hech qanday aralashtirish yo‘q.</p></li>
+    <li><div class="st-title">To‘rtta bazaviy model</div><p>Naive — <code>train[-1]</code>; seasonal naive — oxirgi haftani takrorlash; o‘rtacha — <code>mean(train)</code>; drift — qiyalik bilan davom ettirish.</p></li>
+    <li><div class="st-title">Metrika</div><p>MAE — tushunarli birlikda (mln so‘m): «o‘rtacha shuncha adashamiz».</p></li>
+  </ol>
+  <div class="w-py" data-title="Namuna 1: bazaviy modellar" data-desc="numpy bilan. h ni 7 ga o‘zgartirib, qaysi model yutishini kuzating.">
+  <script type="text/plain" class="kod">
+import numpy as np
+
+rng = np.random.default_rng(17)
+hafta = np.array([52, 50, 51, 53, 60, 78, 71])        # Du..Ya profili, mln so'm
+t = np.arange(70)
+y = np.tile(hafta, 10) + 0.12 * t + rng.normal(0, 2.5, 70)
+
+h = 14
+train, test = y[:-h], y[-h:]
+n = len(train)
+prog = {
+    "naive":  np.repeat(train[-1], h),
+    "snaive": np.array([train[n - 7 + i % 7] for i in range(h)]),
+    "mean":   np.repeat(train.mean(), h),
+    "drift":  train[-1] + (train[-1] - train[0]) / (n - 1) * np.arange(1, h + 1),
+}
+for nom, p in prog.items():
+    mae = np.abs(test - p).mean()
+    print(f"{nom:7s} MAE = {mae:5.2f} mln so'm")
+  </script></div>
+  <p>Seasonal naive boshqa uchtasidan bir necha baravar yaxshi: qatorda kuchli haftalik mavsumiylik bor (shanba-yakshanba savdosi yuqori). Endi bu — bizning <b>«yengish kerak bo‘lgan chiziq»</b>.</p>
+
+  <h3>Laboratoriya: prognoz poligoni</h3>
+  <p>Xuddi shu Korzinka qatori. Usulni tanlang, parametrlarni suring — grafikda train (ko‘k), test (oq nuqtalar) va prognoz (sariq) ko‘rinadi, pastda test bo‘yicha MAE, RMSE, MAPE. «Natijani saqlash» reytingga qo‘shadi. <b>«α, β, γ ni train’da optimallash»</b> tugmasi parametrlarni faqat train’dagi bir qadamli xatolar (SSE) bo‘yicha panjara usulida (grid search) tanlaydi — testga qaramasdan, halol.</p>
+  <ul>
+    <li>Qaysi usul seasonal naive’ni yengadi? Holt nega yomon ishlaydi?</li>
+    <li>Holt–Winters’da γ = 0 va γ = 0.9 ni solishtiring. Optimallash qanday qiymatlarni topadi?</li>
+  </ul>
+  <div class="card" id="a17-fc">
+    <style>
+      #a17-fc canvas{width:100%;height:auto;display:block;background:var(--code-bg);border-radius:12px}
+      #a17-fc .a17-ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px 14px;margin:0 0 12px}
+      #a17-fc label{font-size:.82rem;color:var(--text-2);display:block}
+      #a17-fc input[type=range],#a17-fc select{width:100%;accent-color:var(--accent)}
+      #a17-fc select{background:var(--surface-2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:4px}
+      #a17-fc .a17-m{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+      #a17-fc .a17-m div{background:var(--surface-2);border-radius:10px;padding:8px 10px;font:.8rem var(--f-mono);color:var(--text-2)}
+      #a17-fc .a17-m b{display:block;font-size:1.2rem;color:var(--accent)}
+      #a17-fc table{width:100%;border-collapse:collapse;font:.82rem var(--f-mono);margin-top:10px}
+      #a17-fc td,#a17-fc th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+      #a17-fc .off{opacity:.35}
+      #a17-fc .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+    </style>
+    <h4 style="margin-top:0">:ik-osish: Prognoz poligoni: Korzinka, 14 kunlik gorizont</h4>
+    <div class="a17-ctl">
+      <div><label>Usul</label><select class="a17-me" aria-label="Usul">
+        <option value="naive">Naive</option><option value="snaive" selected>Seasonal naive (s = 7)</option><option value="mean">O‘rtacha</option><option value="drift">Drift</option>
+        <option value="ma">Sirpanuvchi o‘rtacha MA(k)</option><option value="ses">SES (α)</option><option value="holt">Holt (α, β)</option><option value="hw">Holt–Winters (α, β, γ)</option></select></div>
+      <div class="a17-pk"><label>k = <b class="a17-kv">7</b></label><input type="range" class="a17-k" min="2" max="28" value="7" aria-label="k"></div>
+      <div class="a17-pa"><label>α = <b class="a17-av">0.30</b></label><input type="range" class="a17-a" min="1" max="100" value="30" aria-label="alfa"></div>
+      <div class="a17-pb"><label>β = <b class="a17-bv">0.10</b></label><input type="range" class="a17-b" min="0" max="100" value="10" aria-label="beta"></div>
+      <div class="a17-pg"><label>γ = <b class="a17-gv">0.30</b></label><input type="range" class="a17-g" min="0" max="100" value="30" aria-label="gamma"></div>
+    </div>
+    <canvas width="900" height="300" aria-label="Prognoz grafigi"></canvas>
+    <div class="a17-m"><div>MAE<b class="a17-mae">–</b></div><div>RMSE<b class="a17-rmse">–</b></div><div>MAPE<b class="a17-mape">–</b></div><div>Seasonal naive MAE<b class="a17-base">–</b></div></div>
+    <div class="row"><button class="btn sm primary a17-save" type="button">Natijani saqlash</button><button class="btn sm a17-opt" type="button">α, β, γ ni train’da optimallash</button><button class="btn sm a17-clr" type="button">Reytingni tozalash</button></div>
+    <table><thead><tr><th>#</th><th>Model</th><th>MAE</th><th>RMSE</th><th>MAPE</th></tr></thead><tbody class="a17-lb"><tr><td colspan="5">Hali natija saqlanmagan</td></tr></tbody></table>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a17-fc'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var cv=q('canvas'), g=cv.getContext('2d');
+    var seed=17; function rnd(){seed=(seed*16807)%2147483647; return seed/2147483647;}
+    function gs(){var u=1-rnd(),v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+    var H=[52,50,51,53,60,78,71], Y=[], i;
+    for(i=0;i<70;i++) Y.push(H[i%7]+0.12*i+gs()*2.5);
+    var h=14, tr=Y.slice(0,56), te=Y.slice(56), S=7, LB=[];
+    function mean(a){var s=0;a.forEach(function(v){s+=v;});return s/a.length;}
+    function hw(x,a,b,gm,hz,trend,seas){
+      var n=x.length,l,bb,s=[],sse=0,t,f;
+      if(seas){ l=mean(x.slice(0,S)); bb=trend?(mean(x.slice(S,2*S))-l)/S:0; for(t=0;t<S;t++) s.push(x[t]-l); t=S; }
+      else { l=x[0]; bb=trend?x[1]-x[0]:0; t=1; }
+      for(;t<n;t++){
+        var si=seas?s[t-S]:0; f=l+bb+si; sse+=(x[t]-f)*(x[t]-f);
+        var lo=l; l=a*(x[t]-si)+(1-a)*(l+bb);
+        if(trend) bb=b*(l-lo)+(1-b)*bb;
+        if(seas) s[t]=gm*(x[t]-l)+(1-gm)*si;
+      }
+      var out=[]; for(var k=1;k<=hz;k++) out.push(l+(trend?k*bb:0)+(seas?s[n-S+((k-1)%S)]:0));
+      return {f:out,sse:sse};
+    }
+    function fc(m){
+      var a=+q('.a17-a').value/100,b=+q('.a17-b').value/100,gm=+q('.a17-g').value/100,k=+q('.a17-k').value,n=tr.length,o=[],j;
+      if(m==='naive') for(j=0;j<h;j++) o.push(tr[n-1]);
+      if(m==='snaive') for(j=0;j<h;j++) o.push(tr[n-S+j%S]);
+      if(m==='mean'){var mm=mean(tr); for(j=0;j<h;j++) o.push(mm);}
+      if(m==='drift') for(j=0;j<h;j++) o.push(tr[n-1]+(j+1)*(tr[n-1]-tr[0])/(n-1));
+      if(m==='ma'){var mk=mean(tr.slice(-k)); for(j=0;j<h;j++) o.push(mk);}
+      if(m==='ses') o=hw(tr,a,0,0,h,false,false).f;
+      if(m==='holt') o=hw(tr,a,b,0,h,true,false).f;
+      if(m==='hw') o=hw(tr,a,b,gm,h,true,true).f;
+      return o;
+    }
+    function met(p){var ae=0,se=0,pe=0;for(var j=0;j<h;j++){var e=te[j]-p[j];ae+=Math.abs(e);se+=e*e;pe+=Math.abs(e)/Math.abs(te[j]);}return [ae/h,Math.sqrt(se/h),100*pe/h];}
+    function name(){var m=q('.a17-me').value,a=(+q('.a17-a').value/100).toFixed(2),b=(+q('.a17-b').value/100).toFixed(2),gm=(+q('.a17-g').value/100).toFixed(2);
+      return {naive:'Naive',snaive:'Seasonal naive',mean:'O‘rtacha',drift:'Drift',ma:'MA('+q('.a17-k').value+')',ses:'SES α='+a,holt:'Holt α='+a+' β='+b,hw:'HW α='+a+' β='+b+' γ='+gm}[m];}
+    function vis(){var m=q('.a17-me').value; q('.a17-pk').classList.toggle('off',m!=='ma'); q('.a17-pa').classList.toggle('off',!/ses|holt|hw/.test(m)); q('.a17-pb').classList.toggle('off',!/holt|hw/.test(m)); q('.a17-pg').classList.toggle('off',m!=='hw');}
+    function draw(){
+      vis(); q('.a17-kv').textContent=q('.a17-k').value; q('.a17-av').textContent=(+q('.a17-a').value/100).toFixed(2); q('.a17-bv').textContent=(+q('.a17-b').value/100).toFixed(2); q('.a17-gv').textContent=(+q('.a17-g').value/100).toFixed(2);
+      var p=fc(q('.a17-me').value), M=met(p), B=met(fc('snaive'));
+      q('.a17-mae').textContent=M[0].toFixed(2); q('.a17-rmse').textContent=M[1].toFixed(2); q('.a17-mape').textContent=M[2].toFixed(1)+'%'; q('.a17-base').textContent=B[0].toFixed(2);
+      q('.a17-mae').style.color=M[0]<B[0]-1e-9?'var(--ok)':(M[0]>B[0]+1e-9?'var(--bad)':'var(--accent)');
+      var Wd=cv.width,Ht=cv.height,L=40,lo=1e9,hi=-1e9; Y.concat(p).forEach(function(v){lo=Math.min(lo,v);hi=Math.max(hi,v);}); lo-=3; hi+=3;
+      function X(t){return L+t*(Wd-L-10)/69;} function Yy(v){return Ht-20-(v-lo)/(hi-lo)*(Ht-34);}
+      g.clearRect(0,0,Wd,Ht); g.font='11px JetBrains Mono, monospace'; g.fillStyle='#8C836F';
+      for(var k=0;k<=4;k++){var vv=lo+(hi-lo)*k/4; g.strokeStyle='rgba(255,255,255,.07)'; g.beginPath(); g.moveTo(L,Yy(vv)); g.lineTo(Wd-8,Yy(vv)); g.stroke(); g.fillText(Math.round(vv),4,Yy(vv)+4);}
+      g.fillStyle='rgba(245,184,61,.07)'; g.fillRect(X(55.5),8,X(69)-X(55.5)+6,Ht-26); g.fillStyle='#8C836F'; g.fillText('test (14 kun)',X(57),18); g.fillText('train (8 hafta)',L+6,18);
+      g.strokeStyle='#4FD1C5'; g.lineWidth=1.8; g.beginPath(); tr.forEach(function(v,t){t?g.lineTo(X(t),Yy(v)):g.moveTo(X(t),Yy(v));}); g.stroke();
+      g.fillStyle='#F4EEE2'; te.forEach(function(v,j){g.beginPath(); g.arc(X(56+j),Yy(v),3.2,0,7); g.fill();});
+      g.strokeStyle='#F5B83D'; g.lineWidth=2.5; g.beginPath(); g.moveTo(X(55),Yy(tr[55])); p.forEach(function(v,j){g.lineTo(X(56+j),Yy(v));}); g.stroke(); g.lineWidth=1;
+    }
+    function lb(){var tb=q('.a17-lb'); if(!LB.length){tb.innerHTML='<tr><td colspan="5">Hali natija saqlanmagan</td></tr>';return;}
+      LB.sort(function(a,b){return a[1]-b[1];}); tb.innerHTML=LB.map(function(r,i){return '<tr><td>'+(i+1)+'</td><td>'+r[0]+'</td><td>'+r[1].toFixed(2)+'</td><td>'+r[2].toFixed(2)+'</td><td>'+r[3].toFixed(1)+'%</td></tr>';}).join('');}
+    q('.a17-save').addEventListener('click',function(){var M=met(fc(q('.a17-me').value)); var nm=name(); LB=LB.filter(function(r){return r[0]!==nm;}); LB.push([nm,M[0],M[1],M[2]]); lb();});
+    q('.a17-clr').addEventListener('click',function(){LB=[];lb();});
+    q('.a17-opt').addEventListener('click',function(){
+      var m=q('.a17-me').value; if(!/ses|holt|hw/.test(m)){ q('.a17-me').value='hw'; m='hw'; }
+      var best=[1e18,30,10,30], A,B,G, gr=[0,5,10,20,30,40,50,60,70,80,90,100];
+      for(A=1;A<=100;A+=(A<10?2:5)) for(B=0;B<=(m==='ses'?0:100);B+=(m==='ses'?1:5)) for(G=0;G<=(m==='hw'?100:0);G+=(m==='hw'?10:1)){
+        var r=hw(tr,A/100,B/100,G/100,1,m!=='ses',m==='hw'); if(r.sse<best[0]) best=[r.sse,A,B,G];
+      }
+      q('.a17-a').value=best[1]; q('.a17-b').value=best[2]; q('.a17-g').value=best[3]; draw();
+    });
+    w.querySelectorAll('input,select').forEach(function(e){e.addEventListener('input',draw);});
+    draw();
+  })();
+  </script>
+
+  <h3>Namunaviy topshiriq 2. Lag xususiyatli regressiya (scikit-learn)</h3>
+  <p><b>Shart:</b> prognozni nazoratli o‘qitish masalasiga aylantiramiz. Har kun uchun xususiyatlar: <code>lag1</code> (kecha), <code>lag7</code> (o‘tgan haftaning shu kuni), hafta kuni (one-hot) va vaqt indeksi (trend). Maqsad — bugungi savdo. <code>LinearRegression</code> o‘qitib, testda seasonal naive bilan solishtiring.</p>
+  <ol class="steps">
+    <li><div class="st-title">Xususiyatlar jadvali</div><p>Har qator uchun lag’lar o‘tmishdan olinadi — kelajak sizib kirmaydi. Birinchi 7 kun lag7 yo‘qligi uchun tashlanadi.</p></li>
+    <li><div class="st-title">Rekursiv prognoz</div><p>Test davrida <code>lag1</code> uchun haqiqiy «kecha» hali noma’lum bo‘lishi mumkin. Bu misolda soddalik uchun <b>bir qadamli</b> (h = 1) prognoz qilamiz: har kuni kechagi haqiqiy qiymat ma’lum deb olinadi.</p></li>
+    <li><div class="st-title">Solishtirish</div><p>Xuddi shu bir qadamli rejimda seasonal naive ham baholanadi — adolatli taqqoslash.</p></li>
+  </ol>
+  <div class="w-py" data-title="Namuna 2: lag regressiya (sklearn)" data-desc="Birinchi ishga tushirishda scikit-learn yuklanadi (15–30 soniya). lag14 xususiyatini qo‘shib ko‘ring.">
+  <script type="text/plain" class="kod">
+import numpy as np
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_absolute_error, mean_squared_error
+
+rng = np.random.default_rng(17)
+hafta = np.array([52, 50, 51, 53, 60, 78, 71])
+t = np.arange(70)
+y = np.tile(hafta, 10) + 0.12 * t + rng.normal(0, 2.5, 70)
+
+def xususiyatlar(y, t):
+    X = [y[t - 1], y[t - 7], t]                 # lag1, lag7, trend
+    X += [1.0 if t % 7 == d else 0.0 for d in range(6)]   # hafta kuni one-hot (6 ta)
+    return X
+
+idx = np.arange(7, 70)
+X = np.array([xususiyatlar(y, i) for i in idx])
+Y = y[idx]
+tr = idx < 56
+model = LinearRegression().fit(X[tr], Y[tr])
+p_lr = model.predict(X[~tr])
+p_sn = y[idx[~tr] - 7]                           # bir qadamli seasonal naive
+for nom, p in [("LinearRegression", p_lr), ("Seasonal naive", p_sn)]:
+    print(f"{nom:17s} MAE={mean_absolute_error(Y[~tr], p):.2f}  "
+          f"RMSE={mean_squared_error(Y[~tr], p) ** 0.5:.2f}")
+print("lag1, lag7, trend koeffitsientlari:", np.round(model.coef_[:3], 3))
+  </script></div>
+  <div class="callout info"><span class="ct">ARIMA, Prophet, LSTM — kompyuteringizda</span><p>Brauzerda yuklash og‘ir bo‘lgani uchun bu modellarni o‘z kompyuteringizda sinang: <code>from statsmodels.tsa.arima.model import ARIMA; ARIMA(train, order=(1,1,1), seasonal_order=(1,0,1,7)).fit().forecast(14)</code>; Prophet uchun ustunlar <code>ds</code>, <code>y</code> bo‘lgan DataFrame va <code>Prophet(weekly_seasonality=True).fit(df)</code>; LSTM uchun esa oynalangan ketma-ketliklar <code>(namuna, 14, 1)</code> shaklida tayyorlanadi. Qaysi model bo‘lishidan qat’i nazar — <b>baholash sxemasi bugungidek</b>: vaqt bo‘yicha bo‘lish, seasonal naive bilan solishtirish.</p></div>
+
+  <h3>Namunaviy topshiriq 3. Walk-forward validatsiya</h3>
+  <p><b>Shart:</b> bitta train/test bo‘linishi tasodifiy omadga bog‘liq bo‘lishi mumkin. Rolling origin usulida 4 ta «kesish nuqtasi» olib, har birida 7 kunlik prognoz qiling va MAE ni o‘rtachalang.</p>
+  <div class="w-py" data-title="Namuna 3: rolling origin (sof Python)" data-trace data-desc="Kesish nuqtalarini o‘zgartirib ko‘ring. Bu kod sof Python — vizualizatorda ham ishlaydi.">
+  <script type="text/plain" class="kod">
+y = [52, 50, 51, 53, 60, 78, 71, 53, 51, 52, 54, 61, 80, 72,
+     54, 52, 53, 55, 62, 81, 74, 55, 53, 55, 56, 63, 83, 75,
+     56, 54, 56, 57, 65, 84, 76, 57, 55, 57, 58, 66, 85, 77]
+h = 7
+
+def snaive(tarix, h):
+    return [tarix[len(tarix) - 7 + i % 7] for i in range(h)]
+
+def ses(tarix, h, a=0.3):
+    l = tarix[0]
+    for v in tarix[1:]:
+        l = a * v + (1 - a) * l
+    return [l] * h
+
+for nom, f in [("snaive", snaive), ("ses", ses)]:
+    xatolar = []
+    for kesish in [14, 21, 28, 35]:
+        p = f(y[:kesish], h)
+        fakt = y[kesish:kesish + h]
+        xatolar.append(sum(abs(a - b) for a, b in zip(fakt, p)) / h)
+    print(nom, [round(e, 2) for e in xatolar], "o'rtacha:", round(sum(xatolar) / len(xatolar), 2))
+  </script></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Seasonal naive gorizonti","task":"<p>s = 7, h = 10. Seasonal naive’ning 9-qadam prognozi qaysi kunning qiymati?</p>","predict":{"q":"Javob (n — train uzunligi, indekslar 0 dan):","o":["y[n−7+1] (oxirgi haftaning 2-kuni)","y[n−7+8]","y[n+2]","y[n−9]"],"a":0},"result":"<code>y[n − 7 + (9−1) mod 7] = y[n − 6]</code>","why":"Gorizont mavsumdan uzun bo‘lsa, oxirgi kuzatilgan mavsum qayta-qayta takrorlanadi.","more":"Formulada indeks: <code>n − s + (h−1) mod s</code> (0 dan sanalganda)."},
+   {"t":"RMSE va bitta katta xato","task":"<p>Xatolar: 1, 1, 1, 9. MAE va RMSE ni solishtiring.</p>","predict":{"q":"Qaysi biri to‘g‘ri?","o":["MAE = 3, RMSE ≈ 4.58","MAE = 3, RMSE = 3","MAE = 4.58, RMSE = 3","ikkalasi 9"],"a":0},"result":"MAE = 12/4 = 3; RMSE = √(84/4) ≈ 4.58","why":"RMSE katta xatolarni kvadrat orqali kuchaytiradi.","more":"Biznes uchun katta xato qimmat bo‘lsa (ombor tugashi), RMSE muhimroq."},
+   {"t":"Shuffle bilan bo‘lish","task":"<p>Vaqt qatoriga <code>train_test_split(X, y, shuffle=True)</code> qo‘llandi va lag xususiyatlari ishlatildi. Test MAE qanday chiqadi?</p>","predict":{"q":"Javob?","o":["Haqiqatdan optimistik (past)","Haqiqatdan pessimistik","Bir xil","Hisoblab bo‘lmaydi"],"a":0},"result":"Optimistik — sun’iy past xato","why":"Test nuqtalarining qo‘shnilari train’da — model «kelajakni» ko‘rgan (data leakage).","more":"<code>TimeSeriesSplit</code> yoki qo‘lda vaqt bo‘yicha bo‘lish ishlatiladi."},
+   {"t":"Holt va uzoq gorizont","task":"<p>Holt modeli β katta bilan o‘qitildi, h = 60. Prognoz odatda qanday bo‘ladi?</p>","predict":{"q":"Javob?","o":["Trendni haddan tashqari cho‘zadi","Tekis chiziq","Mavsumiy to‘lqin","Har doim aniq"],"a":0},"result":"Chiziqli trend uzoqqa cho‘ziladi — ortiqcha o‘sish/pasayish","why":"Holt trendni o‘zgarmas deb oladi.","more":"Amaliyotda «damped trend» (so‘nuvchi trend, φ &lt; 1) ishlatiladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq: metrikalar, bazaviy modellar, eksponensial silliqlash, AR regressiya, walk-forward va SQL’da seasonal naive. Formulalarni o‘zingiz yozasiz — kutubxonasiz (7-topshiriqdan tashqari).</p>
+
+  <div class="w-py" data-title="1. MAE, RMSE, MAPE" data-desc="1-qatorda haqiqiy qiymatlar, 2-qatorda prognozlar. «MAE=… RMSE=… MAPE=…%» ko‘rinishida (2 xona aniqlikda) bitta qatorda chiqaring." data-stdin="100 200 300\n110 190 330">
+  <script type="text/plain" class="kod">
+y = list(map(float, input().split()))
+p = list(map(float, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in":"100 200 300\n110 190 330","out":"MAE=16.67 RMSE=19.15 MAPE=8.33%"},{"in":"10 10 10 10\n10 10 10 30","out":"MAE=5.00 RMSE=10.00 MAPE=50.00%","nom":"bitta katta xato"},{"in":"50\n50","out":"MAE=0.00 RMSE=0.00 MAPE=0.00%","nom":"ideal prognoz"}]</script>
+  <script type="text/plain" class="yechim">
+y = list(map(float, input().split()))
+p = list(map(float, input().split()))
+n = len(y)
+mae = sum(abs(a - b) for a, b in zip(y, p)) / n
+rmse = (sum((a - b) ** 2 for a, b in zip(y, p)) / n) ** 0.5
+mape = sum(abs(a - b) / abs(a) for a, b in zip(y, p)) / n * 100
+print(f"MAE={mae:.2f} RMSE={rmse:.2f} MAPE={mape:.2f}%")
+  </script></div>
+
+  <div class="w-py" data-title="2. Naive va seasonal naive turniri" data-desc="1-qatorda mavsum davri s, 2-qatorda train qiymatlari, 3-qatorda test qiymatlari. Ikkala bazaviy model prognozining MAE sini chiqaring va g‘olibni ayting (teng bo‘lsa — seasonal naive). Format namunadagidek." data-stdin="7\n50 52 55 53 70 90 85 51 53 56 54 72 92 86\n52 54 57 55 73 93 88">
+  <script type="text/plain" class="kod">
+s = int(input())
+train = list(map(float, input().split()))
+test = list(map(float, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in":"7\n50 52 55 53 70 90 85 51 53 56 54 72 92 86\n52 54 57 55 73 93 88","out":"Naive MAE: 21.14\nSeasonal naive MAE: 1.14\nG‘olib: seasonal naive","nom":"haftalik savdo"},{"in":"3\n10 20 30 11 21 31\n12 22 32 13","out":"Naive MAE: 11.75\nSeasonal naive MAE: 1.25\nG‘olib: seasonal naive","nom":"h > s"},{"in":"2\n5 6 7 8 9 10\n11 12","out":"Naive MAE: 1.50\nSeasonal naive MAE: 2.00\nG‘olib: naive","nom":"mavsumsiz trend"}]</script>
+  <script type="text/plain" class="yechim">
+s = int(input())
+train = list(map(float, input().split()))
+test = list(map(float, input().split()))
+h = len(test)
+naive = [train[-1]] * h
+snaive = [train[len(train) - s + (i % s)] for i in range(h)]
+mae = lambda p: sum(abs(a - b) for a, b in zip(test, p)) / h
+m1, m2 = mae(naive), mae(snaive)
+print(f"Naive MAE: {m1:.2f}")
+print(f"Seasonal naive MAE: {m2:.2f}")
+print("G‘olib:", "naive" if m1 < m2 else "seasonal naive")
+  </script></div>
+
+  <div class="w-py" data-title="3. SES prognozi" data-desc="1-qatorda α, 2-qatorda gorizont h, 3-qatorda qiymatlar. l₁ = y₁ dan boshlab darajani yangilang. «Daraja: …» va «Prognoz: …» (h ta qiymat) — 2 xona aniqlikda." data-stdin="0.5\n3\n10 20 30">
+  <script type="text/plain" class="kod">
+alfa = float(input())
+h = int(input())
+xs = list(map(float, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in":"0.5\n3\n10 20 30","out":"Daraja: 22.50\nPrognoz: 22.50 22.50 22.50"},{"in":"0.2\n2\n100 120 80 100","out":"Daraja: 99.36\nPrognoz: 99.36 99.36"},{"in":"1\n1\n4 9","out":"Daraja: 9.00\nPrognoz: 9.00","nom":"α = 1 — naive"}]</script>
+  <script type="text/plain" class="yechim">
+alfa = float(input())
+h = int(input())
+xs = list(map(float, input().split()))
+l = xs[0]
+for x in xs[1:]:
+    l = alfa * x + (1 - alfa) * l
+print(f"Daraja: {l:.2f}")
+print("Prognoz:", " ".join(f"{l:.2f}" for _ in range(h)))
+  </script></div>
+
+  <div class="w-py" data-title="4. Holt usuli (daraja + trend)" data-desc="1-qatorda α va β, 2-qatorda h, 3-qatorda qiymatlar. Boshlang‘ich: l = y₁, b = y₂ − y₁; so‘ng t = 2 dan oxirigacha: l_yangi = α·y + (1−α)(l + b), b = β(l_yangi − l) + (1−β)b. Prognoz: l + k·b, k = 1..h (2 xona, bitta qatorda)." data-stdin="0.5 0.5\n3\n10 12 14 16">
+  <script type="text/plain" class="kod">
+alfa, beta = map(float, input().split())
+h = int(input())
+xs = list(map(float, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in":"0.5 0.5\n3\n10 12 14 16","out":"18.00 20.00 22.00","nom":"ideal chiziq"},{"in":"0.8 0.2\n2\n100 110 125 130 150","out":"159.67 171.14"},{"in":"0.3 0.1\n2\n50 48 47 45 44 41","out":"39.16 37.25","nom":"pasayuvchi trend"}]</script>
+  <script type="text/plain" class="yechim">
+alfa, beta = map(float, input().split())
+h = int(input())
+xs = list(map(float, input().split()))
+l, b = xs[0], xs[1] - xs[0]
+for x in xs[1:]:
+    l_old = l
+    l = alfa * x + (1 - alfa) * (l + b)
+    b = beta * (l - l_old) + (1 - beta) * b
+print(" ".join(f"{l + k * b:.2f}" for k in range(1, h + 1)))
+  </script></div>
+
+  <div class="w-py" data-title="5. AR(1): eng kichik kvadratlar" data-desc="Qiymatlar qatori berilgan. yₜ = a + b·yₜ₋₁ modelini juftliklar (yₜ₋₁, yₜ) bo‘yicha oddiy chiziqli regressiya formulalari bilan baholang: b = Σ(x−x̄)(y−ȳ)/Σ(x−x̄)², a = ȳ − b·x̄. «a=… b=…» (3 xona) va keyingi qadam «Prognoz: …» (2 xona) chiqaring." data-stdin="10 12 14 16 18">
+  <script type="text/plain" class="kod">
+xs = list(map(float, input().split()))
+X = xs[:-1]
+Y = xs[1:]
+  </script>
+  <script type="application/json" class="testlar">[{"in":"10 12 14 16 18","out":"a=2.000 b=1.000\nPrognoz: 20.00","nom":"chiziqli o‘sish"},{"in":"100 80 90 85 88 86","out":"a=130.828 b=-0.508\nPrognoz: 87.12","nom":"tebranib so‘nuvchi"},{"in":"5 7 6 8 7 9 8","out":"a=6.800 b=0.100\nPrognoz: 7.60"}]</script>
+  <script type="text/plain" class="yechim">
+xs = list(map(float, input().split()))
+X = xs[:-1]
+Y = xs[1:]
+n = len(X)
+mx, my = sum(X) / n, sum(Y) / n
+b = sum((x - mx) * (y - my) for x, y in zip(X, Y)) / sum((x - mx) ** 2 for x in X)
+a = my - b * mx
+print(f"a={a:.3f} b={b:.3f}")
+print(f"Prognoz: {a + b * xs[-1]:.2f}")
+  </script></div>
+
+  <div class="w-py" data-title="6. Walk-forward: MA(k) prognozi" data-desc="1-qatorda k, 2-qatorda train, 3-qatorda test. Har bir test nuqtasi uchun prognoz = tarixdagi oxirgi k qiymat o‘rtachasi; prognozdan so‘ng haqiqiy qiymat tarixga qo‘shiladi. «Walk-forward MAE: …» (2 xona)." data-stdin="3\n10 12 11 13\n12 14 13">
+  <script type="text/plain" class="kod">
+k = int(input())
+train = list(map(float, input().split()))
+test = list(map(float, input().split()))
+tarix = train[:]
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\n10 12 11 13\n12 14 13","out":"Walk-forward MAE: 0.67"},{"in":"1\n5 6\n7 8 9","out":"Walk-forward MAE: 1.00","nom":"k = 1 (naive)"},{"in":"4\n20 20 20 20\n24 20","out":"Walk-forward MAE: 2.50"}]</script>
+  <script type="text/plain" class="yechim">
+k = int(input())
+train = list(map(float, input().split()))
+test = list(map(float, input().split()))
+tarix = train[:]
+xato = 0
+for y in test:
+    p = sum(tarix[-k:]) / k
+    xato += abs(y - p)
+    tarix.append(y)
+print(f"Walk-forward MAE: {xato / len(test):.2f}")
+  </script></div>
+
+  <div class="w-py" data-title="7. AR(p) numpy’da: lstsq" data-desc="1-qatorda lag’lar soni p, 2-qatorda qiymatlar. X matritsasini [1, yₜ₋₁, …, yₜ₋ₚ] ustunlari bilan tuzing, np.linalg.lstsq bilan koeffitsientlarni toping. «Koeffitsientlar: …» (3 xona; tartib: ozod had, φ₁ … φₚ) va «Prognoz: …» (keyingi qadam, 2 xona)." data-stdin="1\n10 12 14 16 18">
+  <script type="text/plain" class="kod">
+import numpy as np
+p = int(input())
+y = np.array(list(map(float, input().split())))
+n = len(y)
+  </script>
+  <script type="application/json" class="testlar">[{"in":"1\n10 12 14 16 18","out":"Koeffitsientlar: 2.000 1.000\nPrognoz: 20.00"},{"in":"1\n3 5 4 6 5 7","out":"Koeffitsientlar: 5.577 -0.038\nPrognoz: 5.31"},{"in":"2\n100 110 105 120 118 130 127 141","out":"Koeffitsientlar: -3.270 0.048 1.064\nPrognoz: 138.59","nom":"AR(2)"}]</script>
+  <script type="text/plain" class="yechim">
+import numpy as np
+p = int(input())
+y = np.array(list(map(float, input().split())))
+n = len(y)
+X = np.column_stack([np.ones(n - p)] + [y[p - j:n - j] for j in range(1, p + 1)])
+t = y[p:]
+w = np.linalg.lstsq(X, t, rcond=None)[0]
+print("Koeffitsientlar:", " ".join(f"{v:.3f}" for v in w))
+oxirgi = np.concatenate([[1.0], y[::-1][:p]])
+print(f"Prognoz: {oxirgi @ w:.2f}")
+  </script></div>
+
+  <div class="w-sql" data-title="8. SQL’da seasonal naive va uning MAE si" data-desc="savdo jadvalida 3 haftalik kunlik savdo. Seasonal naive (s = 7) bo‘yicha har bir kun uchun prognoz — 7 kun oldingi qiymat. Prognozi mavjud bo‘lgan barcha kunlar uchun bitta qator: kunlar (soni) va mae (o‘rtacha mutlaq xato, 2 xona yaxlitlangan). Maslahat: jadvalni o‘zi bilan date(b.kun, '+7 day') = a.kun shartida birlashtiring.">
+  <script type="text/plain" class="baza">
+CREATE TABLE savdo(kun TEXT PRIMARY KEY, summa REAL);
+INSERT INTO savdo VALUES
+('2026-03-02',52.1),('2026-03-03',50.4),('2026-03-04',51.0),('2026-03-05',53.3),('2026-03-06',60.2),('2026-03-07',78.5),('2026-03-08',71.0),
+('2026-03-09',53.0),('2026-03-10',51.2),('2026-03-11',52.4),('2026-03-12',54.1),('2026-03-13',61.5),('2026-03-14',80.2),('2026-03-15',72.4),
+('2026-03-16',54.2),('2026-03-17',52.0),('2026-03-18',53.1),('2026-03-19',55.6),('2026-03-20',62.0),('2026-03-21',81.9),('2026-03-22',73.8);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT a.kun, a.summa AS fakt, b.summa AS prognoz
+FROM savdo a
+JOIN savdo b ON date(b.kun, '+7 day') = a.kun
+ORDER BY a.kun;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT COUNT(*) AS kunlar, ROUND(AVG(ABS(a.summa - b.summa)), 2) AS mae
+FROM savdo a
+JOIN savdo b ON date(b.kun, '+7 day') = a.kun;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Tasodifiy aralashtirib train/test</td><td>ma’lumot sizishi, soxta yuqori aniqlik</td><td>vaqt bo‘yicha bo‘lish, <code>TimeSeriesSplit</code></td></tr>
+    <tr><td>Bazaviy modelsiz murakkab model</td><td>model foydasini bilib bo‘lmaydi</td><td>har doim naive / seasonal naive bilan solishtirish</td></tr>
+    <tr><td>Parametrlarni test bo‘yicha tanlash</td><td>test xatosi haqiqiy xatodan past</td><td>train/validatsiya bo‘yicha tanlash, test — bir marta</td></tr>
+    <tr><td>Normallashtirish parametrlarini butun qatorda hisoblash</td><td>kelajak statistikasi train’ga sizadi</td><td>min/max yoki μ/σ faqat train’dan</td></tr>
+    <tr><td>Lag xususiyatlarida h &gt; 1 da kelajakdagi lag’ni ishlatish</td><td>amalda mavjud bo‘lmagan ma’lumot bilan baholash</td><td>rekursiv prognoz yoki lag ≥ h</td></tr>
+    <tr><td>Faqat MAPE ga qarash</td><td>nolga yaqin qiymatlarda portlaydi, past prognozni «afzal ko‘radi»</td><td>MAE/RMSE bilan birga, yoki sMAPE/MASE</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: drift prognozi" data-desc="Drift usuli: ŷ(k) = yₙ + k·(yₙ − y₁)/(n − 1), k = 1..h. Dastur 1-qatorda h, 2-qatorda qiymatlarni o‘qib, prognozlarni 1 xona aniqlikda chiqarishi kerak. 3 ta xato bor." data-stdin="3\n10 14 18 22">
+  <script type="text/plain" class="kod">
+h = int(input())
+y = list(map(float, input().split()))
+n = len(y)
+qiyalik = (y[-1] - y[0]) / n
+natija = []
+for k in range(h):
+    natija.append(f"{y[0] + k * qiyalik:.1f}")
+print(" ".join(natija))
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\n10 14 18 22","out":"26.0 30.0 34.0"},{"in":"2\n100 90","out":"80.0 70.0"},{"in":"1\n5 5 5","out":"5.0"}]</script>
+  <script type="text/plain" class="yechim">
+h = int(input())
+y = list(map(float, input().split()))
+n = len(y)
+qiyalik = (y[-1] - y[0]) / (n - 1)
+natija = []
+for k in range(1, h + 1):
+    natija.append(f"{y[-1] + k * qiyalik:.1f}")
+print(" ".join(natija))
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: modellar turniri</h3>
+    <p>1-qatorda mavsum davri s, 2-qatorda test uzunligi h, 3-qatorda butun qator. Oxirgi h qiymat — test. Train bo‘yicha to‘rtta model quring va test MAE larini hisoblang <span class="xp">+60 XP</span></p>
+    <ul>
+      <li><code>naive</code> — train’ning oxirgi qiymati;</li>
+      <li><code>snaive</code> — <code>train[n − s + (i mod s)]</code>, i = 0..h−1;</li>
+      <li><code>drift</code> — <code>train[−1] + (i+1)·(train[−1] − train[0])/(n − 1)</code>;</li>
+      <li><code>ses</code> — α = 0.5, l = train[0] dan boshlab, prognoz — oxirgi daraja.</li>
+    </ul>
+    <p>Har bir model uchun <code>nom: MAE</code> (2 xona, shu tartibda), oxirida <code>Eng yaxshi model: nom</code> (teng bo‘lsa — ro‘yxatda birinchi kelgani).</p>
+    <div class="w-py" data-title="Modellar turniri" data-stdin="7\n7\n50 52 55 53 70 90 85 51 53 56 54 72 92 86 52 54 57 55 73 93 88" data-rows="16">
+    <script type="text/plain" class="kod">
+s = int(input())
+h = int(input())
+xs = list(map(float, input().split()))
+train, test = xs[:-h], xs[-h:]
+prog = {}
+    </script>
+    <script type="application/json" class="testlar">[{"in":"7\n7\n50 52 55 53 70 90 85 51 53 56 54 72 92 86 52 54 57 55 73 93 88","out":"naive: 21.14\nsnaive: 1.14\ndrift: 29.65\nses: 19.42\nEng yaxshi model: snaive","nom":"haftalik savdo"},{"in":"4\n3\n10 11 12 13 14 15 16 17 18 19 20","out":"naive: 2.00\nsnaive: 4.00\ndrift: 0.00\nses: 2.99\nEng yaxshi model: drift","nom":"toza trend"},{"in":"3\n2\n30 10 20 30 10 20 30 10","out":"naive: 10.00\nsnaive: 0.00\ndrift: 9.00\nses: 10.00\nEng yaxshi model: snaive","nom":"toza mavsum"}]</script>
+    <script type="text/plain" class="yechim">
+s = int(input())
+h = int(input())
+xs = list(map(float, input().split()))
+train, test = xs[:-h], xs[-h:]
+n = len(train)
+prog = {}
+prog["naive"] = [train[-1]] * h
+prog["snaive"] = [train[n - s + (i % s)] for i in range(h)]
+qiyalik = (train[-1] - train[0]) / (n - 1)
+prog["drift"] = [train[-1] + qiyalik * (i + 1) for i in range(h)]
+l = train[0]
+for x in train[1:]:
+    l = 0.5 * x + 0.5 * l
+prog["ses"] = [l] * h
+natija = {}
+for nom, p in prog.items():
+    natija[nom] = sum(abs(a - b) for a, b in zip(test, p)) / h
+    print(f"{nom}: {natija[nom]:.2f}")
+print("Eng yaxshi model:", min(natija, key=natija.get))
+    </script></div>
+    <p class="muted" style="margin-bottom:0">Kengaytirish (ixtiyoriy): turnirga Holt–Winters’ni qo‘shing va bitta test o‘rniga rolling origin (3 ta kesish nuqtasi) bilan o‘rtacha MAE ni hisoblang.</p>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Vaqt bo‘yicha bo‘lish; test — faqat yakuniy baho uchun.</li>
+    <li>Bazaviy chiziq: naive, seasonal naive, drift, o‘rtacha.</li>
+    <li>SES — daraja; Holt — + trend; Holt–Winters — + mavsum (α, β, γ train’da tanlanadi).</li>
+    <li>Lag regressiya: xususiyatlar faqat o‘tmishdan; AR(p) — eng kichik kvadratlar.</li>
+    <li>MAE (birlikda), RMSE (katta xatolar), MAPE (foiz, y≈0 da xavfli); walk-forward — halol baho.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-savat:</span><b>Korzinka / Makro</b>Kunlik prognoz — har bir filialga ertangi non, sut va meva buyurtmasi hajmi.</div>
+    <div><span class="e">:ik-tez:</span><b>Energetika</b>Soatlik iste’mol prognozi — elektr stansiyalari yuklamasini oldindan rejalash.</div>
+    <div><span class="e">:ik-avtobus:</span><b>Transport</b>Bekatlar oqimi prognozi — avtobus va poyezdlar jadvalini moslash.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Kuchli haftalik mavsumiylikka ega kunlik qator uchun eng mos bazaviy model qaysi?","o":["Seasonal naive (s = 7)","Naive","O‘rtacha","Drift"],"a":0,"e":"O‘tgan haftaning shu kuni — mavsumiy naqshni avtomatik saqlaydi."},
+   {"q":"SES da α = 0.4, l = 50, yangi y = 60. Yangi daraja?","o":["54","56","55","60"],"a":0,"e":"0.4·60 + 0.6·50 = 24 + 30 = 54."},
+   {"q":"Holt–Winters’dagi γ parametri nimani boshqaradi?","o":["Mavsumiy komponentning yangilanish tezligini","Trendni","Darajani","Gorizontni"],"a":0,"e":"α — daraja, β — trend, γ — mavsum."},
+   {"q":"Xatolar: 2, −2, 2, −2. MAE va RMSE?","o":["2 va 2","0 va 2","2 va 4","0 va 0"],"a":0,"e":"Mutlaq xatolar bir xil bo‘lganda MAE = RMSE."},
+   {"q":"Walk-forward validatsiyaning mohiyati?","o":["Har qadamda faqat o‘tmish bilan prognoz, keyin haqiqiy qiymat tarixga qo‘shiladi","Ma’lumotni tasodifiy 5 qismga bo‘lish","Test to‘plamida o‘qitish","Faqat bitta prognoz qilish"],"a":0,"e":"Bu real ekspluatatsiyani taqlid qiladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Vaqt qatorini train/test ga qanday bo‘lish kerak va nega?</summary><p>Vaqt bo‘yicha: oxirgi h nuqta — test. Aralashtirish ma’lumot sizishiga olib keladi: model kelajakdagi qo‘shni nuqtalarni ko‘radi va xato sun’iy past chiqadi.</p></details>
+    <details class="qa"><summary>Bazaviy modellar nima uchun kerak? Ularni sanab bering.</summary><p>Har qanday murakkab modelning foydasini o‘lchash uchun. Naive, seasonal naive, o‘rtacha, drift.</p></details>
+    <details class="qa"><summary>SES, Holt va Holt–Winters bir-biridan nimasi bilan farq qiladi?</summary><p>SES — faqat daraja (tekis prognoz); Holt — daraja + chiziqli trend; Holt–Winters — daraja + trend + mavsumiy komponent.</p></details>
+    <details class="qa"><summary>α parametri katta yoki kichik bo‘lsa, SES qanday ishlaydi?</summary><p>Katta α — oxirgi kuzatuvlarga katta vazn, tez moslashadi, shovqinga sezgir (α = 1 — naive). Kichik α — uzoq xotira, silliq, lekin o‘zgarishga kech javob.</p></details>
+    <details class="qa"><summary>Lag xususiyatlari asosidagi regressiya qanday quriladi?</summary><p>Har qator uchun o‘tmishdagi qiymatlar (lag1, lag7), kalendar (hafta kuni, oy, bayram) va trend xususiyat sifatida olinadi; maqsad — joriy qiymat. Har qanday regressor (chiziqli, gradient boosting) o‘qitiladi.</p></details>
+    <details class="qa"><summary>MAE, RMSE va MAPE ning afzallik va kamchiliklari?</summary><p>MAE — tushunarli, robust. RMSE — katta xatolarni jazolaydi, ammo outlier’larga (keskin chetlanishlarga) sezgir. MAPE — masshtabsiz, turli qatorlarni solishtirish oson, lekin y ≈ 0 da beqaror va assimetrik.</p></details>
+    <details class="qa"><summary>Walk-forward (rolling origin) validatsiya qanday ishlaydi?</summary><p>Bir nechta kesish nuqtasi olinadi; har birida faqat oldingi ma’lumot bilan model o‘qitilib, keyingi h qadam prognoz qilinadi; xatolar o‘rtachalanadi.</p></details>
+    <details class="qa"><summary>ARIMA, Prophet va LSTM ni qachon tanlash maqsadga muvofiq?</summary><p>ARIMA — bitta, statsionarlashtiriladigan qator, avtokorrelyatsiya tuzilmasi aniq. Prophet — kunlik biznes qatorlari, bir nechta mavsumiylik va bayramlar. LSTM — juda ko‘p qator va uzun tarix, murakkab nochiziqli bog‘liqliklar; ma’lumot kam bo‘lsa — oddiy usullar ko‘pincha yaxshiroq.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Neural tarmoqlar va ularning data miningdagi roli.Regression tahlilining data miningda qo‘llash va model ishlab chiqish.»</b> (5 soat).</p>
+  <p>Variantingizdagi qator uchun prognozlash tizimini quring: (1) bazaviy modellar; (2) Holt–Winters (parametrlari train’da tanlangan); (3) lag xususiyatli <b>regressiya</b> modeli (LinearRegression yoki Ridge); (4) kompyuteringizda — kichik neyron tarmoq (<code>sklearn.neural_network.MLPRegressor</code> yoki Keras LSTM) xuddi shu lag xususiyatlarida. Barcha modellarni walk-forward bo‘yicha MAE, RMSE, MAPE bilan solishtiring va neyron tarmoq qachon foyda berishi haqida xulosa yozing.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Korzinka filiali: kunlik savdo, 14 kunlik gorizont, haftalik mavsumiylik.",
+   "Toshkent metrosi: bekatning soatlik yo‘lovchilar soni, 24 soatlik gorizont (s = 24).",
+   "Uzum Market: oylik buyurtmalar, 6 oylik gorizont, Yangi yil effekti.",
+   "Payme: kunlik to‘lovlar soni, oy boshi/oxiri effekti uchun qo‘shimcha xususiyat.",
+   "Elektr iste’moli: soatlik ma’lumot, harorat — tashqi xususiyat sifatida.",
+   "Valyuta kursi (USD/UZS): kunlik, 7 kunlik gorizont; naive nega kuchli ekanini tahlil qiling.",
+   "Kafe: 30 daqiqalik buyurtmalar, ertangi kun uchun 48 qadamli prognoz.",
+   "hh.uz: haftalik IT vakansiyalari soni, 8 haftalik gorizont.",
+   "Shifoxona: qabulxonaga kunlik murojaatlar, hafta kuni va mavsumiy kasalliklar ta’siri.",
+   "Makro: bitta mahsulot (non) kunlik sotuvi, bayram kunlari uchun belgi-xususiyat.",
+   "Universitet: LMS’ga kunlik kirishlar, sessiya davrlari xususiyati bilan.",
+   "Avtoservis: haftalik buyurtmalar, qish/yoz mavsumiyligi, 12 haftalik gorizont."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Vaqt bo‘yicha bo‘lish va bazaviy modellar to‘g‘ri</td><td>1</td></tr>
+    <tr><td>Holt–Winters va regressiya modeli qurilgan, parametrlar halol tanlangan</td><td>2</td></tr>
+    <tr><td>Neyron tarmoq modeli bilan solishtirma (walk-forward, 3 ta metrika)</td><td>1</td></tr>
+    <tr><td>Grafiklar va asoslangan xulosa (qaysi model, nega)</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Vaqt bo‘yicha bo‘lish</b>Aralashtirish yo‘q; test kelajakni ifodalaydi.</div>
+    <div><b>Bazaviy chiziq</b>Seasonal naive — har qanday modelning birinchi raqibi.</div>
+    <div><b>Eksponensial silliqlash</b>SES → Holt → Holt–Winters: daraja, trend, mavsum.</div>
+    <div><b>Regressiya</b>Lag va kalendar xususiyatlari prognozni nazoratli o‘qitishga aylantiradi.</div>
+    <div><b>Metrikalar</b>MAE, RMSE, MAPE — har biri boshqa savolga javob beradi.</div>
+    <div><b>Halol baho</b>Parametrlar train’da, yakuniy baho walk-forward’da.</div>
+    <div><b>Murakkab modellar</b>ARIMA, Prophet, LSTM — bazaviy chiziqdan yaxshi ekani isbotlangandagina.</div>
+  </div>
+</section>

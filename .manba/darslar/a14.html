@@ -1,0 +1,674 @@
+<!--meta
+{
+  "lead": "Klasterlar topildi — endi ularni <b>ishlatish</b> kerak. Bugun Uzum mijozlarini <b>RFM</b> (yangilik, chastota, pul) bo‘yicha segmentlaymiz — Python’da ham, ombordagi SQL’da NTILE oynasi bilan ham. Keyin klasterlash sifatini <b>siluet</b> va <b>Davies–Bouldin</b> indekslari bilan o‘lchaymiz, natijalarni siluet grafigi, segment xaritasi va profil jadvali ko‘rinishida vizuallashtiramiz.",
+  "goals": [
+    "RFM ko‘rsatkichlarini hisoblab, mijozlarni ballar va qoidalar asosida segmentlay olasiz",
+    "SQL oyna funksiyasi NTILE bilan omborning o‘zida kvantil ballar hisoblay olasiz",
+    "nuqta va butun klasterlash uchun siluet koeffitsientini qo‘lda hisoblab, talqin qila olasiz",
+    "Davies–Bouldin indeksini hisoblab, turli k larni solishtira olasiz",
+    "siluet grafigi, tirsak grafigi va segment profillari orqali klasterlash natijasini vizual taqdim eta olasiz",
+    "dashboard uchun segmentlar bo‘yicha pivot jadval tayyorlay olasiz"
+  ],
+  "z": "Segment — bu harakat uchun",
+  "pyto": "Segment nomi «2-klaster» bo‘lmasligi kerak. Marketolog «Chempionlar», «Xavf ostidagilar» degan nomni ko‘rib, darhol nima qilishni tushunishi kerak. Vizualizatsiya — tahlil va qaror o‘rtasidagi ko‘prik."
+}
+-->
+<div class="hook"><b class="q">Uzum «sizni sog‘indik» xabarini kimga yuborishi kerak?</b><p>Kecha xarid qilgan mijozga emas, albatta. Lekin 3 oydan beri ko‘rinmayotgan, avval esa har hafta xarid qilgan «sodiq» mijozga — ha. Buni bilish uchun mijozlarni <b>segmentlarga</b> ajratish, segmentlar sifatini tekshirish va natijani rahbariyatga bir qarashda tushunarli qilib <b>ko‘rsatish</b> kerak. Bugungi amaliyot — shu uchlik.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Segmentatsiya","d":"Mijozlar (yoki obyektlar) bazasini bir xil harakat qo‘llash mumkin bo‘lgan guruhlarga bo‘lish. Qoidaga asoslangan (RFM) yoki klasterlashga asoslangan bo‘ladi."},
+   {"t":"RFM","d":"Recency — oxirgi xariddan beri kunlar, Frequency — xaridlar soni, Monetary — umumiy summa. Har biri 1–3 (yoki 1–5) ballga aylantiriladi."},
+   {"t":"Kvantil ball (NTILE)","d":"Qiymatlarni saralab, teng sonli guruhlarga bo‘lish va guruh raqamini ball qilish. SQL’da NTILE(n) OVER (ORDER BY …)."},
+   {"t":"Siluet koeffitsienti","d":"s(i) = (b − a)/max(a, b): a — o‘z klasteridagi o‘rtacha masofa, b — eng yaqin boshqa klastergacha o‘rtacha masofa. −1 dan 1 gacha; 1 ga yaqin — yaxshi."},
+   {"t":"Davies–Bouldin indeksi","d":"Har klaster uchun (sᵢ + sⱼ)/d(cᵢ, cⱼ) ning maksimumi, o‘rtachasi. Kichikroq — yaxshiroq (ixcham va bir-biridan uzoq klasterlar)."},
+   {"t":"Profil (snake plot)","d":"Har segment uchun belgilarning o‘rtacha (odatda standartlashtirilgan) qiymatlari — segmentlar «xarakteri»ni solishtirish usuli."},
+   {"t":"PCA proyeksiyasi","d":"Ko‘p o‘lchovli ma’lumotni 2 ta bosh komponentaga tushirib, klasterlarni tekislikda chizish usuli."},
+   {"t":"Pivot jadval","d":"Qatorlar bir o‘lchov (viloyat), ustunlar boshqa o‘lchov (segment) bo‘yicha guruhlangan svod — dashboard’ning asosiy «g‘ishti»."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">Siluet (Rousseeuw, 1987)</h4>
+      <p><code>a(i)</code> — i nuqtadan o‘z klasteridagi <b>boshqa</b> nuqtalargacha o‘rtacha masofa. <code>b(i)</code> — har bir boshqa klasterdagi nuqtalargacha o‘rtacha masofalarning <b>eng kichigi</b>. <code>s(i) = (b − a) / max(a, b)</code>; klasterda yolg‘iz nuqta bo‘lsa s = 0. Klasterlash bahosi — barcha s(i) o‘rtachasi.</p></div>
+    <div class="card"><h4 style="margin-top:0">Talqin</h4>
+      <p>0.71–1.0 — kuchli tuzilma; 0.51–0.70 — o‘rtacha; 0.26–0.50 — kuchsiz, sun’iy bo‘lishi mumkin; ≤ 0.25 — tuzilma deyarli yo‘q (Kaufman va Rousseeuw tavsiyasi). Manfiy s(i) — nuqta «noto‘g‘ri» klasterda.</p></div>
+  </div>
+  <div class="table-wrap"><div class="cap">14.1-jadval. RFM segmentlari (3 ballik shkala, bugungi darsdagi qoidalar)</div>
+  <table><thead><tr><th>Shart (R, F)</th><th>Segment</th><th>Harakat</th></tr></thead><tbody>
+    <tr><td>R = 3, F = 3</td><td>Chempion</td><td>Yangi mahsulotlarni birinchi taklif qilish, sodiqlik bonuslari</td></tr>
+    <tr><td>R = 3, F = 2</td><td>Istiqbolli</td><td>Obuna, a’zolik dasturi</td></tr>
+    <tr><td>R = 3, F = 1</td><td>Yangi mijoz</td><td>Xush kelibsiz seriyasi, ikkinchi xarid uchun promo</td></tr>
+    <tr><td>R = 2, F ≥ 2</td><td>Sodiq</td><td>Shaxsiy tavsiyalar, cross-sell</td></tr>
+    <tr><td>R = 1, F ≥ 2</td><td>Xavf ostida</td><td>«Sizni sog‘indik» kampaniyasi, chegirma</td></tr>
+    <tr><td>R = 2, F = 1</td><td>Uxlab qolgan</td><td>Eslatma, qiziqarli aksiya</td></tr>
+    <tr><td>R = 1, F = 1</td><td>Yo‘qotilgan</td><td>Arzon kanal orqali bitta urinish yoki e’tibor bermaslik</td></tr>
+  </tbody></table></div>
+  <div class="callout tip"><span class="ct">Maslahat</span><p>M (pul) ko‘pincha segment ichidagi <b>ustuvorlik</b> uchun ishlatiladi: «Xavf ostida + M = 3» — birinchi qo‘ng‘iroq qilinadigan mijozlar. Bugungi topshiriqlarda M = 3 bo‘lsa segment nomiga <code>(VIP)</code> qo‘shiladi.</p></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Siluet koeffitsienti 1 dan katta bo‘lishi mumkin.","a":false,"e":"s(i) ∈ [−1, 1], chunki |b − a| ≤ max(a, b)."},
+   {"s":"Davies–Bouldin indeksi qanchalik kichik bo‘lsa, klasterlash shunchalik yaxshi.","a":true,"e":"Ixcham klasterlar (kichik sᵢ) va uzoq markazlar (katta d) indeksni kamaytiradi."},
+   {"s":"Recency’da kichik qiymat (kam kun) yaxshi mijozni bildiradi.","a":true,"e":"Yaqinda xarid qilgan — faol. Shuning uchun R balli teskari tartibda beriladi."},
+   {"s":"Siluet o‘rtachasini maksimallashtiruvchi k har doim tirsak usulidagi k bilan bir xil.","a":false,"e":"Ko‘pincha yaqin, lekin har doim emas; ikkala mezonni va biznes mantiqini birga ko‘ring."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Segmentlash va vizual" data-sub="14.1-mavzu">
+  <h2>Ma’lumotlarni segmentatsiyalash va klasterlash natijalarini vizuallashtirish</h2>
+  <p class="lead-p">Beshta namunaviy topshiriq: (1) RFM segmentlash simulyatori; (2) RFM omborda — SQL va NTILE; (3) siluet grafigi va tirsak — simulyator; (4) sklearn: silhouette_score, Davies–Bouldin, PCA proyeksiyasi; (5) segment profillari va ASCII-dashboard.</p>
+
+  <h3>Namunaviy topshiriq 1. RFM segment xaritasi</h3>
+  <p><b>Shart:</b> 60 ta Uzum mijozining R, F, M qiymatlari generatsiya qilingan. Chegaralarni (R, F, M uchun ball chegaralari) suring — segmentlar soni va xaritasi darhol o‘zgaradi. Segment ustunini bosing: o‘sha segment mijozlari xaritada ajralib turadi. Xarita: gorizontal — chastota (F), vertikal — summa (M), nuqta rangi — segment, kattaligi — yangilik (R).</p>
+  <div class="card" id="a14-rfm">
+    <style>
+      #a14-rfm .a14-g{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+      @media (max-width:760px){#a14-rfm .a14-g{grid-template-columns:1fr}}
+      #a14-rfm .a14-sl{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-size:.9rem}
+      #a14-rfm input[type=range]{width:100%;accent-color:var(--accent)}
+      #a14-rfm .a14-bars div{display:flex;align-items:center;gap:8px;margin:3px 0;cursor:pointer;font-size:.86rem}
+      #a14-rfm .a14-bars span.b{height:16px;border-radius:5px;display:inline-block;min-width:2px}
+      #a14-rfm .a14-bars div.sel{outline:1px solid var(--accent);border-radius:6px}
+      #a14-rfm canvas{width:100%;height:auto;display:block;background:var(--code-bg);border-radius:12px}
+      #a14-rfm .a14-info{margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--surface-2);font-size:.9rem}
+    </style>
+    <h4 style="margin-top:0">:ik-odamlar: RFM segmentlash</h4>
+    <div class="a14-sl">
+      <span>R=3, agar kun ≤</span><input type="range" class="a14-r1" min="5" max="60" value="30" aria-label="R chegara 1"><b class="a14-r1v"></b>
+      <span>R≥2, agar kun ≤</span><input type="range" class="a14-r2" min="30" max="200" value="90" aria-label="R chegara 2"><b class="a14-r2v"></b>
+      <span>F=3, agar xarid ≥</span><input type="range" class="a14-f1" min="3" max="20" value="10" aria-label="F chegara 1"><b class="a14-f1v"></b>
+      <span>F≥2, agar xarid ≥</span><input type="range" class="a14-f2" min="2" max="10" value="4" aria-label="F chegara 2"><b class="a14-f2v"></b>
+      <span>M=3 (VIP), agar summa ≥ mln</span><input type="range" class="a14-m1" min="1" max="15" value="5" aria-label="M chegara"><b class="a14-m1v"></b>
+    </div>
+    <div class="a14-g" style="margin-top:10px">
+      <div class="a14-bars"></div>
+      <canvas width="420" height="300" aria-label="Segment xaritasi"></canvas>
+    </div>
+    <div class="a14-info">Segment ustunini bosing.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a14-rfm'); if(!w) return;
+    var seed=21; function rnd(){ seed=(seed*16807)%2147483647; return (seed-1)/2147483646; }
+    var C=[]; for(var i=0;i<60;i++){ var t=rnd(), R, F, M;
+      if(t<.15){ R=2+rnd()*20; F=10+Math.floor(rnd()*12); M=4+rnd()*10; }
+      else if(t<.3){ R=40+rnd()*45; F=4+Math.floor(rnd()*8); M=1+rnd()*5; }
+      else if(t<.42){ R=100+rnd()*150; F=5+Math.floor(rnd()*10); M=2+rnd()*8; }
+      else if(t<.55){ R=1+rnd()*25; F=1+Math.floor(rnd()*2); M=.1+rnd()*1.2; }
+      else if(t<.67){ R=2+rnd()*25; F=4+Math.floor(rnd()*5); M=.8+rnd()*3; }
+      else if(t<.8){ R=35+rnd()*50; F=1+Math.floor(rnd()*2); M=.2+rnd()*1.5; }
+      else { R=120+rnd()*240; F=1+Math.floor(rnd()*2); M=.1+rnd()*1; }
+      C.push([R,F,M]); }
+    var SEG=[['Chempion','#34D399'],['Istiqbolli','#4FD1C5'],['Yangi mijoz','#60A5FA'],['Sodiq','#F5B83D'],['Xavf ostida','#FB7185'],['Uxlab qolgan','#A78BFA'],['Yo‘qotilgan','#8C836F']];
+    var cv=w.querySelector('canvas'), cx=cv.getContext('2d'), sel=-1;
+    function v(c){ return +w.querySelector('.a14-'+c).value; }
+    function seg(c){ var r1=v('r1'), r2=Math.max(v('r2'),r1+1), f1=v('f1'), f2=Math.min(v('f2'),f1-1)||1;
+      var R=c[0]<=r1?3:c[0]<=r2?2:1, F=c[1]>=f1?3:c[1]>=f2?2:1, M=c[2]>=v('m1')?3:1;
+      var s= R===3&&F===3?0 : R===3&&F===2?1 : R===3?2 : R===2&&F>=2?3 : R===1&&F>=2?4 : R===2?5 : 6; return [s,R,F,M]; }
+    function draw(){
+      ['r1','r2','f1','f2','m1'].forEach(function(c){ w.querySelector('.a14-'+c+'v').textContent=v(c); });
+      var cnt=SEG.map(function(){return 0;}), vip=SEG.map(function(){return 0;}), S=C.map(seg);
+      S.forEach(function(s){ cnt[s[0]]++; if(s[3]===3) vip[s[0]]++; });
+      var mx=Math.max.apply(null,cnt)||1;
+      w.querySelector('.a14-bars').innerHTML=SEG.map(function(s,i){ return '<div data-i="'+i+'" class="'+(i===sel?'sel':'')+'"><span style="width:96px">'+s[0]+'</span><span class="b" style="width:'+(cnt[i]/mx*150)+'px;background:'+s[1]+'"></span><span>'+cnt[i]+(vip[i]?' ('+vip[i]+' VIP)':'')+'</span></div>'; }).join('');
+      w.querySelectorAll('.a14-bars div').forEach(function(d){ d.addEventListener('click',function(){ sel=(sel===+d.dataset.i)?-1:+d.dataset.i; draw(); info(S); }); });
+      var Wc=420,Hc=300; cx.clearRect(0,0,Wc,Hc);
+      cx.strokeStyle='rgba(255,255,255,.1)'; for(var g=0;g<=4;g++){ cx.beginPath(); cx.moveTo(30,20+g*65); cx.lineTo(Wc-10,20+g*65); cx.stroke(); }
+      C.forEach(function(c,i){ var s=S[i], x=30+Math.min(c[1],22)/22*(Wc-45), y=Hc-20-Math.min(c[2],14)/14*(Hc-40), r=3+ (s[1]-1)*2.5;
+        cx.globalAlpha=(sel<0||sel===s[0])?.9:.12; cx.fillStyle=SEG[s[0]][1]; cx.beginPath(); cx.arc(x,y,r,0,7); cx.fill(); });
+      cx.globalAlpha=1; cx.fillStyle='#8C836F'; cx.font='11px JetBrains Mono, monospace'; cx.fillText('F (xaridlar) →',Wc-110,Hc-5); cx.fillText('↑ M (mln so‘m)',34,14);
+    }
+    function info(S){ if(sel<0){ w.querySelector('.a14-info').textContent='Segment ustunini bosing.'; return; }
+      var idx=S.map(function(s,i){return s[0]===sel?i:-1;}).filter(function(i){return i>=0;});
+      if(!idx.length){ w.querySelector('.a14-info').textContent=SEG[sel][0]+': hozirgi chegaralarda bo‘sh.'; return; }
+      var a=[0,0,0]; idx.forEach(function(i){ a[0]+=C[i][0]; a[1]+=C[i][1]; a[2]+=C[i][2]; });
+      w.querySelector('.a14-info').textContent=SEG[sel][0]+': '+idx.length+' mijoz · o‘rtacha R = '+(a[0]/idx.length).toFixed(0)+' kun, F = '+(a[1]/idx.length).toFixed(1)+' ta xarid, M = '+(a[2]/idx.length).toFixed(2)+' mln so‘m.'; }
+    w.querySelectorAll('input').forEach(function(inp){ inp.addEventListener('input',function(){ draw(); info(C.map(seg)); }); });
+    draw();
+  })();
+  </script>
+
+  <h3>Namunaviy topshiriq 2. RFM omborda: SQL va NTILE</h3>
+  <ol class="steps">
+    <li><div class="st-title">Mijoz darajasiga agregatlash</div><p><code>buyurtma</code> fakt jadvalidan har mijoz uchun: oxirgi sana → recency (kun), <code>COUNT(*)</code> → frequency, <code>SUM(summa)</code> → monetary. Hisobot sanasi — 2026-11-30.</p></li>
+    <li><div class="st-title">Kvantil ballar</div><p><code>NTILE(3) OVER (ORDER BY recency DESC, mijoz)</code> — eng uzoq kun 1-guruhga, eng yaqin 3-guruhga tushadi. Teng qiymatlarni barqaror ajratish uchun ikkinchi kalit (mijoz) qo‘shiladi.</p></li>
+    <li><div class="st-title">RFM kodi</div><p><code>r || f || m</code> — «333», «311» kabi kod. Uni keyin CASE bilan segment nomiga aylantirish mumkin.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna 2: RFM SQL’da" data-desc="Bajaring. So‘ng NTILE(3) ni NTILE(5) ga almashtiring va kodlar qanday o‘zgarishini kuzating." data-rows="20">
+  <script type="text/plain" class="baza">
+CREATE TABLE buyurtma (id INTEGER PRIMARY KEY, mijoz TEXT, sana TEXT, summa INTEGER);
+INSERT INTO buyurtma (mijoz, sana, summa) VALUES
+('Aziz','2026-11-25',300000),('Aziz','2026-11-10',250000),('Aziz','2026-10-30',400000),('Aziz','2026-10-02',150000),
+('Bobur','2026-08-15',2000000),
+('Dilnoza','2026-11-28',90000),('Dilnoza','2026-11-20',120000),('Dilnoza','2026-11-12',80000),('Dilnoza','2026-11-01',60000),('Dilnoza','2026-10-20',110000),
+('Eldor','2026-06-01',500000),('Eldor','2026-05-10',300000),
+('Feruza','2026-11-15',700000),('Feruza','2026-09-01',900000),('Feruza','2026-07-01',650000),
+('Gulnora','2026-10-10',50000),
+('Hilola','2026-11-29',1500000),('Hilola','2026-11-05',1200000),
+('Islom','2026-09-20',200000),('Islom','2026-09-05',180000),('Islom','2026-08-20',220000),
+('Jasmina','2026-11-21',400000);
+  </script>
+  <script type="text/plain" class="kod">
+WITH m AS (
+  SELECT mijoz,
+         CAST(julianday('2026-11-30') - julianday(MAX(sana)) AS INTEGER) AS recency,
+         COUNT(*) AS frequency,
+         SUM(summa) AS monetary
+  FROM buyurtma GROUP BY mijoz
+)
+SELECT mijoz, recency, frequency, monetary,
+       NTILE(3) OVER (ORDER BY recency DESC, mijoz) AS r,
+       NTILE(3) OVER (ORDER BY frequency, mijoz) AS f,
+       NTILE(3) OVER (ORDER BY monetary, mijoz) AS m
+FROM m
+ORDER BY mijoz;
+  </script></div>
+
+  <h3>Namunaviy topshiriq 3. Siluet grafigi va tirsak: k ni tanlash</h3>
+  <p>Simulyator ma’lumotni K-means (k-means++) bilan k ta klasterga bo‘ladi va ikki grafik chizadi: chapda — klasterlar, o‘ngda — <b>siluet grafigi</b> (har klasterning s(i) qiymatlari kamayish tartibida gorizontal chiziqlar; qizil vertikal chiziq — o‘rtacha). Pastda — k = 2..7 uchun inertsiya (tirsak) va o‘rtacha siluet. Qaysi k da siluet eng katta? Klasterlardan biri «pichoq» kabi ingichka va manfiy qiymatlarga ega bo‘lsa — bu nimani bildiradi?</p>
+  <div class="card" id="a14-sil">
+    <style>
+      #a14-sil .a14-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}
+      #a14-sil input[type=range]{width:160px;accent-color:var(--accent)}
+      #a14-sil .a14-kv{font:700 1.3rem var(--f-mono);color:var(--accent)}
+      #a14-sil .a14-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+      @media (max-width:700px){#a14-sil .a14-g{grid-template-columns:1fr}}
+      #a14-sil canvas{width:100%;height:auto;display:block;background:var(--code-bg);border-radius:12px}
+      #a14-sil select{background:var(--surface-2);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:5px 8px}
+      #a14-sil .a14-st{margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--surface-2);font-family:var(--f-mono);font-size:.9rem}
+    </style>
+    <h4 style="margin-top:0">:ik-grafik: Siluet va tirsak</h4>
+    <div class="a14-top"><span>k =</span><span class="a14-kv">3</span><input type="range" min="2" max="7" value="3" aria-label="k">
+      <select aria-label="Ma’lumot"><option value="4">4 ta guruh</option><option value="3">3 ta guruh</option><option value="0">Klastersiz</option></select></div>
+    <div class="a14-g"><canvas class="a14-c1" width="320" height="260" aria-label="Klasterlar"></canvas><canvas class="a14-c2" width="320" height="260" aria-label="Siluet grafigi"></canvas></div>
+    <canvas class="a14-c3" width="640" height="120" aria-label="Tirsak va siluet k bo‘yicha" style="margin-top:10px"></canvas>
+    <div class="a14-st"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a14-sil'); if(!w) return;
+    var c1=w.querySelector('.a14-c1').getContext('2d'), c2=w.querySelector('.a14-c2').getContext('2d'), c3=w.querySelector('.a14-c3').getContext('2d');
+    var COL=['#F5B83D','#4FD1C5','#FB7185','#A78BFA','#60A5FA','#34D399','#F472B6'], P=[], seed;
+    function rnd(){ seed=(seed*16807)%2147483647; return (seed-1)/2147483646; }
+    function g(){ return (rnd()+rnd()+rnd()-1.5)/1.5; }
+    function data(){ seed=9; P=[]; var m=+w.querySelector('select').value, i;
+      var cen=[[2.5,2.5],[7.5,2.8],[5,7.5],[8,7.8]];
+      if(m===0){ for(i=0;i<90;i++) P.push([rnd()*10,rnd()*10]); }
+      else for(var c=0;c<m;c++) for(i=0;i<(m===4?22:30);i++) P.push([cen[c][0]+g()*1.1,cen[c][1]+g()*1.1]); }
+    function d(a,b){ return Math.sqrt((a[0]-b[0])*(a[0]-b[0])+(a[1]-b[1])*(a[1]-b[1])); }
+    function km(k){ seed=77; var C=[P[Math.floor(rnd()*P.length)].slice()];
+      while(C.length<k){ var D=P.map(function(p){return Math.min.apply(null,C.map(function(c){var t=d(p,c);return t*t;}));}), s=D.reduce(function(a,b){return a+b;},0), r=rnd()*s, a=0;
+        for(var i=0;i<P.length;i++){ a+=D[i]; if(a>=r){ C.push(P[i].slice()); break; } } }
+      var L=[]; for(var it=0;it<50;it++){ var ch=false;
+        P.forEach(function(p,i){ var b=0; for(var j=1;j<k;j++) if(d(p,C[j])<d(p,C[b])) b=j; if(L[i]!==b){ch=true;} L[i]=b; });
+        C=C.map(function(c,j){ var s=[0,0],n=0; P.forEach(function(p,i){ if(L[i]===j){s[0]+=p[0];s[1]+=p[1];n++;} }); return n?[s[0]/n,s[1]/n]:c; });
+        if(!ch) break; }
+      var ine=0; P.forEach(function(p,i){ var t=d(p,C[L[i]]); ine+=t*t; });
+      var S=P.map(function(p,i){ var sum={}, cnt={}; P.forEach(function(q,j){ if(i!==j){ sum[L[j]]=(sum[L[j]]||0)+d(p,q); cnt[L[j]]=(cnt[L[j]]||0)+1; } });
+        if(!cnt[L[i]]) return 0; var a=sum[L[i]]/cnt[L[i]], b=Infinity; Object.keys(cnt).forEach(function(c){ if(+c!==L[i]) b=Math.min(b,sum[c]/cnt[c]); }); return (b-a)/Math.max(a,b); });
+      return {L:L,C:C,S:S,ine:ine,avg:S.reduce(function(a,b){return a+b;},0)/S.length}; }
+    function draw(){
+      var k=+w.querySelector('input').value; w.querySelector('.a14-kv').textContent=k; var r=km(k);
+      c1.clearRect(0,0,320,260); P.forEach(function(p,i){ c1.fillStyle=COL[r.L[i]]; c1.beginPath(); c1.arc(10+p[0]/10*300,250-p[1]/10*240,3.5,0,7); c1.fill(); });
+      r.C.forEach(function(c,j){ c1.strokeStyle='#F4EEE2'; c1.lineWidth=2; c1.beginPath(); c1.arc(10+c[0]/10*300,250-c[1]/10*240,7,0,7); c1.stroke(); });
+      c2.clearRect(0,0,320,260); var y=8, z=60, sc=240; var bh=Math.max(1,(240-k*6)/P.length);
+      for(var j=0;j<k;j++){ var v=r.S.filter(function(s,i){return r.L[i]===j;}).sort(function(a,b){return b-a;});
+        v.forEach(function(s){ c2.fillStyle=COL[j]; if(s>=0) c2.fillRect(z,y,s*sc,bh); else c2.fillRect(z+s*sc,y,-s*sc,bh); y+=bh; }); y+=6; }
+      c2.strokeStyle='#F4EEE2'; c2.beginPath(); c2.moveTo(z,4); c2.lineTo(z,256); c2.stroke();
+      c2.strokeStyle='#FB7185'; c2.setLineDash([4,3]); c2.beginPath(); c2.moveTo(z+r.avg*sc,4); c2.lineTo(z+r.avg*sc,256); c2.stroke(); c2.setLineDash([]);
+      c2.fillStyle='#8C836F'; c2.font='10px JetBrains Mono, monospace'; c2.fillText('0',z-8,256); c2.fillText('1',z+sc-8,256); c2.fillText('-0.25',4,256);
+      var A=[]; for(var kk=2;kk<=7;kk++){ var q=km(kk); A.push([q.ine,q.avg]); }
+      c3.clearRect(0,0,640,120); var mi=Math.max.apply(null,A.map(function(a){return a[0];}));
+      A.forEach(function(a,i){ var x=60+i*100; c3.fillStyle='rgba(245,184,61,.55)'; var h=a[0]/mi*80; c3.fillRect(x-14,100-h,28,h);
+        c3.fillStyle='#4FD1C5'; c3.beginPath(); c3.arc(x,100-Math.max(0,a[1])*90,i+2===k?7:4,0,7); c3.fill();
+        c3.fillStyle='#C8BEA8'; c3.font='11px JetBrains Mono, monospace'; c3.fillText('k='+(i+2),x-14,116); c3.fillText(a[1].toFixed(2),x+8,96-Math.max(0,a[1])*90); });
+      c3.fillStyle='#8C836F'; c3.fillText('ustun — inertsiya, nuqta — o‘rtacha siluet',300,12);
+      var best=A.reduce(function(b,a,i){return a[1]>A[b][1]?i:b;},0)+2, neg=r.S.filter(function(s){return s<0;}).length;
+      w.querySelector('.a14-st').textContent='k = '+k+': o‘rtacha siluet = '+r.avg.toFixed(3)+', inertsiya = '+r.ine.toFixed(1)+', manfiy s(i): '+neg+' ta. Siluet bo‘yicha eng yaxshi k = '+best+'.';
+    }
+    w.querySelector('input').addEventListener('input',draw); w.querySelector('select').addEventListener('change',function(){ data(); draw(); });
+    data(); draw();
+  })();
+  </script>
+
+  <h3>Namunaviy topshiriq 4. sklearn: siluet, Davies–Bouldin va PCA</h3>
+  <p><b>Shart:</b> Mijozlarning 4 ta belgisi (xaridlar, chek, oxirgi xariddan kunlar, qaytarishlar soni) bor — ularni to‘g‘ridan-to‘g‘ri tekislikda chizib bo‘lmaydi. Turli k uchun indekslarni solishtiring, eng yaxshi k bo‘yicha klasterlarni PCA bilan 2 o‘lchovga tushiring va har klaster markazini (PC1, PC2) da chiqaring.</p>
+  <div class="w-py" data-title="Namuna 4: indekslar va PCA" data-desc="sklearn yuklanadi. Qaysi k ikkala indeks bo‘yicha ham eng yaxshi?">
+  <script type="text/plain" class="kod">
+import numpy as np
+from sklearn.cluster import KMeans
+from sklearn.preprocessing import StandardScaler
+from sklearn.decomposition import PCA
+from sklearn.metrics import silhouette_score, davies_bouldin_score, calinski_harabasz_score
+rng = np.random.default_rng(4)
+def g(n, m, s):
+    return rng.normal(m, s, size=(n, 4))
+X = np.vstack([g(50, [40, 0.12, 5, 0.2], [6, 0.03, 3, 0.4]),
+               g(30, [6, 1.4, 60, 0.1], [2, 0.25, 20, 0.3]),
+               g(40, [15, 0.45, 150, 2.0], [4, 0.1, 40, 0.8])])
+Z = StandardScaler().fit_transform(X)
+for k in range(2, 7):
+    L = KMeans(k, n_init=10, random_state=0).fit_predict(Z)
+    print(f"k={k}: siluet={silhouette_score(Z, L):.3f}  DB={davies_bouldin_score(Z, L):.3f}  CH={calinski_harabasz_score(Z, L):.0f}")
+L = KMeans(3, n_init=10, random_state=0).fit_predict(Z)
+pca = PCA(2).fit(Z)
+T = pca.transform(Z)
+print("PCA tushuntirgan dispersiya ulushi:", pca.explained_variance_ratio_.round(3))
+for j in range(3):
+    print(f"klaster {j}: {np.sum(L == j)} ta, PC markazi = {T[L == j].mean(axis=0).round(2)}")
+  </script></div>
+
+  <h3>Namunaviy topshiriq 5. Segment profillari va matnli dashboard</h3>
+  <p>Brauzerdan tashqarida (Power BI, Superset, Metabase) dashboard’lar yasaladi, lekin ularning ostida doim bitta jadval turadi: <b>segment × ko‘rsatkich</b>. Quyida pandas bilan profil (snake plot uchun standartlashtirilgan o‘rtachalar) va terminalda «chiziqli diagramma» quramiz.</p>
+  <div class="w-py" data-title="Namuna 5: profil va ASCII-dashboard" data-desc="pandas yuklanadi. Standartlashtirilgan o‘rtachalar: 0 — umumiy o‘rtacha, + yuqori, − past.">
+  <script type="text/plain" class="kod">
+import numpy as np
+import pandas as pd
+df = pd.DataFrame({
+    "segment": ["Chempion"]*6 + ["Sodiq"]*8 + ["Xavf ostida"]*5 + ["Yo‘qotilgan"]*9,
+    "R": [3,5,2,8,4,6, 40,55,38,62,47,51,44,58, 130,150,170,120,160, 250,300,280,310,260,330,290,270,320],
+    "F": [18,22,15,20,17,19, 8,7,9,6,10,8,7,9, 9,11,8,10,12, 1,2,1,1,2,1,1,2,1],
+    "M": [9.1,12.4,8.0,10.5,9.8,11.2, 3.1,2.8,3.9,2.5,4.2,3.3,2.9,3.6, 4.5,5.2,3.8,4.9,6.1, 0.3,0.6,0.2,0.4,0.5,0.3,0.2,0.7,0.4],
+})
+profil = df.groupby("segment")[["R", "F", "M"]].mean()
+z = (profil - df[["R", "F", "M"]].mean()) / df[["R", "F", "M"]].std()
+print(profil.round(1))
+print("\nStandartlashtirilgan profil (snake plot):\n", z.round(2))
+print("\nSegmentlar hajmi:")
+soni = df["segment"].value_counts()
+for nom, n in soni.items():
+    print(f"{nom:12s} | {'#' * n} {n}")
+  </script></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Siluet hisoblash","task":"<p>Nuqta uchun a = 2 (o‘z klasterida o‘rtacha masofa), b = 8 (eng yaqin boshqa klastergacha).</p>","predict":{"q":"s = ?","o":["0.75","0.25","6","−0.75"],"a":0},"result":"s = (8 − 2)/8 = <b>0.75</b>","why":"Nuqta o‘z klasteriga ancha yaqin.","more":"a = 8, b = 2 bo‘lsa, s = −0.75 — nuqta noto‘g‘ri klasterda."},
+   {"t":"Klastersiz ma’lumot","task":"<p>Tekis tasodifiy taqsimlangan 90 ta nuqtaga K-means (k = 4) qo‘llandi.</p>","predict":{"q":"O‘rtacha siluet taxminan qancha?","o":["0.3–0.4 atrofida (kuchsiz tuzilma)","0.9 dan yuqori","Aniq 0","Manfiy"],"a":0},"result":"Odatda <b>0.3–0.4</b>","why":"K-means baribir tekislikni Voronoy kataklariga bo‘ladi; nuqtalar o‘z katagiga biroz yaqinroq, lekin aniq ajralish yo‘q.","more":"Simulyatorda «Klastersiz» to‘plamni tanlab tekshiring va 4 guruhli to‘plam bilan solishtiring."},
+   {"t":"NTILE","task":"<p>10 ta mijoz <code>NTILE(3) OVER (ORDER BY frequency)</code> bilan ballanadi.</p>","predict":{"q":"Guruhlar hajmi?","o":["4, 3, 3","3, 3, 4","3, 4, 3","3, 3, 3 va 1 tasi ballsiz"],"a":0},"result":"<b>4, 3, 3</b>","why":"NTILE qoldiqni birinchi guruhlarga bittadan taqsimlaydi.","more":"Teng qiymatlar turli guruhlarga tushishi mumkin — barqarorlik uchun ORDER BY ga ikkinchi kalit qo‘shing."},
+   {"t":"Davies–Bouldin","task":"<p>Ikki klaster: s₁ = 1, s₂ = 1 (o‘rtacha ichki masofa), markazlar orasi 10.</p>","predict":{"q":"DB = ?","o":["0.2","5","10","2"],"a":0},"result":"(1 + 1)/10 = <b>0.2</b>","why":"Ikkala klaster uchun ham eng «yomon» qo‘shni nisbati 0.2; o‘rtachasi 0.2.","more":"Markazlar 2 ga yaqinlashsa, DB = 1 — klasterlar «ustma-ust»."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq: 6 tasi kutubxonasiz Python, 2 tasi SQL. Masofa — Evklid. Kasrlar <code>round(..., 3)</code>.</p>
+
+  <div class="w-py" data-title="1. Bitta nuqtaning siluet koeffitsienti" data-desc="Nuqtalar va yorliqlar kodda. Kiritiladi: nuqta indeksi i (0 dan). Chiqaring: «a = …», «b = …», «s = …» (round 3). Klasterda yolg‘iz bo‘lsa — faqat «s = 0»." data-stdin="0">
+  <script type="text/plain" class="kod">
+P = [(1, 1), (1.5, 2), (2, 1.2), (5, 5), (5.5, 4.8), (6, 5.5), (9, 1), (8.5, 1.8)]
+L = [0, 0, 0, 1, 1, 1, 2, 2]
+i = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in": "0", "out": "a = 1.069\nb = 6.091\ns = 0.825"}, {"in": "4", "out": "a = 0.699\nb = 4.704\ns = 0.851"}, {"in": "7", "out": "a = 0.943\nb = 4.483\ns = 0.79"}, {"in": "2", "out": "a = 0.982\nb = 5.245\ns = 0.813"}]</script>
+  <script type="text/plain" class="yechim">
+P = [(1, 1), (1.5, 2), (2, 1.2), (5, 5), (5.5, 4.8), (6, 5.5), (9, 1), (8.5, 1.8)]
+L = [0, 0, 0, 1, 1, 1, 2, 2]
+i = int(input())
+def d(p, q):
+    return ((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2) ** 0.5
+oz = [d(P[i], P[j]) for j in range(len(P)) if j != i and L[j] == L[i]]
+if not oz:
+    print("s = 0")
+else:
+    a = sum(oz) / len(oz)
+    b = min(sum(d(P[i], P[j]) for j in range(len(P)) if L[j] == c) / L.count(c) for c in set(L) if c != L[i])
+    print("a =", round(a, 3))
+    print("b =", round(b, 3))
+    print("s =", round((b - a) / max(a, b), 3))
+  </script></div>
+
+  <div class="w-py" data-title="2. O‘rtacha siluet" data-desc="Nuqtalar kodda. Kiritiladi: yorliqlar (8 ta son). Barcha nuqtalar s(i) o‘rtachasini round(..., 3) bilan chiqaring (yolg‘iz nuqta s = 0)." data-stdin="0 0 0 1 1 1 2 2">
+  <script type="text/plain" class="kod">
+P = [(1, 1), (1.5, 2), (2, 1.2), (5, 5), (5.5, 4.8), (6, 5.5), (9, 1), (8.5, 1.8)]
+L = list(map(int, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in": "0 0 0 1 1 1 2 2", "out": "0.817", "nom": "to‘g‘ri bo‘linish"}, {"in": "0 0 0 1 1 1 1 1", "out": "0.603", "nom": "k = 2"}, {"in": "0 1 0 1 0 1 0 1", "out": "-0.1", "nom": "tasodifiy yorliqlar"}, {"in": "0 0 0 1 1 1 2 3", "out": "0.609", "nom": "yolg‘iz nuqtalar"}]</script>
+  <script type="text/plain" class="yechim">
+P = [(1, 1), (1.5, 2), (2, 1.2), (5, 5), (5.5, 4.8), (6, 5.5), (9, 1), (8.5, 1.8)]
+L = list(map(int, input().split()))
+def d(p, q):
+    return ((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2) ** 0.5
+S = []
+for i in range(len(P)):
+    oz = [d(P[i], P[j]) for j in range(len(P)) if j != i and L[j] == L[i]]
+    if not oz:
+        S.append(0)
+        continue
+    a = sum(oz) / len(oz)
+    b = min(sum(d(P[i], P[j]) for j in range(len(P)) if L[j] == c) / L.count(c) for c in set(L) if c != L[i])
+    S.append((b - a) / max(a, b))
+print(round(sum(S) / len(S), 3))
+  </script></div>
+
+  <div class="w-py" data-title="3. RFM ball va segment" data-desc="Bitta qatorda: recency (kun), frequency (soni), monetary (so‘m). Ballar: R = 3 (≤ 30), 2 (≤ 90), 1 (aks holda); F = 3 (≥ 10), 2 (≥ 4), 1; M = 3 (≥ 5 000 000), 2 (≥ 1 000 000), 1. Chiqaring: «RFM: 321», keyin 14.1-jadval qoidalari bo‘yicha segment; M = 3 bo‘lsa nom oxiriga « (VIP)»." data-stdin="12 14 6500000">
+  <script type="text/plain" class="kod">
+r, f, m = map(int, input().split())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"12 14 6500000","out":"RFM: 333\nChempion (VIP)"},{"in":"5 1 200000","out":"RFM: 311\nYangi mijoz"},{"in":"150 12 7000000","out":"RFM: 133\nXavf ostida (VIP)"},{"in":"60 5 1500000","out":"RFM: 222\nSodiq"},{"in":"400 1 90000","out":"RFM: 111\nYo‘qotilgan"},{"in":"30 4 999999","out":"RFM: 321\nIstiqbolli","nom":"chegaralar"},{"in":"91 2 5000000","out":"RFM: 113\nYo‘qotilgan (VIP)"},{"in":"45 3 100","out":"RFM: 211\nUxlab qolgan"}]</script>
+  <script type="text/plain" class="yechim">
+r, f, m = map(int, input().split())
+R = 3 if r <= 30 else 2 if r <= 90 else 1
+F = 3 if f >= 10 else 2 if f >= 4 else 1
+M = 3 if m >= 5000000 else 2 if m >= 1000000 else 1
+print(f"RFM: {R}{F}{M}")
+if R == 3 and F == 3:
+    s = "Chempion"
+elif R == 3 and F == 2:
+    s = "Istiqbolli"
+elif R == 3:
+    s = "Yangi mijoz"
+elif R == 2 and F >= 2:
+    s = "Sodiq"
+elif R == 1 and F >= 2:
+    s = "Xavf ostida"
+elif R == 2:
+    s = "Uxlab qolgan"
+else:
+    s = "Yo‘qotilgan"
+print(s + (" (VIP)" if M == 3 else ""))
+  </script></div>
+
+  <div class="w-py" data-title="4. NTILE ni Python’da" data-desc="1-qatorda qiymatlar, 2-qatorda n. SQL NTILE(n) OVER (ORDER BY qiymat) kabi: o‘sish bo‘yicha barqaror saralang (teng qiymatlarda — kirish tartibi), birinchi (soni % n) ta guruh bittadan katta. Har qiymatning ballini KIRISH tartibida bo‘sh joy bilan chiqaring." data-stdin="5 1 4 2 3 9 7 8 6 10\n3">
+  <script type="text/plain" class="kod">
+X = list(map(float, input().split()))
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in": "5 1 4 2 3 9 7 8 6 10\n3", "out": "2 1 1 1 1 3 2 3 2 3"}, {"in": "10 20 30 40\n4", "out": "1 2 3 4"}, {"in": "7 7 7 1 1\n2", "out": "1 2 2 1 1", "nom": "teng qiymatlar"}, {"in": "3 1 2\n5", "out": "3 1 2", "nom": "n > soni"}]</script>
+  <script type="text/plain" class="yechim">
+X = list(map(float, input().split()))
+n = int(input())
+tartib = sorted(range(len(X)), key=lambda i: (X[i], i))
+N = len(X)
+ball = [0] * N
+pos = 0
+for g in range(n):
+    size = N // n + (1 if g < N % n else 0)
+    for i in tartib[pos:pos + size]:
+        ball[i] = g + 1
+    pos += size
+print(" ".join(map(str, ball)))
+  </script></div>
+
+  <div class="w-py" data-title="5. Davies–Bouldin indeksi" data-desc="Nuqtalar kodda. Kiritiladi: yorliqlar. Har klaster markazi cⱼ va sⱼ (nuqtalardan markazgacha o‘rtacha Evklid masofa) hisoblanadi; DB = (1/k)·Σᵢ maxⱼ≠ᵢ (sᵢ + sⱼ)/d(cᵢ, cⱼ). round(..., 3)." data-stdin="0 0 0 1 1 1 2 2">
+  <script type="text/plain" class="kod">
+P = [(1, 1), (1.5, 2), (2, 1.2), (5, 5), (5.5, 4.8), (6, 5.5), (9, 1), (8.5, 1.8)]
+L = list(map(int, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in": "0 0 0 1 1 1 2 2", "out": "0.196"}, {"in": "0 0 0 1 1 1 1 1", "out": "0.52"}, {"in": "0 1 0 1 0 1 0 1", "out": "3.477", "nom": "yomon bo‘linish"}]</script>
+  <script type="text/plain" class="yechim">
+P = [(1, 1), (1.5, 2), (2, 1.2), (5, 5), (5.5, 4.8), (6, 5.5), (9, 1), (8.5, 1.8)]
+L = list(map(int, input().split()))
+def d(p, q):
+    return ((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2) ** 0.5
+K = sorted(set(L))
+C, S = {}, {}
+for k in K:
+    Q = [p for p, l in zip(P, L) if l == k]
+    C[k] = (sum(q[0] for q in Q) / len(Q), sum(q[1] for q in Q) / len(Q))
+    S[k] = sum(d(q, C[k]) for q in Q) / len(Q)
+db = sum(max((S[i] + S[j]) / d(C[i], C[j]) for j in K if j != i) for i in K) / len(K)
+print(round(db, 3))
+  </script></div>
+
+  <div class="w-py" data-title="6. ASCII-dashboard" data-desc="Bitta qatorda «nom:soni» juftliklari (bo‘sh joy bilan). Soni kamayishi (teng bo‘lsa nom) bo‘yicha har birini chiqaring: nom 12 belgiga chapdan tekislangan, « | », eng katta qiymat 20 ta «#» bo‘ladigan masshtabda round(soni·20/max) ta «#», bo‘sh joy, soni va qavsda ulush % (round 1). Masalan: «Chempion     | #################### 12 (40.0%)»." data-stdin="Chempion:12 Sodiq:9 Yangi:6 Yo‘qotilgan:3">
+  <script type="text/plain" class="kod">
+juft = [s.split(":") for s in input().split()]
+  </script>
+  <script type="application/json" class="testlar">[{"in": "Chempion:12 Sodiq:9 Yangi:6 Yo‘qotilgan:3", "out": "Chempion     | #################### 12 (40.0%)\nSodiq        | ############### 9 (30.0%)\nYangi        | ########## 6 (20.0%)\nYo‘qotilgan  | ##### 3 (10.0%)"}, {"in": "A:1 B:1", "out": "A            | #################### 1 (50.0%)\nB            | #################### 1 (50.0%)", "nom": "teng"}, {"in": "Xavf:7 Sodiq:20 Yangi:13", "out": "Sodiq        | #################### 20 (50.0%)\nYangi        | ############# 13 (32.5%)\nXavf         | ####### 7 (17.5%)"}]</script>
+  <script type="text/plain" class="yechim">
+juft = [s.split(":") for s in input().split()]
+D = [(n, int(c)) for n, c in juft]
+D.sort(key=lambda t: (-t[1], t[0]))
+mx = max(c for _, c in D)
+jami = sum(c for _, c in D)
+for n, c in D:
+    print(f"{n:<12} | {'#' * round(c * 20 / mx)} {c} ({round(100 * c / jami, 1)}%)")
+  </script></div>
+
+  <div class="w-sql" data-title="7. SQL: RFM kodi va segment" data-desc="buyurtma jadvalidan (hisobot sanasi 2026-11-30) har mijoz uchun: mijoz, rfm (r||f||m matn) va segment. r = NTILE(3) OVER (ORDER BY recency DESC, mijoz), f = NTILE(3) OVER (ORDER BY frequency, mijoz), m = NTILE(3) OVER (ORDER BY monetary, mijoz). Segment: r = 3 va f = 3 → 'Chempion'; r = 3 → 'Faol'; f = 3 → 'Xavf ostida'; qolgani → 'Passiv'. Mijoz bo‘yicha saralang." data-rows="16">
+  <script type="text/plain" class="baza">
+CREATE TABLE buyurtma (id INTEGER PRIMARY KEY, mijoz TEXT, sana TEXT, summa INTEGER);
+INSERT INTO buyurtma (mijoz, sana, summa) VALUES
+('Aziz','2026-11-25',300000),('Aziz','2026-11-10',250000),('Aziz','2026-10-30',400000),('Aziz','2026-10-02',150000),
+('Bobur','2026-08-15',2000000),
+('Dilnoza','2026-11-28',90000),('Dilnoza','2026-11-20',120000),('Dilnoza','2026-11-12',80000),('Dilnoza','2026-11-01',60000),('Dilnoza','2026-10-20',110000),
+('Eldor','2026-06-01',500000),('Eldor','2026-05-10',300000),
+('Feruza','2026-11-15',700000),('Feruza','2026-09-01',900000),('Feruza','2026-07-01',650000),
+('Gulnora','2026-10-10',50000),
+('Hilola','2026-11-29',1500000),('Hilola','2026-11-05',1200000),
+('Islom','2026-09-20',200000),('Islom','2026-09-05',180000),('Islom','2026-08-20',220000),
+('Jasmina','2026-11-21',400000);
+  </script>
+  <script type="text/plain" class="kod">
+WITH m AS (
+  SELECT mijoz,
+         CAST(julianday('2026-11-30') - julianday(MAX(sana)) AS INTEGER) AS recency,
+         COUNT(*) AS frequency,
+         SUM(summa) AS monetary
+  FROM buyurtma GROUP BY mijoz
+)
+SELECT * FROM m;
+  </script>
+  <script type="text/plain" class="yechim">
+WITH m AS (
+  SELECT mijoz,
+         CAST(julianday('2026-11-30') - julianday(MAX(sana)) AS INTEGER) AS recency,
+         COUNT(*) AS frequency,
+         SUM(summa) AS monetary
+  FROM buyurtma GROUP BY mijoz
+),
+b AS (
+  SELECT mijoz,
+         NTILE(3) OVER (ORDER BY recency DESC, mijoz) AS r,
+         NTILE(3) OVER (ORDER BY frequency, mijoz) AS f,
+         NTILE(3) OVER (ORDER BY monetary, mijoz) AS m
+  FROM m
+)
+SELECT mijoz, r || f || m AS rfm,
+       CASE WHEN r = 3 AND f = 3 THEN 'Chempion'
+            WHEN r = 3 THEN 'Faol'
+            WHEN f = 3 THEN 'Xavf ostida'
+            ELSE 'Passiv' END AS segment
+FROM b
+ORDER BY mijoz;
+  </script></div>
+
+  <div class="w-sql" data-title="8. SQL: dashboard uchun pivot" data-desc="mijoz_segment jadvalidan har viloyat uchun bitta qator: viloyat, chempion, sodiq, xavf, jami — har segmentdagi mijozlar soni (SUM(CASE …)) va jami. Jami kamayishi, teng bo‘lsa viloyat bo‘yicha saralang." data-rows="10">
+  <script type="text/plain" class="baza">
+CREATE TABLE mijoz_segment (id INTEGER PRIMARY KEY, viloyat TEXT, segment TEXT);
+INSERT INTO mijoz_segment (viloyat, segment) VALUES
+('Toshkent','Chempion'),('Toshkent','Chempion'),('Toshkent','Sodiq'),('Toshkent','Xavf ostida'),('Toshkent','Sodiq'),('Toshkent','Chempion'),
+('Andijon','Sodiq'),('Andijon','Xavf ostida'),('Andijon','Xavf ostida'),('Andijon','Chempion'),
+('Samarqand','Sodiq'),('Samarqand','Sodiq'),('Samarqand','Chempion'),('Samarqand','Xavf ostida'),
+('Farg‘ona','Xavf ostida'),('Farg‘ona','Sodiq');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT viloyat, COUNT(*) AS jami
+FROM mijoz_segment
+GROUP BY viloyat;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT viloyat,
+       SUM(CASE WHEN segment = 'Chempion' THEN 1 ELSE 0 END) AS chempion,
+       SUM(CASE WHEN segment = 'Sodiq' THEN 1 ELSE 0 END) AS sodiq,
+       SUM(CASE WHEN segment = 'Xavf ostida' THEN 1 ELSE 0 END) AS xavf,
+       COUNT(*) AS jami
+FROM mijoz_segment
+GROUP BY viloyat
+ORDER BY jami DESC, viloyat;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>a(i) da nuqtaning o‘zini ham hisoblash</td><td>a sun’iy kichrayadi, siluet oshadi</td><td>Faqat j ≠ i nuqtalar</td></tr>
+    <tr><td>b(i) ni barcha boshqa nuqtalar o‘rtachasi deb olish</td><td>Eng yaqin qo‘shni klaster emas, «aralash» qiymat</td><td>Har klaster uchun alohida o‘rtacha, keyin minimum</td></tr>
+    <tr><td>Recency ballini o‘sish tartibida berish</td><td>Eng faol mijoz R = 1 bo‘lib qoladi</td><td>ORDER BY recency DESC</td></tr>
+    <tr><td>NTILE’da teng qiymatlarga ikkinchi kalit bermaslik</td><td>Har ishga tushirishda ballar o‘zgarishi mumkin</td><td>ORDER BY qiymat, id</td></tr>
+    <tr><td>Masshtabsiz belgilar bilan siluet/DB</td><td>Indekslar bitta belgi bo‘yicha hisoblanadi</td><td>Klasterlash bilan bir xil masshtabda baholash</td></tr>
+    <tr><td>Ko‘p o‘lchovli klasterlarni 2 ta tasodifiy belgi bo‘yicha chizish</td><td>Klasterlar «aralashib» ko‘rinadi</td><td>PCA (yoki t-SNE/UMAP) proyeksiyasi</td></tr>
+    <tr><td>Dashboard’da faqat klaster raqamlari</td><td>Biznes uchun ma’nosiz</td><td>Segment nomi, hajmi, profili va tavsiya etilgan harakat</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: siluet funksiyasi" data-desc="Nuqtalar kodda. Kiritiladi: yorliqlar. Dastur o‘rtacha siluetni round(..., 3) bilan chiqarishi kerak (2-topshiriq bilan bir xil). 2 ta xato bor." data-stdin="0 0 0 1 1 1 2 2">
+  <script type="text/plain" class="kod">
+P = [(1, 1), (1.5, 2), (2, 1.2), (5, 5), (5.5, 4.8), (6, 5.5), (9, 1), (8.5, 1.8)]
+L = list(map(int, input().split()))
+def d(p, q):
+    return ((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2) ** 0.5
+S = []
+for i in range(len(P)):
+    oz = [d(P[i], P[j]) for j in range(len(P)) if L[j] == L[i]]
+    a = sum(oz) / len(oz)
+    boshqa = [d(P[i], P[j]) for j in range(len(P)) if L[j] != L[i]]
+    b = sum(boshqa) / len(boshqa)
+    S.append((b - a) / max(a, b))
+print(round(sum(S) / len(S), 3))
+  </script>
+  <script type="application/json" class="testlar">[{"in": "0 0 0 1 1 1 2 2", "out": "0.817"}, {"in": "0 0 0 1 1 1 1 1", "out": "0.603"}, {"in": "0 0 1 1 2 2 0 1", "out": "-0.054"}]</script>
+  <script type="text/plain" class="yechim">
+P = [(1, 1), (1.5, 2), (2, 1.2), (5, 5), (5.5, 4.8), (6, 5.5), (9, 1), (8.5, 1.8)]
+L = list(map(int, input().split()))
+def d(p, q):
+    return ((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2) ** 0.5
+S = []
+for i in range(len(P)):
+    oz = [d(P[i], P[j]) for j in range(len(P)) if L[j] == L[i] and j != i]
+    if not oz:
+        S.append(0)
+        continue
+    a = sum(oz) / len(oz)
+    b = min(sum(d(P[i], P[j]) for j in range(len(P)) if L[j] == c) / L.count(c) for c in set(L) if c != L[i])
+    S.append((b - a) / max(a, b))
+print(round(sum(S) / len(S), 3))
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: k ni siluet bilan avtomatik tanlash</h3>
+    <p>15 ta mijoz nuqtasi kodda berilgan. Kiritiladi: Kmax. Har k = 2..Kmax uchun: boshlang‘ich markazlar — «farthest-first» (1-markaz — P[0], har keyingisi — mavjud markazlardan eng yaqin masofasi maksimal nuqta, teng bo‘lsa kichik indeks), so‘ng Lloyd yaqinlashguncha (bo‘sh klaster markazi joyida). Har k uchun <code>k=2: siluet=0.123, SSE=45.678</code> (round 3), oxirida <code>Tanlangan k: …</code> — o‘rtacha siluet eng katta (teng bo‘lsa kichik k). <span class="xp">+80 XP</span></p>
+    <p><b>Maslahat:</b> uchta funksiya yozing: <code>boshlash(k)</code>, <code>kmeans(M)</code>, <code>siluet(L)</code>. 13-amaliyot va bugungi 2-topshiriq kodidan foydalaning.</p>
+    <div class="w-py" data-title="Avtomatik k" data-stdin="5" data-rows="18">
+    <script type="text/plain" class="kod">
+P = [(1, 1), (1.5, 2), (2, 1.2), (1.2, 1.8), (5, 5), (5.5, 4.8), (6, 5.5), (5.2, 6),
+     (9, 1), (8.5, 1.8), (9.2, 2.2), (8.8, 0.8), (2, 8.5), (2.6, 9), (1.6, 9.2)]
+Kmax = int(input())
+    </script>
+    <script type="application/json" class="testlar">[{"in": "5", "out": "k=2: siluet=0.413, SSE=153.443\nk=3: siluet=0.554, SSE=60.388\nk=4: siluet=0.819, SSE=5.027\nk=5: siluet=0.739, SSE=3.814\nTanlangan k: 4"}, {"in": "3", "out": "k=2: siluet=0.413, SSE=153.443\nk=3: siluet=0.554, SSE=60.388\nTanlangan k: 3"}, {"in": "7", "out": "k=2: siluet=0.413, SSE=153.443\nk=3: siluet=0.554, SSE=60.388\nk=4: siluet=0.819, SSE=5.027\nk=5: siluet=0.739, SSE=3.814\nk=6: siluet=0.557, SSE=3.24\nk=7: siluet=0.425, SSE=2.395\nTanlangan k: 4"}, {"in": "2", "out": "k=2: siluet=0.413, SSE=153.443\nTanlangan k: 2"}]</script>
+    <script type="text/plain" class="yechim">
+P = [(1, 1), (1.5, 2), (2, 1.2), (1.2, 1.8), (5, 5), (5.5, 4.8), (6, 5.5), (5.2, 6),
+     (9, 1), (8.5, 1.8), (9.2, 2.2), (8.8, 0.8), (2, 8.5), (2.6, 9), (1.6, 9.2)]
+Kmax = int(input())
+def d(p, q):
+    return ((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2) ** 0.5
+def boshlash(k):
+    t = [0]
+    while len(t) < k:
+        D = [min(d(p, P[c]) for c in t) for p in P]
+        t.append(max(range(len(P)), key=lambda i: (D[i], -i)))
+    return [P[i] for i in t]
+def kmeans(M):
+    L = None
+    while True:
+        Y = [min(range(len(M)), key=lambda j: d(p, M[j])) for p in P]
+        if Y == L:
+            return L, M
+        L = Y
+        N = []
+        for j in range(len(M)):
+            Q = [p for p, l in zip(P, L) if l == j]
+            N.append((sum(q[0] for q in Q) / len(Q), sum(q[1] for q in Q) / len(Q)) if Q else M[j])
+        M = N
+def siluet(L):
+    S = []
+    for i in range(len(P)):
+        oz = [d(P[i], P[j]) for j in range(len(P)) if j != i and L[j] == L[i]]
+        if not oz:
+            S.append(0)
+            continue
+        a = sum(oz) / len(oz)
+        b = min(sum(d(P[i], P[j]) for j in range(len(P)) if L[j] == c) / L.count(c) for c in set(L) if c != L[i])
+        S.append((b - a) / max(a, b))
+    return sum(S) / len(S)
+best = None
+for k in range(2, Kmax + 1):
+    L, M = kmeans(boshlash(k))
+    s = siluet(L)
+    sse = sum(d(p, M[l]) ** 2 for p, l in zip(P, L))
+    print(f"k={k}: siluet={round(s, 3)}, SSE={round(sse, 3)}")
+    if best is None or s > best[0] + 1e-12:
+        best = (s, k)
+print("Tanlangan k:", best[1])
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"a(i) = 3, b(i) = 2. s(i) = ?","o":["−0.333","0.333","−1","0.5"],"a":0,"e":"(2 − 3)/max(3, 2) = −1/3: nuqta qo‘shni klasterga yaqinroq."},
+   {"q":"RFM’da «R» nimani bildiradi?","o":["Oxirgi xariddan beri o‘tgan vaqt","Xaridlar soni","Umumiy summa","Reyting"],"a":0,"e":"Recency — yangilik; kichik qiymat faol mijozni bildiradi."},
+   {"q":"Klasterlarni 10 o‘lchovli fazodan tekislikda ko‘rsatishning standart usuli?","o":["PCA bo‘yicha 2 ta bosh komponentaga proyeksiya","Faqat birinchi 2 ta belgini chizish","Klaster raqamlarini jadvalda berish","Tasodifiy 2 belgini tanlash"],"a":0,"e":"PCA dispersiyani maksimal saqlovchi 2 yo‘nalishni topadi."},
+   {"q":"Qaysi indeks uchun «kattaroq — yaxshiroq» to‘g‘ri EMAS?","o":["Davies–Bouldin","Siluet","Calinski–Harabasz","Hammasi uchun to‘g‘ri"],"a":0,"e":"DB — kichikroq yaxshiroq."},
+   {"q":"SQL’da 10 qatorni NTILE(4) bilan bo‘lsak, guruhlar hajmi?","o":["3, 3, 2, 2","2, 2, 3, 3","3, 2, 3, 2","2, 2, 2, 4"],"a":0,"e":"10 = 4·2 + 2: birinchi 2 ta guruh bittadan katta."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Segmentatsiya va klasterlash o‘rtasidagi farq nima?</summary><p>Klasterlash — ma’lumotdan guruhlarni algoritmik topish usuli. Segmentatsiya — biznes maqsadidagi guruhlash: u qoidaga asoslangan (RFM), klasterlashga asoslangan yoki aralash bo‘lishi mumkin; har segmentga aniq harakat bog‘lanadi.</p></details>
+    <details class="qa"><summary>RFM tahlili qanday bajariladi?</summary><p>Har mijoz uchun oxirgi xariddan beri kunlar, xaridlar soni va umumiy summa hisoblanadi; har biri kvantil yoki chegara bo‘yicha ballga aylantiriladi (R — teskari tartibda); ball kombinatsiyalari qoidalar bilan segmentlarga birlashtiriladi.</p></details>
+    <details class="qa"><summary>Siluet koeffitsienti qanday hisoblanadi va talqin qilinadi?</summary><p>s(i) = (b − a)/max(a, b): a — o‘z klasteridagi o‘rtacha masofa, b — eng yaqin boshqa klastergacha o‘rtacha masofa. 1 ga yaqin — yaxshi ajralgan, 0 atrofida — chegarada, manfiy — noto‘g‘ri klasterda. O‘rtacha qiymat butun klasterlash sifatini beradi.</p></details>
+    <details class="qa"><summary>Siluet grafigi nimani ko‘rsatadi?</summary><p>Har klaster uchun s(i) qiymatlari kamayish tartibidagi gorizontal chiziqlar sifatida: klaster «qalinligi» — hajmi, uzunligi — sifati; manfiy qismlar noto‘g‘ri tayinlangan nuqtalarni, o‘rtacha chiziqdan qisqa klasterlar zaif klasterlarni ko‘rsatadi.</p></details>
+    <details class="qa"><summary>Davies–Bouldin indeksi qanday hisoblanadi?</summary><p>Har klaster i uchun sᵢ (ichki o‘rtacha masofa) va markazlar orasidagi masofa d(cᵢ, cⱼ) bo‘yicha Rᵢⱼ = (sᵢ + sⱼ)/d(cᵢ, cⱼ); har i uchun maksimal Rᵢⱼ olinib, o‘rtachalanadi. Kichik qiymat — yaxshi.</p></details>
+    <details class="qa"><summary>Ko‘p o‘lchovli klasterlarni qanday vizuallashtirish mumkin?</summary><p>PCA (yoki t-SNE, UMAP) proyeksiyasida nuqtalar grafigi, segment profillari (snake plot, issiqlik xaritasi, radar), segment hajmi ustunli diagrammasi, siluet grafigi va dendrogramma.</p></details>
+    <details class="qa"><summary>NTILE oyna funksiyasi qanday ishlaydi?</summary><p>Qatorlarni ORDER BY tartibida n ta deyarli teng guruhga bo‘lib, guruh raqamini (1..n) qaytaradi; qoldiq birinchi guruhlarga bittadan taqsimlanadi.</p></details>
+    <details class="qa"><summary>Segmentatsiya natijasi ma’lumotlar omboriga qanday qaytariladi?</summary><p>Mijoz o‘lchov jadvaliga segment atributi qo‘shiladi (ko‘pincha sekin o‘zgaruvchi o‘lchov — SCD 2-tur, sana bilan), yoki alohida «mijoz_segment» jadvali yaratiladi; dashboard’lar shu jadvaldan pivot va trendlar quradi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Data mining va Business Intelligence o‘rtasidagi bog‘liqlik. Ma’lumotlarni vizualizatsiya qilish.»</b> (5 soat). Variantingiz bo‘yicha: (1) RFM yoki klasterlash asosida segmentatsiya qiling (kamida 4 segment); (2) k tanlovini tirsak, siluet va Davies–Bouldin bilan asoslang; (3) natijalarni BI vositasida (Power BI, Looker Studio, Metabase yoki Superset) yoki Python’da (matplotlib/plotly) <b>dashboard</b> ko‘rinishida taqdim eting: segmentlar hajmi, profil (snake plot yoki heatmap), PCA xaritasi, viloyat/vaqt kesimidagi pivot; (4) har segment uchun bitta biznes harakatini taklif qiling.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Uzum Market mijozlari: RFM segmentatsiya va «Xavf ostida» segmenti uchun kampaniya.",
+   "Korzinka sodiqlik kartasi: xarid savati tarkibi bo‘yicha klasterlar va filiallar kesimi.",
+   "Payme/Click foydalanuvchilari: to‘lov turlari ulushi bo‘yicha segmentlar.",
+   "Toshkent metrosi bekatlari: kunlik yo‘lovchilar profili bo‘yicha klasterlar (ertalabki/kechki/bir tekis).",
+   "Universitet talabalari: o‘zlashtirish va faollik bo‘yicha segmentlar, fakultetlar pivoti.",
+   "hh.uz vakansiyalari: maosh va talablar bo‘yicha segmentlar, shaharlar kesimi.",
+   "Mobil operator abonentlari: iste’mol profili bo‘yicha segmentlar va tariflar tavsiyasi.",
+   "Onlayn kurs platformasi: o‘quvchilarning faollik va tugatish ko‘rsatkichi bo‘yicha segmentlar.",
+   "Restoranlar tarmog‘i: buyurtmalar vaqti va chek bo‘yicha mijoz segmentlari.",
+   "Bank mijozlari (sun’iy): karta operatsiyalari bo‘yicha segmentlar va kredit takliflari.",
+   "Viloyatlar: ijtimoiy-iqtisodiy ko‘rsatkichlar bo‘yicha klasterlar va xarita ko‘rinishi.",
+   "Internet-do‘kon mahsulotlari: sotuv dinamikasi va marja bo‘yicha ABC/klaster segmentatsiyasi."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Segmentatsiya (RFM yoki klasterlash) to‘g‘ri bajarilgan, kamida 4 segment</td><td>1.5</td></tr>
+    <tr><td>k tanlovi uchta mezon bilan asoslangan</td><td>1</td></tr>
+    <tr><td>Dashboard: hajm, profil, xarita, pivot — o‘qilishi oson</td><td>1.5</td></tr>
+    <tr><td>Har segment uchun biznes harakati va BI bilan bog‘liqlik izohi</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>RFM</b>Recency, Frequency, Monetary — sodda, tushunarli va har bir do‘konda ishlaydigan segmentatsiya.</div>
+    <div><b>NTILE</b>Kvantil ballarni omborning o‘zida, bitta SQL so‘rov bilan hisoblash mumkin.</div>
+    <div><b>Siluet</b>(b − a)/max(a, b): har nuqta va butun klasterlash sifatini −1..1 shkalada beradi.</div>
+    <div><b>DB indeksi</b>Kichikroq — yaxshiroq; ixcham va bir-biridan uzoq klasterlar.</div>
+    <div><b>k tanlovi</b>Tirsak + siluet + biznes mantiqi — bitta mezonga ishonmang.</div>
+    <div><b>Vizual</b>Siluet grafigi, PCA xaritasi, profil va pivot — natijani qarorga aylantiradi.</div>
+    <div><b>Harakat</b>Har segmentning nomi, hajmi va aniq marketing harakati bo‘lsin.</div>
+  </div>
+</section>

@@ -1,0 +1,602 @@
+<!--meta
+{
+  "lead": "Data Mining — yolg‘iz qahramon emas, balki «Avengers» jamoasi: statistika ishonchlilikni, mashinaviy o‘rganish bashorat kuchini, ma’lumotlar bazasi tezlik va hajmni, ehtimollik nazariyasi noaniqlik tilini, sun’iy intellekt va informatika esa algoritmlarni olib keladi. Bu darsda har bir «qahramon»ning roli va ular qanday qilib birgalikda Payme firibgarligini ushlashi, Telegram spamini filtrlashi va talabalar natijasini bashorat qilishini ko‘ramiz.",
+  "goals": [
+    "statistika, mashinaviy o‘rganish va ma’lumotlar bazalarining data mining’dagi o‘rnini va ular orasidagi farqni tushuntira olasiz",
+    "tavsifiy statistika ko‘rsatkichlarini (o‘rtacha, mediana, dispersiya, kvartil, korrelyatsiya) SQL va Python’da hisoblay olasiz",
+    "nazoratli, nazoratsiz va mustahkamlovchi o‘rganishni farqlab, har biriga misol keltira olasiz",
+    "Bayes teoremasini qo‘llab, «bazaviy chastota xatosi»ni (base rate fallacy) hisob bilan ko‘rsata olasiz",
+    "sodda Naive Bayes tasniflagichini qo‘lda yozib, Laplas tekislashi nima uchun kerakligini izohlay olasiz",
+    "algoritm murakkabligi (O-notatsiya) va informatikaning data mining’dagi rolini baholay olasiz",
+    "intellektual tahlilning multidisiplinar mohiyatini va loyiha jamoasidagi rollarni tavsiflay olasiz"
+  ],
+  "z": "Fanlar ittifoqi",
+  "pyto": "Bu darsda formulalar ko‘p, lekin har birining yonida uni «jonlantiradigan» kod bor. Formulani o‘qing → kodni ishga tushiring → bitta sonni o‘zgartirib, natija qanday o‘zgarishini kuzating. Shunda formula yodlanmaydi, tushuniladi."
+}
+-->
+<div class="hook"><b class="q">Payme’ning firibgarlik tizimi «99% aniq» bo‘lsa, signal kelgan to‘lov necha foiz ehtimol bilan firibgarlik?</b><p>Ko‘pchilik «99%» deb javob beradi. Aslida, agar firibgarlik juda kam uchrasa (masalan, 1000 ta to‘lovdan bittasi), javob <b>10% dan ham kam</b> bo‘lishi mumkin! Buni tushunish uchun bitta fan yetmaydi: <b>ehtimollik nazariyasi</b> hisoblaydi, <b>statistika</b> chastotalarni baholaydi, <b>mashinaviy o‘rganish</b> modelni quradi, <b>ma’lumotlar bazasi</b> millionlab tranzaksiyani soniyalarda beradi. Bugun shu ittifoqni ochamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval atamaning ma’nosini o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Tavsifiy statistika (descriptive statistics)","d":"Ma’lumotni qisqa ko‘rsatkichlar bilan tasvirlash: o‘rtacha, mediana, moda, dispersiya, standart og‘ish, kvartillar."},
+   {"t":"Xulosaviy statistika (inferential statistics)","d":"Tanlanma (namuna) asosida butun bosh to‘plam haqida xulosa chiqarish: ishonch oraliqlari, gipotezalarni tekshirish."},
+   {"t":"Mashinaviy o‘rganish (Machine Learning)","d":"Kompyuterning aniq dasturlanmasdan, tajriba (ma’lumot) asosida biror vazifani bajarishda o‘z natijasini yaxshilash qobiliyati."},
+   {"t":"Nazoratli o‘rganish (supervised)","d":"To‘g‘ri javoblari (yorliqlari) bor misollardan o‘rganish: tasniflash (klass) va regressiya (son)."},
+   {"t":"Nazoratsiz o‘rganish (unsupervised)","d":"Yorliqsiz ma’lumotdagi tuzilmani topish: klasterlash, assotsiatsiya qoidalari, o‘lchamni kamaytirish."},
+   {"t":"Shartli ehtimollik P(A|B)","d":"B ro‘y bergan sharoitda A ning ehtimoli: P(A|B) = P(A∩B) / P(B)."},
+   {"t":"Bayes teoremasi","d":"P(A|B) = P(B|A)·P(A) / P(B). Yangi dalil (B) asosida dastlabki ishonchni (P(A), apriori) yangilash — aposterior ehtimol."},
+   {"t":"Naive Bayes","d":"Belgilar sinf berilganda o‘zaro mustaqil deb faraz qiluvchi ehtimoliy tasniflagich. Sodda, tez, matn tahlilida samarali."},
+   {"t":"O-notatsiya (Big O)","d":"Algoritm ish vaqtining kirish hajmi n ga bog‘liq o‘sish tezligi: O(n), O(n log n), O(n²)…"},
+   {"t":"Multidisiplinarlik","d":"Bir masalani yechishda bir nechta fan sohalari usullarining birgalikda qo‘llanishi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Statistika, ML va MB" data-sub="2.1-mavzu">
+  <h2>Statistika, mashinaviy o‘rganish va ma’lumotlar bazasi bilan bog‘liqlik</h2>
+  <p class="lead-p">Data Mining uchta «ota-ona» fanning farzandi. Har biri unga o‘zining eng kuchli tomonini bergan: <b>statistika</b> — ishonchlilik va noaniqlikni o‘lchash, <b>mashinaviy o‘rganish</b> — ma’lumotdan avtomatik model qurish, <b>ma’lumotlar bazasi</b> — katta hajmni samarali saqlash va so‘rash.</p>
+
+  <div class="table-wrap"><div class="cap">2.1-jadval. Uch fanning data mining’ga qo‘shgan hissasi</div>
+  <table><thead><tr><th>Jihat</th><th>Statistika</th><th>Mashinaviy o‘rganish</th><th>Ma’lumotlar bazasi</th></tr></thead><tbody>
+    <tr><td>Asosiy savol</td><td>Natija tasodifiymi yoki haqiqiymi?</td><td>Yangi holatni qanchalik aniq bashorat qilamiz?</td><td>Milliardlab qatorni qanday tez qayta ishlaymiz?</td></tr>
+    <tr><td>Kuchli tomoni</td><td>Model taxminlari, ishonch oraliqlari, gipoteza testlari</td><td>Murakkab, chiziqsiz bog‘lanishlarni avtomatik topish</td><td>Indekslar, so‘rov optimizatori, tranzaksiyalar, parallel bajarish</td></tr>
+    <tr><td>Odatiy usullar</td><td>Regressiya, korrelyatsiya, t-test, χ²</td><td>Qaror daraxti, SVM, neyron tarmoqlar, K-means</td><td>SQL agregatsiya, OLAP kublari, materiallashtirilgan ko‘rinishlar</td></tr>
+    <tr><td>Uzum misoli</td><td>Yangi dizayn konversiyani rostdan oshirdimi? (A/B test)</td><td>Mijozga qaysi mahsulotni tavsiya qilish kerak?</td><td>Kecha har bir kategoriya bo‘yicha qancha sotildi?</td></tr>
+  </tbody></table></div>
+
+  <h3>Statistika: ma’lumotning «pasporti»</h3>
+  <p>Har qanday mining loyihasi ma’lumotni «tanishish»dan — tavsifiy statistikadan boshlanadi. Asosiy formulalar (<i>x<sub>1</sub>, …, x<sub>n</sub></i> — qiymatlar):</p>
+  <div class="table-wrap"><div class="cap">2.2-jadval. Tavsifiy statistika ko‘rsatkichlari</div>
+  <table><thead><tr><th>Ko‘rsatkich</th><th>Formula / ta’rif</th><th>Nimani bildiradi</th><th>Chetlanishlarga sezgirmi?</th></tr></thead><tbody>
+    <tr><td>O‘rtacha (mean)</td><td><code>x̄ = (Σ xᵢ) / n</code></td><td>Markaz</td><td>Ha, juda</td></tr>
+    <tr><td>Mediana</td><td>Saralangan qatorning o‘rtasidagi qiymat</td><td>Markaz (robast)</td><td>Yo‘q</td></tr>
+    <tr><td>Moda</td><td>Eng ko‘p uchraydigan qiymat</td><td>Tipik qiymat (kategoriyalar uchun ham)</td><td>Yo‘q</td></tr>
+    <tr><td>Dispersiya (variance)</td><td><code>s² = Σ (xᵢ − x̄)² / (n − 1)</code></td><td>Tarqoqlik</td><td>Ha</td></tr>
+    <tr><td>Standart og‘ish</td><td><code>s = √s²</code></td><td>Tarqoqlik (asl birlikda)</td><td>Ha</td></tr>
+    <tr><td>Kvartillar, IQR</td><td><code>IQR = Q3 − Q1</code></td><td>O‘rta 50% ning kengligi</td><td>Yo‘q</td></tr>
+    <tr><td>Pirson korrelyatsiyasi</td><td><code>r = cov(x,y) / (sₓ·s_y)</code>, −1 ≤ r ≤ 1</td><td>Chiziqli bog‘lanish kuchi</td><td>Ha</td></tr>
+  </tbody></table></div>
+
+  <div class="callout warn"><span class="ct">Diqqat: o‘rtacha aldashi mumkin</span><p>Hududdagi 9 ta xodim 5 mln so‘m, 1 ta direktor 95 mln so‘m oladi. O‘rtacha maosh — 14 mln, mediana — 5 mln. Qaysi biri «tipik xodim»ni yaxshiroq tasvirlaydi? Shuning uchun daromad, narx, to‘lov summalari kabi qiyshiq (skewed) taqsimotlarda <b>mediana</b> afzal.</p></div>
+
+  <h3>SQL statistik: ombor ichida hisoblash</h3>
+  <p>Ma’lumotlar bazasi hissasi: hisob-kitobni ma’lumot turgan joyda bajarish (in-database analytics). SQLite’da tayyor dispersiya funksiyasi yo‘q, lekin uni formula bilan hisoblash mumkin: <code>D(x) = M(x²) − (M(x))²</code> (bosh to‘plam dispersiyasi).</p>
+  <div class="w-sql" data-title="Guruhlar bo‘yicha statistika" data-desc="Ishga tushiring. Keyin HAVING bilan faqat o‘rtachasi 70 dan yuqori guruhlarni qoldiring." data-rows="9">
+  <script type="text/plain" class="baza">
+CREATE TABLE baho(talaba TEXT, guruh TEXT, fan TEXT, ball INTEGER);
+INSERT INTO baho VALUES
+('Aziz','KI-101','Data Mining',78),('Malika','KI-101','Data Mining',85),('Sardor','KI-101','Data Mining',62),('Dilnoza','KI-101','Data Mining',91),
+('Bobur','KI-102','Data Mining',55),('Laylo','KI-102','Data Mining',60),('Jasur','KI-102','Data Mining',48),('Nilufar','KI-102','Data Mining',72),
+('Otabek','KI-103','Data Mining',88),('Shahzoda','KI-103','Data Mining',92),('Rustam','KI-103','Data Mining',79),('Zarina','KI-103','Data Mining',95);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT guruh,
+       COUNT(*)                                   AS n,
+       ROUND(AVG(ball), 1)                        AS ortacha,
+       MIN(ball) AS min_b, MAX(ball) AS max_b,
+       ROUND(AVG(ball*ball) - AVG(ball)*AVG(ball), 1) AS dispersiya
+FROM baho
+GROUP BY guruh
+ORDER BY ortacha DESC;
+  </script></div>
+
+  <h3>Python va numpy: statistika bir qatorda</h3>
+  <p><code>numpy</code> — Python’dagi ilmiy hisoblashning asosi. Quyidagi kod Humo kartasidagi bir haftalik xarajatlar uchun barcha asosiy ko‘rsatkichlarni hisoblaydi va o‘rtacha bilan mediana farqini ko‘rsatadi (birinchi ishga tushirish kutubxona yuklanishi tufayli sekinroq).</p>
+  <div class="w-py" data-title="numpy bilan tavsifiy statistika" data-desc="Ro‘yxatga 2 500 000 so‘mlik xarajat qo‘shing — o‘rtacha va mediana qanday o‘zgaradi?">
+  <script type="text/plain" class="kod">
+import numpy as np
+
+xarajat = np.array([32000, 18000, 45000, 27000, 51000, 23000, 38000, 41000, 29000, 610000])
+print("n          =", xarajat.size)
+print("o‘rtacha   =", round(xarajat.mean()))
+print("mediana    =", np.median(xarajat))
+print("std (s)    =", round(xarajat.std(ddof=1)))      # ddof=1 -> (n-1) ga bo‘lish
+q1, q3 = np.percentile(xarajat, [25, 75])
+print("Q1, Q3     =", q1, q3, " IQR =", q3 - q1)
+print("Q3+1.5*IQR =", q3 + 1.5 * (q3 - q1), "-> bundan kattasi shubhali")
+print("shubhali   =", xarajat[xarajat > q3 + 1.5 * (q3 - q1)])
+  </script></div>
+
+  <h3>Mashinaviy o‘rganish: statistikadan bir qadam oldinga</h3>
+  <p>T. Mitchell’ning klassik ta’rifi: «Dastur T vazifasida P o‘lchovi bo‘yicha E tajribadan o‘rganadi, agar uning T dagi natijasi (P bilan o‘lchanganda) E tajriba bilan yaxshilansa». Masalan, T — spamni ajratish, P — to‘g‘ri tasniflangan xabarlar ulushi, E — yorliqlangan xabarlar arxivi.</p>
+  <div class="table-wrap"><div class="cap">2.3-jadval. O‘rganish turlari</div>
+  <table><thead><tr><th>Tur</th><th>Ma’lumot</th><th>Vazifa</th><th>Misol</th><th>Kursdagi o‘rni</th></tr></thead><tbody>
+    <tr><td>Nazoratli</td><td>Yorliqli (x, y)</td><td>Tasniflash, regressiya</td><td>Kredit qaytariladimi? Kvartira narxi qancha?</td><td>10-ma’ruza</td></tr>
+    <tr><td>Nazoratsiz</td><td>Faqat x</td><td>Klasterlash, assotsiatsiya, anomaliya</td><td>Uzum mijozlari segmentlari, «non+sut»</td><td>9, 11-ma’ruza</td></tr>
+    <tr><td>Yarim nazoratli</td><td>Oz yorliqli + ko‘p yorliqsiz</td><td>Tasniflash</td><td>Bir necha yuz qo‘lda belgilangan sharh + ming-minglab belgilanmagan</td><td>—</td></tr>
+    <tr><td>Mustahkamlovchi (reinforcement)</td><td>Muhitdan mukofot/jazo</td><td>Strategiya o‘rganish</td><td>Svetofor vaqtlarini moslashtirish, o‘yin agenti</td><td>—</td></tr>
+  </tbody></table></div>
+
+  <p>Statistika va ML farqini bitta misolda ko‘ramiz: talabaning haftalik o‘qish soati va imtihon balli. Statistik — «bog‘lanish bormi va qanchalik kuchli?» (korrelyatsiya) deb so‘raydi. ML — «yangi talaba uchun ballni bashorat qil» (model) deb so‘raydi.</p>
+  <div class="w-py" data-title="Korrelyatsiya va regressiya" data-desc="Eng kam kvadratlar usuli bilan chiziq quriladi. 12 soat o‘qigan talaba uchun bashoratni o‘zgartiring.">
+  <script type="text/plain" class="kod">
+import numpy as np
+
+soat = np.array([2, 4, 5, 6, 8, 9, 10, 12, 14, 15])
+ball = np.array([48, 55, 58, 62, 70, 71, 76, 80, 88, 90])
+
+r = np.corrcoef(soat, ball)[0, 1]
+print(f"Statistika: Pirson r = {r:.3f}  (1 ga yaqin -> kuchli musbat bog‘lanish)")
+
+# ML (eng sodda model): y = a*x + b, eng kam kvadratlar usuli
+a, b = np.polyfit(soat, ball, 1)
+print(f"Model: ball = {a:.2f} * soat + {b:.2f}")
+yangi = 11
+print(f"Bashorat: {yangi} soat o‘qigan talaba ~ {a*yangi + b:.1f} ball")
+
+qoldiq = ball - (a * soat + b)
+print("O‘rtacha absolyut xato (MAE):", round(np.abs(qoldiq).mean(), 2))
+  </script></div>
+  <div class="callout info"><span class="ct">Bilasizmi?</span><p>Korrelyatsiya sababiyatni isbotlamaydi. Yozda muzqaymoq savdosi va suvda cho‘kish holatlari birga oshadi, lekin biri ikkinchisining sababi emas — ikkalasiga ham issiq havo ta’sir qiladi (yashirin omil, confounder).</p></div>
+
+  <div class="w-tf" data-title="Tez tekshiruv: 2.1-mavzu"><script type="application/json">
+  [{"s":"Qiyshiq taqsimotlarda (masalan, maoshlar) mediana o‘rtachadan ko‘ra robastroq markaz ko‘rsatkichi.","a":true,"e":"Mediana chetdagi katta qiymatlarga sezgir emas."},
+   {"s":"Klasterlash — nazoratli o‘rganish turi.","a":false,"e":"Klasterlashda yorliqlar yo‘q — bu nazoratsiz o‘rganish."},
+   {"s":"r = 0.95 bo‘lsa, o‘qish soati ballning sababi ekani isbotlangan.","a":false,"e":"Korrelyatsiya ≠ sababiyat. Sababiyat uchun eksperiment yoki sababiy tahlil kerak."},
+   {"s":"Ma’lumotlar bazasi data mining’ga katta hajmni samarali saqlash va so‘rash imkonini beradi.","a":true,"e":"Indekslar, optimizator, parallel bajarish — MB hissasi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="AI, ehtimollik, informatika" data-sub="2.2-mavzu">
+  <h2>Sun’iy intellekt, ehtimollik nazariyasi va informatikaning roli</h2>
+  <p class="lead-p">Agar statistika, ML va MB — data mining’ning «ota-onalari» bo‘lsa, sun’iy intellekt, ehtimollik nazariyasi va informatika — uning «poydevori»: g‘oyalar, noaniqlik tili va hisoblash quvvati.</p>
+
+  <h3>Sun’iy intellekt (AI): katta soyabon</h3>
+  <p>Sun’iy intellekt — odatda inson aqlini talab qiladigan vazifalarni (fikrlash, o‘rganish, idrok, til) bajaruvchi tizimlar haqidagi fan. Mashinaviy o‘rganish — AI’ning bir qismi, chuqur o‘rganish (deep learning) esa ML’ning bir qismi.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 640 230" role="img" aria-label="AI, ML va Deep Learning ichma-ich doiralar, Data Mining kesishmasi">
+      <g font-family="Work Sans, sans-serif" font-size="13">
+        <ellipse cx="250" cy="118" rx="230" ry="105" fill="rgba(245,184,61,.08)" stroke="#F5B83D" stroke-width="2"/>
+        <text x="80" y="60" fill="#F5B83D" font-weight="700">Sun’iy intellekt</text>
+        <text x="60" y="80" fill="#C8BEA8" font-size="11">qidiruv, mantiq, rejalashtirish</text>
+        <ellipse cx="300" cy="130" rx="150" ry="75" fill="rgba(79,209,197,.10)" stroke="#4FD1C5" stroke-width="2"/>
+        <text x="215" y="95" fill="#4FD1C5" font-weight="700">Mashinaviy o‘rganish</text>
+        <ellipse cx="335" cy="150" rx="70" ry="38" fill="rgba(96,165,250,.14)" stroke="#60A5FA" stroke-width="2"/>
+        <text x="335" y="155" fill="#60A5FA" font-weight="700" text-anchor="middle">Deep Learning</text>
+        <ellipse cx="490" cy="130" rx="135" ry="80" fill="rgba(251,113,133,.08)" stroke="#FB7185" stroke-width="2" stroke-dasharray="6 4"/>
+        <text x="520" y="85" fill="#FB7185" font-weight="700" text-anchor="middle">Data Mining</text>
+        <text x="545" y="140" fill="#C8BEA8" font-size="11" text-anchor="middle">OLAP, statistika,</text>
+        <text x="545" y="156" fill="#C8BEA8" font-size="11" text-anchor="middle">vizualizatsiya, MB</text>
+      </g>
+    </svg>
+    <figcaption><b>2.1-rasm.</b> AI ⊃ ML ⊃ Deep Learning; Data Mining ML bilan kesishadi, lekin statistika, MB va vizualizatsiyani ham o‘z ichiga oladi</figcaption>
+  </figure>
+
+  <h3>Ehtimollik nazariyasi: noaniqlik tili</h3>
+  <p>Ma’lumot har doim shovqinli va to‘liq emas. Ehtimollik nazariyasi «qanchalik ishonch bilan?» degan savolga matematik javob beradi. Data mining’dagi eng muhim formula — <b>Bayes teoremasi</b>:</p>
+  <div class="callout def"><span class="ct">Bayes teoremasi</span><p><code>P(F | S) = P(S | F) · P(F) / P(S)</code>, bunda <code>P(S) = P(S|F)·P(F) + P(S|¬F)·P(¬F)</code>.<br>F — «to‘lov firibgarlik», S — «tizim signal berdi». <b>P(F)</b> — apriori (bazaviy chastota), <b>P(S|F)</b> — sezgirlik (sensitivity, recall), <b>P(¬S|¬F)</b> — o‘ziga xoslik (specificity), <b>P(F|S)</b> — aposterior ehtimol (precision).</p></div>
+
+  <p>Endi kirish savoliga qaytamiz. Quyidagi simulyatorda 1000 ta Payme to‘lovi nuqtalar bilan ko‘rsatilgan. Slayderlarni suring va <b>signal kelgan</b> to‘lovlar orasida haqiqiy firibgarlik ulushi qanday o‘zgarishini kuzating.</p>
+
+  <div class="card" id="m02-bayes">
+    <style>
+      #m02-bayes .m02-g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:start}
+      @media (max-width:720px){#m02-bayes .m02-g{grid-template-columns:1fr}}
+      #m02-bayes label{display:block;font:600 .88rem var(--f-body);margin-top:10px}
+      #m02-bayes input[type=range]{width:100%;accent-color:#F5B83D}
+      #m02-bayes .m02-v{font-family:var(--f-mono);color:var(--accent)}
+      #m02-bayes canvas{width:100%;max-width:420px;aspect-ratio:1/1;background:var(--surface-2);border-radius:12px;display:block}
+      #m02-bayes .m02-leg{display:flex;flex-wrap:wrap;gap:10px;font-size:.8rem;margin-top:6px}
+      #m02-bayes .m02-leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
+      #m02-bayes .m02-big{font:700 2rem var(--f-mono);color:var(--accent);margin:6px 0}
+      #m02-bayes .m02-calc{font:.84rem/1.6 var(--f-mono);background:var(--surface-2);padding:10px 12px;border-radius:10px;white-space:pre-wrap}
+    </style>
+    <h4 style="margin-top:0">:ik-qalqon: Bayes simulyatori — Payme firibgarlik signali</h4>
+    <div class="m02-g">
+      <div>
+        <label>Firibgarlik chastotasi P(F): <span class="m02-v m02-pv"></span></label>
+        <input type="range" class="m02-p" min="1" max="100" value="10" aria-label="firibgarlik chastotasi">
+        <label>Sezgirlik P(S|F): <span class="m02-v m02-sv"></span></label>
+        <input type="range" class="m02-s" min="50" max="100" value="99" aria-label="sezgirlik">
+        <label>O‘ziga xoslik P(¬S|¬F): <span class="m02-v m02-cv"></span></label>
+        <input type="range" class="m02-c" min="800" max="999" value="990" aria-label="o‘ziga xoslik">
+        <div style="margin-top:14px">Signal kelgan to‘lov haqiqatan firibgarlik bo‘lish ehtimoli <b>P(F|S)</b>:</div>
+        <div class="m02-big">—</div>
+        <div class="m02-calc"></div>
+      </div>
+      <div>
+        <canvas width="420" height="420"></canvas>
+        <div class="m02-leg"><span><i style="background:#FB7185"></i>firibgarlik, ushlandi (TP)</span><span><i style="background:#F5B83D"></i>yolg‘on signal (FP)</span><span><i style="background:#A78BFA"></i>o‘tkazib yuborildi (FN)</span><span><i style="background:#3A342A"></i>toza (TN)</span></div>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m02-bayes'); if(!w) return;
+    var cv=w.querySelector('canvas'), ctx=cv.getContext('2d');
+    var p=w.querySelector('.m02-p'), s=w.querySelector('.m02-s'), c=w.querySelector('.m02-c');
+    var N=1000, seed=[]; for(var k=0;k<N;k++) seed.push(k);
+    // tasodifiy, lekin barqaror joylashuv
+    var r=7; seed.sort(function(a,b){r=(r*9301+49297)%233280; return r/233280-.5;});
+    function upd(){
+      var P=p.value/1000, S=s.value/100, C=c.value/1000;
+      w.querySelector('.m02-pv').textContent=(P*100).toFixed(1)+'%  ('+Math.round(P*N)+' / 1000)';
+      w.querySelector('.m02-sv').textContent=(S*100).toFixed(0)+'%';
+      w.querySelector('.m02-cv').textContent=(C*100).toFixed(1)+'%';
+      var F=Math.round(P*N), TP=Math.round(F*S), FN=F-TP, NF=N-F, FP=Math.round(NF*(1-C)), TN=NF-FP;
+      var post=(S*P)/(S*P+(1-C)*(1-P));
+      w.querySelector('.m02-big').textContent=(post*100).toFixed(1)+'%';
+      w.querySelector('.m02-calc').textContent='TP='+TP+'  FP='+FP+'  FN='+FN+'  TN='+TN+'\nP(F|S) = TP/(TP+FP) = '+TP+'/'+(TP+FP)+'\nFormula: '+(S*P).toFixed(4)+' / ('+(S*P).toFixed(4)+' + '+((1-C)*(1-P)).toFixed(4)+') = '+post.toFixed(3)+
+        (post<0.5?'\nXulosa: signallarning ko‘pchiligi yolg‘on! Sababi — firibgarlik kam uchraydi (bazaviy chastota).':'\nXulosa: signal endi ishonchliroq.');
+      var cols=[]; for(var i=0;i<TP;i++)cols.push('#FB7185'); for(i=0;i<FN;i++)cols.push('#A78BFA'); for(i=0;i<FP;i++)cols.push('#F5B83D'); for(i=0;i<TN;i++)cols.push('#3A342A');
+      ctx.clearRect(0,0,420,420); var cell=420/32;
+      for(i=0;i<N;i++){var pos=seed[i],x=(pos%32)*cell+cell/2,y=Math.floor(pos/32)*cell+cell/2;
+        ctx.beginPath();ctx.arc(x,y,cell*0.36,0,6.283);ctx.fillStyle=cols[i];ctx.fill();}
+    }
+    [p,s,c].forEach(function(e){e.addEventListener('input',upd);}); upd();
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Xulosa simulyatordan</span><p>P(F)=1%, sezgirlik 99%, o‘ziga xoslik 99% bo‘lsa ham, signal kelgan to‘lovlarning faqat ~50% i firibgarlik. P(F)=0,1% da esa ~9%! Bu — <b>bazaviy chastota xatosi</b> (base rate fallacy). Amaliy xulosa: kam uchraydigan hodisalarni (firibgarlik, nodir kasallik) aniqlashda faqat «accuracy» ga qarash yetarli emas — precision va recall’ni alohida o‘lchash kerak (10-ma’ruza).</p></div>
+
+  <h3>Naive Bayes: Bayes teoremasidan tasniflagichgacha</h3>
+  <p>Telegram guruhidagi xabar spammi? Har bir so‘zni «dalil» deb olamiz va Bayes teoremasini qo‘llaymiz. «Sodda» (naive) faraz: so‘zlar sinf berilganda bir-biridan mustaqil. Shunda</p>
+  <pre class="code"><span class="code-cap">Naive Bayes</span>P(sinf | so‘z₁, …, so‘zₖ) ∝ P(sinf) · Π P(so‘zᵢ | sinf)
+P(so‘z | sinf) = (sanoq(so‘z, sinf) + 1) / (jami_so‘z(sinf) + |V|)     <span class="tc"># Laplas tekislashi</span></pre>
+  <p><b>Laplas tekislashi</b> (+1) nima uchun kerak? Agar «yutuq» so‘zi o‘quv to‘plamidagi oddiy xabarlarda hech uchramagan bo‘lsa, ehtimol 0 bo‘lib, butun ko‘paytma nolga aylanadi — bitta so‘z butun qarorni «o‘ldiradi». Kichik ehtimollar ko‘paytmasi juda kichik son beradi, shuning uchun amalda <b>logarifmlar yig‘indisi</b> ishlatiladi.</p>
+  <div class="w-py" data-title="Telegram spam filtri — Naive Bayes qo‘lda" data-desc="test_xabar ni o‘zgartiring: «bugun seminar bormi» yoki «bepul yutuq havolani bos».">
+  <script type="text/plain" class="kod">
+import math
+from collections import Counter
+
+oquv = [
+    ("spam",  "bepul yutuq oling havolani bosing"),
+    ("spam",  "tez pul ishlash havolani bosing"),
+    ("spam",  "yutuq sizni kutmoqda bepul"),
+    ("oddiy", "bugun seminar soat uchda"),
+    ("oddiy", "data mining uyga vazifa bormi"),
+    ("oddiy", "seminar xonasi o‘zgardi"),
+]
+sanoq = {"spam": Counter(), "oddiy": Counter()}
+hujjat = Counter()
+for sinf, matn in oquv:
+    hujjat[sinf] += 1
+    sanoq[sinf].update(matn.split())
+V = set(s for c in sanoq.values() for s in c)
+
+def ball(matn, sinf):
+    log_p = math.log(hujjat[sinf] / len(oquv))          # apriori
+    jami = sum(sanoq[sinf].values())
+    for soz in matn.split():
+        log_p += math.log((sanoq[sinf][soz] + 1) / (jami + len(V)))
+    return log_p
+
+test_xabar = "bepul seminar havolani bosing"
+for sinf in ("spam", "oddiy"):
+    print(f"log P({sinf} | xabar) ~ {ball(test_xabar, sinf):.3f}")
+print("Qaror:", max(("spam", "oddiy"), key=lambda s: ball(test_xabar, s)))
+  </script></div>
+
+  <h3>Informatika: algoritm samaradorligi hal qiladi</h3>
+  <p>Data mining algoritmlari millionlab yozuvlar ustida ishlaydi, shuning uchun informatikaning asosiy savoli — <b>«qancha vaqt va xotira?»</b>. Masalan, 1 mln Humo tranzaksiyasi ichidan takroriy karta raqamlarini topish: har bir juftni solishtirish — O(n²) ≈ 10¹² amal; xesh-jadval (Python <code>dict</code>/<code>set</code>) bilan — O(n) ≈ 10⁶ amal.</p>
+  <div class="table-wrap"><div class="cap">2.4-jadval. Murakkablik va real vaqt (taxminan, sekundiga 10⁸ amal bajariladi deb)</div>
+  <table><thead><tr><th>Murakkablik</th><th>n = 10³</th><th>n = 10⁶</th><th>Data mining misoli</th></tr></thead><tbody>
+    <tr><td>O(n)</td><td>bir zumda</td><td>~0,01 s</td><td>Bitta o‘tishda yig‘indi, xesh bilan sanash</td></tr>
+    <tr><td>O(n log n)</td><td>bir zumda</td><td>~0,2 s</td><td>Saralash, indeks qurish</td></tr>
+    <tr><td>O(n²)</td><td>~0,01 s</td><td>~3 soat</td><td>Barcha juftlar masofasi (sodda K-NN, ierarxik klasterlash)</td></tr>
+    <tr><td>O(2ⁿ)</td><td>imkonsiz</td><td>imkonsiz</td><td>Barcha mahsulot to‘plamlarini sanab chiqish (Apriori buni kesib qisqartiradi)</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-tez data-title="O(n²) va O(n): takrorlarni qidirish" data-desc="n ni 2000 dan 4000 ga oshiring: O(n²) vaqti taxminan 4 baravar, O(n) — 2 baravar oshadi.">
+  <script type="text/plain" class="kod">
+import random, time
+
+n = 2000
+kartalar = [random.randint(1, n * 5) for _ in range(n)]
+
+t = time.time()
+takror1 = set()
+for i in range(n):                 # O(n^2): har bir juftni solishtirish
+    for j in range(i + 1, n):
+        if kartalar[i] == kartalar[j]:
+            takror1.add(kartalar[i])
+t1 = time.time() - t
+
+t = time.time()
+korilgan, takror2 = set(), set()
+for k in kartalar:                 # O(n): xesh-to‘plam bilan bir o‘tish
+    if k in korilgan:
+        takror2.add(k)
+    korilgan.add(k)
+t2 = time.time() - t
+
+print(f"O(n^2): {len(takror1)} ta takror, {t1:.3f} s")
+print(f"O(n)  : {len(takror2)} ta takror, {t2:.4f} s")
+print("Natijalar bir xilmi?", takror1 == takror2)
+  </script></div>
+
+  <div class="w-match" data-title="Fan va uning data mining’dagi hissasi"><script type="application/json">
+  [["Ehtimollik nazariyasi","Noaniqlikni o‘lchash, Bayes xulosasi"],["Informatika (algoritmlar)","Murakkablik, ma’lumot tuzilmalari, masshtablash"],["Sun’iy intellekt","Qidiruv, bilim tasviri, o‘rganuvchi agentlar"],["Statistika","Gipoteza tekshirish, ishonch oraliqlari"],["Ma’lumotlar bazasi","Indekslash va samarali agregatsiya"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Multidisiplinarlik" data-sub="2.3-mavzu">
+  <h2>Intellektual tahlilning multidisplinar mohiyati</h2>
+  <p class="lead-p">Haqiqiy loyihada bitta fan yetarli emas. «Payme firibgarligini aniqlash» loyihasi uchun: ehtimollik (risk balli), ML (model), MB (tranzaksiyalar ombori), oqimli hisoblash (millisekundlarda javob), vizualizatsiya (tahlilchi paneli), huquq (shaxsga doir ma’lumotlar) va <b>soha bilimi</b> (firibgarlar qanday ishlaydi) kerak bo‘ladi.</p>
+
+  <div class="table-wrap"><div class="cap">2.5-jadval. Data mining bilan kesishadigan sohalar</div>
+  <table><thead><tr><th>Soha</th><th>Nima beradi</th><th>Misol</th></tr></thead><tbody>
+    <tr><td>Statistika</td><td>Modellar, testlar, noaniqlik</td><td>A/B test natijasining ahamiyatliligi</td></tr>
+    <tr><td>Mashinaviy o‘rganish</td><td>Bashorat qiluvchi modellar</td><td>Churn (mijoz ketishi) modeli</td></tr>
+    <tr><td>Ma’lumotlar bazasi va DW</td><td>Saqlash, integratsiya, OLAP</td><td>Yulduzsimon sxema, ETL</td></tr>
+    <tr><td>Axborot qidirish (IR)</td><td>Matn va hujjatlarni indekslash, reyting</td><td>hh.uz’da rezyume qidiruvi</td></tr>
+    <tr><td>Vizualizatsiya</td><td>Qonuniyatni inson ko‘ziga ko‘rsatish</td><td>Power BI dashboard</td></tr>
+    <tr><td>Yuqori unumli va taqsimlangan hisoblash</td><td>Masshtab: Hadoop, Spark, GPU</td><td>Milliardlab log ustida hisob</td></tr>
+    <tr><td>Soha bilimi (domain)</td><td>To‘g‘ri savol va to‘g‘ri belgilar</td><td>Shifokor qaysi tahlillar muhimligini aytadi</td></tr>
+    <tr><td>Huquq va etika</td><td>Maxfiylik, adolat, shaffoflik</td><td>Shaxsga doir ma’lumotlarni anonimlashtirish</td></tr>
+  </tbody></table></div>
+
+  <h3>Loyiha qaysi fanlarga tayanadi?</h3>
+  <p>Loyihani tanlang — diagramma uning uchun har bir fan qanchalik muhimligini (eksperto baho, 0–5) ko‘rsatadi. Farqlarga e’tibor bering: hamma loyihada <b>soha bilimi</b> va <b>MB</b> muhim.</p>
+  <div class="card" id="m02-radar">
+    <style>
+      #m02-radar .m02-pr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+      #m02-radar .m02-pr button.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+      #m02-radar .m02-row{display:grid;grid-template-columns:170px 1fr 30px;gap:8px;align-items:center;margin:5px 0;font-size:.88rem}
+      @media (max-width:560px){#m02-radar .m02-row{grid-template-columns:110px 1fr 24px;font-size:.8rem}}
+      #m02-radar .m02-bar{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .45s}
+      #m02-radar .m02-tr{background:var(--surface-2);border-radius:7px}
+      #m02-radar .m02-note{margin-top:10px;font-size:.9rem;color:var(--text-2)}
+    </style>
+    <h4 style="margin-top:0">:ik-pazl: Fanlar ittifoqi kalkulyatori</h4>
+    <div class="m02-pr"></div>
+    <div class="m02-rows"></div>
+    <div class="m02-note"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m02-radar'); if(!w) return;
+    var F=['Statistika','Mashinaviy o‘rganish','Ma’lumotlar bazasi','Ehtimollik','Informatika (algoritm)','Vizualizatsiya','Soha bilimi','Huquq va etika'];
+    var P={
+      'Payme firibgarlik':{v:[4,5,4,5,5,3,5,4],n:'Millisekundli javob (informatika), kam uchraydigan hodisa (ehtimollik) va maxfiylik talablari (huquq) — hammasi yuqori.'},
+      'Uzum tavsiyalar':{v:[3,5,5,3,5,2,4,3],n:'Millionlab mahsulot × mijoz juftliklari — MB va algoritm samaradorligi hal qiladi.'},
+      'Metro oqim prognozi':{v:[5,4,3,3,3,4,5,1],n:'Vaqt qatorlari statistikasi va shahar transporti bilimi asosiy; shaxsiy ma’lumot deyarli ishlatilmaydi.'},
+      'Talaba muvaffaqiyati':{v:[5,3,3,3,2,4,5,5],n:'Kichik ma’lumot, lekin talqin va adolat (bias) masalasi juda muhim: model kimnidir nohaq «xavfli» demasligi kerak.'},
+      'Korzinka savat tahlili':{v:[3,3,5,4,5,4,4,2],n:'Assotsiatsiya qoidalari (Apriori) — hisoblash jihatidan og‘ir, ombordagi chek ma’lumotlariga tayanadi.'}
+    };
+    var pr=w.querySelector('.m02-pr'), rows=w.querySelector('.m02-rows');
+    rows.innerHTML=F.map(function(f){return '<div class="m02-row"><span>'+f+'</span><div class="m02-tr"><div class="m02-bar" style="width:0"></div></div><b class="m02-n">0</b></div>';}).join('');
+    Object.keys(P).forEach(function(k,i){var b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent=k;b.onclick=function(){show(k);};pr.appendChild(b);});
+    function show(k){
+      [].forEach.call(pr.children,function(b){b.classList.toggle('on',b.textContent===k);});
+      var bars=rows.querySelectorAll('.m02-bar'), ns=rows.querySelectorAll('.m02-n');
+      P[k].v.forEach(function(v,i){bars[i].style.width=(v*20)+'%';ns[i].textContent=v;});
+      w.querySelector('.m02-note').innerHTML=':ik-info: '+P[k].n;
+    }
+    show('Payme firibgarlik');
+  })();
+  </script>
+
+  <h3>Jamoadagi rollar</h3>
+  <div class="table-wrap"><div class="cap">2.6-jadval. Data loyiha jamoasi</div>
+  <table><thead><tr><th>Rol</th><th>Asosiy vazifa</th><th>Asosiy vositalar</th><th>Fan bo‘limi</th></tr></thead><tbody>
+    <tr><td>Data Engineer</td><td>Pipeline, ETL, ombor, ma’lumot sifati</td><td>SQL, Airflow, Spark, Kafka</td><td>3–8-ma’ruzalar</td></tr>
+    <tr><td>BI Developer / Analyst</td><td>Hisobotlar, dashboardlar, OLAP</td><td>SQL, Power BI, Excel</td><td>6–8, 15-ma’ruzalar</td></tr>
+    <tr><td>Data Scientist</td><td>Gipotezalar, modellar, eksperimentlar</td><td>Python, pandas, scikit-learn, statistika</td><td>9–14-ma’ruzalar</td></tr>
+    <tr><td>ML Engineer</td><td>Modelni ishlab chiqarishga joylash, monitoring</td><td>Docker, MLflow, API</td><td>12-ma’ruza</td></tr>
+    <tr><td>Domain Expert</td><td>Masalani qo‘yish, natijani talqin qilish</td><td>Soha bilimi</td><td>Har bir loyiha</td></tr>
+  </tbody></table></div>
+
+  <div class="callout warn"><span class="ct">Etika va qonun</span><p>O‘zbekistonda shaxsga doir ma’lumotlarni qayta ishlash 2019-yilda qabul qilingan «Shaxsga doir ma’lumotlar to‘g‘risida»gi Qonun bilan tartibga solinadi. Data mining loyihasida bu amaliy talablarga aylanadi: subyektning roziligi, maqsadga muvofiqlik, ma’lumotni minimallashtirish, anonimlashtirish va xavfsiz saqlash. Model natijasi kimgadir nohaq zarar yetkazmasligi (algoritmik adolat) ham multidisiplinar masala.</p></div>
+
+  <div class="w-quiz" data-title="Kimning ishi?"><script type="application/json">
+  [{"q":"Har kecha 02:00 da Korzinka filiallaridan cheklarni omborga yuklaydigan jarayonni kim quradi va kuzatadi?","o":["Data Engineer","Data Scientist","Domain Expert","UX dizayner"],"a":0,"e":"ETL va pipeline — data engineer vazifasi."},
+   {"q":"«Yangi tavsiya algoritmi o‘rtacha chekni oshirdimi?» degan A/B testni kim loyihalaydi va baholaydi?","o":["Data Scientist","Data Engineer","BI Developer","Tizim administratori"],"a":0,"e":"Eksperiment dizayni va statistik xulosa — data scientist."},
+   {"q":"Shifoxona ma’lumotlari bo‘yicha modelda qaysi tahlillar klinik jihatdan muhimligini kim aytadi?","o":["Domain Expert (shifokor)","ML Engineer","Data Engineer","BI Developer"],"a":0,"e":"Soha bilimi — multidisiplinarlikning ajralmas qismi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibat</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Faqat o‘rtachaga qarash</td><td>Qiyshiq taqsimotda noto‘g‘ri «tipik» qiymat</td><td>Mediana, kvartillar va gistogrammani ham ko‘ring</td></tr>
+    <tr><td>Korrelyatsiyani sababiyat deb talqin qilish</td><td>Noto‘g‘ri biznes qarorlari</td><td>Yashirin omillarni tekshiring, eksperiment o‘tkazing</td></tr>
+    <tr><td>Bazaviy chastotani e’tiborsiz qoldirish</td><td>«99% aniq» tizim aslida ko‘p yolg‘on signal beradi</td><td>Bayes bilan aposterior ehtimolni, precision/recall’ni hisoblang</td></tr>
+    <tr><td>Naive Bayes’da tekislashsiz ehtimollar</td><td>Bitta yangi so‘z natijani 0 qiladi</td><td>Laplas (+1) tekislash va logarifmlar</td></tr>
+    <tr><td>Dispersiyani n ga emas, (n−1) ga bo‘lish farqini bilmaslik</td><td>Kichik tanlanmada dispersiya kam baholanadi</td><td>Tanlanma uchun <code>ddof=1</code></td></tr>
+    <tr><td>O(n²) algoritmni katta ma’lumotga qo‘llash</td><td>Soatlab hisob, server «qotadi»</td><td>Xesh, indeks, saralash, namuna olish</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Xatoni toping: mediana" data-desc="Funksiya juft sonli ro‘yxat uchun ham to‘g‘ri mediana qaytarishi kerak. Ikki xato bor. To‘g‘ri dastur kiritilgan sonlarning medianasini chiqaradi." data-stdin="7 1 5 3">
+  <script type="text/plain" class="kod">
+def mediana(a):
+    n = len(a)
+    if n % 2 == 1:
+        return a[n // 2]
+    return (a[n // 2] + a[n // 2 + 1]) / 2
+
+sonlar = list(map(int, input().split()))
+print(mediana(sonlar))
+  </script>
+  <script type="application/json" class="testlar">[{"in":"7 1 5 3","out":"4.0","nom":"juft n"},{"in":"9 2 7","out":"7","nom":"toq n"},{"in":"10 40 20 30 50 60","out":"35.0","nom":"6 ta son"}]</script>
+  <script type="text/plain" class="yechim">
+def mediana(a):
+    a = sorted(a)
+    n = len(a)
+    if n % 2 == 1:
+        return a[n // 2]
+    return (a[n // 2 - 1] + a[n // 2]) / 2
+
+sonlar = list(map(int, input().split()))
+print(mediana(sonlar))
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Data mining = statistika (ishonchlilik) + ML (bashorat) + MB (masshtab) + soha bilimi.</li>
+    <li>Mediana va IQR — robast; o‘rtacha va standart og‘ish — chetlanishlarga sezgir.</li>
+    <li>Nazoratli (yorliqli: tasniflash, regressiya), nazoratsiz (klasterlash, assotsiatsiya), mustahkamlovchi (mukofot).</li>
+    <li>Bayes: <code>P(F|S) = P(S|F)P(F) / P(S)</code>; kam uchraydigan hodisada signal ko‘pincha yolg‘on.</li>
+    <li>Naive Bayes: apriori × so‘zlar ehtimollari, Laplas +1, logarifmlar yig‘indisi.</li>
+    <li>Algoritm murakkabligi: O(n²) katta ma’lumotda yaroqsiz — xesh, indeks, saralash.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-chat:</span><b>Telegram</b>Spam filtrlari ko‘pincha Naive Bayes va boshqa ehtimoliy modellardan boshlanadi.</div>
+    <div><span class="e">:ik-qalqon:</span><b>Bank skoringi</b>Statistika (risk), ML (model), MB (kredit tarixi) va huquq (adolatli qaror) birga ishlaydi.</div>
+    <div><span class="e">:ik-talaba:</span><b>Universitet</b>Davomat va oraliq ballar bo‘yicha sessiya natijasini bashorat qilish — kichik, lekin multidisiplinar loyiha.</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"Deep Learning — mashinaviy o‘rganishning bir qismi.","a":true,"e":"AI ⊃ ML ⊃ DL."},
+   {"s":"Laplas tekislashi so‘z hech uchramagan holda ham nolga teng bo‘lmagan ehtimol beradi.","a":true,"e":"Har bir sanoqqa 1 qo‘shiladi, maxrajga lug‘at hajmi |V|."},
+   {"s":"P(S|F) va P(F|S) har doim teng.","a":false,"e":"Bu — eng keng tarqalgan ehtimoliy xato. Ular Bayes formulasi orqali bog‘langan, lekin P(F) ga bog‘liq ravishda keskin farq qiladi."},
+   {"s":"O(n log n) algoritm katta n da O(n²) dan sekinroq.","a":false,"e":"Aksincha: n log n juda sekin o‘sadi."},
+   {"s":"Soha mutaxassisi (domain expert) faqat loyiha oxirida, natijani tasdiqlash uchun kerak.","a":false,"e":"U boshidan kerak: to‘g‘ri savol, to‘g‘ri belgilar va natija talqini uchun."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Kod topshiriqlari" data-sub="Amaliyot">
+  <h2>Kod topshiriqlari</h2>
+  <p class="lead-p">Natijani namunadagidek chiqaring va <b>Tekshirish</b> tugmasini bosing. <code>input()</code> taklif matnisiz yoziladi.</p>
+  <div class="w-py" data-title="1. Tavsifiy statistika" data-desc="Bir qatorda bo‘sh joy bilan ajratilgan butun sonlar kiritiladi. Uch qatorda chiqaring: «O‘rtacha: X» (2 xona aniqlikda), «Min: A, Max: B», «Oraliq: C» (Max − Min). Kutubxona ishlatmang." data-stdin="78 85 62 91 70">
+  <script type="text/plain" class="kod">
+a = list(map(int, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in":"78 85 62 91 70","out":"O‘rtacha: 77.20\nMin: 62, Max: 91\nOraliq: 29","nom":"5 ta ball"},{"in":"10 10 10","out":"O‘rtacha: 10.00\nMin: 10, Max: 10\nOraliq: 0","nom":"bir xil"},{"in":"-5 15","out":"O‘rtacha: 5.00\nMin: -5, Max: 15\nOraliq: 20","nom":"manfiy"}]</script>
+  <script type="text/plain" class="yechim">
+a = list(map(int, input().split()))
+print(f"O‘rtacha: {sum(a) / len(a):.2f}")
+print(f"Min: {min(a)}, Max: {max(a)}")
+print(f"Oraliq: {max(a) - min(a)}")
+  </script></div>
+
+  <div class="w-py" data-title="2. Bayes kalkulyatori" data-desc="Uch qatorda foizlarda kiritiladi: firibgarlik chastotasi P(F), sezgirlik P(S|F), o‘ziga xoslik P(¬S|¬F). P(F|S) ni foizda, 2 xona aniqlikda «P(F|S) = X%» ko‘rinishida chiqaring." data-stdin="1\n99\n99">
+  <script type="text/plain" class="kod">
+pf = float(input()) / 100
+sens = float(input()) / 100
+spec = float(input()) / 100
+  </script>
+  <script type="application/json" class="testlar">[{"in":"1\n99\n99","out":"P(F|S) = 50.00%","nom":"1%, 99%, 99%"},{"in":"0.1\n99\n99","out":"P(F|S) = 9.02%","nom":"0.1%"},{"in":"10\n90\n95","out":"P(F|S) = 66.67%","nom":"10%, 90%, 95%"}]</script>
+  <script type="text/plain" class="yechim">
+pf = float(input()) / 100
+sens = float(input()) / 100
+spec = float(input()) / 100
+ps = sens * pf + (1 - spec) * (1 - pf)
+print(f"P(F|S) = {sens * pf / ps * 100:.2f}%")
+  </script></div>
+
+  <div class="w-sql" data-title="3. Fanlar bo‘yicha o‘rtacha va tarqoqlik" data-desc="Har bir fan uchun talabalar soni (n), o‘rtacha ball (ortacha, 1 xona) va bosh to‘plam dispersiyasini (dispersiya, 1 xona: AVG(x²) − AVG(x)²) chiqaring; dispersiya bo‘yicha kamayish tartibida." data-rows="7">
+  <script type="text/plain" class="baza">
+CREATE TABLE baho(talaba TEXT, fan TEXT, ball INTEGER);
+INSERT INTO baho VALUES ('Aziz','Statistika',80),('Malika','Statistika',82),('Sardor','Statistika',78),('Aziz','ML',95),('Malika','ML',60),('Sardor','ML',70),('Aziz','MB',88),('Malika','MB',90),('Sardor','MB',55);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT fan, COUNT(*) AS n
+FROM baho
+GROUP BY fan;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT fan, COUNT(*) AS n,
+       ROUND(AVG(ball), 1) AS ortacha,
+       ROUND(AVG(ball*ball) - AVG(ball)*AVG(ball), 1) AS dispersiya
+FROM baho
+GROUP BY fan
+ORDER BY dispersiya DESC;
+  </script></div>
+
+  <div class="boss">
+    <h3>Boss level: o‘z Naive Bayes’ingiz</h3>
+    <p>Birinchi qatorda n — o‘quv xabarlari soni, keyin n ta qator «sinf|matn» (sinf: <code>spam</code> yoki <code>oddiy</code>), oxirgi qatorda tasniflanadigan xabar. Laplas tekislashi (+1) va lug‘at hajmi |V| (o‘quv to‘plamidagi barcha turli so‘zlar) bilan multinomial Naive Bayes’ni hisoblang. Ikkala sinf uchun log-ehtimolni 3 xona aniqlikda «spam: X» va «oddiy: Y» ko‘rinishida, so‘ng «Qaror: sinf» ni chiqaring (teng bo‘lsa — oddiy). <span class="xp">+80 XP</span></p>
+    <div class="w-py" data-title="Naive Bayes tasniflagichi" data-stdin="4\nspam|bepul yutuq oling\nspam|yutuq havolani bosing\noddiy|seminar bugun\noddiy|bugun uyga vazifa\nbepul yutuq bugun">
+    <script type="text/plain" class="kod">
+import math
+n = int(input())
+oquv = [input().split("|") for _ in range(n)]
+xabar = input()
+# davom ettiring
+  </script>
+    <script type="application/json" class="testlar">[{"in":"4\nspam|bepul yutuq oling\nspam|yutuq havolani bosing\noddiy|seminar bugun\noddiy|bugun uyga vazifa\nbepul yutuq bugun","out":"spam: -7.026\noddiy: -7.512\nQaror: spam","nom":"spam xabar"},{"in":"4\nspam|bepul yutuq oling\nspam|yutuq havolani bosing\noddiy|seminar bugun\noddiy|bugun uyga vazifa\nseminar bugun","out":"spam: -6.109\noddiy: -4.180\nQaror: oddiy","nom":"oddiy xabar"},{"in":"3\nspam|pul pul pul\noddiy|dars\noddiy|dars jadvali\npul dars","out":"spam: -3.296\noddiy: -2.890\nQaror: oddiy","nom":"takror so‘zlar"}]</script>
+    <script type="text/plain" class="yechim">
+import math
+n = int(input())
+oquv = [input().split("|") for _ in range(n)]
+xabar = input()
+sinflar = ["spam", "oddiy"]
+hujjat = {s: 0 for s in sinflar}
+sanoq = {s: {} for s in sinflar}
+lugat = set()
+for sinf, matn in oquv:
+    hujjat[sinf] += 1
+    for soz in matn.split():
+        sanoq[sinf][soz] = sanoq[sinf].get(soz, 0) + 1
+        lugat.add(soz)
+natija = {}
+for s in sinflar:
+    jami = sum(sanoq[s].values())
+    lp = math.log(hujjat[s] / n)
+    for soz in xabar.split():
+        lp += math.log((sanoq[s].get(soz, 0) + 1) / (jami + len(lugat)))
+    natija[s] = lp
+    print(f"{s}: {lp:.3f}")
+print("Qaror:", "spam" if natija["spam"] > natija["oddiy"] else "oddiy")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="2-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"Qaysi ko‘rsatkich chetlanishlarga (outlier) eng kam sezgir?","o":["Mediana","O‘rtacha","Standart og‘ish","Dispersiya"],"a":0,"e":"Mediana saralangan qatorning o‘rtasi — chetdagi katta qiymatlar unga ta’sir qilmaydi."},
+   {"q":"Mijozlarni yorliqlarsiz xarid uslubi bo‘yicha guruhlash qaysi o‘rganish turiga kiradi?","o":["Nazoratsiz","Nazoratli","Mustahkamlovchi","Yarim nazoratli"],"a":0,"e":"Yorliq yo‘q — klasterlash, nazoratsiz."},
+   {"q":"Bayes teoremasida P(F) nima deb ataladi?","o":["Apriori ehtimol","Aposterior ehtimol","Sezgirlik","Haqiqatga o‘xshashlik"],"a":0,"e":"Dalilgacha bo‘lgan dastlabki ehtimol — apriori."},
+   {"q":"P(F)=1%, sezgirlik 99%, o‘ziga xoslik 99%. P(F|S) taxminan nechaga teng?","o":["50%","99%","1%","90%"],"a":0,"e":"0,0099 / (0,0099 + 0,0099) = 0,5."},
+   {"q":"Naive Bayes’ning «sodda» farazi nima?","o":["Belgilar sinf berilganda o‘zaro mustaqil","Barcha sinflar teng ehtimolli","Ma’lumot normal taqsimlangan","Belgilar soni ikkitadan oshmaydi"],"a":0,"e":"Shartli mustaqillik farazi."},
+   {"q":"Laplas tekislashi qaysi muammoni hal qiladi?","o":["Uchramagan so‘z uchun nol ehtimol","Juda katta lug‘at","Sinflar nomutanosibligi","Sekin hisoblash"],"a":0,"e":"+1 qo‘shish nol ko‘paytuvchini yo‘qotadi."},
+   {"q":"Pirson korrelyatsiya koeffitsienti qaysi oraliqda bo‘ladi?","o":["[−1; 1]","[0; 1]","[0; ∞)","[−∞; ∞]"],"a":0,"e":"−1 — to‘liq teskari, 1 — to‘liq to‘g‘ri chiziqli bog‘lanish."},
+   {"q":"1 mln yozuvda barcha juftlarni solishtiruvchi algoritm murakkabligi qanday?","o":["O(n²)","O(n)","O(log n)","O(n log n)"],"a":0,"e":"n(n−1)/2 juft — kvadratik."},
+   {"q":"AI, ML va Deep Learning o‘rtasidagi munosabat qaysi?","o":["AI ⊃ ML ⊃ DL","DL ⊃ ML ⊃ AI","ML ⊃ AI ⊃ DL","Ular kesishmaydi"],"a":0,"e":"DL — ML ichida, ML — AI ichida."},
+   {"q":"Data mining loyihasida «to‘g‘ri savol va to‘g‘ri belgilar»ni kim ta’minlaydi?","o":["Soha mutaxassisi (domain expert)","Faqat algoritm","Faqat MB administratori","Dizayner"],"a":0,"e":"Soha bilimi — multidisiplinarlikning asosiy qismi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Statistika, mashinaviy o‘rganish va ma’lumotlar bazasi data mining’ga qanday hissa qo‘shadi?</summary><p>Statistika — ishonchlilik va noaniqlikni o‘lchash, ML — bashorat qiluvchi modellar, MB — katta hajmni samarali saqlash va so‘rash (indeks, optimizator, OLAP).</p></details>
+    <details class="qa"><summary>O‘rtacha va mediana qachon farq qiladi? Qaysi birini qachon tanlash kerak?</summary><p>Qiyshiq taqsimot va chetlanishlar bo‘lganda. Maosh, narx, to‘lov kabi ma’lumotlarda mediana; simmetrik taqsimotda o‘rtacha.</p></details>
+    <details class="qa"><summary>Dispersiya va standart og‘ish formulalarini yozing. Nega tanlanmada (n−1) ga bo‘linadi?</summary><p><code>s² = Σ(xᵢ − x̄)²/(n−1)</code>, <code>s = √s²</code>. (n−1) — siljimagan baho (Bessel tuzatmasi): o‘rtacha ham tanlanmadan hisoblangani uchun bitta erkinlik darajasi yo‘qoladi.</p></details>
+    <details class="qa"><summary>Nazoratli, nazoratsiz va mustahkamlovchi o‘rganishga misol keltiring.</summary><p>Nazoratli — kredit qaytarilishini bashorat; nazoratsiz — mijozlar segmentatsiyasi; mustahkamlovchi — svetofor vaqtini mukofot asosida moslash.</p></details>
+    <details class="qa"><summary>Bayes teoremasini yozing va har bir hadning ma’nosini tushuntiring.</summary><p><code>P(A|B) = P(B|A)·P(A)/P(B)</code>: apriori P(A), haqiqatga o‘xshashlik P(B|A), dalil ehtimoli P(B), aposterior P(A|B).</p></details>
+    <details class="qa"><summary>Bazaviy chastota xatosi nima? Payme misolida tushuntiring.</summary><p>Hodisaning kam uchrashini hisobga olmaslik. Firibgarlik 0,1% bo‘lsa, 99% aniq tizim signallarining ~91% i yolg‘on bo‘ladi.</p></details>
+    <details class="qa"><summary>Naive Bayes qanday ishlaydi va Laplas tekislashi nima uchun kerak?</summary><p>Sinf apriori ehtimoli va har bir so‘zning sinfdagi shartli ehtimollari ko‘paytiriladi (log — yig‘indi); eng katta qiymatli sinf tanlanadi. Tekislash uchramagan so‘z uchun nol ehtimolning oldini oladi.</p></details>
+    <details class="qa"><summary>Informatika data mining’da qanday rol o‘ynaydi?</summary><p>Algoritm murakkabligi, ma’lumot tuzilmalari (xesh, daraxt, indeks), parallel va taqsimlangan hisoblash — katta hajmdagi ma’lumotda yechimni amalga oshirish imkoniyati.</p></details>
+    <details class="qa"><summary>Intellektual tahlilning multidisiplinarligi deganda nima tushuniladi?</summary><p>Bir loyihada statistika, ML, MB, ehtimollik, informatika, vizualizatsiya, soha bilimi va huquq-etikaning birgalikda qo‘llanishi.</p></details>
+    <details class="qa"><summary>Data loyiha jamoasidagi asosiy rollarni va ularning vazifalarini ayting.</summary><p>Data engineer (pipeline, ombor), BI developer (hisobot), data scientist (model, eksperiment), ML engineer (joylash, monitoring), domain expert (masala va talqin).</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Data warehousingda vaqt omilining ahamiyati. Data mining tushunchasi va asosiy maqsadlarini tahlil qilish.»</b> (5 soat).</p>
+  <ol class="num-list">
+    <li>Ombordagi vaqt o‘lchovi (dim_vaqt: kun, hafta, oy, chorak, yil, bayram belgisi) nima uchun kerakligini 1–2 sahifada izohlang; «time-variant» xususiyati bo‘lmasa qaysi savollarga javob berib bo‘lmasligini misollar bilan ko‘rsating.</li>
+    <li>Data mining’ning asosiy maqsadlarini (tavsiflash, assotsiatsiya, tasniflash, bashorat, klasterlash, anomaliyani aniqlash) variantingizdagi masala misolida yozing.</li>
+    <li>Masalangiz uchun qaysi fanlar (statistika, ML, MB, ehtimollik, informatika, soha bilimi) kerakligini va nima uchunligini jadvalda ko‘rsating.</li>
+    <li>Sodda statistik tahlil qiling: 15–20 qiymatli ma’lumot to‘plang (yoki o‘ylab toping) va Python’da o‘rtacha, mediana, std, kvartillarni hisoblang.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Payme: firibgarlik signallari — oylar bo‘yicha dinamika va Bayes bahosi.","Uzum Market: kunlik buyurtmalar soni — hafta kunlari bo‘yicha farq.","Korzinka: non va sut savdosi o‘rtasidagi korrelyatsiya.","Toshkent metrosi: soatlik yo‘lovchi oqimi — tavsifiy statistika.","Talabalar: davomat va yakuniy ball bog‘liqligi (regressiya).","hh.uz: IT vakansiyalardagi maosh — o‘rtacha va mediana farqi.","Telegram kanal: postlar ko‘rishlar soni — chetlanishlarni aniqlash.","Humo kartasi: haftalik xarajatlar — IQR bo‘yicha shubhali to‘lovlar.","my.gov.uz: murojaatlarni ko‘rib chiqish muddati — taqsimot tahlili.","Makro: aksiya va savdo hajmi — A/B taqqoslash.","Shifoxona: qabulga yozilgan bemorlar soni — mavsumiylik.","Mobil operator: oylik internet trafigi — mijoz guruhlari bo‘yicha statistika."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Vaqt omilining ahamiyati misollar bilan asoslangan</td><td>1</td></tr>
+    <tr><td>Data mining maqsadlari masalaga to‘g‘ri bog‘langan</td><td>1</td></tr>
+    <tr><td>Fanlar jadvali to‘liq va asosli</td><td>1</td></tr>
+    <tr><td>Python’da statistik hisob to‘g‘ri bajarilgan va talqin qilingan</td><td>2</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Uch ota-ona</b>Statistika — ishonch, ML — bashorat, MB — masshtab.</div>
+    <div><b>Tavsifiy statistika</b>O‘rtacha, mediana, moda, dispersiya, std, kvartillar, korrelyatsiya.</div>
+    <div><b>O‘rganish turlari</b>Nazoratli, nazoratsiz, yarim nazoratli, mustahkamlovchi.</div>
+    <div><b>Bayes</b>P(F|S) = P(S|F)P(F)/P(S) — bazaviy chastotani unutmang.</div>
+    <div><b>Naive Bayes</b>Shartli mustaqillik, Laplas +1, log-yig‘indi.</div>
+    <div><b>Informatika</b>O(n²) → O(n): xesh, indeks va saralash katta ma’lumotni hal qiladi.</div>
+    <div><b>AI ⊃ ML ⊃ DL</b>Data mining ML bilan kesishadi, lekin undan kengroq.</div>
+    <div><b>Multidisiplinarlik</b>Soha bilimi, huquq va etika — texnik fanlar kabi muhim.</div>
+  </div>
+</section>

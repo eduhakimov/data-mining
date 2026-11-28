@@ -1,0 +1,541 @@
+<!--meta
+{
+  "lead": "Uzum’da smartfon savatchaga tushishi bilan «Bu mahsulot bilan birga olishadi: chexol, himoya oynasi» bloki chiqadi. Korzinka esa non va sutni do‘konning ikki chetiga qo‘yadi. Bu qarorlar orqasida <b>assotsiatsiya qoidalari</b> turadi: «non olganlarning 83 foizi sut ham oladi». Bu darsda tez-tez uchraydigan to‘plamlarni topishni, <b>Apriori</b> algoritmini (oddiy Python’da), support, confidence, lift o‘lchovlarini va qoida «kuchli» ko‘rinsa ham aslida <b>salbiy korrelyatsiya</b> bo‘lishi mumkinligini interaktiv panjarada va issiqlik xaritasida o‘rganasiz.",
+  "goals": [
+    "tranzaksion ma’lumotda itemset, support count, nisbiy support, tez-tez uchraydigan, yopiq va maksimal to‘plam tushunchalarini qo‘llay olasiz",
+    "assotsiatsiya qoidasining support, confidence va lift qiymatlarini qo‘lda va kodda hisoblay olasiz",
+    "Apriori xossasi (anti-monotonlik) asosida nomzodlarni generatsiya qilish va kesishni qadamma-qadam bajara olasiz",
+    "Apriori algoritmini oddiy Python’da yozib, qoidalarni min_sup va min_conf bo‘yicha filtrlay olasiz",
+    "lift, χ² va null-invariant o‘lchovlar (all_confidence, Kulczynski, cosine) yordamida qoidaning haqiqiy korrelyatsiyasini baholay olasiz",
+    "Pearson korrelyatsiyasi, Jaccard va kosinus o‘xshashligini hisoblab, korrelyatsiya matritsasini issiqlik xaritasi sifatida talqin qila olasiz"
+  ],
+  "z": "Kim nimani birga oladi?",
+  "pyto": "Savat — bu to‘plam: tartib ham, miqdor ham muhim emas, faqat «bor yoki yo‘q». Shu soddalik tufayli millionlab chekdan qonuniyat topish mumkin. Lekin ehtiyot bo‘ling: «ko‘p birga uchraydi» hali «bir-biriga bog‘liq» degani emas."
+}
+-->
+<div class="hook"><b class="q">Non olgan har 10 kishidan 8 tasi sut ham oladi — demak, non sut savdosini oshiradimi?</b><p>Bunday xulosa juda jozibali, lekin xato bo‘lishi mumkin. Agar do‘konga kirgan <b>har kimning</b> 85 foizi baribir sut olsa, «non → sut» qoidasi hech qanday yangi ma’lumot bermaydi — hatto non olganlar sutni <b>kamroq</b> oladi! Ma’lumotlarni intellektual tahlil qilishda «tez-tez birga uchrash» (support, confidence) va «haqiqiy bog‘liqlik» (lift, korrelyatsiya) — ikki xil narsa. Bugun ikkalasini ham hisoblashni va farqlashni o‘rganamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval atamaning ma’nosini o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Tranzaksiya (transaction)","d":"Bitta xarid hodisasidagi elementlar to‘plami: chek, savat, buyurtma. Masalan, T1 = {non, sut, tuxum}."},
+   {"t":"Elementlar to‘plami (itemset)","d":"Elementlarning istalgan to‘plami. k ta elementdan iborat bo‘lsa — k-itemset: {non, sut} — 2-itemset."},
+   {"t":"Support (qo‘llab-quvvatlash)","d":"To‘plamni o‘z ichiga olgan tranzaksiyalar soni (support count) yoki ulushi: sup(X) = |{T : X ⊆ T}| / N."},
+   {"t":"Tez-tez uchraydigan to‘plam (frequent itemset)","d":"Support’i min_sup chegarasidan kam bo‘lmagan to‘plam."},
+   {"t":"Assotsiatsiya qoidasi","d":"X → Y ko‘rinishidagi implikatsiya (X ∩ Y = ∅): «X olinsa, Y ham olinadi». Masalan, {smartfon} → {chexol}."},
+   {"t":"Confidence (ishonchlilik)","d":"conf(X → Y) = sup(X ∪ Y) / sup(X) — X bor tranzaksiyalarda Y ham uchrash ehtimoli P(Y | X)."},
+   {"t":"Lift","d":"lift(X → Y) = conf(X → Y) / sup(Y). 1 dan katta — musbat bog‘liqlik, 1 — mustaqil, 1 dan kichik — salbiy bog‘liqlik."},
+   {"t":"Apriori xossasi","d":"Tez-tez uchraydigan to‘plamning har bir qism to‘plami ham tez-tez uchraydi. Teskarisi: biror qism to‘plami siyrak bo‘lsa, to‘plamning o‘zi ham siyrak."},
+   {"t":"Yopiq va maksimal to‘plam","d":"Yopiq: hech bir ustki to‘plami bir xil support’ga ega emas. Maksimal: hech bir ustki to‘plami tez-tez uchramaydi. Maksimal ⊆ yopiq ⊆ tez-tez uchraydigan."},
+   {"t":"Korrelyatsiya koeffitsienti (Pearson r)","d":"Ikki sonli o‘zgaruvchi orasidagi chiziqli bog‘liqlik o‘lchovi: −1 dan +1 gacha. 0 ga yaqin — chiziqli bog‘liqlik yo‘q."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Frequent itemsets" data-sub="9.1-mavzu">
+  <h2>Tez-tez uchraydigan elementlar to‘plami (frequent itemsets)</h2>
+  <p class="lead-p">Savat tahlili (market basket analysis) — data mining’ning eng mashhur masalalaridan biri. Kirish: tranzaksiyalar bazasi. Chiqish: tez-tez birga uchraydigan elementlar guruhlari. Muammo — mumkin bo‘lgan to‘plamlar soni: d ta mahsulot uchun <b>2<sup>d</sup> − 1</b> ta bo‘sh bo‘lmagan to‘plam. Korzinka’dagi 10 000 ta mahsulot uchun bu son 3000 xonali!</p>
+
+  <div class="table-wrap"><div class="cap">9.1-jadval. Korzinka filialidagi 8 ta chek (o‘quv ma’lumoti)</div>
+  <table><thead><tr><th>TID</th><th>Elementlar</th></tr></thead><tbody>
+    <tr><td>T1</td><td>Non, Sut, Tuxum</td></tr>
+    <tr><td>T2</td><td>Non, Choy, Shakar</td></tr>
+    <tr><td>T3</td><td>Non, Sut, Choy, Shakar</td></tr>
+    <tr><td>T4</td><td>Sut, Tuxum</td></tr>
+    <tr><td>T5</td><td>Non, Sut, Shakar</td></tr>
+    <tr><td>T6</td><td>Choy, Shakar</td></tr>
+    <tr><td>T7</td><td>Non, Sut, Choy, Shakar</td></tr>
+    <tr><td>T8</td><td>Non, Sut, Tuxum</td></tr>
+  </tbody></table></div>
+  <p>Masalan, {Non, Sut} to‘plami T1, T3, T5, T7, T8 cheklarida bor: <b>support count = 5</b>, nisbiy support = 5/8 = 62,5%. min_sup = 3 (37,5%) bo‘lsa, u tez-tez uchraydigan to‘plam.</p>
+
+  <h3>Simulyator: elementlar to‘plamlari panjarasi</h3>
+  <p>Beshta mahsulotdan tuzilgan 31 ta to‘plam bitta panjarada. <b>min_sup</b> ni o‘zgartiring va «Apriori qadami» tugmasi bilan algoritmni daraja-baraja yurgizing. Sariq — tez-tez uchraydigan, qizil chegara — hisoblangan, lekin siyrak nomzod, kulrang shtrix — Apriori xossasi bo‘yicha <b>hisoblamasdan</b> kesilgan to‘plam. Tugunni bosib, u qaysi cheklarda borligini ko‘ring.</p>
+  <div class="card" id="m09-lat">
+    <style>
+      #m09-lat{border:1px solid rgba(245,184,61,.4)}
+      #m09-lat svg{width:100%;height:auto;background:#0E0B07;border-radius:12px;border:1px solid var(--line)}
+      #m09-lat .nd{cursor:pointer}
+      #m09-lat .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+      #m09-lat input[type=range]{accent-color:var(--accent)}
+      #m09-lat .kp{display:flex;flex-wrap:wrap;gap:16px;font-size:.9rem;margin-bottom:6px}
+      #m09-lat .kp b{font-family:var(--f-mono);color:var(--accent)}
+      #m09-lat .info{font-size:.9rem;color:var(--text-2);min-height:22px}
+      #m09-lat .rules{overflow:auto;max-height:260px;margin-top:8px}
+      #m09-lat .rules table{border-collapse:collapse;width:100%;font:500 .8rem var(--f-mono)}
+      #m09-lat .rules th,#m09-lat .rules td{border:1px solid var(--line);padding:3px 7px;text-align:right}
+      #m09-lat .rules th{color:var(--accent)}#m09-lat .rules td.t{text-align:left}
+      #m09-lat .rules .up{color:#34D399}#m09-lat .rules .dn{color:#FB7185}
+    </style>
+    <div class="ctl"><label>min_sup (count): <b class="m09-msv">3</b> <input type="range" min="1" max="6" value="3" class="m09-ms" aria-label="min_sup"></label>
+      <button type="button" class="btn sm primary m09-step">Apriori qadami ▸</button><button type="button" class="btn sm m09-all">Hammasi</button><button type="button" class="btn sm m09-rst">↺ Qaytadan</button></div>
+    <div class="kp"><span>Ko‘rilgan daraja: <b class="m09-lv">0</b></span><span>Hisoblangan nomzodlar: <b class="m09-nc">0</b></span><span>Kesilgan (hisoblanmagan): <b class="m09-np">0</b></span><span>Tez-tez uchraydigan: <b class="m09-nf">0</b></span></div>
+    <svg viewBox="0 0 780 360" role="img" aria-label="Itemset panjarasi"></svg>
+    <div class="info">Tugunni bosing.</div>
+    <div class="ctl"><label>min_conf: <b class="m09-mcv">60%</b> <input type="range" min="30" max="100" step="5" value="60" class="m09-mc" aria-label="min_conf"></label><span style="font-size:.88rem;color:var(--muted)">Qoidalar faqat ko‘rilgan darajalardagi tez-tez uchraydigan to‘plamlardan tuziladi.</span></div>
+    <div class="rules"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m09-lat'); if(!w) return;
+    var I=['Non','Sut','Choy','Shakar','Tuxum'], AB=['N','S','C','Sh','T'];
+    var T=[[0,1,4],[0,2,3],[0,1,2,3],[1,4],[0,1,3],[2,3],[0,1,2,3],[0,1,4]], NT=T.length;
+    var sets=[]; for(var m=1;m<32;m++){ var s=[]; for(var b=0;b<5;b++) if(m&(1<<b)) s.push(b); sets.push({m:m,items:s,k:s.length}); }
+    sets.forEach(function(x){ x.tids=[]; T.forEach(function(t,i){ if(x.items.every(function(e){return t.indexOf(e)>=0;})) x.tids.push(i+1); }); x.sup=x.tids.length; });
+    var byM={}; sets.forEach(function(x){ byM[x.m]=x; });
+    var lv=0, ms=3;
+    var pos={}, cnt=[0,0,0,0,0,0];
+    sets.forEach(function(x){ var row=x.k, n=[0,5,10,10,5,1][row], i=cnt[row]++; var gap=780/(n+1); pos[x.m]={x:gap*(i+1),y:330-(row-1)*72}; });
+    function status(x){
+      if(x.k>lv) return 'hidden';
+      if(x.k===1) return x.sup>=ms?'f':'i';
+      var ok=x.items.every(function(e){ var sm=x.m&~(1<<e); return byM[sm].sup>=ms && status(byM[sm])==='f'; });
+      if(!ok) return 'p';
+      return x.sup>=ms?'f':'i';
+    }
+    function name(x){ return x.items.map(function(e){return AB[e];}).join('·'); }
+    function full(x){ return '{'+x.items.map(function(e){return I[e];}).join(', ')+'}'; }
+    function draw(){
+      var s=w.querySelector('svg'), h='';
+      sets.forEach(function(x){ if(x.k===1) return; x.items.forEach(function(e){ var p=byM[x.m&~(1<<e)], a=pos[x.m], b=pos[p.m]; h+='<line x1="'+a.x+'" y1="'+(a.y+14)+'" x2="'+b.x+'" y2="'+(b.y-14)+'" stroke="rgba(140,131,111,.22)"/>'; }); });
+      var nc=0,np=0,nf=0;
+      sets.forEach(function(x){ var st=status(x), p=pos[x.m], fill='#1D1912', stroke='#3a3020', tc='#5c5444', dash='';
+        if(st==='f'){ fill='rgba(245,184,61,.85)'; stroke='#F5B83D'; tc='#14110C'; nf++; nc++; }
+        else if(st==='i'){ stroke='#FB7185'; tc='#F4EEE2'; nc++; }
+        else if(st==='p'){ stroke='#8C836F'; dash=' stroke-dasharray="4 3"'; tc='#8C836F'; np++; }
+        h+='<g class="nd" data-m="'+x.m+'"><rect x="'+(p.x-34)+'" y="'+(p.y-15)+'" width="68" height="30" rx="8" fill="'+fill+'" stroke="'+stroke+'" stroke-width="1.6"'+dash+'/>'+
+           '<text x="'+p.x+'" y="'+(p.y-2)+'" text-anchor="middle" font-family="JetBrains Mono" font-size="10.5" font-weight="700" fill="'+tc+'">'+name(x)+'</text>'+
+           '<text x="'+p.x+'" y="'+(p.y+10)+'" text-anchor="middle" font-family="Work Sans" font-size="9" fill="'+tc+'">'+(st==='hidden'||st==='p'?(st==='p'?'kesildi':'?'):'sup='+x.sup)+'</text></g>'; });
+      h+='<g font-family="Work Sans" font-size="10" fill="#8C836F">'; for(var k=1;k<=5;k++) h+='<text x="6" y="'+(334-(k-1)*72)+'">k='+k+'</text>'; h+='</g>';
+      s.innerHTML=h;
+      w.querySelector('.m09-lv').textContent=lv; w.querySelector('.m09-nc').textContent=nc; w.querySelector('.m09-np').textContent=np; w.querySelector('.m09-nf').textContent=nf;
+      [].forEach.call(s.querySelectorAll('.nd'),function(g){ g.addEventListener('click',function(){ var x=byM[+g.dataset.m], st=status(x);
+        var txt=full(x)+': cheklar '+(x.tids.length?x.tids.map(function(t){return 'T'+t;}).join(', '):'yo‘q')+' → support count = '+x.sup+' ('+Math.round(100*x.sup/NT)+'%). ';
+        txt+= st==='f'?'Tez-tez uchraydi.': st==='i'?'Nomzod hisoblandi, lekin min_sup dan kichik.': st==='p'?'Apriori uni hisoblamaydi: qism to‘plamlaridan biri siyrak.':'Bu daraja hali ko‘rilmagan.';
+        w.querySelector('.info').textContent=txt; }); });
+      rules();
+    }
+    function rules(){
+      var mc=+w.querySelector('.m09-mc').value/100, out=[];
+      sets.forEach(function(x){ if(x.k<2||status(x)!=='f') return;
+        for(var sub=(x.m-1)&x.m; sub>0; sub=(sub-1)&x.m){ var X=byM[sub], Y=byM[x.m&~sub]; var conf=x.sup/X.sup, lift=conf/(Y.sup/NT);
+          if(conf>=mc-1e-9) out.push({r:full(X)+' → '+full(Y),s:x.sup,c:conf,l:lift}); } });
+      out.sort(function(a,b){return b.l-a.l||b.c-a.c;});
+      var h='<table><thead><tr><th class="t">Qoida</th><th>sup</th><th>conf</th><th>lift</th></tr></thead><tbody>';
+      out.forEach(function(o){ h+='<tr><td class="t">'+o.r+'</td><td>'+o.s+'/'+NT+'</td><td>'+Math.round(o.c*100)+'%</td><td class="'+(o.l>1.001?'up':o.l<0.999?'dn':'')+'">'+o.l.toFixed(2)+'</td></tr>'; });
+      if(!out.length) h+='<tr><td class="t" colspan="4">Qoida yo‘q: darajani oshiring (k ≥ 2) yoki min_conf ni pasaytiring.</td></tr>';
+      w.querySelector('.rules').innerHTML=h+'</tbody></table>';
+    }
+    w.querySelector('.m09-ms').addEventListener('input',function(){ ms=+this.value; w.querySelector('.m09-msv').textContent=ms; draw(); });
+    w.querySelector('.m09-mc').addEventListener('input',function(){ w.querySelector('.m09-mcv').textContent=this.value+'%'; rules(); });
+    w.querySelector('.m09-step').addEventListener('click',function(){ if(lv<5){ lv++; draw(); var f=sets.filter(function(x){return x.k===lv&&status(x)==='f';}).length; w.querySelector('.info').textContent='k = '+lv+': '+(f?f+' ta tez-tez uchraydigan '+lv+'-to‘plam topildi.':'tez-tez uchraydigan to‘plam yo‘q — Apriori shu yerda to‘xtaydi.'); } });
+    w.querySelector('.m09-all').addEventListener('click',function(){ lv=5; draw(); });
+    w.querySelector('.m09-rst').addEventListener('click',function(){ lv=0; draw(); w.querySelector('.info').textContent='Tugunni bosing.'; });
+    draw();
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Kuzating</span><p>min_sup = 3 da {Non, Tuxum} (sup = 2) siyrak. Shuning uchun 3-darajada {Non, Sut, Tuxum} kabi uni o‘z ichiga olgan to‘plamlar <b>umuman hisoblanmaydi</b> — bu Apriori’ning butun kuchi. Brute-force 31 to‘plamni hisoblasa, Apriori ancha kamini hisoblaydi.</p></div>
+
+  <h3>Yopiq va maksimal to‘plamlar</h3>
+  <p>Tez-tez uchraydigan to‘plamlar juda ko‘p bo‘lishi mumkin: agar 100 elementli to‘plam tez-tez uchrasa, uning 2¹⁰⁰ − 1 qism to‘plamining hammasi ham tez-tez uchraydi. Shuning uchun ixcham ifodalar ishlatiladi:</p>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Yopiq (closed) to‘plam</h4><p>X yopiq, agar hech bir ustki to‘plami Y ⊃ X bir xil support’ga ega bo‘lmasa. Yopiq to‘plamlar barcha tez-tez uchraydigan to‘plamlarni <b>support qiymatlari bilan birga</b> yo‘qotishsiz tiklashga imkon beradi. Misolimizda (min_sup = 3) {Choy} (sup 4) yopiq emas: {Choy, Shakar} ham sup = 4.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent-2)">Maksimal (maximal) to‘plam</h4><p>X maksimal, agar u tez-tez uchrasa va hech bir ustki to‘plami tez-tez uchramasa. Eng ixcham, lekin qism to‘plamlarning aniq support’ini bermaydi. Misolda: {Non, Sut, Shakar}, {Non, Choy, Shakar}, {Sut, Tuxum}.</p></div>
+  </div>
+
+  <h3>Support’ni SQL bilan sanash</h3>
+  <p>Omborda tranzaksiyalar odatda «uzun» formatda saqlanadi: <code>(tid, element)</code>. Juftliklarning support’i — jadvalni o‘ziga birlashtirish (self-join) bilan hisoblanadi.</p>
+  <div class="w-sql" data-title="Juftliklar support’i (self-join)" data-rows="8">
+  <script type="text/plain" class="baza">
+CREATE TABLE chek(tid INTEGER, element TEXT);
+INSERT INTO chek VALUES (1,'Non'),(1,'Sut'),(1,'Tuxum'),(2,'Non'),(2,'Choy'),(2,'Shakar'),(3,'Non'),(3,'Sut'),(3,'Choy'),(3,'Shakar'),(4,'Sut'),(4,'Tuxum'),(5,'Non'),(5,'Sut'),(5,'Shakar'),(6,'Choy'),(6,'Shakar'),(7,'Non'),(7,'Sut'),(7,'Choy'),(7,'Shakar'),(8,'Non'),(8,'Sut'),(8,'Tuxum');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT a.element AS e1, b.element AS e2, COUNT(*) AS sup
+FROM chek a JOIN chek b
+  ON a.tid = b.tid AND a.element < b.element   -- har juftlik bir marta
+GROUP BY a.element, b.element
+HAVING COUNT(*) >= 3
+ORDER BY sup DESC, e1, e2;
+  </script></div>
+  <div class="w-sql" data-title="Topshiriq: tez-tez uchraydigan 1-to‘plamlar" data-rows="5" data-desc="min_sup = 4 bo‘lgan yakka elementlarni toping. Ustunlar: element, sup.">
+  <script type="text/plain" class="baza">
+CREATE TABLE chek(tid INTEGER, element TEXT);
+INSERT INTO chek VALUES (1,'Non'),(1,'Sut'),(1,'Tuxum'),(2,'Non'),(2,'Choy'),(2,'Shakar'),(3,'Non'),(3,'Sut'),(3,'Choy'),(3,'Shakar'),(4,'Sut'),(4,'Tuxum'),(5,'Non'),(5,'Sut'),(5,'Shakar'),(6,'Choy'),(6,'Shakar'),(7,'Non'),(7,'Sut'),(7,'Choy'),(7,'Shakar'),(8,'Non'),(8,'Sut'),(8,'Tuxum');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT element, COUNT(*) AS sup
+FROM chek
+-- ...
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT element, COUNT(*) AS sup
+FROM chek
+GROUP BY element
+HAVING COUNT(*) >= 4;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Assotsiatsiya va Apriori" data-sub="9.2-mavzu">
+  <h2>Assotsiatsiya qoidalari va Apriori algoritmi</h2>
+  <p class="lead-p">Assotsiatsiya qoidalarini qidirish ikki bosqichli: (1) barcha tez-tez uchraydigan to‘plamlarni topish — eng qimmat qism; (2) ulardan min_conf shartini qanoatlantiruvchi qoidalarni tuzish. R. Agrawal va R. Srikant 1994-yilda taklif qilgan <b>Apriori</b> birinchi bosqichni samarali bajaradi.</p>
+
+  <div class="callout def"><span class="ct">Formulalar</span><p>X → Y qoidasi uchun (N — tranzaksiyalar soni):<br>
+  <b>support</b>(X → Y) = sup(X ∪ Y) / N = P(X ∪ Y)<br>
+  <b>confidence</b>(X → Y) = sup(X ∪ Y) / sup(X) = P(Y | X)<br>
+  <b>lift</b>(X → Y) = conf(X → Y) / P(Y) = P(X ∪ Y) / (P(X) · P(Y))<br>
+  Bu yerda «X ∪ Y» — X va Y ning <b>barcha</b> elementlarini o‘z ichiga olgan tranzaksiyalar.</p></div>
+
+  <p>Misol: {Non} → {Sut}. sup({Non, Sut}) = 5, sup({Non}) = 6, sup({Sut}) = 6, N = 8. Support = 5/8 = 62,5%; confidence = 5/6 ≈ 83,3%; lift = 0,833 / (6/8) ≈ 1,11 — kuchsiz musbat bog‘liqlik.</p>
+
+  <h3>Apriori algoritmi</h3>
+  <ol class="steps">
+    <li><div class="st-title">L₁ ni topish</div><p>Ma’lumotni bir marta o‘qib, har bir elementning support’ini sanaymiz va min_sup dan kichiklarini tashlaymiz.</p></li>
+    <li><div class="st-title">Birlashtirish (join): C<sub>k</sub> = L<sub>k−1</sub> ⋈ L<sub>k−1</sub></div><p>Birinchi k−2 elementi bir xil bo‘lgan ikki (k−1)-to‘plamni birlashtirib, k-nomzodlar hosil qilinadi: {Non, Sut} + {Non, Shakar} → {Non, Sut, Shakar}.</p></li>
+    <li><div class="st-title">Kesish (prune)</div><p>Nomzodning birorta (k−1)-qism to‘plami L<sub>k−1</sub> da bo‘lmasa, nomzod o‘chiriladi — <b>ma’lumotni o‘qimasdan</b>. Bu Apriori xossasi.</p></li>
+    <li><div class="st-title">Sanash</div><p>Ma’lumotni yana bir marta o‘qib, qolgan nomzodlarning support’ini sanaymiz; min_sup dan kichiklarini tashlab, L<sub>k</sub> ni olamiz.</p></li>
+    <li><div class="st-title">Takrorlash</div><p>L<sub>k</sub> bo‘sh bo‘lmaguncha k ni oshiramiz. Har daraja — ma’lumot bo‘yicha bitta to‘liq o‘tish.</p></li>
+    <li><div class="st-title">Qoidalar</div><p>Har bir tez-tez uchraydigan l uchun har bir bo‘sh bo‘lmagan s ⊂ l: agar sup(l)/sup(s) ≥ min_conf bo‘lsa, s → (l − s) qoidasi chiqariladi.</p></li>
+  </ol>
+
+  <div class="w-py" data-title="Apriori oddiy Python’da" data-desc="MIN_SUP va MIN_CONF ni o‘zgartiring. Natijani yuqoridagi simulyator bilan solishtiring.">
+  <script type="text/plain" class="kod">
+from itertools import combinations
+
+T = [{"Non","Sut","Tuxum"}, {"Non","Choy","Shakar"}, {"Non","Sut","Choy","Shakar"},
+     {"Sut","Tuxum"}, {"Non","Sut","Shakar"}, {"Choy","Shakar"},
+     {"Non","Sut","Choy","Shakar"}, {"Non","Sut","Tuxum"}]
+N, MIN_SUP, MIN_CONF = len(T), 3, 0.6
+
+def sanash(nomzodlar):
+    return {c: sum(1 for t in T if c <= t) for c in nomzodlar}
+
+# L1
+elementlar = sorted({e for t in T for e in t})
+L = {c: s for c, s in sanash([frozenset([e]) for e in elementlar]).items() if s >= MIN_SUP}
+barcha, k = dict(L), 2
+while L:
+    oldingi = list(L)
+    # join: ikki (k-1)-to‘plam birlashmasi k elementli bo‘lsa — nomzod
+    C = {a | b for a in oldingi for b in oldingi if len(a | b) == k}
+    # prune: barcha (k-1)-qism to‘plamlari tez-tez uchrashi kerak
+    C = {c for c in C if all(frozenset(s) in L for s in combinations(c, k - 1))}
+    L = {c: s for c, s in sanash(C).items() if s >= MIN_SUP}
+    print(f"k={k}: nomzodlar {len(C)}, tez-tez uchraydigan {len(L)}")
+    barcha.update(L); k += 1
+
+print("\nTez-tez uchraydigan to‘plamlar:")
+for c, s in sorted(barcha.items(), key=lambda x: (len(x[0]), -x[1])):
+    print(f"  {sorted(c)} sup={s}")
+
+print("\nQoidalar (conf >= {:.0%}):".format(MIN_CONF))
+for l, s in barcha.items():
+    if len(l) < 2: continue
+    for r in range(1, len(l)):
+        for X in map(frozenset, combinations(l, r)):
+            Y = l - X
+            conf = s / barcha[X]
+            lift = conf / (barcha[Y] / N)
+            if conf >= MIN_CONF:
+                print(f"  {sorted(X)} -> {sorted(Y)}: sup={s/N:.2f} conf={conf:.2f} lift={lift:.2f}")
+  </script></div>
+
+  <h3>Apriori’ning zaif tomonlari va muqobillari</h3>
+  <div class="table-wrap"><div class="cap">9.2-jadval. Tez-tez uchraydigan to‘plamlarni qidirish algoritmlari</div>
+  <table><thead><tr><th>Algoritm</th><th>G‘oya</th><th>Afzallik / kamchilik</th></tr></thead><tbody>
+    <tr><td><b>Apriori</b> (1994)</td><td>Daraja-baraja nomzod generatsiyasi + kesish</td><td>Oddiy; lekin ko‘p nomzod (10⁴ ta tez-tez uchraydigan 1-to‘plamdan ~10⁷ juftlik) va ma’lumotni ko‘p marta o‘qish</td></tr>
+    <tr><td><b>FP-Growth</b> (Han, Pei, Yin, 2000)</td><td>Ma’lumot FP-daraxtga siqiladi, nomzodlarsiz rekursiv «o‘stirish»</td><td>Ma’lumotni 2 marta o‘qiydi, odatda ancha tez; daraxt xotiraga sig‘ishi kerak</td></tr>
+    <tr><td><b>Eclat</b> (Zaki, 2000)</td><td>Vertikal format: har element uchun TID ro‘yxati, kesishma bilan support</td><td>Tez kesishmalar; TID ro‘yxatlari katta bo‘lishi mumkin</td></tr>
+  </tbody></table></div>
+
+  <div class="w-trials" data-title="Hisoblang va bashorat qiling"><script type="application/json">
+  [{"t":"Confidence","task":"<p>9.1-jadval bo‘yicha {Choy} → {Shakar} qoidasining confidence’ini hisoblang.</p>","predict":{"q":"conf = ?","o":["50%","80%","100%","4/8"],"a":2},"result":"100%","why":"sup({Choy, Shakar}) = 4, sup({Choy}) = 4 → 4/4 = 1. Choy olgan har bir mijoz shakar ham olgan."},
+   {"t":"Lift","task":"<p>Shu qoida uchun lift’ni hisoblang. sup({Shakar}) = 5, N = 8.</p>","predict":{"q":"lift = ?","o":["0,63","1,0","1,6","5"],"a":2},"result":"1,6","why":"lift = 1 / (5/8) = 1,6 > 1 — musbat bog‘liqlik: choy olinganda shakar ehtimoli o‘rtachadan 1,6 marta yuqori."},
+   {"t":"Teskari qoida","task":"<p>{Shakar} → {Choy} qoidasi-chi?</p>","predict":{"q":"conf va lift qanday?","o":["conf = 80%, lift = 1,6","conf = 100%, lift = 1,6","conf = 80%, lift = 1,25","conf = 50%, lift = 0,8"],"a":0},"result":"conf = 4/5 = 80%, lift = 1,6","why":"Confidence yo‘nalishga bog‘liq (asimmetrik), lift esa simmetrik: lift(X → Y) = lift(Y → X)."},
+   {"t":"Prune","task":"<p>min_sup = 3. L₂ = {NS, NC, NSh, SSh, STx, CSh} (N — Non, S — Sut, C — Choy, Sh — Shakar, Tx — Tuxum). Nomzod {Sut, Choy, Shakar}.</p>","predict":{"q":"Apriori uni sanaydimi?","o":["Ha","Yo‘q — {Sut, Choy} L₂ da yo‘q","Yo‘q — u 3 elementli","Ha, lekin faqat bir marta"],"a":1},"result":"Kesiladi","why":"{Sut, Choy} ning support’i 2 < 3, demak u siyrak. Apriori xossasiga ko‘ra uning ustki to‘plami ham siyrak — ma’lumotni o‘qimasdan tashlanadi."}]
+  </script></div>
+  <div class="w-order" data-title="Apriori bosqichlarini tartiblang"><script type="application/json">
+  ["Har bir elementning support’ini sanab, L₁ ni olish","L₁ ⋈ L₁ birlashtirish orqali C₂ nomzodlarini yaratish","Siyrak qism to‘plamli nomzodlarni kesish (prune)","Ma’lumotni o‘qib, nomzodlar support’ini sanash va L₂ ni olish","L_k bo‘sh bo‘lguncha daraja-baraja takrorlash","Tez-tez uchraydigan to‘plamlardan min_conf bo‘yicha qoidalar tuzish"]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Korrelyatsiya tahlili" data-sub="9.3-mavzu">
+  <h2>Korrelatsiya tahlili va ularning vizual ifodasi</h2>
+  <p class="lead-p">Support va confidence «ko‘p uchraydimi?» degan savolga javob beradi, lekin «bog‘liqmi?» degan savolga emas. Bu bo‘limda qoidalar uchun korrelyatsiya o‘lchovlarini, sonli o‘zgaruvchilar uchun Pearson koeffitsientini, o‘xshashlik o‘lchovlarini va ularni vizual ko‘rsatish usullarini ko‘rib chiqamiz.</p>
+
+  <h3>Kuchli qoida — salbiy korrelyatsiya</h3>
+  <p>Makro do‘konining 10 000 ta chekida: 6 000 tasida <b>choy</b>, 7 500 tasida <b>non</b>, 4 000 tasida ikkalasi ham bor (soddalashtirilgan o‘quv misoli; Han, Kamber, Pei darsligidagi klassik misol asosida).</p>
+  <div class="table-wrap"><div class="cap">9.3-jadval. Kontingentlik jadvali</div>
+  <table><thead><tr><th></th><th>Non bor</th><th>Non yo‘q</th><th>Jami</th></tr></thead><tbody>
+    <tr><td><b>Choy bor</b></td><td>4 000</td><td>2 000</td><td>6 000</td></tr>
+    <tr><td><b>Choy yo‘q</b></td><td>3 500</td><td>500</td><td>4 000</td></tr>
+    <tr><td><b>Jami</b></td><td>7 500</td><td>2 500</td><td>10 000</td></tr>
+  </tbody></table></div>
+  <p>{Choy} → {Non}: support = 40%, confidence = 66,7% — min_sup = 30%, min_conf = 60% bo‘lsa, qoida «kuchli». Lekin P(Non) = 75%! Choy olganlar nonni <b>kamroq</b> oladi: lift = 0,667 / 0,75 ≈ <b>0,89 &lt; 1</b> — salbiy korrelyatsiya.</p>
+
+  <h3>χ² (xi-kvadrat) testi</h3>
+  <p>Mustaqillik gipotezasida kutilgan qiymat: E = (qator jami × ustun jami) / N. Choy va non uchun E = 6000 · 7500 / 10000 = 4500, kuzatilgan esa 4000. χ² = Σ (O − E)² / E:</p>
+  <div class="w-py" data-title="Lift, χ² va null-invariant o‘lchovlar" data-desc="Jadval qiymatlarini o‘zgartiring: masalan, «ikkalasi ham yo‘q» katakchasini 500 dan 100 000 ga oshirib, lift va χ² qanday o‘zgarishini, Kulczynski esa o‘zgarmasligini ko‘ring.">
+  <script type="text/plain" class="kod">
+import math
+ab, a_nb, na_b, na_nb = 4000, 2000, 3500, 500   # choy&non, choy&!non, !choy&non, !choy&!non
+N = ab + a_nb + na_b + na_nb
+sa, sb = ab + a_nb, ab + na_b                      # sup(choy), sup(non)
+
+conf_ab = ab / sa
+lift = (ab / N) / ((sa / N) * (sb / N))
+print(f"support = {ab/N:.3f}, conf(choy->non) = {conf_ab:.3f}, lift = {lift:.3f}")
+
+# chi-kvadrat
+O = [[ab, a_nb], [na_b, na_nb]]
+qator = [sa, N - sa]; ustun = [sb, N - sb]
+chi2 = 0
+for i in range(2):
+    for j in range(2):
+        E = qator[i] * ustun[j] / N
+        chi2 += (O[i][j] - E) ** 2 / E
+print(f"chi2 = {chi2:.1f}  (1 erkinlik darajasi, 0.05 darajada kritik qiymat 3.84)")
+print("Bog‘liqlik:", "manfiy" if ab < sa * sb / N else "musbat", "| statistik ahamiyatli" if chi2 > 3.84 else "| ahamiyatsiz")
+
+# null-invariant o‘lchovlar (ikkalasi yo‘q tranzaksiyalarga bog‘liq emas)
+pa_b, pb_a = ab / sb, ab / sa
+print(f"all_conf = {ab / max(sa, sb):.3f}")
+print(f"max_conf = {max(pa_b, pb_a):.3f}")
+print(f"Kulczynski = {(pa_b + pb_a) / 2:.3f}")
+print(f"cosine = {ab / math.sqrt(sa * sb):.3f}")
+print(f"IR (nomutanosiblik) = {abs(sa - sb) / (sa + sb - ab):.3f}")
+  </script></div>
+  <div class="table-wrap"><div class="cap">9.4-jadval. Qiziqarlilik (interestingness) o‘lchovlari</div>
+  <table><thead><tr><th>O‘lchov</th><th>Formula</th><th>Null-invariant?</th><th>Talqin</th></tr></thead><tbody>
+    <tr><td>lift</td><td>P(A∪B) / (P(A)·P(B))</td><td>Yo‘q</td><td>&gt; 1 musbat, = 1 mustaqil, &lt; 1 salbiy</td></tr>
+    <tr><td>χ²</td><td>Σ (O − E)² / E</td><td>Yo‘q</td><td>Katta qiymat — mustaqillikdan og‘ish</td></tr>
+    <tr><td>all_confidence</td><td>sup(AB) / max(sup A, sup B)</td><td>Ha</td><td>0…1, minimal shartli ehtimol</td></tr>
+    <tr><td>max_confidence</td><td>max(P(A|B), P(B|A))</td><td>Ha</td><td>0…1</td></tr>
+    <tr><td>Kulczynski</td><td>½ (P(A|B) + P(B|A))</td><td>Ha</td><td>0,5 atrofida — neytral; IR bilan birga tavsiya etiladi</td></tr>
+    <tr><td>cosine</td><td>sup(AB) / √(sup A · sup B)</td><td>Ha</td><td>0…1</td></tr>
+  </tbody></table></div>
+  <div class="callout info"><span class="ct">Null-tranzaksiyalar nima uchun muhim?</span><p>Supermarketda millionlab chekda na choy, na non bor (masalan, faqat maishiy kimyo olinganlar). Bu «null-tranzaksiyalar» soni o‘zgarsa, lift va χ² ham keskin o‘zgaradi, garchi choy va non munosabati o‘zgarmagan bo‘lsa ham. <b>Null-invariant</b> o‘lchovlar (Kulczynski, cosine, all/max_confidence) bunday tranzaksiyalarga bog‘liq emas. Han, Kamber, Pei Kulczynski’ni <b>nomutanosiblik nisbati (IR)</b> bilan birga ishlatishni tavsiya qilishadi.</p></div>
+
+  <h3>Sonli o‘zgaruvchilar: Pearson korrelyatsiyasi</h3>
+  <div class="callout def"><span class="ct">Formula</span><p>r<sub>xy</sub> = Σ (x<sub>i</sub> − x̄)(y<sub>i</sub> − ȳ) / √(Σ (x<sub>i</sub> − x̄)² · Σ (y<sub>i</sub> − ȳ)²) = cov(x, y) / (σ<sub>x</sub> σ<sub>y</sub>). r ∈ [−1, 1]. |r| &lt; 0,3 — kuchsiz, 0,3–0,7 — o‘rtacha, &gt; 0,7 — kuchli chiziqli bog‘liqlik (taxminiy shkala). Monoton, lekin chiziqli bo‘lmagan bog‘liqlik uchun <b>Spearman</b> (ranglar bo‘yicha Pearson) ishlatiladi.</p></div>
+
+  <h3>Simulyator: korrelyatsiya issiqlik xaritasi</h3>
+  <p>Uzum’ning 80 ta foydalanuvchisi bo‘yicha sun’iy ma’lumot: yosh, ilovada kunlik vaqt, oylik buyurtmalar, o‘rtacha chek, chegirmali xaridlar ulushi, qaytarishlar. Matritsa katakchasini bosing — o‘ngda o‘sha ikki o‘zgaruvchining sochilish diagrammasi (scatter plot) va regressiya chizig‘i chiqadi. Sariq — musbat, moviy — manfiy korrelyatsiya.</p>
+  <div class="card" id="m09-heat">
+    <style>
+      #m09-heat{border:1px solid rgba(79,209,197,.4)}
+      #m09-heat .g{display:grid;grid-template-columns:1.1fr 1fr;gap:14px}
+      @media(max-width:760px){#m09-heat .g{grid-template-columns:1fr}}
+      #m09-heat svg{width:100%;height:auto;background:#0E0B07;border-radius:12px;border:1px solid var(--line)}
+      #m09-heat .cell{cursor:pointer}
+      #m09-heat .cap2{font-size:.9rem;color:var(--text-2);margin-top:6px}
+      #m09-heat .ctl{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+      #m09-heat .ctl button.on{background:var(--accent);color:#14110C}
+    </style>
+    <div class="ctl"><button type="button" class="btn sm on" data-k="p">Pearson</button><button type="button" class="btn sm" data-k="s">Spearman</button><button type="button" class="btn sm m09-out">Anomal nuqta qo‘shish</button></div>
+    <div class="g"><svg viewBox="0 0 400 380" class="hm" role="img" aria-label="Korrelyatsiya matritsasi"></svg><svg viewBox="0 0 360 300" class="sc" role="img" aria-label="Sochilish diagrammasi"></svg></div>
+    <div class="cap2">Katakchani bosing.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m09-heat'); if(!w) return;
+    var seed=42; function rnd(){ seed=(seed*1103515245+12345)%2147483648; return seed/2147483648; }
+    function gauss(){ var u=rnd()||1e-9, v=rnd(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+    var V=['Yosh','Ilova, daq','Buyurtma','O‘rt. chek','Chegirma %','Qaytarish'];
+    var base=[], n=80;
+    for(var i=0;i<n;i++){ var age=18+Math.round(rnd()*42); var app=Math.max(3,60-0.8*age+gauss()*9); var ord=Math.max(0,Math.round(1+app*0.12+gauss()*1.6));
+      var chk=Math.max(40,90+age*4.2+gauss()*45); var disc=Math.max(0,Math.min(95,70-chk*0.18+gauss()*10)); var ret=Math.max(0,Math.round(ord*0.12+gauss()*0.8));
+      base.push([age,Math.round(app),ord,Math.round(chk),Math.round(disc),ret]); }
+    var D=base.slice(), mode='p', sel=[2,1], outl=false;
+    function col(j){ return D.map(function(r){return r[j];}); }
+    function rank(a){ var idx=a.map(function(v,i){return [v,i];}).sort(function(x,y){return x[0]-y[0];}), r=new Array(a.length);
+      for(var i=0;i<idx.length;){ var j=i; while(j+1<idx.length&&idx[j+1][0]===idx[i][0]) j++; var avg=(i+j)/2+1; for(var k=i;k<=j;k++) r[idx[k][1]]=avg; i=j+1; } return r; }
+    function pear(x,y){ var n=x.length, mx=0,my=0; for(var i=0;i<n;i++){mx+=x[i];my+=y[i];} mx/=n; my/=n; var sxy=0,sx=0,sy=0; for(i=0;i<n;i++){ var a=x[i]-mx,b=y[i]-my; sxy+=a*b; sx+=a*a; sy+=b*b; } return sxy/Math.sqrt(sx*sy); }
+    function corr(i,j){ var x=col(i), y=col(j); return mode==='p'?pear(x,y):pear(rank(x),rank(y)); }
+    function color(r){ var a=Math.min(1,Math.abs(r)); return r>=0?'rgba(245,184,61,'+(0.08+0.85*a)+')':'rgba(79,209,197,'+(0.08+0.85*a)+')'; }
+    function heat(){
+      var s=w.querySelector('.hm'), h='', c=50, x0=92, y0=20;
+      for(var i=0;i<6;i++) for(var j=0;j<6;j++){ var r=corr(i,j), on=(sel[0]===i&&sel[1]===j);
+        h+='<g class="cell" data-i="'+i+'" data-j="'+j+'"><rect x="'+(x0+j*c)+'" y="'+(y0+i*c)+'" width="'+(c-2)+'" height="'+(c-2)+'" rx="5" fill="'+color(r)+'" stroke="'+(on?'#F4EEE2':'none')+'" stroke-width="2"/>'+
+           '<text x="'+(x0+j*c+c/2-1)+'" y="'+(y0+i*c+c/2+3)+'" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="'+(Math.abs(r)>0.55?'#14110C':'#F4EEE2')+'">'+r.toFixed(2)+'</text></g>'; }
+      for(i=0;i<6;i++){ h+='<text x="'+(x0-6)+'" y="'+(y0+i*c+c/2+3)+'" text-anchor="end" font-family="Work Sans" font-size="10.5" fill="#C8BEA8">'+V[i]+'</text>';
+        h+='<text transform="translate('+(x0+i*c+c/2)+','+(y0+6*c+8)+') rotate(35)" font-family="Work Sans" font-size="10.5" fill="#C8BEA8">'+V[i]+'</text>'; }
+      s.innerHTML=h;
+      [].forEach.call(s.querySelectorAll('.cell'),function(g){ g.addEventListener('click',function(){ sel=[+g.dataset.i,+g.dataset.j]; heat(); scat(); }); });
+    }
+    function scat(){
+      var s=w.querySelector('.sc'), i=sel[0], j=sel[1], x=col(j), y=col(i), h='';
+      var mnx=Math.min.apply(null,x), mxx=Math.max.apply(null,x), mny=Math.min.apply(null,y), mxy=Math.max.apply(null,y);
+      if(mxx===mnx) mxx=mnx+1; if(mxy===mny) mxy=mny+1;
+      function X(v){ return 46+(v-mnx)/(mxx-mnx)*290; } function Y(v){ return 262-(v-mny)/(mxy-mny)*236; }
+      h+='<line x1="46" y1="262" x2="340" y2="262" stroke="#5c5444"/><line x1="46" y1="20" x2="46" y2="262" stroke="#5c5444"/>';
+      x.forEach(function(v,k){ var last=outl&&k===x.length-1; h+='<circle cx="'+X(v)+'" cy="'+Y(y[k])+'" r="'+(last?6:3.6)+'" fill="'+(last?'#FB7185':'rgba(245,184,61,.75)')+'"/>'; });
+      var n=x.length, mx=x.reduce(function(a,b){return a+b;},0)/n, my=y.reduce(function(a,b){return a+b;},0)/n, sxy=0,sxx=0; for(var k=0;k<n;k++){ sxy+=(x[k]-mx)*(y[k]-my); sxx+=(x[k]-mx)*(x[k]-mx); }
+      var b=sxx?sxy/sxx:0, a=my-b*mx; h+='<line x1="'+X(mnx)+'" y1="'+Y(a+b*mnx)+'" x2="'+X(mxx)+'" y2="'+Y(a+b*mxx)+'" stroke="#4FD1C5" stroke-width="2"/>';
+      h+='<text x="190" y="290" text-anchor="middle" font-family="Work Sans" font-size="11" fill="#C8BEA8">'+V[j]+'</text><text transform="translate(14,140) rotate(-90)" text-anchor="middle" font-family="Work Sans" font-size="11" fill="#C8BEA8">'+V[i]+'</text>';
+      s.innerHTML=h;
+      var r=corr(i,j), kuch=Math.abs(r)<0.3?'kuchsiz':Math.abs(r)<0.7?'o‘rtacha':'kuchli';
+      w.querySelector('.cap2').textContent=(i===j?'Diagonal: o‘zgaruvchi o‘zi bilan r = 1. ':'')+V[i]+' va '+V[j]+': '+(mode==='p'?'Pearson':'Spearman')+' r = '+r.toFixed(3)+' — '+kuch+(r>=0?' musbat':' manfiy')+' bog‘liqlik (n = '+n+').'+(outl?' Qizil nuqta — sun’iy anomaliya: Pearson unga sezgir, Spearman esa barqarorroq.':'');
+    }
+    [].forEach.call(w.querySelectorAll('[data-k]'),function(b){ b.addEventListener('click',function(){ mode=b.dataset.k; [].forEach.call(w.querySelectorAll('[data-k]'),function(x){x.classList.toggle('on',x===b);}); heat(); scat(); }); });
+    w.querySelector('.m09-out').addEventListener('click',function(){ outl=!outl; D=base.slice(); if(outl) D.push([20,240,0,4000,0,9]); this.textContent=outl?'Anomaliyani olib tashlash':'Anomal nuqta qo‘shish'; heat(); scat(); });
+    heat(); scat();
+  })();
+  </script>
+  <div class="callout warn"><span class="ct">Korrelyatsiya ≠ sababiyat</span><p>Yozda muzqaymoq savdosi va konditsioner sotuvi birga o‘sadi (r yuqori), lekin biri ikkinchisiga sabab emas — ikkalasiga ham issiqlik ta’sir qiladi (yashirin omil, confounder). Data mining natijalari <b>gipoteza</b> beradi; sababiyatni tasdiqlash uchun tajriba (A/B test) yoki sababiy tahlil kerak.</p></div>
+
+  <h3>O‘xshashlik o‘lchovlari</h3>
+  <p>Dars nomidagi «o‘xshashlik» — ikki obyekt (mijoz, savat, mahsulot) qanchalik yaqinligini sonda ifodalash. Tavsiya tizimlari, klasterlash va K-NN shu o‘lchovlarga tayanadi.</p>
+  <div class="table-wrap"><div class="cap">9.5-jadval. Asosiy o‘xshashlik va masofa o‘lchovlari</div>
+  <table><thead><tr><th>O‘lchov</th><th>Formula</th><th>Qayerda</th></tr></thead><tbody>
+    <tr><td>Jaccard</td><td>|A ∩ B| / |A ∪ B|</td><td>Savatlar, to‘plamlar (asimmetrik binar: «yo‘q» muhim emas)</td></tr>
+    <tr><td>Kosinus</td><td>(x · y) / (‖x‖ ‖y‖)</td><td>Matn vektorlari, reyting vektorlari, embedding’lar</td></tr>
+    <tr><td>Evklid masofasi</td><td>√Σ (x<sub>i</sub> − y<sub>i</sub>)²</td><td>Sonli belgilar (normallashtirilgan holda)</td></tr>
+    <tr><td>Manhattan</td><td>Σ |x<sub>i</sub> − y<sub>i</sub>|</td><td>To‘rsimon masofalar, anomaliyalarga barqarorroq</td></tr>
+    <tr><td>Pearson r</td><td>markazlashtirilgan kosinus</td><td>Reytinglar: «qattiq» va «yumshoq» baholovchilar farqini yo‘qotadi</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-title="Mijozlar o‘xshashligi: Jaccard, kosinus, Pearson" data-desc="numpy bilan. Yangi mijoz qo‘shib, kimga eng o‘xshashligini toping.">
+  <script type="text/plain" class="kod">
+import numpy as np
+
+savat = {"Aziz":   {"Non", "Sut", "Tuxum", "Choy"},
+         "Malika": {"Non", "Sut", "Shakar"},
+         "Jasur":  {"Choy", "Shakar", "Qahva"}}
+def jaccard(a, b): return len(a & b) / len(a | b)
+print("Jaccard(Aziz, Malika) =", round(jaccard(savat["Aziz"], savat["Malika"]), 3))
+print("Jaccard(Aziz, Jasur)  =", round(jaccard(savat["Aziz"], savat["Jasur"]), 3))
+
+# Uzum’da 5 ta kategoriya bo‘yicha oylik xarid soni (vektorlar)
+X = np.array([[5, 0, 2, 1, 0],    # Aziz
+              [4, 1, 2, 0, 0],    # Malika
+              [0, 6, 0, 3, 5],    # Jasur
+              [10, 0, 4, 2, 0]])  # Dilnoza: Aziz bilan bir xil «did», lekin 2 baravar ko‘p
+ism = ["Aziz", "Malika", "Jasur", "Dilnoza"]
+norm = X / np.linalg.norm(X, axis=1, keepdims=True)
+kos = norm @ norm.T
+evk = np.linalg.norm(X[:, None, :] - X[None, :, :], axis=2)
+pear = np.corrcoef(X)
+np.set_printoptions(precision=2, suppress=True)
+print("\nKosinus o‘xshashligi:\n", kos)
+print("\nEvklid masofasi:\n", evk)
+print("\nPearson korrelyatsiyasi:\n", pear)
+print("\nE’tibor bering: Aziz-Dilnoza kosinusi =", round(kos[0, 3], 3),
+      "(yo‘nalish bir xil), lekin Evklid masofasi =", round(evk[0, 3], 2))
+  </script></div>
+
+  <h3>Vizual ifoda usullari</h3>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">1</div><h4>Issiqlik xaritasi</h4><p>Korrelyatsiya matritsasi: rang — belgi va kuch. Ko‘p o‘zgaruvchili ma’lumotda «kim kim bilan bog‘liq»ni bir qarashda ko‘rsatadi.</p></div>
+    <div class="feature"><div class="ic">2</div><h4>Sochilish diagrammasi</h4><p>Ikki o‘zgaruvchi munosabati, chiziqli bo‘lmagan shakllar va anomal nuqtalar. Korrelyatsiya raqamini doim grafik bilan tekshiring (Anscombe kvarteti).</p></div>
+    <div class="feature"><div class="ic">3</div><h4>Qoidalar grafi va matritsasi</h4><p>Assotsiatsiya qoidalari: tugunlar — mahsulotlar, strelkalar — qoidalar, qalinlik — support, rang — lift. Yoki «chap tomon × o‘ng tomon» matritsasi.</p></div>
+  </div>
+
+  <div class="w-match" data-title="O‘lchov va uning xususiyati"><script type="application/json">
+  [["lift = 1","X va Y statistik mustaqil"],["Kulczynski","Null-invariant, IR bilan ishlatiladi"],["Confidence","Yo‘nalishga bog‘liq: P(Y | X)"],["Spearman","Ranglar bo‘yicha, monoton bog‘liqlik"],["Jaccard","Ikki to‘plam kesishmasi / birlashmasi"],["χ²","Kuzatilgan va kutilgan chastotalar farqi"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Nima uchun noto‘g‘ri</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Qoidani faqat yuqori confidence bo‘yicha «kuchli» deb e’lon qilish</td><td>Y o‘zi juda ommabop bo‘lsa, conf yuqori, lekin bog‘liqlik yo‘q yoki salbiy</td><td>Lift va null-invariant o‘lchovlarni tekshiring</td></tr>
+    <tr><td>min_sup ni juda past qo‘yish</td><td>Nomzodlar portlaydi, millionlab tasodifiy qoidalar</td><td>Biznes ma’nosi bo‘yicha chegaralang, bosqichma-bosqich pasaytiring</td></tr>
+    <tr><td>min_sup ni juda yuqori qo‘yish</td><td>Qimmat, lekin kam sotiladigan mahsulotlar (noutbuk + sumka) qoidalari yo‘qoladi</td><td>Ko‘p darajali yoki element bo‘yicha alohida min_sup</td></tr>
+    <tr><td>confidence’ni simmetrik deb o‘ylash</td><td>conf(X → Y) ≠ conf(Y → X)</td><td>Yo‘nalishni aniq yozing; lift esa simmetrik</td></tr>
+    <tr><td>Korrelyatsiyadan sababiyat xulosasi</td><td>Yashirin omillar, tasodif</td><td>A/B test yoki sababiy tahlil</td></tr>
+    <tr><td>Pearson r ni grafik ko‘rmasdan talqin qilish</td><td>Bitta anomaliya yoki chiziqsiz bog‘liqlik r ni buzadi</td><td>Scatter plot + Spearman bilan solishtirish</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>sup(X) = X ni o‘z ichiga olgan tranzaksiyalar ulushi; conf(X → Y) = sup(X∪Y)/sup(X); lift = conf / P(Y).</li>
+    <li>Apriori xossasi: siyrak to‘plamning ustki to‘plamlari ham siyrak → join + prune + sanash, daraja-baraja.</li>
+    <li>Yopiq to‘plamlar — yo‘qotishsiz ixcham; maksimal — eng ixcham, lekin support’siz.</li>
+    <li>Kuchli qoida ≠ korrelyatsiya: lift &lt; 1 — salbiy; null-invariant o‘lchovlar: Kulczynski + IR.</li>
+    <li>Pearson — chiziqli, Spearman — monoton; korrelyatsiya sababiyat emas; doim grafikka qarang.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-savat:</span><b>Uzum: «birga olishadi»</b>Smartfon → chexol, himoya oynasi: lift yuqori bo‘lgan qoidalar tavsiyaga chiqadi.</div>
+    <div><span class="e">:ik-pul:</span><b>Payme / Click</b>«Kommunal to‘lov → mobil aloqa to‘lovi» qoidasi — ilova bosh sahifasidagi tugmalar tartibi uchun.</div>
+    <div><span class="e">:ik-talaba:</span><b>Universitet</b>«Matematik analizdan 5 → Algoritmlardan 5» — fanlar orasidagi korrelyatsiya o‘quv rejasini tahlil qilishda.</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"Agar {A, B, C} tez-tez uchrasa, {A, C} ham albatta tez-tez uchraydi.","a":true,"e":"Apriori xossasi: qism to‘plam support’i ustki to‘plamnikidan kam emas."},
+   {"s":"lift(X → Y) va lift(Y → X) har doim teng.","a":true,"e":"lift = P(X∪Y) / (P(X)P(Y)) — simmetrik."},
+   {"s":"Confidence 90% bo‘lgan qoida doim musbat korrelyatsiyani bildiradi.","a":false,"e":"Agar P(Y) = 95% bo‘lsa, lift = 0,9/0,95 < 1 — salbiy."},
+   {"s":"FP-Growth nomzod to‘plamlarni generatsiya qilmasdan ishlaydi.","a":true,"e":"U FP-daraxtni rekursiv «o‘stiradi»."},
+   {"s":"Pearson r = 0 bo‘lsa, ikki o‘zgaruvchi umuman bog‘liq emas.","a":false,"e":"Faqat chiziqli bog‘liqlik yo‘q; masalan, y = x² simmetrik oraliqda r ≈ 0."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="9-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"100 ta tranzaksiyaning 20 tasida {non, sut} bor, 40 tasida non bor. conf(non → sut) = ?","o":["50%","20%","40%","200%"],"a":0,"e":"20/40 = 0,5."},
+   {"q":"100 ta tranzaksiyaning 20 tasida {non, sut}, 40 tasida non bor; sutning support’i 25%. lift(non → sut) = ?","o":["2,0","0,5","1,25","0,2"],"a":0,"e":"0,5 / 0,25 = 2 — musbat bog‘liqlik."},
+   {"q":"Apriori xossasi nimani ta’kidlaydi?","o":["Siyrak to‘plamning har qanday ustki to‘plami ham siyrak","Har bir qoida yuqori lift’ga ega","Support yo‘nalishga bog‘liq","Tez-tez uchraydigan to‘plamlar soni chiziqli o‘sadi"],"a":0,"e":"Anti-monotonlik — kesishning asosi."},
+   {"q":"Apriori’da prune bosqichi nima qiladi?","o":["Qism to‘plami siyrak bo‘lgan nomzodlarni sanamasdan o‘chiradi","Past confidence qoidalarni o‘chiradi","Ma’lumotni saralaydi","Takror tranzaksiyalarni o‘chiradi"],"a":0,"e":"Ma’lumotni o‘qimasdan nomzodlar kamaytiriladi."},
+   {"q":"Qaysi algoritm FP-daraxtdan foydalanadi va nomzod generatsiya qilmaydi?","o":["FP-Growth","Apriori","K-means","BUC"],"a":0,"e":"Han, Pei, Yin (2000)."},
+   {"q":"Maksimal tez-tez uchraydigan to‘plam ta’rifi?","o":["Tez-tez uchraydi va hech bir ustki to‘plami tez-tez uchramaydi","Support’i eng katta to‘plam","Hech bir ustki to‘plami bir xil support’ga ega emas","Barcha elementlarni o‘z ichiga oladi"],"a":0,"e":"Uchinchi variant — yopiq to‘plam ta’rifi."},
+   {"q":"Qaysi o‘lchov null-invariant?","o":["Kulczynski","lift","χ²","support"],"a":0,"e":"Kulczynski = ½(P(A|B) + P(B|A)) — «ikkalasi ham yo‘q» tranzaksiyalarga bog‘liq emas."},
+   {"q":"lift < 1 nimani bildiradi?","o":["X va Y salbiy korrelyatsiyalangan","Qoida noto‘g‘ri hisoblangan","Confidence 100% dan oshgan","X va Y mustaqil"],"a":0,"e":"X bo‘lganda Y ehtimoli o‘rtachadan past."},
+   {"q":"Bitta keskin anomal nuqta qaysi koeffitsientga kuchliroq ta’sir qiladi?","o":["Pearson","Spearman","Ikkalasiga bir xil","Hech biriga"],"a":0,"e":"Spearman ranglar bilan ishlaydi — barqarorroq."},
+   {"q":"Ikki savat: A = {non, sut, choy}, B = {non, choy, shakar, qahva}. Jaccard = ?","o":["2/5 = 0,4","2/3","2/4","3/7"],"a":0,"e":"Kesishma {non, choy} = 2, birlashma 5 ta element."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Tranzaksiya, itemset va support tushunchalarini misol bilan tushuntiring.</summary><p>Tranzaksiya — bitta chekdagi elementlar to‘plami; itemset — istalgan elementlar to‘plami; support — uni o‘z ichiga olgan tranzaksiyalar soni yoki ulushi. {Non, Sut} 8 chekdan 5 tasida → 62,5%.</p></details>
+    <details class="qa"><summary>Nima uchun barcha to‘plamlarni to‘g‘ridan-to‘g‘ri sanash mumkin emas?</summary><p>d element uchun 2<sup>d</sup> − 1 ta to‘plam; minglab mahsulotda bu astronomik son.</p></details>
+    <details class="qa"><summary>Yopiq va maksimal tez-tez uchraydigan to‘plamlarning farqi?</summary><p>Yopiq — hech bir ustki to‘plami bir xil support’ga ega emas (support’lar yo‘qotishsiz tiklanadi). Maksimal — hech bir ustki to‘plami tez-tez uchramaydi (eng ixcham, support’siz).</p></details>
+    <details class="qa"><summary>Support, confidence va lift formulalarini yozing va talqin qiling.</summary><p>sup = P(X∪Y); conf = P(Y|X) = sup(X∪Y)/sup(X); lift = P(X∪Y)/(P(X)P(Y)): &gt;1 musbat, =1 mustaqil, &lt;1 salbiy bog‘liqlik.</p></details>
+    <details class="qa"><summary>Apriori algoritmining qadamlarini ayting.</summary><p>L₁ ni sanash; L<sub>k−1</sub> ⋈ L<sub>k−1</sub> bilan C<sub>k</sub>; siyrak qism to‘plamli nomzodlarni kesish; ma’lumotni o‘qib sanash va L<sub>k</sub>; L<sub>k</sub> bo‘sh bo‘lguncha takrorlash; so‘ng qoidalar.</p></details>
+    <details class="qa"><summary>Apriori’ning kamchiliklari va FP-Growth ularni qanday hal qiladi?</summary><p>Ko‘p nomzod va ma’lumotni ko‘p marta o‘qish. FP-Growth ma’lumotni FP-daraxtga siqib, nomzodsiz rekursiv qidiradi va ma’lumotni ikki marta o‘qiydi.</p></details>
+    <details class="qa"><summary>«Kuchli qoida salbiy korrelyatsiyali bo‘lishi mumkin» degan fikrni misol bilan isbotlang.</summary><p>Choy → Non: conf = 66,7% (kuchli), lekin P(Non) = 75%, lift = 0,89 &lt; 1, χ² ≈ 555,6 — salbiy bog‘liqlik.</p></details>
+    <details class="qa"><summary>Null-invariant o‘lchovlar nima va nima uchun kerak?</summary><p>«Ikkalasi ham yo‘q» tranzaksiyalar soniga bog‘liq bo‘lmagan o‘lchovlar (all_conf, max_conf, Kulczynski, cosine). Katta bazalarda null-tranzaksiyalar lift va χ² ni buzib yuboradi.</p></details>
+    <details class="qa"><summary>Pearson va Spearman korrelyatsiyasining farqi nimada?</summary><p>Pearson — qiymatlar orasidagi chiziqli bog‘liqlik, anomaliyalarga sezgir; Spearman — ranglar orasidagi Pearson, monoton bog‘liqlikni o‘lchaydi va barqarorroq.</p></details>
+    <details class="qa"><summary>Jaccard, kosinus va Evklid o‘lchovlari qachon ishlatiladi?</summary><p>Jaccard — to‘plamlar/savatlar; kosinus — yo‘nalish muhim bo‘lgan vektorlar (matn, reyting); Evklid — normallashtirilgan sonli belgilar orasidagi masofa.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Data miningda qo‘llaniladigan o‘lchovlar: Support, Confidence, Lift. Outlier detection noan’anaviy ma’lumotlarni aniqlash.»</b> (5 soat).</p>
+  <ol class="num-list">
+    <li>Variantingiz bo‘yicha kamida 20 ta tranzaksiyadan iborat ma’lumot tuzing (kamida 6 ta element).</li>
+    <li>Darsdagi Apriori kodini moslab, min_sup va min_conf ning 2 xil qiymatida tez-tez uchraydigan to‘plamlar va qoidalarni toping; ularni lift bo‘yicha saralang.</li>
+    <li>Eng kuchli 3 ta qoida uchun lift, χ² va Kulczynski + IR ni hisoblab, talqin qiling. Kamida bitta «kuchli, lekin salbiy korrelyatsiyali» qoidaga misol izlang.</li>
+    <li>Tranzaksiyalardan sonli belgilar (savat hajmi, summa) hosil qiling, korrelyatsiya matritsasini chizing va z-score (|z| &gt; 3) yoki IQR qoidasi bilan noan’anaviy (outlier) tranzaksiyalarni aniqlang.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq: tranzaksiyalar manbai"><script type="application/json">
+  ["Korzinka: oziq-ovqat cheklari","Uzum Market: elektronika va aksessuarlar buyurtmalari","Makro: uy-ro‘zg‘or mollari savatlari","Payme: bir oy ichida foydalanuvchi to‘lagan xizmatlar to‘plami","Click: foydalanuvchining to‘lov kategoriyalari","Universitet kutubxonasi: talaba bir vaqtda olgan kitoblar","hh.uz: rezyumedagi ko‘nikmalar to‘plami","Dorixona: retseptdagi dorilar to‘plami","Kafe: buyurtmadagi taom va ichimliklar","Onlayn kurs platformasi: talaba yozilgan kurslar","Kitob do‘koni: bir xaridda olingan janrlar","Mobil operator: abonent ulagan xizmat va paketlar"]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Ma’lumot to‘g‘ri tuzilgan, Apriori ishlaydi</td><td>1</td></tr>
+    <tr><td>Ikki xil chegara bilan natijalar solishtirilgan</td><td>1</td></tr>
+    <tr><td>lift, χ², Kulczynski + IR to‘g‘ri hisoblangan va talqin qilingan</td><td>1</td></tr>
+    <tr><td>Korrelyatsiya matritsasi va outlier tahlili</td><td>1</td></tr>
+    <tr><td>Xulosa: biznes uchun tavsiyalar</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Itemset va support</b>Tez-tez uchraydigan to‘plam — support ≥ min_sup.</div>
+    <div><b>Ixcham ifoda</b>Yopiq va maksimal to‘plamlar.</div>
+    <div><b>Qoida o‘lchovlari</b>support, confidence (yo‘nalishli), lift (simmetrik).</div>
+    <div><b>Apriori</b>Join + prune + sanash, daraja-baraja; anti-monotonlik asosida.</div>
+    <div><b>Muqobillar</b>FP-Growth (nomzodsiz), Eclat (vertikal format).</div>
+    <div><b>Korrelyatsiya</b>lift, χ²; null-invariant: Kulczynski + IR, cosine, all/max_conf.</div>
+    <div><b>Sonli bog‘liqlik</b>Pearson (chiziqli), Spearman (monoton); korrelyatsiya ≠ sababiyat.</div>
+    <div><b>O‘xshashlik va vizual</b>Jaccard, kosinus, Evklid; issiqlik xaritasi, scatter, qoidalar grafi.</div>
+  </div>
+</section>

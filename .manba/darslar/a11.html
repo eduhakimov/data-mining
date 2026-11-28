@@ -1,0 +1,632 @@
+<!--meta
+{
+  "lead": "Bugun ikkita «klassik» tasniflagichni qo‘l bilan quramiz. <b>Qaror daraxti</b> — Uzum Nasiya muddatli to‘lov arizalarini «ha/yo‘q» ga ajratadigan savollar zanjiri: entropiya, Gini va axborot ortishini hisoblab, daraxtni o‘zimiz «o‘stiramiz». <b>K-eng yaqin qo‘shnilar</b> — Payme tranzaksiyasini qo‘shnilari ovozi bilan baholash: masofa, k tanlovi va normallashtirish.",
+  "goals": [
+    "sinflar taqsimoti uchun entropiya va Gini indeksini hisoblay olasiz",
+    "atributning axborot ortishini (information gain) hisoblab, eng yaxshi bo‘linishni tanlay olasiz",
+    "sonli atribut uchun eng yaxshi chegarani (threshold) Gini bo‘yicha topa olasiz",
+    "ID3 g‘oyasi asosida qaror daraxtini qo‘lda va Python’da qura olasiz",
+    "K-NN tasniflagichini kutubxonasiz yozib, k va masofaning ta’sirini tahlil qila olasiz",
+    "sklearn’dagi DecisionTreeClassifier va KNeighborsClassifier ni to‘g‘ri sozlab, natijalarini izohlay olasiz"
+  ],
+  "z": "Savol ber yoki qo‘shningdan so‘ra",
+  "pyto": "Qaror daraxti «eng ko‘p narsani aytadigan savolni birinchi bering» tamoyili bilan ishlaydi. K-NN esa umuman model qurmaydi — u «dangasa» o‘quvchi: barcha misollarni eslab qoladi va savol kelgandagina hisoblaydi."
+}
+-->
+<div class="hook"><b class="q">Bank sizga 3 soniyada «muddatli to‘lov tasdiqlandi» deb qanday javob beradi?</b><p>Ariza ortida inson emas, <b>tasniflagich</b> turadi: «Daromad qanday? Ish staji bormi? Boshqa qarzi bormi?» degan savollar zanjiri (qaror daraxti) yoki «shunga o‘xshash mijozlar avval qanday to‘lagan?» degan qo‘shnilar ovozi (K-NN). Bugun ikkalasini noldan yozamiz va qaysi biri qachon yaxshiroq ekanini o‘z ko‘zimiz bilan ko‘ramiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Tasniflash (classification)","d":"Obyektni oldindan ma’lum sinflardan biriga kiritish: «tasdiqlash/rad etish», «firibgar/oddiy». O‘qituvchili (supervised) o‘qitish turi."},
+   {"t":"Entropiya","d":"Sinflar aralashganlik o‘lchovi: H = −Σ pᵢ·log₂pᵢ. Toza tugunda 0, ikki sinf teng bo‘lsa 1."},
+   {"t":"Gini indeksi","d":"G = 1 − Σ pᵢ². Tasodifan tanlangan ikki obyekt turli sinfda bo‘lish ehtimoli. CART algoritmi ishlatadi."},
+   {"t":"Axborot ortishi (Information Gain)","d":"IG(A) = H(S) − Σ (|Sᵥ|/|S|)·H(Sᵥ): A atributi bo‘yicha bo‘lgandan keyin entropiya qanchaga kamaydi. ID3 eng katta IG ni tanlaydi."},
+   {"t":"Barg (leaf)","d":"Daraxtning so‘nggi tuguni — unda bashorat qilinadigan sinf (odatda ko‘pchilik sinf) turadi."},
+   {"t":"Kesish (pruning)","d":"Daraxtni chuqurligi, bargdagi minimal namunalar yoki murakkablik jarimasi (ccp_alpha) bilan cheklash — haddan tashqari moslashishga (overfitting) qarshi."},
+   {"t":"K-NN","d":"Yangi obyektga eng yaqin k ta o‘quv misolini topib, ularning ko‘pchilik ovozi bilan sinf beradi. «Dangasa» (lazy) o‘quvchi."},
+   {"t":"Vaznli ovoz","d":"K-NN da yaqinroq qo‘shni ko‘proq vazn oladi: odatda wᵢ = 1/dᵢ. sklearn’da weights='distance'."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>Asosiy ma’lumotlarimiz — Uzum Nasiya’ga tushgan 14 ta ariza (sun’iy, o‘quv maqsadida). Atributlar: <b>daromad</b> (past / o‘rta / yuqori), <b>yosh</b> guruhi (yosh / o‘rta / katta), <b>ish</b> staji (bor / yo‘q), boshqa faol <b>qarz</b> (bor / yo‘q). Sinf — <b>tasdiq</b> (ha / yo‘q). Kodda o‘zbekcha harflar muammo bermasligi uchun «yo‘q» o‘rniga <code>yoq</code>, «o‘rta» o‘rniga <code>orta</code> yoziladi.</p>
+  <div class="table-wrap"><div class="cap">11.1-jadval. Uzum Nasiya arizalari (o‘quv to‘plami)</div>
+  <table><thead><tr><th>№</th><th>daromad</th><th>yosh</th><th>ish</th><th>qarz</th><th>tasdiq</th><th>№</th><th>daromad</th><th>yosh</th><th>ish</th><th>qarz</th><th>tasdiq</th></tr></thead><tbody>
+    <tr><td>1</td><td>past</td><td>yosh</td><td>yo‘q</td><td>yo‘q</td><td>yo‘q</td><td>8</td><td>past</td><td>o‘rta</td><td>yo‘q</td><td>yo‘q</td><td>yo‘q</td></tr>
+    <tr><td>2</td><td>past</td><td>yosh</td><td>yo‘q</td><td>bor</td><td>yo‘q</td><td>9</td><td>past</td><td>katta</td><td>bor</td><td>yo‘q</td><td>ha</td></tr>
+    <tr><td>3</td><td>yuqori</td><td>yosh</td><td>yo‘q</td><td>yo‘q</td><td>ha</td><td>10</td><td>o‘rta</td><td>o‘rta</td><td>bor</td><td>yo‘q</td><td>ha</td></tr>
+    <tr><td>4</td><td>o‘rta</td><td>o‘rta</td><td>yo‘q</td><td>yo‘q</td><td>ha</td><td>11</td><td>past</td><td>o‘rta</td><td>bor</td><td>bor</td><td>ha</td></tr>
+    <tr><td>5</td><td>o‘rta</td><td>katta</td><td>bor</td><td>yo‘q</td><td>ha</td><td>12</td><td>yuqori</td><td>o‘rta</td><td>yo‘q</td><td>bor</td><td>ha</td></tr>
+    <tr><td>6</td><td>o‘rta</td><td>katta</td><td>bor</td><td>bor</td><td>yo‘q</td><td>13</td><td>yuqori</td><td>yosh</td><td>bor</td><td>yo‘q</td><td>ha</td></tr>
+    <tr><td>7</td><td>yuqori</td><td>katta</td><td>bor</td><td>bor</td><td>ha</td><td>14</td><td>o‘rta</td><td>o‘rta</td><td>yo‘q</td><td>bor</td><td>yo‘q</td></tr>
+  </tbody></table></div>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">Entropiya misoli</h4><p>9 ta «ha», 5 ta «yo‘q»: <code>H = −(9/14)log₂(9/14) − (5/14)log₂(5/14) ≈ 0.940</code>. daromad bo‘yicha bo‘lsak: past (2 ha, 3 yo‘q) → 0.971; o‘rta (3, 2) → 0.971; yuqori (4, 0) → 0. O‘rtacha: (5·0.971 + 5·0.971 + 4·0)/14 ≈ 0.694. <b>IG = 0.940 − 0.694 = 0.247</b>.</p></div>
+    <div class="card"><h4 style="margin-top:0">K-NN misoli</h4><p>Yangi tranzaksiya: 3 ta eng yaqin qo‘shni — «oddiy», «firibgar», «oddiy». k = 3 da natija — <b>oddiy</b> (2:1). k = 1 da faqat eng yaqin qo‘shni hal qiladi — shovqinga juda sezgir. k juda katta bo‘lsa — ko‘pchilik sinf hamma joyda yutadi.</p></div>
+  </div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Faqat bitta sinf bor tugunda entropiya 0 ga teng.","a":true,"e":"p = 1 uchun −1·log₂1 = 0. Bu toza barg."},
+   {"s":"Ikki sinfli masalada Gini indeksi 1 ga yetishi mumkin.","a":false,"e":"Ikki sinfda maksimal Gini = 1 − 0.5² − 0.5² = 0.5."},
+   {"s":"K-NN o‘qitish bosqichida deyarli hech narsa hisoblamaydi.","a":true,"e":"U faqat o‘quv to‘plamini saqlaydi; hisob bashorat paytida bo‘ladi."},
+   {"s":"Qaror daraxti uchun atributlarni normallashtirish shart.","a":false,"e":"Daraxt har bir atributni alohida chegaralar bilan bo‘ladi — masshtab ta’sir qilmaydi. K-NN uchun esa normallashtirish shart."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Decision Tree va K-NN" data-sub="11.1-mavzu">
+  <h2>Ma’lumotlarni tasniflash: Decision Tree va K-Nearest Neighbors algoritmlari</h2>
+  <p class="lead-p">Beshta namunaviy topshiriq: (1) daraxt quruvchi simulyator; (2) entropiya va IG ni Python’da; (3) sklearn DecisionTreeClassifier va daraxtni matn ko‘rinishida chiqarish; (4) K-NN simulyatori; (5) sklearn K-NN, normallashtirish va k tanlovi.</p>
+
+  <h3>Namunaviy topshiriq 1. Daraxtni o‘zingiz o‘stiring</h3>
+  <p><b>Shart:</b> Har bir tugunda simulyator barcha atributlar uchun bo‘linish sifatini (IG yoki Gini kamayishi) ko‘rsatadi. Atribut tugmasini bosib tugunni bo‘ling. Avval eng yaxshisini tanlang, keyin ataylab yomonini — daraxt qanchalik chuqurlashishini solishtiring. «Avto» — ID3 ning ochko‘z (greedy) tanlovi.</p>
+  <div class="card" id="a11-dt">
+    <style>
+      #a11-dt .a11-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+      #a11-dt .a11-node{border:1px solid var(--line-2);border-radius:12px;padding:8px 10px;margin:6px 0 6px 0;background:var(--surface)}
+      #a11-dt .a11-kids{margin-left:22px;border-left:2px dashed var(--line-2);padding-left:10px}
+      #a11-dt .a11-h{font-family:var(--f-mono);font-size:.88rem}
+      #a11-dt .a11-leaf{font-weight:700}
+      #a11-dt .a11-leaf.ha{color:var(--ok)}#a11-dt .a11-leaf.yoq{color:var(--bad)}
+      #a11-dt .a11-c{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+      #a11-dt .a11-c button{font-family:var(--f-mono);font-size:.8rem}
+      #a11-dt .a11-c button.best{border-color:var(--accent);color:var(--accent)}
+      #a11-dt .a11-sum{margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--surface-2);font-family:var(--f-mono);font-size:.9rem}
+    </style>
+    <h4 style="margin-top:0">:ik-daraxt: Qaror daraxti quruvchi</h4>
+    <div class="a11-top">
+      <span>Mezon:</span><button class="btn sm primary" type="button" data-k="ent">Entropiya / IG</button><button class="btn sm" type="button" data-k="gini">Gini</button>
+      <button class="btn sm a11-auto" type="button">Avto (ID3)</button><button class="btn sm a11-reset" type="button">Qaytadan</button>
+    </div>
+    <div class="a11-tree"></div>
+    <div class="a11-sum"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a11-dt'); if(!w) return;
+    var A=['daromad','yosh','ish','qarz'];
+    var R=[['past','yosh','yoq','yoq','yoq'],['past','yosh','yoq','bor','yoq'],['yuqori','yosh','yoq','yoq','ha'],['orta','orta','yoq','yoq','ha'],['orta','katta','bor','yoq','ha'],['orta','katta','bor','bor','yoq'],['yuqori','katta','bor','bor','ha'],['past','orta','yoq','yoq','yoq'],['past','katta','bor','yoq','ha'],['orta','orta','bor','yoq','ha'],['past','orta','bor','bor','ha'],['yuqori','orta','yoq','bor','ha'],['yuqori','yosh','bor','yoq','ha'],['orta','orta','yoq','bor','yoq']];
+    var crit='ent', root, box=w.querySelector('.a11-tree');
+    function imp(rows){ var n=rows.length, h=0, p=rows.filter(function(r){return r[4]==='ha';}).length/n, q=1-p;
+      if(crit==='ent'){ [p,q].forEach(function(x){ if(x>0) h-=x*Math.log2(x); }); return h; } return 1-p*p-q*q; }
+    function split(rows,a){ var g={}; rows.forEach(function(r){ (g[r[a]]=g[r[a]]||[]).push(r); }); return g; }
+    function gain(rows,a){ var g=split(rows,a), s=0; Object.keys(g).forEach(function(v){ s+=g[v].length/rows.length*imp(g[v]); }); return imp(rows)-s; }
+    function node(rows,used,lab){ return {rows:rows,used:used,lab:lab,attr:null,kids:[]}; }
+    function maj(rows){ var h=rows.filter(function(r){return r[4]==='ha';}).length; return h*2>=rows.length?'ha':'yoq'; }
+    function doSplit(nd,a){ var g=split(nd.rows,a); nd.attr=a; nd.kids=Object.keys(g).sort().map(function(v){ return node(g[v], nd.used.concat([a]), A[a]+' = '+v); }); }
+    function pure(nd){ var h=nd.rows.filter(function(r){return r[4]==='ha';}).length; return h===0||h===nd.rows.length; }
+    function auto(nd){ if(pure(nd)||nd.used.length===A.length) return; if(nd.attr===null){ var best=-1,ba=-1; A.forEach(function(_,a){ if(nd.used.indexOf(a)<0){ var gg=gain(nd.rows,a); if(gg>best+1e-12){best=gg;ba=a;} } }); doSplit(nd,ba); } nd.kids.forEach(auto); }
+    function stats(nd,acc){ if(nd.attr===null){ acc.leaves++; var m=maj(nd.rows); nd.rows.forEach(function(r){ if(r[4]===m) acc.ok++; }); acc.depth=Math.max(acc.depth,nd.used.length); } else nd.kids.forEach(function(k){stats(k,acc);}); return acc; }
+    function render(nd){
+      var h=nd.rows.filter(function(r){return r[4]==='ha';}).length, y=nd.rows.length-h;
+      var s='<div class="a11-node"><div class="a11-h">'+(nd.lab?'<b>'+nd.lab.replace('yoq','yo‘q').replace('orta','o‘rta')+'</b> · ':'<b>Ildiz</b> · ')+nd.rows.length+' ariza (ha: '+h+', yo‘q: '+y+') · '+(crit==='ent'?'H':'Gini')+' = '+imp(nd.rows).toFixed(3)+'</div>';
+      if(nd.attr!==null){ s+='<div class="a11-h" style="color:var(--accent-2)">savol: '+A[nd.attr]+'?</div><div class="a11-kids">'+nd.kids.map(render).join('')+'</div>'; }
+      else if(pure(nd)||nd.used.length===A.length){ var m=maj(nd.rows); s+='<div class="a11-leaf '+m+'">Barg → '+(m==='ha'?'tasdiqlash':'rad etish')+(pure(nd)?'':' (ko‘pchilik ovozi)')+'</div>'; }
+      else { var gs=A.map(function(_,a){return nd.used.indexOf(a)<0?gain(nd.rows,a):null;}), mx=Math.max.apply(null,gs.filter(function(x){return x!==null;}));
+        s+='<div class="a11-c">'+A.map(function(n,a){ if(gs[a]===null) return ''; return '<button class="btn sm'+(Math.abs(gs[a]-mx)<1e-12?' best':'')+'" type="button" data-id="'+nd.id+'" data-a="'+a+'">'+n+': '+(crit==='ent'?'IG':'ΔGini')+' '+gs[a].toFixed(3)+'</button>'; }).join('')+'</div>'; }
+      return s+'</div>';
+    }
+    var reg=[]; function ids(nd){ nd.id=reg.length; reg.push(nd); nd.kids.forEach(ids); }
+    function draw(){ reg=[]; ids(root); box.innerHTML=render(root);
+      box.querySelectorAll('button[data-id]').forEach(function(b){ b.addEventListener('click',function(){ doSplit(reg[+b.dataset.id], +b.dataset.a); draw(); }); });
+      var st=stats(root,{leaves:0,ok:0,depth:0});
+      w.querySelector('.a11-sum').innerHTML='Barglar: '+st.leaves+' · chuqurlik: '+st.depth+' · o‘quv to‘plamidagi aniqlik: '+st.ok+'/14 = '+(st.ok/14).toFixed(2)+(st.leaves===5&&st.ok===14?' · ID3 bilan bir xil, eng ixcham daraxt!':'');
+    }
+    w.querySelectorAll('[data-k]').forEach(function(b){ b.addEventListener('click',function(){ crit=b.dataset.k; w.querySelectorAll('[data-k]').forEach(function(x){x.classList.toggle('primary',x===b);}); draw(); }); });
+    w.querySelector('.a11-auto').addEventListener('click',function(){ auto(root); draw(); });
+    w.querySelector('.a11-reset').addEventListener('click',function(){ root=node(R,[],''); draw(); });
+    root=node(R,[],''); draw();
+  })();
+  </script>
+  <div class="callout note"><span class="ct">Kuzating</span><p>Ildizda daromad eng katta IG beradi (0.247), «yuqori» shoxi darhol toza barg bo‘ladi. «past» shoxida eng yaxshi savol — ish staji, «o‘rta» shoxida — qarz. Natija: 5 ta barg, chuqurlik 2, o‘quv to‘plamida 14/14. Agar ildizda «yosh»ni tanlasangiz, daraxt chuqurlashadi va barglar ko‘payadi — bu murakkabroq va odatda yomonroq umumlashtiradigan model.</p></div>
+
+  <h3>Namunaviy topshiriq 2. Entropiya va IG — Python’da</h3>
+  <ol class="steps">
+    <li><div class="st-title">Entropiya funksiyasi</div><p>Har bir sinf ulushi p uchun <code>−p·log₂p</code>; p = 0 bo‘lsa hissa 0 (0·log0 ni hisoblamaslik kerak!).</p></li>
+    <li><div class="st-title">Bo‘lish</div><p>Atribut qiymatlari bo‘yicha qatorlarni guruhlab, har guruh entropiyasini uning ulushi bilan vaznlaymiz.</p></li>
+    <li><div class="st-title">Tanlash</div><p>IG eng katta atribut — ildiz. C4.5 ko‘p qiymatli atributlarga «jarima» berish uchun gain ratio = IG / SplitInfo dan foydalanadi.</p></li>
+  </ol>
+  <div class="w-py" data-title="Namuna 2: IG va gain ratio" data-trace data-desc="Kodni qadamma-qadam kuzating yoki to‘g‘ridan-to‘g‘ri ishga tushiring.">
+  <script type="text/plain" class="kod">
+from math import log2
+A = ["daromad", "yosh", "ish", "qarz"]
+R = [("past","yosh","yoq","yoq","yoq"), ("past","yosh","yoq","bor","yoq"), ("yuqori","yosh","yoq","yoq","ha"),
+     ("orta","orta","yoq","yoq","ha"), ("orta","katta","bor","yoq","ha"), ("orta","katta","bor","bor","yoq"),
+     ("yuqori","katta","bor","bor","ha"), ("past","orta","yoq","yoq","yoq"), ("past","katta","bor","yoq","ha"),
+     ("orta","orta","bor","yoq","ha"), ("past","orta","bor","bor","ha"), ("yuqori","orta","yoq","bor","ha"),
+     ("yuqori","yosh","bor","yoq","ha"), ("orta","orta","yoq","bor","yoq")]
+def H(rows):
+    n = len(rows); h = 0
+    for c in ("ha", "yoq"):
+        p = sum(1 for r in rows if r[-1] == c) / n
+        if p > 0:
+            h -= p * log2(p)
+    return h
+for i, a in enumerate(A):
+    guruh = {}
+    for r in R:
+        guruh.setdefault(r[i], []).append(r)
+    qol = sum(len(g) / len(R) * H(g) for g in guruh.values())
+    split = -sum(len(g) / len(R) * log2(len(g) / len(R)) for g in guruh.values())
+    print(f"{a:8} IG = {H(R) - qol:.3f}   gain ratio = {(H(R) - qol) / split:.3f}")
+  </script></div>
+
+  <h3>Namunaviy topshiriq 3. sklearn: DecisionTreeClassifier</h3>
+  <p>sklearn daraxti (CART) faqat sonli belgilar va <b>ikkilik</b> bo‘linishlar bilan ishlaydi, shuning uchun kategoriyali atributlar bir-issiq (one-hot) ustunlarga aylantiriladi. <code>export_text</code> daraxtni matn ko‘rinishida beradi, <code>feature_importances_</code> — har bir belgining umumiy hissasi.</p>
+  <div class="w-py" data-title="Namuna 3: CART daraxti" data-desc="sklearn va pandas yuklanadi (birinchi marta sekin). max_depth ni 1, 2, None qilib ko‘ring.">
+  <script type="text/plain" class="kod">
+import numpy as np
+import pandas as pd
+from sklearn.tree import DecisionTreeClassifier, export_text
+R = [("past","yosh","yoq","yoq","yoq"), ("past","yosh","yoq","bor","yoq"), ("yuqori","yosh","yoq","yoq","ha"),
+     ("orta","orta","yoq","yoq","ha"), ("orta","katta","bor","yoq","ha"), ("orta","katta","bor","bor","yoq"),
+     ("yuqori","katta","bor","bor","ha"), ("past","orta","yoq","yoq","yoq"), ("past","katta","bor","yoq","ha"),
+     ("orta","orta","bor","yoq","ha"), ("past","orta","bor","bor","ha"), ("yuqori","orta","yoq","bor","ha"),
+     ("yuqori","yosh","bor","yoq","ha"), ("orta","orta","yoq","bor","yoq")]
+df = pd.DataFrame(R, columns=["daromad", "yosh", "ish", "qarz", "tasdiq"])
+X = pd.get_dummies(df.drop(columns="tasdiq"), dtype=int)
+y = df["tasdiq"]
+m = DecisionTreeClassifier(criterion="entropy", max_depth=None, random_state=0).fit(X, y)
+print(export_text(m, feature_names=list(X.columns)))
+yangi = pd.DataFrame([("orta", "yosh", "bor", "yoq")], columns=["daromad", "yosh", "ish", "qarz"])
+yangi = pd.get_dummies(yangi, dtype=int).reindex(columns=X.columns, fill_value=0)
+print("Yangi ariza:", m.predict(yangi)[0])
+print(dict(zip(X.columns, m.feature_importances_.round(2))))
+  </script></div>
+
+  <h3>Namunaviy topshiriq 4. K-NN simulyatori: Payme tranzaksiyalari</h3>
+  <p><b>Shart:</b> Har bir nuqta — tranzaksiya: gorizontal o‘q — summa (normallangan), vertikal — kechasi bo‘lish darajasi (soat bo‘yicha). Sariq — oddiy, qizil — firibgarlik deb belgilangan. Maydonga bosib yangi tranzaksiya joyini tanlang, k ni o‘zgartiring, «qaror hududlari»ni yoqing. k = 1 da chegaralar qanday «yirtiq» bo‘ladi? k = 25 da-chi?</p>
+  <div class="card" id="a11-knn">
+    <style>
+      #a11-knn canvas{width:100%;max-width:640px;height:auto;display:block;border-radius:12px;background:var(--code-bg);cursor:crosshair}
+      #a11-knn .a11-top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:8px}
+      #a11-knn input[type=range]{width:180px;accent-color:var(--accent)}
+      #a11-knn .a11-kv{font:700 1.3rem var(--f-mono);color:var(--accent)}
+      #a11-knn .a11-res{margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--surface-2);font-family:var(--f-mono)}
+    </style>
+    <h4 style="margin-top:0">:ik-xarita: K-eng yaqin qo‘shnilar</h4>
+    <div class="a11-top"><span>k =</span><span class="a11-kv">5</span><input type="range" min="1" max="25" step="1" value="5" aria-label="k">
+      <label><input type="checkbox" class="a11-w"> vaznli ovoz (1/d)</label>
+      <label><input type="checkbox" class="a11-reg"> qaror hududlari</label>
+      <button class="btn sm a11-new" type="button">Yangi ma’lumot</button></div>
+    <canvas width="640" height="360" aria-label="K-NN maydoni"></canvas>
+    <div class="a11-res">Maydonga bosing.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a11-knn'); if(!w) return;
+    var cv=w.querySelector('canvas'), cx=cv.getContext('2d'), W=640, H=360, P=[], q=null, seed=3;
+    var sl=w.querySelector('input[type=range]'), cw=w.querySelector('.a11-w'), cr=w.querySelector('.a11-reg');
+    function rnd(){ seed=(seed*16807)%2147483647; return (seed-1)/2147483646; }
+    function gauss(){ return (rnd()+rnd()+rnd()-1.5)/1.5; }
+    function gen(){ P=[]; var i;
+      for(i=0;i<45;i++) P.push([.3+gauss()*.22, .3+gauss()*.22, 0]);
+      for(i=0;i<22;i++) P.push([.72+gauss()*.18, .7+gauss()*.18, 1]);
+      for(i=0;i<5;i++) P.push([rnd(), rnd(), rnd()<.5?1:0]);
+      P=P.map(function(p){return [Math.min(.98,Math.max(.02,p[0])),Math.min(.98,Math.max(.02,p[1])),p[2]];}); }
+    function cls(x,y,k,wt){ var d=P.map(function(p,i){return [Math.hypot(p[0]-x,p[1]-y),p[2],i];}).sort(function(a,b){return a[0]-b[0];}).slice(0,k);
+      var v=[0,0]; d.forEach(function(t){ v[t[1]]+= wt?1/Math.max(t[0],1e-6):1; }); return {c:v[1]>v[0]?1:0, v:v, nb:d}; }
+    function draw(){
+      var k=+sl.value; w.querySelector('.a11-kv').textContent=k; cx.clearRect(0,0,W,H);
+      if(cr.checked){ var s=16; for(var gx=0;gx<W;gx+=s) for(var gy=0;gy<H;gy+=s){ var r=cls((gx+s/2)/W,1-(gy+s/2)/H,k,cw.checked); cx.fillStyle=r.c?'rgba(251,113,133,.18)':'rgba(245,184,61,.14)'; cx.fillRect(gx,gy,s,s); } }
+      if(q){ var r2=cls(q[0],q[1],k,cw.checked); cx.strokeStyle='rgba(79,209,197,.7)'; cx.lineWidth=1.5;
+        r2.nb.forEach(function(t){ var p=P[t[2]]; cx.beginPath(); cx.moveTo(q[0]*W,(1-q[1])*H); cx.lineTo(p[0]*W,(1-p[1])*H); cx.stroke(); });
+        var rad=r2.nb[r2.nb.length-1][0]; cx.setLineDash([5,4]); cx.beginPath(); cx.ellipse(q[0]*W,(1-q[1])*H,rad*W,rad*H,0,0,7); cx.stroke(); cx.setLineDash([]);
+        w.querySelector('.a11-res').textContent='Qo‘shnilar ovozi: oddiy = '+r2.v[0].toFixed(cw.checked?2:0)+', firibgar = '+r2.v[1].toFixed(cw.checked?2:0)+' → bashorat: '+(r2.c?'FIRIBGARLIK GUMONI':'oddiy tranzaksiya')+(k%2===0&&!cw.checked&&r2.v[0]===r2.v[1]?' (durang! juft k da shunday bo‘lishi mumkin)':''); }
+      P.forEach(function(p){ cx.fillStyle=p[2]?'#FB7185':'#F5B83D'; cx.beginPath(); cx.arc(p[0]*W,(1-p[1])*H,4.5,0,7); cx.fill(); });
+      if(q){ cx.fillStyle='#4FD1C5'; cx.beginPath(); cx.moveTo(q[0]*W,(1-q[1])*H-9); cx.lineTo(q[0]*W+8,(1-q[1])*H+6); cx.lineTo(q[0]*W-8,(1-q[1])*H+6); cx.fill(); }
+      cx.fillStyle='#8C836F'; cx.font='12px JetBrains Mono, monospace'; cx.fillText('summa →',W-80,H-8); cx.fillText('↑ tungi vaqt',6,14);
+    }
+    cv.addEventListener('click',function(e){ var b=cv.getBoundingClientRect(); q=[(e.clientX-b.left)/b.width, 1-(e.clientY-b.top)/b.height]; draw(); });
+    sl.addEventListener('input',draw); cw.addEventListener('change',draw); cr.addEventListener('change',draw);
+    w.querySelector('.a11-new').addEventListener('click',function(){ seed=Math.floor(Math.random()*1e6)+1; gen(); draw(); });
+    gen(); q=[.55,.5]; draw();
+  })();
+  </script>
+
+  <h3>Namunaviy topshiriq 5. sklearn K-NN: normallashtirish va k tanlovi</h3>
+  <p><b>Shart:</b> 20 ta talaba: davomat (%), o‘rtacha ball va oylik internet sarfi (GB). Sinf — stipendiyaga tavsiya (1/0). K-NN ni normallashtirishsiz va <code>StandardScaler</code> bilan solishtiring, turli k uchun aniqlikni chiqaring.</p>
+  <ol class="steps">
+    <li><div class="st-title">Ma’lumotni bo‘lish</div><p><code>train_test_split(..., stratify=y)</code> — test to‘plamida sinflar ulushi saqlanadi.</p></li>
+    <li><div class="st-title">Pipeline</div><p><code>make_pipeline(StandardScaler(), KNeighborsClassifier(k))</code> — masshtab parametrlari faqat o‘quv qismidan o‘rganiladi, test ma’lumoti «sizib» ketmaydi.</p></li>
+    <li><div class="st-title">k ni tanlash</div><p>Kichik k — past bias, yuqori dispersiya; katta k — aksincha. Toq k ikki sinfda durangdan saqlaydi. Aniq tanlov — keyingi amaliyotdagi kross-validatsiya bilan.</p></li>
+  </ol>
+  <div class="w-py" data-title="Namuna 5: masshtab va k" data-desc="Birinchi ishga tushirish sekin. Natijalarni o‘qing: internet sarfi (katta sonlar) normallashtirishsiz masofani qanday buzadi?">
+  <script type="text/plain" class="kod">
+import numpy as np
+from sklearn.model_selection import train_test_split
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+X = np.array([[95,88,40],[90,85,120],[60,55,35],[98,92,200],[70,62,150],[55,58,20],[88,80,60],[65,70,300],
+              [92,90,90],[50,52,250],[85,83,30],[75,60,45],[97,95,180],[58,50,60],[80,78,220],[62,65,25],
+              [93,87,140],[68,57,280],[89,91,50],[57,61,210]], dtype=float)
+y = np.array([1,1,0,1,0,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0])
+Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.3, random_state=1, stratify=y)
+for k in (1, 3, 5, 7):
+    xom = KNeighborsClassifier(n_neighbors=k).fit(Xtr, ytr).score(Xte, yte)
+    sc = make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=k)).fit(Xtr, ytr).score(Xte, yte)
+    print(f"k={k}: normallashtirishsiz {xom:.2f} | StandardScaler bilan {sc:.2f}")
+  </script></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Toza tugun","task":"<p>Tugunda 6 ta ariza, hammasi «ha». Entropiya va Gini?</p>","predict":{"q":"Qiymatlar?","o":["H = 0, Gini = 0","H = 1, Gini = 0.5","H = 0.5, Gini = 0","H = 0, Gini = 1"],"a":0},"result":"<b>H = 0, Gini = 0</b>","why":"Bitta sinf: p = 1. −1·log₂1 = 0 va 1 − 1² = 0.","more":"Bunday tugun — barg; uni boshqa bo‘lishga hojat yo‘q."},
+   {"t":"ID ustuni xavfi","task":"<p>Jadvalga «ariza_raqami» (har bir qatorda turli) ustuni qo‘shildi.</p>","predict":{"q":"ID3 qaysi atributni ildizga qo‘yadi?","o":["ariza_raqami — IG maksimal","daromad","ish","Hech birini"],"a":0},"result":"<b>ariza_raqami</b>: IG = 0.940 (maksimal)","why":"Har bir qiymat bitta qatordan iborat toza guruh — qoldiq entropiya 0. Lekin bunday daraxt yangi arizalarga mutlaqo yaroqsiz.","more":"Shuning uchun C4.5 gain ratio ishlatadi, amaliyotda esa ID ustunlari belgilardan olib tashlanadi."},
+   {"t":"k = n","task":"<p>O‘quv to‘plamida 14 ta misol (9 ha, 5 yo‘q). K-NN da k = 14 (ovoz vaznsiz).</p>","predict":{"q":"Har qanday yangi ariza uchun natija?","o":["Har doim «ha»","Har doim «yo‘q»","Qo‘shniga bog‘liq","Xato"],"a":0},"result":"Har doim <b>«ha»</b>","why":"Barcha misollar ovoz beradi: 9 &gt; 5. Model ko‘pchilik sinfni bashorat qiluvchi «ahmoq» tasniflagichga aylanadi.","more":"Bu — haddan tashqari silliqlash (underfitting)."},
+   {"t":"Masshtab va K-NN","task":"<p>Belgilar: yosh (18–60) va oylik daromad (2 000 000 – 30 000 000 so‘m). Normallashtirishsiz Evklid.</p>","predict":{"q":"Qo‘shnilarni amalda nima belgilaydi?","o":["Faqat daromad","Faqat yosh","Ikkalasi teng","Hech biri"],"a":0},"result":"Deyarli faqat <b>daromad</b>","why":"Yoshdagi 40 yillik farq daromaddagi millionlab so‘mlik farq yonida deyarli sezilmay qoladi.","more":"StandardScaler yoki MinMaxScaler — K-NN dan oldin majburiy qadam."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq, hammasi kutubxonasiz Python (<code>math</code> mumkin). Kasrlarni <code>round(..., 3)</code> bilan chiqaring. Arizalar jadvali (R) kerakli topshiriqlarda kodda berilgan.</p>
+
+  <div class="w-py" data-title="1. Entropiya" data-desc="Bitta qatorda har bir sinfdagi obyektlar soni (masalan «9 5» yoki «3 3 3»). Entropiyani (log₂) round(..., 3) bilan chiqaring. Nol sonlar ham bo‘lishi mumkin." data-stdin="9 5">
+  <script type="text/plain" class="kod">
+from math import log2
+sonlar = list(map(int, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in":"9 5","out":"0.94"},{"in":"7 7","out":"1.0"},{"in":"10 0","out":"0.0","nom":"toza tugun (0·log0)"},{"in":"3 3 3","out":"1.585","nom":"3 sinf"},{"in":"1 3","out":"0.811"}]</script>
+  <script type="text/plain" class="yechim">
+from math import log2
+sonlar = list(map(int, input().split()))
+n = sum(sonlar)
+h = 0
+for c in sonlar:
+    if c > 0:
+        p = c / n
+        h -= p * log2(p)
+print(round(h, 3))
+  </script></div>
+
+  <div class="w-py" data-title="2. Gini indeksi" data-desc="Bitta qatorda sinflar bo‘yicha sonlar. Gini = 1 − Σpᵢ² ni round(..., 3) bilan chiqaring." data-stdin="9 5">
+  <script type="text/plain" class="kod">
+sonlar = list(map(int, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in":"9 5","out":"0.459"},{"in":"5 5","out":"0.5"},{"in":"8 0","out":"0.0"},{"in":"2 2 2 2","out":"0.75","nom":"4 sinf"}]</script>
+  <script type="text/plain" class="yechim">
+sonlar = list(map(int, input().split()))
+n = sum(sonlar)
+print(round(1 - sum((c / n) ** 2 for c in sonlar), 3))
+  </script></div>
+
+  <div class="w-py" data-title="3. Atributning IG si" data-desc="Kiritiladi: atribut nomi (daromad, yosh, ish yoki qarz). Shu atribut uchun axborot ortishini round(..., 3) bilan chiqaring." data-stdin="daromad">
+  <script type="text/plain" class="kod">
+from math import log2
+A = ["daromad", "yosh", "ish", "qarz"]
+R = [("past","yosh","yoq","yoq","yoq"), ("past","yosh","yoq","bor","yoq"), ("yuqori","yosh","yoq","yoq","ha"),
+     ("orta","orta","yoq","yoq","ha"), ("orta","katta","bor","yoq","ha"), ("orta","katta","bor","bor","yoq"),
+     ("yuqori","katta","bor","bor","ha"), ("past","orta","yoq","yoq","yoq"), ("past","katta","bor","yoq","ha"),
+     ("orta","orta","bor","yoq","ha"), ("past","orta","bor","bor","ha"), ("yuqori","orta","yoq","bor","ha"),
+     ("yuqori","yosh","bor","yoq","ha"), ("orta","orta","yoq","bor","yoq")]
+atr = input()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"daromad","out":"0.247"},{"in":"ish","out":"0.152"},{"in":"qarz","out":"0.048"},{"in":"yosh","out":"0.029"}]</script>
+  <script type="text/plain" class="yechim">
+from math import log2
+A = ["daromad", "yosh", "ish", "qarz"]
+R = [("past","yosh","yoq","yoq","yoq"), ("past","yosh","yoq","bor","yoq"), ("yuqori","yosh","yoq","yoq","ha"),
+     ("orta","orta","yoq","yoq","ha"), ("orta","katta","bor","yoq","ha"), ("orta","katta","bor","bor","yoq"),
+     ("yuqori","katta","bor","bor","ha"), ("past","orta","yoq","yoq","yoq"), ("past","katta","bor","yoq","ha"),
+     ("orta","orta","bor","yoq","ha"), ("past","orta","bor","bor","ha"), ("yuqori","orta","yoq","bor","ha"),
+     ("yuqori","yosh","bor","yoq","ha"), ("orta","orta","yoq","bor","yoq")]
+atr = input()
+def H(rows):
+    h = 0
+    for c in ("ha", "yoq"):
+        p = sum(1 for r in rows if r[-1] == c) / len(rows)
+        if p > 0:
+            h -= p * log2(p)
+    return h
+i = A.index(atr)
+g = {}
+for r in R:
+    g.setdefault(r[i], []).append(r)
+print(round(H(R) - sum(len(v) / len(R) * H(v) for v in g.values()), 3))
+  </script></div>
+
+  <div class="w-py" data-title="4. Eng yaxshi bo‘linish (Gini)" data-desc="Kiritiladi: qatorlar raqamlari to‘plami (1–14, bo‘sh joy bilan) — daraxtning biror tuguni. Shu tugun uchun to‘rt atributdan vaznli Gini’si eng kichigini toping. Chiqaring: «atribut: gini» (round 3). Teng bo‘lsa — A ro‘yxatida oldin keladigani." data-stdin="1 2 3 4 5 6 7 8 9 10 11 12 13 14">
+  <script type="text/plain" class="kod">
+A = ["daromad", "yosh", "ish", "qarz"]
+R = [("past","yosh","yoq","yoq","yoq"), ("past","yosh","yoq","bor","yoq"), ("yuqori","yosh","yoq","yoq","ha"),
+     ("orta","orta","yoq","yoq","ha"), ("orta","katta","bor","yoq","ha"), ("orta","katta","bor","bor","yoq"),
+     ("yuqori","katta","bor","bor","ha"), ("past","orta","yoq","yoq","yoq"), ("past","katta","bor","yoq","ha"),
+     ("orta","orta","bor","yoq","ha"), ("past","orta","bor","bor","ha"), ("yuqori","orta","yoq","bor","ha"),
+     ("yuqori","yosh","bor","yoq","ha"), ("orta","orta","yoq","bor","yoq")]
+idx = list(map(int, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in": "1 2 3 4 5 6 7 8 9 10 11 12 13 14", "out": "daromad: 0.343", "nom": "ildiz"}, {"in": "1 2 8 9 11", "out": "ish: 0.0", "nom": "daromad = past"}, {"in": "4 5 6 10 14", "out": "qarz: 0.0", "nom": "daromad = o‘rta"}, {"in": "5 6 7 9 10 11 13", "out": "daromad: 0.19", "nom": "ish = bor"}]</script>
+  <script type="text/plain" class="yechim">
+A = ["daromad", "yosh", "ish", "qarz"]
+R = [("past","yosh","yoq","yoq","yoq"), ("past","yosh","yoq","bor","yoq"), ("yuqori","yosh","yoq","yoq","ha"),
+     ("orta","orta","yoq","yoq","ha"), ("orta","katta","bor","yoq","ha"), ("orta","katta","bor","bor","yoq"),
+     ("yuqori","katta","bor","bor","ha"), ("past","orta","yoq","yoq","yoq"), ("past","katta","bor","yoq","ha"),
+     ("orta","orta","bor","yoq","ha"), ("past","orta","bor","bor","ha"), ("yuqori","orta","yoq","bor","ha"),
+     ("yuqori","yosh","bor","yoq","ha"), ("orta","orta","yoq","bor","yoq")]
+idx = list(map(int, input().split()))
+rows = [R[i - 1] for i in idx]
+def gini(rs):
+    p = sum(1 for r in rs if r[-1] == "ha") / len(rs)
+    return 1 - p * p - (1 - p) ** 2
+best = None
+for i, a in enumerate(A):
+    g = {}
+    for r in rows:
+        g.setdefault(r[i], []).append(r)
+    w = sum(len(v) / len(rows) * gini(v) for v in g.values())
+    if best is None or w < best[1] - 1e-12:
+        best = (a, w)
+print(f"{best[0]}: {round(best[1], 3)}")
+  </script></div>
+
+  <div class="w-py" data-title="5. Sonli atribut: eng yaxshi chegara" data-desc="1-qatorda yoshlar (butun sonlar), 2-qatorda sinflar (0/1). Saralangan turli qiymatlarning qo‘shni juftliklari o‘rtalari — nomzod chegaralar. x ≤ t bo‘linishning vaznli Gini’si eng kichik t ni toping (teng bo‘lsa kichigi). Chiqaring: «Chegara: t» (round 1) va «Gini: g» (round 3)." data-stdin="22 25 31 35 40 45 52\n0 0 1 1 1 0 0">
+  <script type="text/plain" class="kod">
+x = list(map(int, input().split()))
+y = list(map(int, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in": "22 25 31 35 40 45 52\n0 0 1 1 1 0 0", "out": "Chegara: 28.0\nGini: 0.343"}, {"in": "18 20 23 27 30 33\n0 0 0 1 1 1", "out": "Chegara: 25.0\nGini: 0.0", "nom": "toza ajraladi"}, {"in": "30 20 40 10\n1 0 1 0", "out": "Chegara: 25.0\nGini: 0.0", "nom": "saralanmagan kirish"}, {"in": "5 5 6 6 7\n0 1 0 1 1", "out": "Chegara: 6.5\nGini: 0.4", "nom": "takroriy qiymatlar"}]</script>
+  <script type="text/plain" class="yechim">
+x = list(map(int, input().split()))
+y = list(map(int, input().split()))
+def gini(t):
+    if not t:
+        return 0
+    p = sum(t) / len(t)
+    return 1 - p * p - (1 - p) ** 2
+v = sorted(set(x))
+best = None
+for a, b in zip(v, v[1:]):
+    t = (a + b) / 2
+    L = [yi for xi, yi in zip(x, y) if xi <= t]
+    R = [yi for xi, yi in zip(x, y) if xi > t]
+    g = len(L) / len(x) * gini(L) + len(R) / len(x) * gini(R)
+    if best is None or g < best[1] - 1e-12:
+        best = (t, g)
+print("Chegara:", round(best[0], 1))
+print("Gini:", round(best[1], 3))
+  </script></div>
+
+  <div class="w-py" data-title="6. K-NN qo‘lda" data-desc="O‘quv nuqtalari kodda (x, y, sinf). Kiritiladi bitta qatorda: qx qy k. Evklid masofasi bo‘yicha eng yaqin k ta nuqta (teng masofada — ro‘yxatda oldin turgani). Chiqaring: «Sinf: A (A=…, B=…)». Ovozlar teng bo‘lsa — eng yaqin qo‘shnining sinfi." data-stdin="3 3 3">
+  <script type="text/plain" class="kod">
+P = [(1,1,"A"), (2,1,"A"), (1,2,"A"), (2,3,"A"), (6,5,"B"), (7,7,"B"),
+     (6,6,"B"), (8,6,"B"), (4,4,"A"), (5,4,"B")]
+qx, qy, k = map(float, input().split())
+k = int(k)
+  </script>
+  <script type="application/json" class="testlar">[{"in": "3 3 3", "out": "Sinf: A (A=3, B=0)"}, {"in": "5 5 3", "out": "Sinf: B (A=0, B=3)"}, {"in": "4.5 4 1", "out": "Sinf: A (A=1, B=0)", "nom": "k = 1, teng masofa"}, {"in": "5 4.5 4", "out": "Sinf: B (A=1, B=3)", "nom": "juft k"}, {"in": "9 9 10", "out": "Sinf: B (A=5, B=5)", "nom": "k = n"}]</script>
+  <script type="text/plain" class="yechim">
+P = [(1,1,"A"), (2,1,"A"), (1,2,"A"), (2,3,"A"), (6,5,"B"), (7,7,"B"),
+     (6,6,"B"), (8,6,"B"), (4,4,"A"), (5,4,"B")]
+qx, qy, k = map(float, input().split())
+k = int(k)
+d = sorted(((((x - qx) ** 2 + (y - qy) ** 2) ** 0.5, i, c) for i, (x, y, c) in enumerate(P)))
+nb = d[:k]
+a = sum(1 for t in nb if t[2] == "A")
+b = k - a
+s = "A" if a > b else "B" if b > a else nb[0][2]
+print(f"Sinf: {s} (A={a}, B={b})")
+  </script></div>
+
+  <div class="w-py" data-title="7. Leave-one-out aniqligi" data-desc="Kiritiladi: k. Har bir nuqtani navbat bilan «test» qilib, qolgan 9 tasi ustida K-NN (6-topshiriqdagi qoidalar bilan) bashorat qiling. Chiqaring: «To‘g‘ri: m/10» va «Aniqlik: a» (round 2)." data-stdin="3">
+  <script type="text/plain" class="kod">
+P = [(1,1,"A"), (2,1,"A"), (1,2,"A"), (2,3,"A"), (6,5,"B"), (7,7,"B"),
+     (6,6,"B"), (8,6,"B"), (4,4,"A"), (5,4,"B")]
+k = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in": "1", "out": "To‘g‘ri: 8/10\nAniqlik: 0.8"}, {"in": "3", "out": "To‘g‘ri: 9/10\nAniqlik: 0.9"}, {"in": "5", "out": "To‘g‘ri: 9/10\nAniqlik: 0.9"}, {"in": "9", "out": "To‘g‘ri: 0/10\nAniqlik: 0.0", "nom": "k = 9 (hammasi)"}]</script>
+  <script type="text/plain" class="yechim">
+P = [(1,1,"A"), (2,1,"A"), (1,2,"A"), (2,3,"A"), (6,5,"B"), (7,7,"B"),
+     (6,6,"B"), (8,6,"B"), (4,4,"A"), (5,4,"B")]
+k = int(input())
+def knn(train, qx, qy):
+    d = sorted(((((x - qx) ** 2 + (y - qy) ** 2) ** 0.5, i, c) for i, (x, y, c) in enumerate(train)))[:k]
+    a = sum(1 for t in d if t[2] == "A"); b = len(d) - a
+    return "A" if a > b else "B" if b > a else d[0][2]
+m = 0
+for i, (x, y, c) in enumerate(P):
+    if knn(P[:i] + P[i + 1:], x, y) == c:
+        m += 1
+print(f"To‘g‘ri: {m}/10")
+print("Aniqlik:", round(m / 10, 2))
+  </script></div>
+
+  <div class="w-py" data-title="8. Vaznli K-NN" data-desc="Xuddi 6-topshiriq, lekin ovozlar vaznli: w = 1/d (d = 0 bo‘lsa — o‘sha nuqta sinfi darhol javob). Kiritiladi: qx qy k. Chiqaring: «Sinf: S (A=…, B=…)» — vaznlar yig‘indisi round(..., 3)." data-stdin="4.5 4.2 4">
+  <script type="text/plain" class="kod">
+P = [(1,1,"A"), (2,1,"A"), (1,2,"A"), (2,3,"A"), (6,5,"B"), (7,7,"B"),
+     (6,6,"B"), (8,6,"B"), (4,4,"A"), (5,4,"B")]
+qx, qy, k = map(float, input().split())
+k = int(k)
+  </script>
+  <script type="application/json" class="testlar">[{"in": "4.5 4.2 4", "out": "Sinf: B (A=1.857, B=2.872)"}, {"in": "3 3 5", "out": "Sinf: A (A=2.602, B=0.447)"}, {"in": "6 6 3", "out": "Sinf: B (A=0, B=0)", "nom": "d = 0"}, {"in": "5 5 6", "out": "Sinf: B (A=0.707, B=3.377)"}]</script>
+  <script type="text/plain" class="yechim">
+P = [(1,1,"A"), (2,1,"A"), (1,2,"A"), (2,3,"A"), (6,5,"B"), (7,7,"B"),
+     (6,6,"B"), (8,6,"B"), (4,4,"A"), (5,4,"B")]
+qx, qy, k = map(float, input().split())
+k = int(k)
+d = sorted(((((x - qx) ** 2 + (y - qy) ** 2) ** 0.5, i, c) for i, (x, y, c) in enumerate(P)))[:k]
+if d[0][0] == 0:
+    print(f"Sinf: {d[0][2]} (A=0, B=0)")
+else:
+    v = {"A": 0.0, "B": 0.0}
+    for dist, i, c in d:
+        v[c] += 1 / dist
+    s = "A" if v["A"] >= v["B"] else "B"
+    print(f"Sinf: {s} (A={round(v['A'], 3)}, B={round(v['B'], 3)})")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td><code>p * log2(p)</code> ni p = 0 da hisoblash</td><td>ValueError: math domain error</td><td><code>if p &gt; 0</code> sharti (0·log0 = 0 deb qabul qilinadi)</td></tr>
+    <tr><td>Natural logarifm (<code>math.log</code>)</td><td>Entropiya bitlarda emas — qiymatlar 0.693 marta kichik</td><td><code>log2</code> (IG tanlovi o‘zgarmaydi, lekin qiymatlar boshqa)</td></tr>
+    <tr><td>Daraxtni chuqurligini cheklamasdan o‘stirish</td><td>O‘quv to‘plamida 100%, yangi ma’lumotda yomon (overfitting)</td><td><code>max_depth</code>, <code>min_samples_leaf</code>, <code>ccp_alpha</code></td></tr>
+    <tr><td>ID yoki sana ustunini belgi sifatida qoldirish</td><td>Daraxt «yod oladi», IG yolg‘on yuqori</td><td>Identifikatorlarni olib tashlash</td></tr>
+    <tr><td>K-NN dan oldin normallashtirmaslik</td><td>Katta birlikdagi belgi masofani egallaydi</td><td><code>StandardScaler</code> pipeline ichida</td></tr>
+    <tr><td>Scaler’ni butun ma’lumotga <code>fit</code> qilish</td><td>Test ma’lumoti modelga «sizadi» (data leakage)</td><td>Faqat o‘quv qismida fit, testda transform</td></tr>
+    <tr><td>Ikki sinfda juft k</td><td>Durang ovozlar</td><td>Toq k yoki vaznli ovoz</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: entropiya va IG" data-desc="Bitta qatorda bo‘linishdan keyingi guruhlar: har bir guruh «ha/yo‘q» sonlari vergul bilan, guruhlar bo‘sh joy bilan (masalan «2,3 4,0 3,2»). Dastur IG ni round(..., 3) bilan chiqarishi kerak. 3 ta xato bor." data-stdin="2,3 4,0 3,2">
+  <script type="text/plain" class="kod">
+from math import log
+def H(ha, yoq):
+    n = ha + yoq
+    return -(ha / n) * log(ha / n) - (yoq / n) * log(yoq / n)
+gur = [tuple(map(int, g.split(","))) for g in input().split()]
+HA = sum(g[0] for g in gur)
+YOQ = sum(g[1] for g in gur)
+N = HA + YOQ
+qol = sum(H(a, b) for a, b in gur)
+print(round(H(HA, YOQ) - qol, 3))
+  </script>
+  <script type="application/json" class="testlar">[{"in":"2,3 4,0 3,2","out":"0.247","nom":"daromad"},{"in":"3,4 6,1","out":"0.152","nom":"ish"},{"in":"5,0 0,5","out":"1.0","nom":"ideal bo‘linish"},{"in":"2,2 2,2","out":"0.0","nom":"foydasiz bo‘linish"}]</script>
+  <script type="text/plain" class="yechim">
+from math import log2
+def H(ha, yoq):
+    n = ha + yoq
+    h = 0
+    for c in (ha, yoq):
+        if c > 0:
+            h -= c / n * log2(c / n)
+    return h
+gur = [tuple(map(int, g.split(","))) for g in input().split()]
+HA = sum(g[0] for g in gur)
+YOQ = sum(g[1] for g in gur)
+N = HA + YOQ
+qol = sum((a + b) / N * H(a, b) for a, b in gur)
+print(round(H(HA, YOQ) - qol, 3))
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: o‘z ID3 daraxtingiz</h3>
+    <p>14 ta ariza bo‘yicha ID3 daraxtini rekursiv quring: har tugunda ishlatilmagan atributlardan IG eng kattasi (teng bo‘lsa — A ro‘yxatida oldingisi); tugun toza bo‘lsa yoki atribut qolmasa — barg (ko‘pchilik sinf, teng bo‘lsa «ha»). So‘ng kiritilgan yangi arizani (bitta qatorda: daromad yosh ish qarz) tasniflang. Chiqaring: 1-qatorda yo‘l <code>daromad=past -&gt; ish=bor</code>, 2-qatorda <code>Qaror: ha</code> yoki <code>Qaror: yoq</code>. Agar daraxtda ariza qiymati uchun shox bo‘lmasa — o‘sha tugundagi ko‘pchilik sinf. <span class="xp">+70 XP</span></p>
+    <p><b>Maslahat:</b> daraxtni lug‘at sifatida saqlang: <code>{"atr": 0, "shox": {"past": ..., "orta": ...}, "kop": "ha"}</code> yoki barg uchun shunchaki <code>"ha"</code>.</p>
+    <div class="w-py" data-title="ID3 + tasniflash" data-stdin="past katta bor yoq" data-rows="18">
+    <script type="text/plain" class="kod">
+from math import log2
+A = ["daromad", "yosh", "ish", "qarz"]
+R = [("past","yosh","yoq","yoq","yoq"), ("past","yosh","yoq","bor","yoq"), ("yuqori","yosh","yoq","yoq","ha"),
+     ("orta","orta","yoq","yoq","ha"), ("orta","katta","bor","yoq","ha"), ("orta","katta","bor","bor","yoq"),
+     ("yuqori","katta","bor","bor","ha"), ("past","orta","yoq","yoq","yoq"), ("past","katta","bor","yoq","ha"),
+     ("orta","orta","bor","yoq","ha"), ("past","orta","bor","bor","ha"), ("yuqori","orta","yoq","bor","ha"),
+     ("yuqori","yosh","bor","yoq","ha"), ("orta","orta","yoq","bor","yoq")]
+ariza = input().split()
+    </script>
+    <script type="application/json" class="testlar">[{"in": "past katta bor yoq", "out": "daromad=past -> ish=bor\nQaror: ha"}, {"in": "orta yosh yoq bor", "out": "daromad=orta -> qarz=bor\nQaror: yoq"}, {"in": "yuqori yosh yoq bor", "out": "daromad=yuqori\nQaror: ha"}, {"in": "past orta yoq bor", "out": "daromad=past -> ish=yoq\nQaror: yoq"}, {"in": "orta katta bor yoq", "out": "daromad=orta -> qarz=yoq\nQaror: ha"}]</script>
+    <script type="text/plain" class="yechim">
+from math import log2
+A = ["daromad", "yosh", "ish", "qarz"]
+R = [("past","yosh","yoq","yoq","yoq"), ("past","yosh","yoq","bor","yoq"), ("yuqori","yosh","yoq","yoq","ha"),
+     ("orta","orta","yoq","yoq","ha"), ("orta","katta","bor","yoq","ha"), ("orta","katta","bor","bor","yoq"),
+     ("yuqori","katta","bor","bor","ha"), ("past","orta","yoq","yoq","yoq"), ("past","katta","bor","yoq","ha"),
+     ("orta","orta","bor","yoq","ha"), ("past","orta","bor","bor","ha"), ("yuqori","orta","yoq","bor","ha"),
+     ("yuqori","yosh","bor","yoq","ha"), ("orta","orta","yoq","bor","yoq")]
+ariza = input().split()
+def H(rows):
+    h = 0
+    for c in ("ha", "yoq"):
+        p = sum(1 for r in rows if r[-1] == c) / len(rows)
+        if p > 0:
+            h -= p * log2(p)
+    return h
+def kop(rows):
+    ha = sum(1 for r in rows if r[-1] == "ha")
+    return "ha" if ha * 2 >= len(rows) else "yoq"
+def qur(rows, bosh):
+    if H(rows) == 0 or not bosh:
+        return kop(rows)
+    def ig(i):
+        g = {}
+        for r in rows:
+            g.setdefault(r[i], []).append(r)
+        return H(rows) - sum(len(v) / len(rows) * H(v) for v in g.values())
+    best = max(bosh, key=lambda i: (ig(i), -i))
+    g = {}
+    for r in rows:
+        g.setdefault(r[best], []).append(r)
+    return {"atr": best, "kop": kop(rows),
+            "shox": {v: qur(s, [i for i in bosh if i != best]) for v, s in g.items()}}
+T = qur(R, [0, 1, 2, 3])
+yol = []
+while isinstance(T, dict):
+    v = ariza[T["atr"]]
+    if v not in T["shox"]:
+        T = T["kop"]
+        break
+    yol.append(f"{A[T['atr']]}={v}")
+    T = T["shox"][v]
+print(" -> ".join(yol))
+print("Qaror:", T)
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Ikki sinf teng (8 va 8) bo‘lgan tugunning entropiyasi?","o":["1","0","0.5","2"],"a":0,"e":"−0.5·log₂0.5 · 2 = 1 bit."},
+   {"q":"ID3 ildizga qaysi atributni qo‘yadi?","o":["Axborot ortishi eng katta","Qiymatlari eng ko‘p","Gini’si eng katta","Ro‘yxatda birinchi"],"a":0,"e":"Bo‘lingandan keyin entropiya eng ko‘p kamaygan atribut."},
+   {"q":"sklearn DecisionTreeClassifier (CART) bo‘linishlari qanday?","o":["Doim ikkilik (binary)","Har bir kategoriya uchun alohida shox","Faqat entropiya bo‘yicha","Faqat ildizda"],"a":0,"e":"CART har tugunni «x ≤ t» ko‘rinishidagi savol bilan ikkiga bo‘ladi."},
+   {"q":"K-NN da k ni oshirish odatda nimaga olib keladi?","o":["Chegara silliqlashadi, bias oshadi","Model murakkablashadi","Normallashtirish keraksiz bo‘ladi","Bashorat tezlashadi"],"a":0,"e":"Ko‘p qo‘shni ovoz beradi — mahalliy shovqin ta’siri kamayadi, lekin nozik tuzilmalar yo‘qoladi."},
+   {"q":"Qaysi holatda K-NN ayniqsa sekin ishlaydi?","o":["O‘quv to‘plami juda katta va o‘lchovlar ko‘p bo‘lsa","k = 1 bo‘lsa","Sinflar ikkita bo‘lsa","Ma’lumot normallangan bo‘lsa"],"a":0,"e":"Har bir bashoratda barcha misollargacha masofa hisoblanadi; KD-daraxt yoki ANN indekslari yordam beradi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Entropiya va Gini indeksi nimani o‘lchaydi? Ularning farqi?</summary><p>Ikkalasi ham tugundagi sinflar aralashganligini o‘lchaydi. Entropiya — axborot nazariyasidan (bitlarda), Gini — noto‘g‘ri tasniflash ehtimoli. Amalda ular deyarli bir xil daraxt beradi; Gini logarifmsiz bo‘lgani uchun tezroq.</p></details>
+    <details class="qa"><summary>Axborot ortishi qanday hisoblanadi?</summary><p>IG(A) = H(S) − Σᵥ (|Sᵥ|/|S|)·H(Sᵥ): ota tugun entropiyasidan bo‘lingandan keyingi bolalar entropiyalarining vaznli o‘rtachasi ayiriladi.</p></details>
+    <details class="qa"><summary>Nega IG ko‘p qiymatli atributlarni afzal ko‘radi va C4.5 buni qanday tuzatadi?</summary><p>Ko‘p qiymatli atribut ma’lumotni mayda toza guruhlarga bo‘ladi va qoldiq entropiya kichik chiqadi. C4.5 gain ratio = IG / SplitInfo dan foydalanadi: SplitInfo bo‘linishning o‘z entropiyasi bo‘lib, ko‘p shoxli bo‘linishni jarimalaydi.</p></details>
+    <details class="qa"><summary>Sonli atribut uchun chegara qanday tanlanadi?</summary><p>Qiymatlar saralanadi, qo‘shni turli qiymatlar o‘rtalari nomzod bo‘ladi; har bir nomzod uchun x ≤ t bo‘linishining Gini/IG si hisoblanib, eng yaxshisi tanlanadi.</p></details>
+    <details class="qa"><summary>Qaror daraxtida overfitting qanday namoyon bo‘ladi va qanday kurashiladi?</summary><p>Daraxt har bir o‘quv misolini alohida bargga ajratadi: o‘quvda 100%, testda past aniqlik. Oldindan to‘xtatish (max_depth, min_samples_leaf) va keyin kesish (cost-complexity pruning, ccp_alpha) qo‘llanadi.</p></details>
+    <details class="qa"><summary>K-NN algoritmi qadamlarini sanab bering.</summary><p>1) Belgilarni normallashtirish; 2) yangi obyektdan barcha o‘quv misollarigacha masofani hisoblash; 3) eng yaqin k tasini tanlash; 4) ko‘pchilik (yoki vaznli) ovoz bilan sinf berish.</p></details>
+    <details class="qa"><summary>K-NN da k qanday tanlanadi?</summary><p>Kross-validatsiya bilan turli k qiymatlari solishtiriladi; ikki sinfda toq k; boshlang‘ich taxmin sifatida √n ishlatiladi.</p></details>
+    <details class="qa"><summary>Qaror daraxti va K-NN ning kuchli va zaif tomonlarini solishtiring.</summary><p>Daraxt: izohlanadigan qoidalar, masshtabga befarq, tez bashorat; lekin beqaror va overfitting’ga moyil. K-NN: sodda, o‘qitish yo‘q, murakkab chegaralarni ham ushlaydi; lekin bashorat sekin, masshtab va ko‘p o‘lchovlilikka (curse of dimensionality) sezgir.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Data miningda klassifikatsiya usullari: Decision Tree va Naive Bayes usullaridan foydalanib dasturlar tuzish.»</b> (5 soat). Variantingiz bo‘yicha 40–100 qatorli jadval tuzing (yoki ochiq to‘plamdan oling); (1) Decision Tree’ni (o‘zingiz yozgan ID3 va sklearn) quring va daraxtni chizing; (2) Naive Bayes tasniflagichini (kategoriyali belgilar uchun chastotalar va Laplas silliqlashi bilan) o‘zingiz yozing va <code>sklearn.naive_bayes.CategoricalNB</code> yoki <code>GaussianNB</code> bilan solishtiring; (3) taqqoslash uchun K-NN ham qo‘shing; (4) uchala model aniqligini bitta jadvalda keltiring va farqlarni izohlang.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Uzum Nasiya: muddatli to‘lov arizasini tasdiqlash (daromad, staj, qarz, yosh).",
+   "Payme: tranzaksiya firibgarlikmi (summa, soat, qurilma, joylashuv o‘zgargani).",
+   "Talaba: stipendiyaga tavsiya (davomat, o‘rtacha ball, faollik).",
+   "hh.uz: nomzod suhbatga chaqiriladimi (tajriba, ma’lumot, ko‘nikmalar soni).",
+   "Telekom: abonent boshqa operatorga o‘tadimi — churn (tarif, shikoyatlar, staj).",
+   "Tibbiyot (sun’iy): qandli diabet xavfi (yosh, BMI, qon bosimi, glyukoza).",
+   "Korzinka: mijoz sodiqlik kartasini oladimi (tashriflar soni, o‘rtacha chek).",
+   "my.gov.uz: murojaat qaysi bo‘limga yo‘naltiriladi (kalit so‘zlar, viloyat, tur).",
+   "Yandex Go: buyurtma bekor qilinadimi (kutish vaqti, narx, tarif, soat).",
+   "Qishloq xo‘jaligi: paxta hosildorligi yuqori/past (sug‘orish, o‘g‘it, harorat).",
+   "Email: spam yoki spam emas (so‘zlar soni, havolalar, katta harflar ulushi).",
+   "Avtomobil: texnik ko‘rikdan o‘tadimi (yosh, probeg, oxirgi ta’mirdan beri vaqt)."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Ma’lumotlar to‘plami va belgilar tavsifi</td><td>1</td></tr>
+    <tr><td>O‘zi yozgan ID3 + sklearn daraxti, daraxt sxemasi</td><td>1.5</td></tr>
+    <tr><td>O‘zi yozgan Naive Bayes (Laplas silliqlashi bilan) + sklearn bilan solishtirish</td><td>1.5</td></tr>
+    <tr><td>Uch model (DT, NB, K-NN) natijalari jadvali va izohi</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Aralashganlik</b>Entropiya −Σp·log₂p, Gini 1 − Σp²; toza tugunda ikkalasi 0.</div>
+    <div><b>IG va tanlov</b>Eng ko‘p entropiyani kamaytiradigan savol — birinchi. Ko‘p qiymatli atributlar uchun gain ratio.</div>
+    <div><b>Sonli belgilar</b>Chegaralar — saralangan qo‘shni qiymatlar o‘rtalari; eng yaxshisi Gini/IG bo‘yicha.</div>
+    <div><b>Overfitting</b>Chuqur daraxt yod oladi — max_depth, min_samples_leaf, ccp_alpha.</div>
+    <div><b>K-NN</b>Dangasa o‘quvchi: masofa + k ta qo‘shni ovozi; normallashtirish majburiy.</div>
+    <div><b>k tanlovi</b>Kichik k — shovqinga sezgir, katta k — haddan tashqari silliq; toq k va kross-validatsiya.</div>
+    <div><b>Izohlanuvchanlik</b>Daraxt qoidalari bankir uchun tushunarli — kredit skoringida bu muhim talab.</div>
+  </div>
+</section>

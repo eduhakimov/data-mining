@@ -1,0 +1,681 @@
+<!--meta
+{
+  "lead": "Oltin qazishdan oldin rudani qayerdan, qanday va qanchalik tez olish kerakligini bilish lozim. Metro turniketi har soniyada signal beradi, Payme serveri har bir to‘lovni tranzaksiya sifatida yozadi, Uzum ilovasi esa har bir bosishni logga tushiradi. Bu darsda ma’lumot manbalarini, ularni saqlovchi tizimlarni (relyatsion MBBT, NoSQL, Hadoop) va ikki yig‘ish rejimini — <b>batch</b> va <b>real vaqt</b> — o‘rganamiz.",
+  "goals": [
+    "ma’lumot manbalarini (tranzaksiyalar, loglar, sensorlar, tashqi API) turlarga ajratib, ularning hajm, tezlik va format xususiyatlarini baholay olasiz",
+    "server logini regex bilan ajratib, tahlilga tayyor jadvalga aylantira olasiz",
+    "relyatsion MBBT (ACID) va NoSQL oilalarini (key-value, hujjatli, ustunli, grafli) farqlab, masalaga mos saqlashni tanlay olasiz",
+    "qatorli va ustunli saqlash farqini hamda nima uchun tahliliy omborlar ustunli formatni afzal ko‘rishini tushuntira olasiz",
+    "Hadoop ekotizimi (HDFS, MapReduce, YARN) va Spark’ning g‘oyasini MapReduce simulyatsiyasi orqali tushuntira olasiz",
+    "batch, micro-batch va stream rejimlarini, oynalar (tumbling, sliding) va Lambda/Kappa arxitekturalarini taqqoslay olasiz"
+  ],
+  "z": "Rudani qayerdan olamiz?",
+  "pyto": "Bu darsda bitta oltin qoida: <b>saqlash tizimini so‘rovga qarab tanlang</b>. «Bitta to‘lovni tez yozish» va «bir yillik to‘lovlarni yig‘ish» — butunlay boshqa-boshqa vazifalar va ularga boshqa-boshqa tizim kerak."
+}
+-->
+<div class="hook"><b class="q">Metro tirbandligi haqida ogohlantirish qachon kerak: ertalab 8:05 dami yoki ertasi kuni ertalab?</b><p>Toshkent metrosi turniketlari yo‘lovchilar oqimini uzluksiz yozadi. Agar ma’lumot har kecha bir marta yig‘ilsa (batch), «Bodomzor» bekatidagi tirbandlikni dispetcher faqat ertasi kuni bilib oladi. Agar oqim real vaqtda tahlil qilinsa (stream), qo‘shimcha poyezd 5 daqiqada chiqarilishi mumkin. Lekin oylik hisobot uchun real vaqt shart emas — batch arzonroq va ishonchliroq. Qaysi ma’lumot qayerdan keladi, qayerda saqlanadi va qanchalik tez qayta ishlanishi kerak — bugungi mavzu.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval atamaning ma’nosini o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Tranzaksiya","d":"Bir butun sifatida bajariladigan amallar to‘plami (to‘lov: hisobdan yechish + hisobga yozish). MBBT uni ACID xususiyatlari bilan kafolatlaydi."},
+   {"t":"Log (jurnal)","d":"Tizim hodisalarining vaqt bo‘yicha yoziladigan yozuvlari: veb-server so‘rovlari, ilovadagi bosishlar, xatolar."},
+   {"t":"Sensor / IoT","d":"Fizik kattalikni (harorat, harakat, oqim) o‘lchab, uzluksiz signal yuboruvchi qurilma. Ma’lumoti — vaqt qatori."},
+   {"t":"ACID","d":"Atomarlik, Izchillik (Consistency), Izolyatsiya, Mustahkamlik (Durability) — relyatsion tranzaksiyalar kafolati."},
+   {"t":"NoSQL","d":"Relyatsion bo‘lmagan saqlash tizimlari oilasi: key-value, hujjatli, ustunli (wide-column), grafli. Moslashuvchan sxema va gorizontal masshtablash."},
+   {"t":"CAP teoremasi","d":"Taqsimlangan tizim tarmoq bo‘linishi (P) bo‘lganda izchillik (C) va mavjudlik (A) dan faqat bittasini to‘liq kafolatlay oladi."},
+   {"t":"HDFS","d":"Hadoop Distributed File System: katta fayllarni bloklarga bo‘lib, ko‘p serverlarda nusxalab (replikatsiya) saqlaydi."},
+   {"t":"MapReduce","d":"Taqsimlangan hisoblash modeli: map (kalit-qiymat juftlari) → shuffle (kalit bo‘yicha guruhlash) → reduce (yig‘ish)."},
+   {"t":"Batch (paketli) rejim","d":"Ma’lumot to‘planib, belgilangan vaqtda katta bo‘laklarda qayta ishlanadi: tungi ETL, oylik hisobot."},
+   {"t":"Stream (oqimli) rejim","d":"Har bir hodisa kelishi bilan (millisekund–soniyalarda) qayta ishlanadi: firibgarlik signali, real vaqt monitoringi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ma’lumot manbalari" data-sub="3.1-mavzu">
+  <h2>Ma’lumotlar manbalari va ularning turlari (sensor, loglar, tranzaksiyalar)</h2>
+  <p class="lead-p">Ma’lumot omboriga «ruda» ko‘plab konlardan keladi. Har bir manbaning o‘z xarakteri bor: biri kam, lekin juda aniq (tranzaksiya), boshqasi juda ko‘p, lekin shovqinli (sensor), uchinchisi esa tartibsiz, lekin boy (log).</p>
+
+  <div class="table-wrap"><div class="cap">3.1-jadval. Asosiy ma’lumot manbalari</div>
+  <table><thead><tr><th>Manba</th><th>Misol</th><th>Hajm / tezlik</th><th>Format</th><th>Sifat muammolari</th></tr></thead><tbody>
+    <tr><td><b>Tranzaksiyalar</b> (OLTP)</td><td>Payme to‘lovlari, Uzum buyurtmalari, kassa cheklari</td><td>O‘rta hajm, doimiy oqim</td><td>Strukturali (jadval)</td><td>Bekor qilish, qaytarish, dublikat</td></tr>
+    <tr><td><b>Loglar</b></td><td>Nginx kirish logi, ilova hodisalari (clickstream), xato loglari</td><td>Juda katta, yuqori tezlik</td><td>Yarim strukturali (matn satrlari, JSON)</td><td>Format o‘zgarishi, bot trafigi, vaqt zonasi</td></tr>
+    <tr><td><b>Sensorlar / IoT</b></td><td>Metro turniketlari, aqlli elektr hisoblagichlari, sovutgich harorati</td><td>Uzluksiz, har soniyada</td><td>Vaqt qatori</td><td>Shovqin, uzilishlar, kalibrlash xatosi</td></tr>
+    <tr><td><b>Tashqi manbalar</b></td><td>Valyuta kursi API, ob-havo, ochiq ma’lumotlar portallari</td><td>Kichik, davriy</td><td>JSON, CSV, XML</td><td>Kechikish, API limitlari, litsenziya</td></tr>
+    <tr><td><b>Foydalanuvchi kontenti</b></td><td>Uzum sharhlari, Telegram xabarlari, rasmlar</td><td>Katta</td><td>Strukturasiz</td><td>Spam, imlo xatolari, aralash til (lotin/kirill)</td></tr>
+    <tr><td><b>So‘rovnomalar va qo‘lda kiritish</b></td><td>Talabalar so‘rovnomasi, Excel hisobotlar</td><td>Kichik</td><td>Jadval</td><td>Inson xatolari, bo‘sh kataklar</td></tr>
+  </tbody></table></div>
+
+  <h3>Yig‘ish usullari</h3>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">:ik-strelka: Pull (tortib olish)</h4><p>Tizim manbadan o‘zi so‘raydi: har 10 daqiqada API’ni chaqirish (polling), har kecha jadvalni nusxalash. Sodda, lekin kechikish bor.</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-yuborish: Push (yuborish)</h4><p>Manba hodisa bo‘lishi bilan o‘zi yuboradi: webhook, xabar navbati (Kafka). Tezkor, lekin infratuzilma murakkabroq.</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-takror: CDC (Change Data Capture)</h4><p>OLTP bazasining o‘zgarishlar jurnalini (masalan, PostgreSQL WAL) o‘qib, faqat yangi/o‘zgargan qatorlarni omborga uzatish. Asosiy bazaga yuk minimal.</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-papka: Fayl almashinuvi</h4><p>Hamkor har kuni CSV/Excel faylni SFTP yoki bulutli saqlashga tashlaydi. Eski, lekin hali ham juda keng tarqalgan usul.</p></div>
+  </div>
+
+  <h3>Tranzaksiyalar: eng ishonchli ruda</h3>
+  <p>Payme’ga o‘xshash tizimning tranzaksiyalar jadvali. Tahlilchining birinchi savollari: soatlar bo‘yicha yuk qanday? Qaysi karta turi ko‘p ishlatiladi? Muvaffaqiyatsiz to‘lovlar ulushi qancha?</p>
+  <div class="w-sql" data-title="Tranzaksiyalar: soatlik yuk va xatolar" data-desc="strftime('%H', vaqt) — soatni ajratadi. Ishga tushiring, keyin karta_turi bo‘yicha guruhlab ko‘ring." data-rows="9">
+  <script type="text/plain" class="baza">
+CREATE TABLE tranzaksiya(id INTEGER PRIMARY KEY, vaqt TEXT, karta_turi TEXT, summa INTEGER, holat TEXT, xizmat TEXT);
+INSERT INTO tranzaksiya VALUES
+(1,'2026-11-27 08:02:11','Humo',35000,'ok','Mobil aloqa'),(2,'2026-11-27 08:15:40','Uzcard',120000,'ok','Kommunal'),
+(3,'2026-11-27 08:47:03','Humo',18000,'xato','Taksi'),(4,'2026-11-27 09:05:55','Visa',540000,'ok','Onlayn do‘kon'),
+(5,'2026-11-27 09:12:30','Humo',22000,'ok','Taksi'),(6,'2026-11-27 09:40:10','Uzcard',75000,'ok','Mobil aloqa'),
+(7,'2026-11-27 13:01:01','Humo',61000,'ok','Onlayn do‘kon'),(8,'2026-11-27 13:20:44','Humo',9000,'xato','Mobil aloqa'),
+(9,'2026-11-27 13:55:17','Uzcard',230000,'ok','Kommunal'),(10,'2026-11-27 19:03:12','Humo',47000,'ok','Taksi'),
+(11,'2026-11-27 19:30:50','Visa',890000,'ok','Onlayn do‘kon'),(12,'2026-11-27 19:45:09','Humo',15000,'ok','Mobil aloqa'),
+(13,'2026-11-27 19:58:33','Uzcard',33000,'xato','Taksi'),(14,'2026-11-27 20:10:21','Humo',125000,'ok','Onlayn do‘kon');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT strftime('%H', vaqt)                         AS soat,
+       COUNT(*)                                     AS soni,
+       SUM(CASE WHEN holat = 'ok' THEN summa END)   AS muvaffaqiyatli_summa,
+       ROUND(100.0 * SUM(holat = 'xato') / COUNT(*), 1) AS xato_foiz
+FROM tranzaksiya
+GROUP BY soat
+ORDER BY soat;
+  </script></div>
+
+  <h3>Loglar: tartibsiz, lekin boy ruda</h3>
+  <p>Veb-server har bir so‘rovni bitta satrga yozadi. Bu satrlar — yarim strukturali ma’lumot: ma’lum qolip bor, lekin u jadval emas. <b>Muntazam ifodalar</b> (regular expressions) yordamida ularni ustunlarga ajratamiz.</p>
+  <pre class="code"><span class="code-cap">Nginx kirish logi (combined format)</span>10.0.0.5 - - [27/Nov/2026:08:01:22 +0500] "GET /api/pay HTTP/1.1" 200 512
+10.0.0.9 - - [27/Nov/2026:08:01:23 +0500] "POST /api/login HTTP/1.1" 401 128</pre>
+  <div class="w-py" data-title="Logdan jadvalga: regex bilan ajratish" data-desc="Yangi log satri qo‘shing (masalan, 500 kodli). Status kodlari statistikasi qanday o‘zgaradi?">
+  <script type="text/plain" class="kod">
+import re
+from collections import Counter
+
+loglar = """10.0.0.5 - - [27/Nov/2026:08:01:22 +0500] "GET /api/pay HTTP/1.1" 200 512
+10.0.0.9 - - [27/Nov/2026:08:01:23 +0500] "POST /api/login HTTP/1.1" 401 128
+10.0.0.5 - - [27/Nov/2026:08:01:25 +0500] "GET /api/balance HTTP/1.1" 200 256
+10.0.0.7 - - [27/Nov/2026:08:02:01 +0500] "GET /api/pay HTTP/1.1" 500 64
+10.0.0.9 - - [27/Nov/2026:08:02:03 +0500] "POST /api/login HTTP/1.1" 200 300
+10.0.0.9 - - [27/Nov/2026:08:02:04 +0500] "GET /api/pay HTTP/1.1" 200 512""".splitlines()
+
+qolip = re.compile(r'(\S+) - - \[(.+?)\] "(\w+) (\S+) [^"]+" (\d{3}) (\d+)')
+jadval = []
+for satr in loglar:
+    m = qolip.match(satr)
+    if m:
+        ip, vaqt, metod, yol, kod, hajm = m.groups()
+        jadval.append({"ip": ip, "soat": vaqt[12:17], "metod": metod, "yol": yol, "kod": int(kod), "bayt": int(hajm)})
+
+for q in jadval[:3]:
+    print(q)
+print("\nStatus kodlari:", dict(Counter(q["kod"] for q in jadval)))
+xato = [q for q in jadval if q["kod"] >= 500]
+print("Server xatolari:", len(xato), "ta ->", [q["yol"] for q in xato])
+print("Eng faol IP:", Counter(q["ip"] for q in jadval).most_common(1))
+  </script></div>
+
+  <h3>Sensorlar: uzluksiz, lekin shovqinli</h3>
+  <p>Korzinka omboridagi sovutgich sensori har daqiqada haroratni yuboradi. Sensor ba’zan «sakraydi» (shovqin) yoki uziladi (<code>None</code>). Tahlildan oldin signalni tekislash (sirpanuvchi o‘rtacha, moving average) kerak — bu 13-ma’ruzadagi vaqt qatorlari tahlilining eng sodda usuli.</p>
+  <div class="w-py" data-title="Sensor signalini tozalash va tekislash" data-desc="Oyna kengligini (k) 3 dan 5 ga o‘zgartiring: signal yanada silliq, lekin kechikishi ortadi.">
+  <script type="text/plain" class="kod">
+harorat = [3.1, 3.2, 3.0, None, 3.3, 9.8, 3.4, 3.6, 3.9, 4.3, 4.8, None, 5.6]
+k = 3
+
+# 1) Uzilishlarni oldingi qiymat bilan to‘ldirish (forward fill)
+toza, oxirgi = [], None
+for t in harorat:
+    oxirgi = t if t is not None else oxirgi
+    toza.append(oxirgi)
+
+# 2) Sirpanuvchi o‘rtacha
+silliq = []
+for i in range(len(toza)):
+    oyna = toza[max(0, i - k + 1): i + 1]
+    silliq.append(round(sum(oyna) / len(oyna), 2))
+
+for daq, (x, y) in enumerate(zip(toza, silliq)):
+    belgi = "  <- sakrash?" if x - y > 2 else ""
+    print(f"{daq:2d}-daq: xom={x:5.1f}  silliq={y:5.2f}{belgi}")
+print("\nTrend: harorat o‘sib bormoqda" if silliq[-1] - silliq[0] > 1 else "\nTrend: barqaror")
+  </script></div>
+
+  <div class="w-match" data-title="Manba va uning xarakterli muammosi"><script type="application/json">
+  [["Metro turniket sensori","Uzilishlar va shovqin"],["Nginx kirish logi","Bot trafigi va format o‘zgarishi"],["Payme tranzaksiyalari","Bekor qilish va dublikatlar"],["Uzum sharhlari","Spam va aralash yozuv (lotin/kirill)"],["Valyuta kursi API","Kechikish va so‘rov limitlari"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="MBBT, NoSQL, Hadoop" data-sub="3.2-mavzu">
+  <h2>Ma’lumotlar bazalari va saqlash tizimlari (DBMS, NoSQL, Hadoop)</h2>
+  <p class="lead-p">Bitta universal «eng yaxshi» baza yo‘q. To‘lovni yo‘qotmasdan yozish, millionlab mahsulot kartochkasini tez o‘qish, Telegram obunalar grafini aylanib chiqish va petabaytlab logni hisoblash — har biri o‘z saqlash tizimini talab qiladi.</p>
+
+  <h3>Relyatsion MBBT: tartib va kafolat</h3>
+  <p>PostgreSQL, Oracle, MySQL, SQL Server — jadvallar, SQL va <b>ACID</b> tranzaksiyalar. Payme’da 100 000 so‘m o‘tkazmasi ikkita amal: A hisobdan yechish va B hisobga yozish. Ikkinchi amal oldidan server o‘chsa, birinchisi ham bekor bo‘lishi shart — bu <b>atomarlik</b>.</p>
+  <div class="w-py" data-title="ACID amalda: sqlite3 tranzaksiyasi" data-desc="Kod ataylab xato chiqaradi (balans manfiy bo‘ladi). ROLLBACK’dan keyin balanslar o‘zgarmay qolganini ko‘ring.">
+  <script type="text/plain" class="kod">
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE hisob(egasi TEXT PRIMARY KEY, balans INTEGER CHECK (balans >= 0))")
+db.executemany("INSERT INTO hisob VALUES (?, ?)", [("Aziz", 150000), ("Malika", 20000)])
+db.commit()
+
+def otkazma(kimdan, kimga, summa):
+    try:
+        with db:   # tranzaksiya: yoki hammasi, yoki hech narsa
+            db.execute("UPDATE hisob SET balans = balans + ? WHERE egasi = ?", (summa, kimga))
+            db.execute("UPDATE hisob SET balans = balans - ? WHERE egasi = ?", (summa, kimdan))
+        print(f"OK: {kimdan} -> {kimga}: {summa}")
+    except sqlite3.IntegrityError as e:
+        print(f"ROLLBACK: {kimdan} -> {kimga}: {summa} ({e})")
+
+otkazma("Aziz", "Malika", 100000)
+otkazma("Malika", "Aziz", 500000)   # mablag‘ yetmaydi
+print(db.execute("SELECT * FROM hisob").fetchall())
+  </script></div>
+
+  <h3>NoSQL oilalari</h3>
+  <div class="table-wrap"><div class="cap">3.2-jadval. NoSQL turlari va qo‘llanish sohalari</div>
+  <table><thead><tr><th>Tur</th><th>Ma’lumot modeli</th><th>Mashhur tizimlar</th><th>Qachon tanlanadi</th><th>Misol</th></tr></thead><tbody>
+    <tr><td><b>Key-value</b></td><td>kalit → qiymat</td><td>Redis, Amazon DynamoDB</td><td>Juda tez o‘qish/yozish, kesh, sessiyalar</td><td>Foydalanuvchi savatini saqlash</td></tr>
+    <tr><td><b>Hujjatli</b> (document)</td><td>JSON/BSON hujjatlar</td><td>MongoDB, Couchbase</td><td>O‘zgaruvchan sxema, ichma-ich obyektlar</td><td>Uzum mahsulot kartochkalari (har bir kategoriyada turli xususiyatlar)</td></tr>
+    <tr><td><b>Ustunli</b> (wide-column)</td><td>Qator kaliti → ustun oilalari</td><td>Apache Cassandra, HBase</td><td>Juda katta yozish oqimi, vaqt qatorlari</td><td>Sensor ko‘rsatkichlari, xabarlar tarixi</td></tr>
+    <tr><td><b>Grafli</b></td><td>Tugunlar va qirralar</td><td>Neo4j</td><td>Bog‘lanishlar ustidagi so‘rovlar</td><td>«Do‘stimning do‘stlari», firibgarlar halqasi</td></tr>
+  </tbody></table></div>
+  <div class="callout def"><span class="ct">CAP teoremasi (E. Brewer)</span><p>Taqsimlangan tizimda tarmoq bo‘linishi (Partition) yuz berganda <b>izchillik</b> (Consistency — barcha tugunlar bir xil javob beradi) va <b>mavjudlik</b> (Availability — har bir so‘rovga javob bor) o‘rtasida tanlash kerak. Bank hisob-kitoblari odatda C ni, ijtimoiy tarmoq «layk» hisoblagichlari esa A ni afzal ko‘radi.</p></div>
+
+  <div class="w-py" data-title="Hujjatli saqlash: sxemasiz kartochkalar" data-desc="Python ro‘yxati va lug‘atlari bilan MongoDB uslubidagi so‘rovni modellashtiramiz.">
+  <script type="text/plain" class="kod">
+# Har bir hujjatda turli maydonlar — relyatsion jadvalda bu ko‘p NULL degani
+mahsulotlar = [
+    {"_id": 1, "nomi": "Smartfon A55", "kategoriya": "telefon", "narx": 3900000, "xotira_gb": 128, "rang": ["qora", "ko‘k"]},
+    {"_id": 2, "nomi": "Krossovka Run", "kategoriya": "kiyim", "narx": 520000, "olcham": [40, 41, 42]},
+    {"_id": 3, "nomi": "Smartfon X12", "kategoriya": "telefon", "narx": 2100000, "xotira_gb": 64},
+    {"_id": 4, "nomi": "Kitob: Data Mining", "kategoriya": "kitob", "narx": 145000, "muallif": "Han J."},
+]
+
+def find(kolleksiya, shart):
+    """MongoDB find({...}) ning juda sodda o‘xshashi: tenglik va $gte/$lte."""
+    natija = []
+    for h in kolleksiya:
+        mos = True
+        for maydon, qiymat in shart.items():
+            if isinstance(qiymat, dict):
+                v = h.get(maydon)
+                if v is None or ("$gte" in qiymat and v < qiymat["$gte"]) or ("$lte" in qiymat and v > qiymat["$lte"]):
+                    mos = False
+            elif h.get(maydon) != qiymat:
+                mos = False
+        if mos:
+            natija.append(h)
+    return natija
+
+for h in find(mahsulotlar, {"kategoriya": "telefon", "xotira_gb": {"$gte": 100}}):
+    print(h["nomi"], h["narx"])
+print("Maydonlar to‘plami:", sorted({k for h in mahsulotlar for k in h}))
+  </script></div>
+
+  <h3>Qatorli va ustunli saqlash: nega ombor ustunlarni yaxshi ko‘radi?</h3>
+  <p>OLTP bazasi yozuvni <b>qator bo‘yicha</b> saqlaydi: bitta to‘lovning barcha maydonlari diskda yonma-yon. Bu bitta yozuvni o‘qish/yozish uchun ideal. Tahliliy so‘rov esa odatda <b>ko‘p qatorning bir-ikki ustunini</b> o‘qiydi: <code>SELECT SUM(summa) FROM tranzaksiya</code>. Ustunli saqlashda (ClickHouse, Parquet, BigQuery, Snowflake) faqat kerakli ustun o‘qiladi va bir xil turdagi qiymatlar yaxshi siqiladi.</p>
+
+  <div class="card" id="m03-ustun">
+    <style>
+      #m03-ustun .m03-q{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+      #m03-ustun .m03-q button.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+      #m03-ustun .m03-g{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+      @media (max-width:640px){#m03-ustun .m03-g{grid-template-columns:1fr}}
+      #m03-ustun .m03-disk{display:flex;flex-wrap:wrap;gap:3px;padding:8px;background:var(--surface-2);border-radius:10px;min-height:60px}
+      #m03-ustun .m03-c{width:15px;height:15px;border-radius:3px;opacity:.25;transition:opacity .3s,transform .3s}
+      #m03-ustun .m03-c.r{opacity:1;transform:scale(1.12);box-shadow:0 0 0 1px var(--text)}
+      #m03-ustun .m03-stat{font:600 .86rem var(--f-mono);margin-top:6px}
+      #m03-ustun .m03-leg{display:flex;gap:10px;flex-wrap:wrap;font-size:.8rem;margin-top:8px}
+      #m03-ustun .m03-leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+    </style>
+    <h4 style="margin-top:0">:ik-baza: Disk bloklarini o‘qish simulyatori (20 qator × 5 ustun)</h4>
+    <div class="m03-q"></div>
+    <div class="m03-g">
+      <div><b>Qatorli saqlash (OLTP)</b><div class="m03-disk m03-row"></div><div class="m03-stat m03-rs"></div></div>
+      <div><b>Ustunli saqlash (DW)</b><div class="m03-disk m03-col"></div><div class="m03-stat m03-cs"></div></div>
+    </div>
+    <div class="m03-leg"><span><i style="background:#F5B83D"></i>id</span><span><i style="background:#4FD1C5"></i>vaqt</span><span><i style="background:#60A5FA"></i>karta</span><span><i style="background:#FB7185"></i>summa</span><span><i style="background:#A78BFA"></i>holat</span></div>
+    <p class="m03-note" style="margin:.6rem 0 0;font-size:.9rem"></p>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m03-ustun'); if(!w) return;
+    var R=20, C=['#F5B83D','#4FD1C5','#60A5FA','#FB7185','#A78BFA'];
+    var Q=[
+      {t:'SELECT SUM(summa)',cols:[3],rows:'all',n:'Tahliliy so‘rov: barcha qatorlarning bitta ustuni. Ustunli saqlash 5 baravar kam blok o‘qiydi — bu OLAP uchun asosiy yutuq.'},
+      {t:'SELECT karta, AVG(summa) GROUP BY karta',cols:[2,3],rows:'all',n:'Ikki ustun — ustunli format baribir 2,5 baravar tejaydi.'},
+      {t:'SELECT * WHERE id = 7',cols:[0,1,2,3,4],rows:[6],n:'Bitta yozuvni to‘liq o‘qish: qatorli saqlashda bitta joyda yotadi (1 blok), ustunli saqlashda 5 xil ustun faylidan yig‘iladi. Bu — OLTP holati, qatorli saqlash qulayroq.'},
+      {t:'INSERT yangi to‘lov',cols:[0,1,2,3,4],rows:[19],ins:true,n:'Yangi qator yozish: qatorli saqlashda bitta ketma-ket yozuv; ustunli saqlashda 5 ta alohida ustunga qo‘shish kerak. Shuning uchun ustunli omborlar ma’lumotni bo‘laklab (batch) yuklashni yaxshi ko‘radi.'}
+    ];
+    var rowD=w.querySelector('.m03-row'), colD=w.querySelector('.m03-col'), h1='', h2='', r, c;
+    for(r=0;r<R;r++) for(c=0;c<5;c++) h1+='<span class="m03-c" data-r="'+r+'" data-c="'+c+'" style="background:'+C[c]+'"></span>';
+    for(c=0;c<5;c++) for(r=0;r<R;r++) h2+='<span class="m03-c" data-r="'+r+'" data-c="'+c+'" style="background:'+C[c]+'"></span>';
+    rowD.innerHTML=h1; colD.innerHTML=h2;
+    var qb=w.querySelector('.m03-q');
+    Q.forEach(function(q,i){var b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent=q.t;b.onclick=function(){run(i);};qb.appendChild(b);});
+    function blocks(cells,perBlock){var s={};cells.forEach(function(x){s[Math.floor(x/perBlock)]=1;});return Object.keys(s).length;}
+    function run(i){
+      var q=Q[i]; [].forEach.call(qb.children,function(b,k){b.classList.toggle('on',k===i);});
+      var rows=q.rows==='all'?Array.apply(null,{length:R}).map(function(_,k){return k;}):q.rows;
+      function need(el){return rows.indexOf(+el.getAttribute('data-r'))>=0 && q.cols.indexOf(+el.getAttribute('data-c'))>=0;}
+      var rc=[],cc=[];
+      [].forEach.call(rowD.children,function(el,k){var n=need(el);el.classList.toggle('r',n);if(n)rc.push(k);});
+      [].forEach.call(colD.children,function(el,k){var n=need(el);el.classList.toggle('r',n);if(n)cc.push(k);});
+      // blok = 5 ta katak; qatorli: bir blokda 1 qator, ustunli: bir blokda bitta ustunning 5 qiymati
+      var br=blocks(rc,5), bc=blocks(cc,5);
+      if(q.rows==='all'){br=R;}
+      w.querySelector('.m03-rs').textContent='O‘qilgan/yozilgan bloklar: '+br;
+      w.querySelector('.m03-cs').textContent='O‘qilgan/yozilgan bloklar: '+bc;
+      w.querySelector('.m03-note').innerHTML=':ik-info: '+q.n;
+    }
+    run(0);
+  })();
+  </script>
+
+  <h3>Hadoop: «bitta katta server» o‘rniga «ko‘p oddiy server»</h3>
+  <p>2000-yillarda Google GFS va MapReduce g‘oyalarini e’lon qildi; ular asosida ochiq manbali <b>Apache Hadoop</b> yaratildi. Uning uch asosiy qismi:</p>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">1</div><h4>HDFS</h4><p>Faylni katta bloklarga (odatda 128 MB) bo‘lib, har bir blokni bir nechta serverda (odatda 3 nusxa) saqlaydi. Bitta server buzilsa ham ma’lumot yo‘qolmaydi.</p></div>
+    <div class="feature"><div class="ic">2</div><h4>MapReduce</h4><p>Hisobni ma’lumot turgan serverga olib boradi («kodni ma’lumotga ko‘chirish»): map → shuffle → reduce.</p></div>
+    <div class="feature"><div class="ic">3</div><h4>YARN</h4><p>Klaster resurslarini (CPU, xotira) vazifalar o‘rtasida taqsimlovchi menejer.</p></div>
+  </div>
+  <p>Keyinchalik <b>Apache Spark</b> oraliq natijalarni diskka emas, xotiraga yozib, ko‘p bosqichli hisoblarni (ayniqsa iterativ ML algoritmlarini) sezilarli tezlashtirdi. Hozir Hadoop ekotizimi (Hive, HBase, Spark) va bulutli omborlar (BigQuery, Snowflake, Redshift) birga yashaydi.</p>
+  <p>MapReduce g‘oyasini sof Python’da modellashtiramiz: 3 ta «server»dagi Uzum qidiruv so‘rovlari logi bo‘yicha eng mashhur so‘zlarni sanaymiz.</p>
+  <div class="w-py" data-title="MapReduce simulyatsiyasi: so‘zlarni sanash" data-desc="Har bir bosqich natijasini ko‘ring. Yangi server (bo‘lak) qo‘shing — reduce natijasi qanday o‘zgaradi?">
+  <script type="text/plain" class="kod">
+from collections import defaultdict
+
+boliklar = {            # HDFS bloklari turli serverlarda
+    "server-1": ["telefon g‘ilof", "qishki kurtka", "telefon"],
+    "server-2": ["kurtka erkaklar", "telefon zaryadka"],
+    "server-3": ["qishki etik", "qishki kurtka ayollar"],
+}
+
+# 1) MAP: har bir server o‘z blokida (so‘z, 1) juftlarini chiqaradi
+oraliq = []
+for server, satrlar in boliklar.items():
+    juftlar = [(soz, 1) for satr in satrlar for soz in satr.split()]
+    print(f"MAP {server}: {juftlar}")
+    oraliq.extend(juftlar)
+
+# 2) SHUFFLE: bir xil kalitlar bitta reduce’ga yig‘iladi
+guruh = defaultdict(list)
+for kalit, qiymat in oraliq:
+    guruh[kalit].append(qiymat)
+print("\nSHUFFLE:", dict(guruh))
+
+# 3) REDUCE: har bir kalit bo‘yicha yig‘indi
+natija = {k: sum(v) for k, v in guruh.items()}
+print("\nREDUCE (top-3):", sorted(natija.items(), key=lambda x: -x[1])[:3])
+  </script></div>
+
+  <div class="table-wrap"><div class="cap">3.3-jadval. Ma’lumotlar ombori, data lake va lakehouse</div>
+  <table><thead><tr><th>Jihat</th><th>Ma’lumotlar ombori (DW)</th><th>Data lake</th><th>Lakehouse</th></tr></thead><tbody>
+    <tr><td>Ma’lumot</td><td>Tozalangan, strukturali</td><td>Har qanday: xom, yarim strukturali, rasm, log</td><td>Ikkalasi</td></tr>
+    <tr><td>Sxema</td><td>Yozishdan oldin (schema-on-write)</td><td>O‘qishda (schema-on-read)</td><td>Ochiq jadval formatlari bilan boshqariladigan sxema</td></tr>
+    <tr><td>Foydalanuvchi</td><td>BI tahlilchi, menejer</td><td>Data scientist, muhandis</td><td>Hammasi</td></tr>
+    <tr><td>Misollar</td><td>Oracle, SQL Server, Teradata, Snowflake</td><td>HDFS, S3 / obyektli saqlash</td><td>Delta Lake, Apache Iceberg asosidagi platformalar</td></tr>
+  </tbody></table></div>
+
+  <div class="w-quiz" data-title="Qaysi saqlash tizimi?"><script type="application/json">
+  [{"q":"Uzum’da har bir kategoriyaning mahsulot xususiyatlari turlicha (telefon — xotira, kiyim — o‘lcham). Kartochkalarni qayerda saqlash qulay?","o":["Hujjatli NoSQL (MongoDB)","Key-value kesh","Grafli baza","Faqat CSV fayllar"],"a":0,"e":"O‘zgaruvchan sxemali ichma-ich obyektlar — hujjatli baza."},
+   {"q":"Bank o‘tkazmalari — pul yo‘qolmasligi shart. Qaysi xususiyat eng muhim?","o":["ACID tranzaksiyalar","Sxemasizlik","Maksimal mavjudlik (A) har qanday holatda","Ustunli siqish"],"a":0,"e":"Atomarlik va izchillik — relyatsion MBBT kuchli tomoni."},
+   {"q":"Bir yillik 2 mlrd tranzaksiya bo‘yicha «oylar × viloyatlar» yig‘indisi kerak. Qaysi format eng samarali?","o":["Ustunli (columnar) ombor","Qatorli OLTP baza","Key-value","Grafli baza"],"a":0,"e":"Ko‘p qatorning oz ustuni — ustunli format."},
+   {"q":"«Firibgarlar bir-biriga pul o‘tkazadigan halqalarni topish» uchun qaysi model tabiiy?","o":["Grafli baza","Key-value","Ustunli","Hujjatli"],"a":0,"e":"Bog‘lanishlar ustidagi so‘rovlar — graf."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Real vaqt va batch" data-sub="3.3-mavzu">
+  <h2>Real vaqtli va batch rejimidagi ma’lumot yig‘ish</h2>
+  <p class="lead-p">Ma’lumot qanchalik tez kerak? «Kechagi savdo hisoboti» uchun bir necha soat kechikish normal. «Bu to‘lov firibgarmi?» savoliga esa javob to‘lov tugagunga qadar — soniyaning bir qismida — kerak.</p>
+
+  <div class="table-wrap"><div class="cap">3.4-jadval. Qayta ishlash rejimlari</div>
+  <table><thead><tr><th>Rejim</th><th>Kechikish (latency)</th><th>Tipik vositalar</th><th>Qachon</th><th>Misol</th></tr></thead><tbody>
+    <tr><td><b>Batch</b></td><td>daqiqalar – soatlar</td><td>Tungi ETL, Hadoop MapReduce, Spark batch, cron/Airflow</td><td>Hisobotlar, ombor yangilash, model qayta o‘qitish</td><td>Korzinka kunlik savdo hisoboti</td></tr>
+    <tr><td><b>Micro-batch</b></td><td>soniyalar</td><td>Spark Structured Streaming</td><td>Deyarli real vaqt, sodda dasturlash</td><td>Uzum dashboardi har 30 s yangilanadi</td></tr>
+    <tr><td><b>Stream</b> (real vaqt)</td><td>millisekundlar</td><td>Apache Kafka, Apache Flink, Kafka Streams</td><td>Darhol reaksiya kerak bo‘lganda</td><td>Humo kartasidagi shubhali to‘lovni bloklash</td></tr>
+  </tbody></table></div>
+
+  <h3>Batch va stream simulyatori: Bodomzor bekati</h3>
+  <p>Turniket hodisalari (nuqtalar) chapdan kelmoqda. Yuqori yo‘lakda <b>batch</b> tizim ularni bunkerga yig‘ib, har T soniyada bir marta hisoblaydi. Pastki yo‘lakda <b>stream</b> tizim har bir hodisani darhol qayta ishlaydi va oxirgi 10 soniyalik <b>sirpanuvchi oyna</b>dagi oqimni ko‘rsatadi. «Tirbandlik» tugmasini bosing va qaysi tizim ogohlantirishni tezroq berishini kuzating.</p>
+
+  <div class="card" id="m03-oqim">
+    <style>
+      #m03-oqim canvas{width:100%;height:auto;background:var(--surface-2);border-radius:12px;display:block}
+      #m03-oqim .m03-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+      #m03-oqim .m03-ctl label{font-size:.88rem}
+      #m03-oqim .m03-k{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+      @media (max-width:640px){#m03-oqim .m03-k{grid-template-columns:1fr 1fr}}
+      #m03-oqim .m03-k div{background:var(--surface-2);border-radius:10px;padding:8px 10px;font-size:.8rem}
+      #m03-oqim .m03-k b{display:block;font:700 1.2rem var(--f-mono);color:var(--accent)}
+      #m03-oqim .m03-log{font:.8rem/1.5 var(--f-mono);max-height:110px;overflow:auto;background:var(--surface-2);border-radius:10px;padding:8px 10px;margin-top:8px}
+    </style>
+    <h4 style="margin-top:0">:ik-avtobus: Turniket oqimi: batch va stream</h4>
+    <canvas width="760" height="260"></canvas>
+    <div class="m03-ctl">
+      <button class="btn sm primary m03-play" type="button">:ik-pauza: Pauza</button>
+      <button class="btn sm m03-peak" type="button">:ik-odamlar: Tirbandlik (10 s)</button>
+      <label>Batch davri T = <b class="m03-tv">8</b> s <input type="range" class="m03-t" min="3" max="20" value="8" aria-label="batch davri"></label>
+      <label>Ogohlantirish chegarasi: <b class="m03-thv">25</b> yo‘lovchi / 10 s <input type="range" class="m03-th" min="10" max="50" value="25" aria-label="chegara"></label>
+    </div>
+    <div class="m03-k">
+      <div>Stream: oxirgi 10 s<b class="m03-s">0</b></div>
+      <div>Batch: oxirgi hisobot<b class="m03-b">—</b></div>
+      <div>Stream ogohlantirish kechikishi<b class="m03-sl">—</b></div>
+      <div>Batch ogohlantirish kechikishi<b class="m03-bl">—</b></div>
+    </div>
+    <div class="m03-log"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m03-oqim'); if(!w) return;
+    var cv=w.querySelector('canvas'), g=cv.getContext('2d'), W=760, H=260;
+    var t=0, run=true, evs=[], buf=[], rate=0.55, peakUntil=-1, peakStart=-1, lastBatch=0, T=8, TH=25;
+    var sAlert=null, bAlert=null, batchVal=null, logEl=w.querySelector('.m03-log');
+    function log(s){logEl.innerHTML='['+t.toFixed(1)+' s] '+s+'<br>'+logEl.innerHTML;}
+    w.querySelector('.m03-t').oninput=function(){T=+this.value;w.querySelector('.m03-tv').textContent=T;};
+    w.querySelector('.m03-th').oninput=function(){TH=+this.value;w.querySelector('.m03-thv').textContent=TH;};
+    w.querySelector('.m03-play').onclick=function(){run=!run;this.innerHTML=run?':ik-pauza: Pauza':':ik-ijro: Davom';};
+    w.querySelector('.m03-peak').onclick=function(){peakStart=t;peakUntil=t+10;sAlert=null;bAlert=null;log('Tirbandlik boshlandi: oqim 4 baravar oshdi');};
+    var st=[]; // stream qayta ishlangan hodisalar vaqtlari
+    function tick(dt){
+      t+=dt; var r=t<peakUntil?rate*4:rate;
+      var n=0; var lam=r*dt*2.2; while(Math.random()<lam){n++;lam-=1;}
+      for(var i=0;i<n;i++){evs.push({x:0,y:0,born:t});evs.push({x:0,y:1,born:t});}
+      var keep=[];
+      evs.forEach(function(e){e.x+=dt*260; if(e.x>=300){ if(e.y===0) buf.push(t); else st.push(t);} else keep.push(e);});
+      evs=keep;
+      st=st.filter(function(x){return x>t-10;});
+      var sv=st.length; w.querySelector('.m03-s').textContent=sv;
+      if(peakStart>=0 && sAlert===null && sv>=TH){sAlert=t-peakStart; w.querySelector('.m03-sl').textContent=sAlert.toFixed(1)+' s'; log('STREAM: ogohlantirish! oxirgi 10 s da '+sv+' yo‘lovchi');}
+      if(t-lastBatch>=T){
+        var cnt=buf.length, norm=Math.round(cnt*10/T); batchVal=norm; buf=[]; lastBatch=t;
+        w.querySelector('.m03-b').textContent=norm+' /10s';
+        log('BATCH: '+cnt+' ta hodisa '+T+' s uchun qayta ishlandi (10 s ga keltirilgan: '+norm+')');
+        if(peakStart>=0 && bAlert===null && norm>=TH){bAlert=t-peakStart; w.querySelector('.m03-bl').textContent=bAlert.toFixed(1)+' s'; log('BATCH: ogohlantirish (kechikib)');}
+      }
+      if(peakStart>=0 && t>peakUntil+T+2){ if(sAlert===null) w.querySelector('.m03-sl').textContent='yo‘q'; if(bAlert===null) w.querySelector('.m03-bl').textContent='yo‘q'; }
+    }
+    function draw(){
+      var css=getComputedStyle(document.documentElement), acc=css.getPropertyValue('--accent').trim()||'#F5B83D', ac2=css.getPropertyValue('--accent-2').trim()||'#4FD1C5', tx=css.getPropertyValue('--text-2').trim()||'#C8BEA8';
+      g.clearRect(0,0,W,H); g.font='13px Work Sans, sans-serif';
+      // yo‘laklar
+      g.fillStyle=tx; g.fillText('BATCH',10,22); g.fillText('STREAM',10,152);
+      g.strokeStyle='rgba(200,190,168,.25)'; g.beginPath(); g.moveTo(0,130); g.lineTo(W,130); g.stroke();
+      // bunker
+      g.strokeStyle=acc; g.strokeRect(305,35,120,80);
+      var fill=Math.min(1,(t-lastBatch)/T); g.fillStyle='rgba(245,184,61,.25)'; g.fillRect(305,35+80*(1-fill),120,80*fill);
+      g.fillStyle=acc; g.fillText('bunker: '+buf.length,315,55); g.fillText('keyingi hisob: '+Math.max(0,T-(t-lastBatch)).toFixed(1)+' s',315,105);
+      // stream oynasi
+      g.strokeStyle=ac2; g.strokeRect(305,165,120,80); g.fillStyle=ac2; g.fillText('oyna (10 s)',318,185); g.font='bold 26px JetBrains Mono, monospace'; g.fillText(String(st.length),340,228); g.font='13px Work Sans, sans-serif';
+      // nuqtalar
+      evs.forEach(function(e){g.beginPath();g.arc(e.x,e.y===0?75:205,4,0,6.283);g.fillStyle=e.y===0?acc:ac2;g.fill();});
+      // natija panellari
+      g.fillStyle=tx; g.fillText('Hisobot:',450,60); g.font='bold 22px JetBrains Mono, monospace'; g.fillStyle=acc; g.fillText(batchVal===null?'—':batchVal+' /10s',450,92);
+      g.font='13px Work Sans, sans-serif'; g.fillStyle=tx; g.fillText('Jonli qiymat:',450,190);
+      var sv=st.length; g.font='bold 22px JetBrains Mono, monospace'; g.fillStyle=sv>=TH?'#FB7185':ac2; g.fillText(sv+' /10s'+(sv>=TH?'  !':''),450,222);
+      g.font='13px Work Sans, sans-serif'; g.fillStyle=tx; g.fillText('t = '+t.toFixed(1)+' s'+(t<peakUntil?'   TIRBANDLIK':''),620,22);
+    }
+    var last=performance.now();
+    function loop(){ var ts=performance.now(), dt=Math.min(0.1,(ts-last)/1000); last=ts;
+      if(run){ tick(dt); draw(); } }
+    draw(); setInterval(loop,40);
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Simulyatordan xulosa</span><p>Stream tizim tirbandlikni bir necha soniyada sezadi, batch esa eng yaxshi holatda keyingi davr oxirida (T soniyagacha kechikib). T ni kichraytirish kechikishni kamaytiradi, lekin har bir ishga tushirish xarajati (resurs, so‘rovlar soni) ortadi. Muhandislik — doimo kechikish, narx va murakkablik o‘rtasidagi murosa.</p></div>
+
+  <h3>Oynalar: cheksiz oqimni qanday hisoblaymiz?</h3>
+  <p>Oqim cheksiz, shuning uchun «jami» o‘rniga <b>oyna</b> (window) ichidagi qiymatlar hisoblanadi:</p>
+  <div class="table-wrap"><div class="cap">3.5-jadval. Oyna turlari</div>
+  <table><thead><tr><th>Oyna</th><th>Ta’rif</th><th>Misol</th></tr></thead><tbody>
+    <tr><td><b>Tumbling</b> (sakrovchi)</td><td>Bir-birini qoplamaydigan, teng bo‘laklar: [0,60), [60,120)…</td><td>Har daqiqadagi to‘lovlar soni</td></tr>
+    <tr><td><b>Sliding</b> (sirpanuvchi)</td><td>Uzunligi L, har s qadamda siljiydi; oynalar qoplanadi</td><td>Oxirgi 10 daqiqadagi o‘rtacha, har daqiqada yangilanadi</td></tr>
+    <tr><td><b>Session</b> (sessiya)</td><td>Faollik uzilishi (masalan, 30 daq jimlik) bilan chegaralanadi</td><td>Uzum ilovasidagi bitta xarid sessiyasi</td></tr>
+  </tbody></table></div>
+  <div class="callout note"><span class="ct">Hodisa vaqti va qayta ishlash vaqti</span><p>Metro turniketi 08:00:05 da hodisani yozdi (<b>event time</b>), lekin tarmoq uzilishi sabab u serverga 08:02:40 da keldi (<b>processing time</b>). To‘g‘ri tahlil event time bo‘yicha qilinadi; kechikkan hodisalarni kutish chegarasi <b>watermark</b> deb ataladi.</p></div>
+
+  <div class="w-py" data-title="Tumbling oyna: generator bilan oqim" data-desc="Python generatori — cheksiz oqimning modeli: ma’lumot bittadan keladi, xotirada hammasi saqlanmaydi.">
+  <script type="text/plain" class="kod">
+def turniket_oqimi():
+    """Hodisalar: (soniya, bekat). Haqiqiy tizimda bu Kafka topic bo‘lardi."""
+    hodisalar = [(1, "Bodomzor"), (4, "Bodomzor"), (7, "Oybek"), (11, "Bodomzor"),
+                 (12, "Bodomzor"), (13, "Bodomzor"), (19, "Oybek"), (22, "Bodomzor"),
+                 (25, "Bodomzor"), (26, "Bodomzor"), (27, "Bodomzor"), (28, "Bodomzor")]
+    for h in hodisalar:
+        yield h
+
+OYNA = 10
+joriy_oyna, sanoq = 0, {}
+for soniya, bekat in turniket_oqimi():
+    oyna = soniya // OYNA
+    if oyna != joriy_oyna:                       # oyna yopildi -> natija chiqariladi
+        print(f"[{joriy_oyna*OYNA:2d}-{(joriy_oyna+1)*OYNA:2d}) s: {sanoq}")
+        joriy_oyna, sanoq = oyna, {}
+    sanoq[bekat] = sanoq.get(bekat, 0) + 1
+print(f"[{joriy_oyna*OYNA:2d}-{(joriy_oyna+1)*OYNA:2d}) s: {sanoq}  (oxirgi oyna)")
+  </script></div>
+
+  <h3>Lambda va Kappa arxitekturalari</h3>
+  <figure class="fig">
+    <svg viewBox="0 0 760 210" role="img" aria-label="Lambda arxitekturasi: batch va speed qatlamlari">
+      <defs><marker id="m03ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#C8BEA8"/></marker></defs>
+      <g font-family="Work Sans, sans-serif" font-size="13" fill="#F4EEE2">
+        <rect x="10" y="80" width="120" height="50" rx="10" fill="#1D1912" stroke="#8C836F"/><text x="70" y="110" text-anchor="middle">Hodisalar oqimi</text>
+        <path d="M130 95 L215 45 M130 115 L215 165" stroke="#C8BEA8" fill="none" marker-end="url(#m03ar)"/>
+        <rect x="220" y="20" width="220" height="50" rx="10" fill="rgba(245,184,61,.12)" stroke="#F5B83D"/><text x="330" y="42" text-anchor="middle" fill="#F5B83D" font-weight="700">Batch qatlami</text><text x="330" y="60" text-anchor="middle" font-size="11" fill="#C8BEA8">barcha tarix, aniq, sekin</text>
+        <rect x="220" y="140" width="220" height="50" rx="10" fill="rgba(79,209,197,.12)" stroke="#4FD1C5"/><text x="330" y="162" text-anchor="middle" fill="#4FD1C5" font-weight="700">Speed (stream) qatlami</text><text x="330" y="180" text-anchor="middle" font-size="11" fill="#C8BEA8">oxirgi hodisalar, tez, taxminiy</text>
+        <path d="M440 45 L525 95 M440 165 L525 115" stroke="#C8BEA8" fill="none" marker-end="url(#m03ar)"/>
+        <rect x="530" y="80" width="220" height="50" rx="10" fill="#1D1912" stroke="#F4EEE2"/><text x="640" y="102" text-anchor="middle" font-weight="700">Serving qatlami</text><text x="640" y="120" text-anchor="middle" font-size="11" fill="#C8BEA8">ikkala natijani birlashtiradi</text>
+      </g>
+    </svg>
+    <figcaption><b>3.1-rasm.</b> Lambda arxitekturasi (N. Marz). Kappa arxitekturasi (J. Kreps) batch qatlamini olib tashlaydi: hammasi bitta oqim orqali, tarixni qayta hisoblash esa oqimni qayta «o‘ynatish» bilan</figcaption>
+  </figure>
+
+  <div class="w-order" data-title="Real vaqtli firibgarlik tizimida hodisa yo‘li" data-desc="Humo kartasidagi to‘lov qaysi tartibda qayta ishlanadi?"><script type="application/json">
+  ["Terminal to‘lov so‘rovini yuboradi","Hodisa xabar navbatiga (Kafka topic) yoziladi","Oqim protsessori oxirgi 1 soatlik oynadagi karta tarixini oladi","Model risk ballini hisoblaydi","Ball chegaradan yuqori bo‘lsa — to‘lov bloklanadi va SMS yuboriladi","Hodisa keyinchalik batch bilan omborga yuklanadi"]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibat</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Tahliliy so‘rovlarni ishlab turgan OLTP bazasida bajarish</td><td>To‘lovlar sekinlashadi, mijozlar kutadi</td><td>Replika yoki ombor; CDC orqali nusxa</td></tr>
+    <tr><td>«NoSQL tezroq, shuning uchun hamma joyda NoSQL»</td><td>Tranzaksiya kafolatlari yo‘qoladi, murakkab JOIN’lar qiyin</td><td>Saqlashni so‘rov turiga qarab tanlash (polyglot persistence)</td></tr>
+    <tr><td>Hamma narsani real vaqtda qilish</td><td>Murakkablik va narx keskin oshadi</td><td>Real vaqt faqat haqiqatan zarur joyda; qolgani batch</td></tr>
+    <tr><td>Processing time bo‘yicha hisoblash</td><td>Kechikkan hodisalar noto‘g‘ri oynaga tushadi</td><td>Event time + watermark</td></tr>
+    <tr><td>Log formatini hujjatlashtirmaslik</td><td>Format o‘zgarganda parser jim buziladi</td><td>Sxema registri, versiyalash, parsing xatolarini sanash</td></tr>
+    <tr><td>Vaqt zonasini e’tiborsiz qoldirish</td><td>Soatlik hisobotlar 5 soatga siljiydi (UTC va UTC+5)</td><td>Saqlashda UTC, ko‘rsatishda mahalliy vaqt</td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-bug data-title="Xatoni toping: soatlik hisobot" data-desc="So‘rov faqat muvaffaqiyatli (holat = 'ok') to‘lovlarning soatlar bo‘yicha sonini va summasini chiqarishi kerak. Ikki xatoni toping." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE tranzaksiya(id INTEGER PRIMARY KEY, vaqt TEXT, summa INTEGER, holat TEXT);
+INSERT INTO tranzaksiya VALUES (1,'2026-11-27 08:02:11',35000,'ok'),(2,'2026-11-27 08:15:40',120000,'ok'),(3,'2026-11-27 08:47:03',18000,'xato'),(4,'2026-11-27 09:05:55',540000,'ok'),(5,'2026-11-27 09:12:30',22000,'xato');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT strftime('%M', vaqt) AS soat, COUNT(*) AS soni, SUM(summa) AS jami
+FROM tranzaksiya
+GROUP BY soat;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT strftime('%H', vaqt) AS soat, COUNT(*) AS soni, SUM(summa) AS jami
+FROM tranzaksiya
+WHERE holat = 'ok'
+GROUP BY soat;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Manbalar: tranzaksiyalar (aniq), loglar (ko‘p, yarim strukturali), sensorlar (uzluksiz, shovqinli), tashqi API, foydalanuvchi kontenti.</li>
+    <li>Yig‘ish: pull, push, CDC, fayl almashinuvi.</li>
+    <li>MBBT — ACID; NoSQL — key-value, hujjatli, ustunli, grafli; CAP — C yoki A (bo‘linishda).</li>
+    <li>Qatorli saqlash — OLTP, ustunli — OLAP/DW.</li>
+    <li>Hadoop: HDFS (bloklar, 3 nusxa), MapReduce (map → shuffle → reduce), YARN; Spark — xotirada.</li>
+    <li>Batch (soat), micro-batch (soniya), stream (ms); oynalar: tumbling, sliding, session; Lambda va Kappa.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-karta:</span><b>Humo / Uzcard</b>To‘lov — ACID tranzaksiya, firibgarlik tekshiruvi — stream, oylik hisobot — batch.</div>
+    <div><span class="e">:ik-savat:</span><b>Uzum Market</b>Kartochkalar — hujjatli saqlash, savat — key-value, tahlil — ustunli ombor.</div>
+    <div><span class="e">:ik-avtobus:</span><b>Toshkent metrosi</b>Turniket sensorlari — vaqt qatori, tirbandlik signali — sirpanuvchi oyna.</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"Ustunli saqlash bitta yozuvni to‘liq o‘qish uchun qatorli saqlashdan qulayroq.","a":false,"e":"Bitta yozuvni to‘liq o‘qish — qatorli saqlashning kuchli tomoni."},
+   {"s":"HDFS har bir blokni bir nechta serverda nusxalab saqlaydi.","a":true,"e":"Odatda 3 ta nusxa — nosozlikka chidamlilik."},
+   {"s":"MapReduce’da shuffle bosqichi bir xil kalitli qiymatlarni bitta reduce’ga yig‘adi.","a":true,"e":"map → shuffle (guruhlash) → reduce."},
+   {"s":"Tumbling oynalar bir-birini qoplaydi.","a":false,"e":"Tumbling — qoplamaydigan bo‘laklar; qoplanadigani — sliding."},
+   {"s":"CDC — OLTP bazasining o‘zgarishlar jurnalidan faqat yangi/o‘zgargan qatorlarni olish usuli.","a":true,"e":"Asosiy bazaga yuk minimal bo‘ladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Kod topshiriqlari" data-sub="Amaliyot">
+  <h2>Kod topshiriqlari</h2>
+  <p class="lead-p">Har bir topshiriqni yozing va <b>Tekshirish</b> tugmasini bosing.</p>
+  <div class="w-sql" data-title="1. Karta turlari bo‘yicha ulush" data-desc="Faqat holat = 'ok' bo‘lgan tranzaksiyalar uchun har bir karta_turi bo‘yicha soni (soni) va jami summa (jami) ni chiqaring; jami bo‘yicha kamayish tartibida." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE tranzaksiya(id INTEGER PRIMARY KEY, vaqt TEXT, karta_turi TEXT, summa INTEGER, holat TEXT);
+INSERT INTO tranzaksiya VALUES (1,'2026-11-27 08:02','Humo',35000,'ok'),(2,'2026-11-27 08:15','Uzcard',120000,'ok'),(3,'2026-11-27 08:47','Humo',18000,'xato'),(4,'2026-11-27 09:05','Visa',540000,'ok'),(5,'2026-11-27 09:12','Humo',22000,'ok'),(6,'2026-11-27 09:40','Uzcard',75000,'ok'),(7,'2026-11-27 13:01','Humo',61000,'ok'),(8,'2026-11-27 13:20','Visa',9000,'xato');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT karta_turi
+FROM tranzaksiya;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT karta_turi, COUNT(*) AS soni, SUM(summa) AS jami
+FROM tranzaksiya
+WHERE holat = 'ok'
+GROUP BY karta_turi
+ORDER BY jami DESC;
+  </script></div>
+
+  <div class="w-py" data-title="2. Log: status kodlari statistikasi" data-desc="Birinchi qatorda n, keyin n ta log satri «IP METOD YO‘L KOD». Kodlarni 3 guruhga ajrating: 2xx — «ok», 4xx — «mijoz_xato», 5xx — «server_xato». Har bir guruh sonini shu tartibda «guruh: son» ko‘rinishida chiqaring (0 bo‘lsa ham)." data-stdin="5\n10.0.0.5 GET /pay 200\n10.0.0.9 POST /login 401\n10.0.0.5 GET /bal 200\n10.0.0.7 GET /pay 500\n10.0.0.9 POST /login 404">
+  <script type="text/plain" class="kod">
+n = int(input())
+for _ in range(n):
+    ip, metod, yol, kod = input().split()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"5\n10.0.0.5 GET /pay 200\n10.0.0.9 POST /login 401\n10.0.0.5 GET /bal 200\n10.0.0.7 GET /pay 500\n10.0.0.9 POST /login 404","out":"ok: 2\nmijoz_xato: 2\nserver_xato: 1","nom":"aralash"},{"in":"3\n1.1.1.1 GET / 200\n1.1.1.2 GET /a 201\n1.1.1.3 GET /b 204","out":"ok: 3\nmijoz_xato: 0\nserver_xato: 0","nom":"faqat 2xx"},{"in":"2\n2.2.2.2 GET /x 503\n2.2.2.2 GET /x 502","out":"ok: 0\nmijoz_xato: 0\nserver_xato: 2","nom":"faqat 5xx"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+s = {"ok": 0, "mijoz_xato": 0, "server_xato": 0}
+for _ in range(n):
+    ip, metod, yol, kod = input().split()
+    k = int(kod) // 100
+    if k == 2:
+        s["ok"] += 1
+    elif k == 4:
+        s["mijoz_xato"] += 1
+    elif k == 5:
+        s["server_xato"] += 1
+for g in ("ok", "mijoz_xato", "server_xato"):
+    print(f"{g}: {s[g]}")
+  </script></div>
+
+  <div class="w-py" data-title="3. Tumbling oyna" data-desc="Birinchi qatorda oyna uzunligi W (soniya), ikkinchisida bo‘sh joy bilan ajratilgan, o‘sish tartibidagi hodisa vaqtlari (butun soniyalar). Har bir bo‘sh bo‘lmagan oyna uchun «[a, b): son» ko‘rinishida chiqaring, a = oyna boshi, b = a + W." data-stdin="10\n1 4 7 11 12 13 19 22 25">
+  <script type="text/plain" class="kod">
+W = int(input())
+vaqtlar = list(map(int, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in":"10\n1 4 7 11 12 13 19 22 25","out":"[0, 10): 3\n[10, 20): 4\n[20, 30): 2","nom":"W=10"},{"in":"5\n0 4 5 21","out":"[0, 5): 2\n[5, 10): 1\n[20, 25): 1","nom":"bo‘sh oyna tashlanadi"},{"in":"60\n3 59 60 61","out":"[0, 60): 2\n[60, 120): 2","nom":"W=60"}]</script>
+  <script type="text/plain" class="yechim">
+W = int(input())
+vaqtlar = list(map(int, input().split()))
+sanoq = {}
+for v in vaqtlar:
+    a = v // W * W
+    sanoq[a] = sanoq.get(a, 0) + 1
+for a in sorted(sanoq):
+    print(f"[{a}, {a + W}): {sanoq[a]}")
+  </script></div>
+
+  <div class="boss">
+    <h3>Boss level: real vaqtli tirbandlik detektori</h3>
+    <p>Birinchi qatorda k (oyna kengligi), ikkinchisida bo‘sh joy bilan ajratilgan daqiqalik yo‘lovchilar soni (oqim). k-daqiqadan boshlab (indeks i ≥ k) har bir qiymatni <b>oldingi k ta qiymat o‘rtachasi</b> bilan solishtiring. Qiymat o‘rtachadan 1,5 baravar katta bo‘lsa, «ALERT i: qiymat (o‘rtacha=X)» ni chiqaring (X — 1 xona aniqlikda). Birorta ham ogohlantirish bo‘lmasa — «Tinch». Bu — stream tizimlaridagi sodda anomaliya detektori. <span class="xp">+70 XP</span></p>
+    <div class="w-py" data-title="Tirbandlik detektori" data-stdin="3\n40 42 38 41 90 45 44 43 120">
+    <script type="text/plain" class="kod">
+k = int(input())
+oqim = list(map(int, input().split()))
+# davom ettiring
+  </script>
+    <script type="application/json" class="testlar">[{"in":"3\n40 42 38 41 90 45 44 43 120","out":"ALERT 4: 90 (o‘rtacha=40.3)\nALERT 8: 120 (o‘rtacha=44.0)","nom":"ikki cho‘qqi"},{"in":"2\n10 10 10 10","out":"Tinch","nom":"barqaror"},{"in":"2\n10 20 46 40","out":"ALERT 2: 46 (o‘rtacha=15.0)","nom":"chegara 1.5x"}]</script>
+    <script type="text/plain" class="yechim">
+k = int(input())
+oqim = list(map(int, input().split()))
+bor = False
+for i in range(k, len(oqim)):
+    ort = sum(oqim[i - k:i]) / k
+    if oqim[i] > 1.5 * ort:
+        print(f"ALERT {i}: {oqim[i]} (o‘rtacha={ort:.1f})")
+        bor = True
+if not bor:
+    print("Tinch")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="3-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"Qaysi manba odatda eng yuqori aniqlikka ega, lekin bekor qilish va dublikat muammolari bor?","o":["Tranzaksiyalar","Sensorlar","Foydalanuvchi sharhlari","Veb loglar"],"a":0,"e":"Tranzaksiyalar — MBBT kafolati bilan yoziladi."},
+   {"q":"ACID dagi «A» nimani anglatadi?","o":["Atomarlik — tranzaksiya yo hammasi, yo hech narsa","Mavjudlik (Availability)","Asinxronlik","Agregatsiya"],"a":0,"e":"Atomicity."},
+   {"q":"Mahsulot kartochkalari turli maydonlarga ega. Qaysi NoSQL turi mos?","o":["Hujjatli","Grafli","Key-value","Faqat relyatsion"],"a":0,"e":"JSON hujjatlar o‘zgaruvchan sxemani qo‘llaydi."},
+   {"q":"CAP teoremasiga ko‘ra tarmoq bo‘linishi paytida nimani tanlashga to‘g‘ri keladi?","o":["Izchillik yoki mavjudlik","Tezlik yoki hajm","SQL yoki NoSQL","Batch yoki stream"],"a":0,"e":"C va A dan bittasi to‘liq kafolatlanadi."},
+   {"q":"Nega tahliliy omborlar ustunli saqlashni afzal ko‘radi?","o":["So‘rovlar ko‘p qatorning oz ustunini o‘qiydi va ustunlar yaxshi siqiladi","Bitta yozuvni tez yozish uchun","Tranzaksiyalar uchun","JOIN talab qilinmagani uchun"],"a":0,"e":"Kerakli ustungina o‘qiladi — I/O keskin kamayadi."},
+   {"q":"MapReduce bosqichlarining to‘g‘ri tartibi qaysi?","o":["map → shuffle → reduce","reduce → map → shuffle","shuffle → map → reduce","map → reduce → shuffle"],"a":0,"e":"Avval kalit-qiymat juftlari, so‘ng guruhlash, oxirida yig‘ish."},
+   {"q":"HDFS’da odatiy replikatsiya koeffitsiyenti nechaga teng?","o":["3","1","2","10"],"a":0,"e":"Sukut bo‘yicha 3 nusxa."},
+   {"q":"Humo kartasidagi shubhali to‘lovni to‘lov tugaguncha bloklash uchun qaysi rejim kerak?","o":["Stream (real vaqt)","Tungi batch","Oylik hisobot","Qo‘lda tekshiruv"],"a":0,"e":"Millisekundli reaksiya — stream."},
+   {"q":"«Oxirgi 10 daqiqadagi o‘rtacha, har daqiqada yangilanadi» — bu qaysi oyna?","o":["Sliding","Tumbling","Session","Global"],"a":0,"e":"Oynalar qoplanadi va har qadamda siljiydi."},
+   {"q":"Lambda arxitekturasi qaysi qatlamlardan iborat?","o":["Batch, speed, serving","Map, shuffle, reduce","Extract, transform, load","Staging, ODS, data mart"],"a":0,"e":"Batch — aniq tarix, speed — tez yangi ma’lumot, serving — birlashtirish."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Ma’lumotlarning asosiy manbalarini sanang va har birining xususiyatini ayting.</summary><p>Tranzaksiyalar (aniq, strukturali), loglar (katta, yarim strukturali), sensorlar (uzluksiz vaqt qatori, shovqinli), tashqi API (davriy, cheklovli), foydalanuvchi kontenti (strukturasiz), so‘rovnomalar (kichik, inson xatolari).</p></details>
+    <details class="qa"><summary>Pull, push va CDC yig‘ish usullarining farqi nimada?</summary><p>Pull — tizim manbadan davriy so‘raydi; push — manba hodisani o‘zi yuboradi; CDC — bazaning o‘zgarishlar jurnalidan faqat o‘zgarishlarni oladi.</p></details>
+    <details class="qa"><summary>ACID xususiyatlarini izohlang.</summary><p>Atomarlik (yo hammasi, yo hech narsa), izchillik (cheklovlar buzilmaydi), izolyatsiya (parallel tranzaksiyalar bir-biriga xalal bermaydi), mustahkamlik (tasdiqlangan o‘zgarish yo‘qolmaydi).</p></details>
+    <details class="qa"><summary>NoSQL oilalarini misollar bilan ayting.</summary><p>Key-value (Redis), hujjatli (MongoDB), ustunli/wide-column (Cassandra, HBase), grafli (Neo4j).</p></details>
+    <details class="qa"><summary>CAP teoremasi nimani ta’kidlaydi?</summary><p>Tarmoq bo‘linishida taqsimlangan tizim izchillik va mavjudlikdan faqat birini to‘liq kafolatlay oladi.</p></details>
+    <details class="qa"><summary>Qatorli va ustunli saqlash qaysi so‘rovlar uchun samarali?</summary><p>Qatorli — bitta yozuvni o‘qish/yozish (OLTP); ustunli — ko‘p qatorning oz ustuni bo‘yicha agregatsiya (OLAP), yaxshi siqish.</p></details>
+    <details class="qa"><summary>Hadoop ekotizimining asosiy komponentlari nima vazifani bajaradi?</summary><p>HDFS — bloklarga bo‘lib replikatsiya bilan saqlash; MapReduce — taqsimlangan hisob; YARN — resurslar boshqaruvi. Spark — xotirada ishlovchi tezroq dvigatel.</p></details>
+    <details class="qa"><summary>Batch, micro-batch va stream rejimlarini taqqoslang.</summary><p>Kechikish: soatlar / soniyalar / millisekundlar; batch — hisobot va ombor, stream — darhol reaksiya; micro-batch — oraliq murosa.</p></details>
+    <details class="qa"><summary>Event time va processing time farqi nima? Watermark nima uchun kerak?</summary><p>Event time — hodisa sodir bo‘lgan vaqt, processing time — tizimga kelgan vaqt. Watermark — kechikkan hodisalarni qancha kutishni belgilovchi chegara.</p></details>
+    <details class="qa"><summary>Lambda va Kappa arxitekturalarining farqi nimada?</summary><p>Lambda — batch va speed qatlamlari parallel, serving birlashtiradi; Kappa — faqat oqim, tarix oqimni qayta o‘ynatish bilan qayta hisoblanadi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Big Data va Data mining: muammolar va imkoniyatlar. Data warehouse va cloud computing integratsiyasini amalga oshirish.»</b> (5 soat).</p>
+  <ol class="num-list">
+    <li>Variantingizdagi tizim uchun ma’lumot manbalarini, ularning 5V xususiyatlarini (hajm, tezlik, xilma-xillik, ishonchlilik, qiymat) baholang.</li>
+    <li>Saqlash arxitekturasini taklif qiling: qaysi ma’lumot MBBT’da, qaysi NoSQL’da, qaysi data lake / bulutli omborda saqlanadi va nima uchun.</li>
+    <li>Qaysi jarayonlar batch, qaysilari stream bo‘lishi kerakligini asoslang; Lambda yoki Kappa sxemasini chizing.</li>
+    <li>Bulutli ombor (masalan, BigQuery, Snowflake, Redshift yoki mahalliy bulut provayderlari) bilan integratsiyaning afzallik va xavflarini (narx, ma’lumot joylashuvi talablari, xavfsizlik) yozing.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq: saqlash va yig‘ish arxitekturasi"><script type="application/json">
+  ["Toshkent metrosi: turniketlar, poyezd sensorlari, kassa.","Payme: to‘lovlar, ilova loglari, firibgarlik signallari.","Uzum Market: buyurtmalar, mahsulot kartochkalari, clickstream.","Korzinka: kassa cheklari, ombor sensorlari (harorat), sodiqlik kartalari.","Yandex Go: safarlar, GPS treklar, baholar.","Aqlli elektr hisoblagichlar tarmog‘i (viloyat energetika kompaniyasi).","hh.uz: vakansiyalar, rezyumelar, qidiruv loglari.","my.gov.uz: murojaatlar, xizmat holatlari, portal loglari.","Universitet LMS: topshiriqlar, test natijalari, kirish loglari.","Mobil operator: CDR yozuvlari, internet trafigi, tayanch stansiyalar.","Shifoxona: elektron tibbiy kartalar, monitor qurilmalari, laboratoriya natijalari.","Telegram kanallar tarmog‘i: postlar, ko‘rishlar, repostlar grafi."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Manbalar va 5V tahlili to‘liq</td><td>1</td></tr>
+    <tr><td>Saqlash tizimlari tanlovi asoslangan (MBBT/NoSQL/lake/DW)</td><td>2</td></tr>
+    <tr><td>Batch/stream bo‘linishi va arxitektura sxemasi to‘g‘ri</td><td>1</td></tr>
+    <tr><td>Bulut integratsiyasi xavf va afzalliklari ko‘rsatilgan</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Manbalar</b>Tranzaksiyalar, loglar, sensorlar, tashqi API, foydalanuvchi kontenti — har birining o‘z sifat muammosi.</div>
+    <div><b>Yig‘ish</b>Pull, push, CDC, fayl almashinuvi.</div>
+    <div><b>MBBT</b>ACID kafolati — to‘lov va buyurtmalar uchun.</div>
+    <div><b>NoSQL</b>Key-value, hujjatli, ustunli, grafli; CAP murosasi.</div>
+    <div><b>Ustunli saqlash</b>Tahliliy so‘rovlarda I/O ni keskin kamaytiradi.</div>
+    <div><b>Hadoop va Spark</b>HDFS + MapReduce + YARN; Spark — xotirada tezroq.</div>
+    <div><b>Batch va stream</b>Kechikish, narx va murakkablik murosasi; oynalar va watermark.</div>
+    <div><b>Arxitektura</b>Lambda (batch + speed) va Kappa (faqat oqim).</div>
+  </div>
+</section>

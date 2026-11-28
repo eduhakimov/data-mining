@@ -1,0 +1,546 @@
+<!--meta
+{
+  "lead": "Uzum Market’ning buyurtmalar bazasi soniyasiga minglab xaridni qabul qiladi. Endi direktor so‘raydi: «Oxirgi 3 yilda qaysi viloyatda qaysi kategoriya eng tez o‘sdi?» Shu savolni o‘sha bazaga yuborsangiz, kassa qotib qoladi. Bu darsda nega analitika uchun <b>alohida ma’lumotlar ombori</b> (Data Warehouse) quriladi, u qanday qatlamlardan iborat va operatsion hamda analitik ishlov bir-biridan nimasi bilan farq qilishini SQL va simulyatorlar orqali ko‘rasiz.",
+  "goals": [
+    "Data Warehouse ta’rifini (Inmon: predmetga yo‘naltirilgan, integratsiyalangan, vaqtga bog‘liq, o‘zgarmas) misollar bilan tushuntira olasiz",
+    "OLTP va OLAP tizimlarini 10 dan ortiq mezon bo‘yicha taqqoslab, berilgan vazifa uchun to‘g‘ri tizimni tanlay olasiz",
+    "ombor arxitekturasi qatlamlarini (manbalar, staging area, ODS, EDW, data mart, BI) va ular orasidagi ma’lumot oqimini chizib bera olasiz",
+    "Inmon (top-down) va Kimball (bottom-up) yondashuvlari, bog‘liq va mustaqil data mart farqini izohlay olasiz",
+    "operatsion (tranzaksion) va analitik so‘rovlarni SQL’da yozib, ularning yuklama xususiyatlarini solishtira olasiz",
+    "qatorli va ustunli saqlash nima uchun turli yuklamalarga mos kelishini tajribada ko‘rsata olasiz"
+  ],
+  "z": "Kassa bilan hisobotni ajrat",
+  "pyto": "Bu darsdan boshlab biz «konchilar»miz: manbalar — xom ruda, staging — yuvish sexi, ombor — oltin quyma saqlanadigan seyf, data mart — zargarlik do‘koni. Har bir qatlamda ma’lumot nima bo‘lishini kuzatib boring."
+}
+-->
+<div class="hook"><b class="q">Nega bank kechasi «hisobot» chiqaradi, kunduzi emas?</b><p>Payme yoki Click ilovasida to‘lov 1–2 soniyada o‘tadi — bu <b>operatsion</b> tizimning ishi: qisqa, aniq, minglab parallel tranzaksiyalar. Lekin «2025-yilda Andijon viloyatida kommunal to‘lovlar har oy qanchaga o‘sgan?» degan savol butun yillik tarixni ko‘rib chiqishni talab qiladi. Agar bu og‘ir so‘rov to‘lovlar bazasining o‘zida ishga tushsa, o‘sha daqiqada sizning to‘lovingiz «osilib» qolishi mumkin. Shuning uchun yirik kompaniyalar ikki dunyoni ajratadi: <b>tranzaksiyalar uchun OLTP</b> va <b>tahlil uchun ma’lumotlar ombori (OLAP)</b>. Bugun shu ajratishning sababi va arxitekturasini o‘rganamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval atamaning ma’nosini o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Ma’lumotlar ombori (Data Warehouse, DWH)","d":"Qaror qabul qilishni qo‘llab-quvvatlash uchun turli manbalardan yig‘ilgan, predmetga yo‘naltirilgan, integratsiyalangan, vaqtga bog‘liq va o‘zgarmas ma’lumotlar to‘plami (B. Inmon ta’rifi)."},
+   {"t":"OLTP (Online Transaction Processing)","d":"Kundalik operatsiyalarni bajaruvchi tizim: buyurtma, to‘lov, ro‘yxatdan o‘tish. Qisqa o‘qish-yozish tranzaksiyalari, ACID, yuqori parallellik."},
+   {"t":"OLAP (Online Analytical Processing)","d":"Katta hajmdagi tarixiy ma’lumotni ko‘p o‘lchovli tahlil qilish texnologiyasi: agregatsiya, taqqoslash, trendlar. Asosan o‘qish."},
+   {"t":"Staging area (oraliq hudud)","d":"Manbalardan olingan xom ma’lumot vaqtincha joylashadigan «yuklash maydoni». Bu yerda tozalash va o‘zgartirish bajariladi; foydalanuvchilar unga kirmaydi."},
+   {"t":"ODS (Operational Data Store)","d":"Bir nechta operatsion manbadan integratsiyalangan, lekin <b>joriy</b> (deyarli real vaqtli) va batafsil ma’lumot saqlovchi qatlam. Tez-tez yangilanadi, tarix saqlamaydi."},
+   {"t":"Data mart (ma’lumotlar vitrinasi)","d":"Bitta bo‘lim yoki mavzu (marketing, moliya, logistika) uchun ajratilgan kichik ombor. Bog‘liq (EDW’dan) yoki mustaqil (to‘g‘ridan-to‘g‘ri manbadan) bo‘ladi."},
+   {"t":"ETL / ELT","d":"Extract – Transform – Load: ma’lumotni olish, o‘zgartirish va omborga yuklash. ELT da avval yuklanadi, keyin ombor ichida o‘zgartiriladi (bulutli omborlarda keng tarqalgan)."},
+   {"t":"Fakt jadvali (fact table)","d":"Biznes hodisalarining o‘lchanadigan ko‘rsatkichlari (summa, soni, miqdor) va o‘lchov jadvallariga tashqi kalitlar saqlanadigan markaziy jadval."},
+   {"t":"O‘lchov jadvali (dimension table)","d":"Faktni tasvirlovchi kontekst: kim, qayerda, qachon, nima. Masalan, dim_mijoz, dim_sana, dim_mahsulot."},
+   {"t":"Metama’lumot (metadata)","d":"«Ma’lumot haqida ma’lumot»: jadval va ustunlar ma’nosi, manba, yuklash vaqti, o‘zgartirish qoidalari, egasi. Omborning «xaritasi»."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="OLTP va OLAP" data-sub="6.1-mavzu">
+  <h2>OLTP va OLAP tizimlari o‘rtasidagi farqlar</h2>
+  <p class="lead-p">Bitta kompaniyada ma’lumot bilan ikki xil ish qilinadi. Kassir yoki ilova <b>«bitta buyurtmani yoz, bitta qoldiqni kamaytir»</b> deydi. Tahlilchi esa <b>«uch yillik barcha buyurtmalarni viloyat va oy bo‘yicha jamla»</b> deydi. Birinchisi — OLTP, ikkinchisi — OLAP. Ularni bitta tizimda bajarish — yuk mashinasi bilan poyga qilishga o‘xshaydi.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif (W. H. Inmon, 1992)</span><p><strong>Ma’lumotlar ombori</strong> — boshqaruv qarorlarini qo‘llab-quvvatlash uchun mo‘ljallangan <b>predmetga yo‘naltirilgan</b> (subject-oriented), <b>integratsiyalangan</b> (integrated), <b>vaqtga bog‘liq</b> (time-variant) va <b>o‘zgarmas</b> (non-volatile) ma’lumotlar to‘plami.</p></div>
+
+  <div class="grid c2">
+    <div class="feature"><div class="ic">1</div><h4>Predmetga yo‘naltirilgan</h4><p>Ombor ilovalar atrofida emas, biznes predmetlari atrofida quriladi: <i>mijoz, mahsulot, savdo, to‘lov</i>. «Buyurtma berish moduli» emas, balki «savdo» mavzusi.</p></div>
+    <div class="feature"><div class="ic">2</div><h4>Integratsiyalangan</h4><p>Uzum ilovasi, Payme to‘lovlari va ombor hisobi — turli formatlar. Omborda ular yagona nom, birlik va kodlash qoidasiga keltiriladi (masalan, viloyat kodi bitta standartda).</p></div>
+    <div class="feature"><div class="ic">3</div><h4>Vaqtga bog‘liq</h4><p>Har bir yozuv vaqt bilan bog‘langan va tarix 5–10 yil saqlanadi. OLTP «hozir qoldiq qancha?» desa, ombor «har oy oxirida qoldiq qancha edi?» deya oladi.</p></div>
+    <div class="feature"><div class="ic">4</div><h4>O‘zgarmas</h4><p>Omborga yuklangan ma’lumot odatda o‘zgartirilmaydi va o‘chirilmaydi: faqat yangi partiya qo‘shiladi. Asosiy amallar — <b>yuklash</b> va <b>o‘qish</b>.</p></div>
+  </div>
+
+  <h3>Katta taqqoslash jadvali</h3>
+  <div class="table-wrap"><div class="cap">6.1-jadval. OLTP va OLAP tizimlarining farqlari (Han, Kamber, Pei klassifikatsiyasi asosida)</div>
+  <table><thead><tr><th>Mezon</th><th>OLTP (operatsion)</th><th>OLAP (analitik, ombor)</th></tr></thead><tbody>
+    <tr><td>Yo‘nalish</td><td>Tranzaksiya</td><td>Tahlil</td></tr>
+    <tr><td>Foydalanuvchi</td><td>Kassir, operator, mobil ilova mijozlari</td><td>Tahlilchi, menejer, data scientist</td></tr>
+    <tr><td>Vazifasi</td><td>Kundalik operatsiyalar</td><td>Uzoq muddatli qarorlar, qaror qabul qilishni qo‘llab-quvvatlash (DSS)</td></tr>
+    <tr><td>Loyihalash</td><td>ER-model, 3NF normallashtirish, ilovaga yo‘naltirilgan</td><td>Yulduz / qorparcha sxema, predmetga yo‘naltirilgan</td></tr>
+    <tr><td>Ma’lumot</td><td>Joriy, har doim dolzarb</td><td>Tarixiy, vaqt bo‘yicha aniqligi saqlanadi</td></tr>
+    <tr><td>Batafsillik</td><td>Eng mayda yozuvlar</td><td>Umumlashtirilgan, jamlangan (agregat)</td></tr>
+    <tr><td>Ish birligi</td><td>Qisqa, oddiy tranzaksiya</td><td>Murakkab so‘rov (JOIN, GROUP BY, oyna funksiyalari)</td></tr>
+    <tr><td>Murojaat turi</td><td>O‘qish va yozish (INSERT/UPDATE/DELETE)</td><td>Asosan o‘qish, davriy ommaviy yuklash</td></tr>
+    <tr><td>Bitta so‘rovda o‘qiladigan yozuvlar</td><td>O‘nlab</td><td>Millionlab</td></tr>
+    <tr><td>Bir vaqtdagi foydalanuvchilar</td><td>Minglab – millionlab</td><td>O‘nlab – yuzlab</td></tr>
+    <tr><td>Hajm</td><td>Gigabaytlar</td><td>Terabaytlar va undan ko‘p</td></tr>
+    <tr><td>Asosiy metrika</td><td>Tranzaksiya o‘tkazuvchanligi (TPS), kechikish</td><td>So‘rovga javob vaqti, so‘rov o‘tkazuvchanligi</td></tr>
+    <tr><td>Ustuvorlik</td><td>Yuqori unumdorlik va doimiy mavjudlik</td><td>Moslashuvchanlik, foydalanuvchi mustaqilligi</td></tr>
+    <tr><td>Saqlash formati</td><td>Odatda qatorli (row-store) + B-daraxt indekslar</td><td>Ko‘pincha ustunli (column-store), siqish, bitmap indeks</td></tr>
+  </tbody></table></div>
+
+  <h3>Simulyator: bitta baza ikki ishni ko‘tara oladimi?</h3>
+  <p>Quyidagi modelda «Uzum» buyurtmalar bazasi soniyasiga yuzlab buyurtma qabul qiladi. Slayder bilan daqiqasiga yuboriladigan <b>og‘ir analitik so‘rovlar</b> sonini oshiring va mijozning to‘lov tugmasini bosgandagi kutish vaqti (kechikish) qanday o‘zgarishini kuzating. Keyin arxitekturani «OLTP + alohida ombor»ga almashtiring.</p>
+  <div class="card" id="m06-load">
+    <style>
+      #m06-load{border:1px solid rgba(245,184,61,.35);background:linear-gradient(180deg,rgba(245,184,61,.06),rgba(79,209,197,.04))}
+      #m06-load .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:10px}
+      #m06-load label{font-size:.9rem;color:var(--text-2)}
+      #m06-load input[type=range]{accent-color:var(--accent);width:220px}
+      #m06-load canvas{width:100%;height:auto;display:block;border-radius:10px;background:#0E0B07;border:1px solid var(--line)}
+      #m06-load .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+      #m06-load .kpi div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+      #m06-load .kpi b{display:block;font:700 1.25rem var(--f-mono);color:var(--accent)}
+      #m06-load .kpi small{color:var(--muted)}
+      #m06-load .seg button.on{background:var(--accent);color:#14110C}
+      #m06-load .msg{margin-top:8px;font-size:.92rem;color:var(--text-2)}
+    </style>
+    <div class="row seg"><b>Arxitektura:</b>
+      <button type="button" class="btn sm on" data-a="1">Bitta OLTP baza</button>
+      <button type="button" class="btn sm" data-a="2">OLTP + alohida ombor (DWH)</button>
+    </div>
+    <div class="row"><label>Analitik so‘rovlar: <b class="m06-q">0</b> ta / daqiqa</label><input type="range" min="0" max="30" value="0" class="m06-sl" aria-label="Analitik so‘rovlar soni">
+      <button type="button" class="btn sm primary m06-go">▶ Simulyatsiya</button></div>
+    <canvas width="720" height="220"></canvas>
+    <div class="kpi">
+      <div><small>To‘lov kechikishi (o‘rtacha)</small><b class="m06-lat">—</b></div>
+      <div><small>Buyurtmalar / soniya</small><b class="m06-tps">—</b></div>
+      <div><small>Hisobot tayyor bo‘lish vaqti</small><b class="m06-rep">—</b></div>
+      <div><small>Holat</small><b class="m06-st">—</b></div>
+    </div>
+    <div class="msg">▶ tugmasini bosing. Model soddalashtirilgan: og‘ir so‘rov disk, xotira va qulflar uchun buyurtmalar bilan raqobat qiladi.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m06-load'); if(!w) return;
+    var cv=w.querySelector('canvas'), g=cv.getContext('2d'), sl=w.querySelector('.m06-sl');
+    var arch=1, data=[], tm=null, t=0;
+    function q(){ return +sl.value; }
+    function sample(){
+      var Q=q(), base=45, noise=(Math.random()-0.5)*14, lat, tps, rep;
+      if(arch===1){ lat=base+Math.pow(Q,1.7)*4.2+noise+(Math.random()<Q/40?Q*25:0); tps=Math.max(40,620-Q*17-Math.random()*20); rep=Q?(8+Q*0.9).toFixed(0)+' s':'—'; }
+      else { lat=base+noise; tps=620-Math.random()*20; rep=Q?'2–3 s':'—'; }
+      return {lat:Math.max(20,lat),tps:tps,rep:rep};
+    }
+    function draw(){
+      var W=cv.width,H=cv.height; g.clearRect(0,0,W,H);
+      g.fillStyle='#0E0B07'; g.fillRect(0,0,W,H);
+      g.strokeStyle='rgba(255,255,255,.08)'; g.lineWidth=1; g.font='11px JetBrains Mono, monospace'; g.fillStyle='#8C836F';
+      for(var y=0;y<=4;y++){ var yy=20+y*45; g.beginPath(); g.moveTo(46,yy); g.lineTo(W-10,yy); g.stroke(); g.fillText((1000-y*250)+'',6,yy+4); }
+      g.fillText('ms',14,14);
+      g.strokeStyle='rgba(251,113,133,.6)'; g.setLineDash([6,5]); g.beginPath(); var sla=20+(1-300/1000)*180; g.moveTo(46,sla); g.lineTo(W-10,sla); g.stroke(); g.setLineDash([]);
+      g.fillStyle='#FB7185'; g.fillText('SLA 300 ms',W-100,sla-5);
+      if(!data.length) return;
+      g.strokeStyle=arch===1?'#F5B83D':'#4FD1C5'; g.lineWidth=2.2; g.beginPath();
+      data.forEach(function(d,i){ var x=46+i*((W-56)/120), y=20+(1-Math.min(d.lat,1000)/1000)*180; if(i) g.lineTo(x,y); else g.moveTo(x,y); });
+      g.stroke();
+    }
+    function tick(){
+      t++; var s=sample(); data.push(s); if(data.length>120) data.shift();
+      var avg=data.slice(-15).reduce(function(a,b){return a+b.lat;},0)/Math.min(15,data.length);
+      w.querySelector('.m06-lat').textContent=Math.round(avg)+' ms';
+      w.querySelector('.m06-tps').textContent=Math.round(s.tps);
+      w.querySelector('.m06-rep').textContent=s.rep;
+      var st=w.querySelector('.m06-st');
+      if(avg>300){ st.textContent='SLA buzildi'; st.style.color='#FB7185'; }
+      else if(avg>150){ st.textContent='Sekinlashdi'; st.style.color='#FBBF24'; }
+      else { st.textContent='Normal'; st.style.color='#34D399'; }
+      draw();
+      if(t>=150){ clearInterval(tm); tm=null; w.querySelector('.m06-go').textContent='▶ Simulyatsiya'; }
+    }
+    function start(){ if(tm){ clearInterval(tm); tm=null; w.querySelector('.m06-go').textContent='▶ Simulyatsiya'; return; } t=0; data=[]; tm=setInterval(tick,100); w.querySelector('.m06-go').textContent='■ To‘xtatish'; }
+    w.querySelector('.m06-go').addEventListener('click',start);
+    sl.addEventListener('input',function(){ w.querySelector('.m06-q').textContent=q(); });
+    [].forEach.call(w.querySelectorAll('.seg button'),function(b){ b.addEventListener('click',function(){
+      arch=+b.dataset.a; [].forEach.call(w.querySelectorAll('.seg button'),function(x){x.classList.toggle('on',x===b);});
+      w.querySelector('.msg').textContent= arch===1 ? 'Bitta baza: analitik so‘rovlar buyurtmalar bilan bir xil resurslarni (CPU, disk, bufer, qulflar) talashadi.' : 'Alohida ombor: analitik so‘rovlar DWH’ga yuboriladi, OLTP faqat tranzaksiyalar bilan band. Ma’lumot omborga ETL orqali (masalan, har soatda) keladi.';
+      data=[]; draw(); }); });
+    draw();
+  })();
+  </script>
+  <p>Kuzatish: bitta bazada daqiqasiga taxminan 10–12 ta og‘ir so‘rovdan keyin to‘lov kechikishi SLA (xizmat darajasi kelishuvi) chegarasidan oshib ketadi. Alohida omborda esa tranzaksiyalar tinch, hisobot ham tezroq — chunki ombor aynan o‘qish va agregatsiya uchun optimallashtirilgan. Buning narxi: ombordagi ma’lumot <b>biroz kechikadi</b> (ETL davriyligiga qarab — daqiqalar yoki soatlar).</p>
+
+  <h3>Bir savol — ikki xil so‘rov</h3>
+  <p>Quyidagi bazada Uzum’ga o‘xshash do‘konning normallashgan (3NF) OLTP jadvallari bor. Birinchi so‘rov — tipik OLTP: <b>bitta</b> buyurtmani topish. Ikkinchisini (izohdan chiqarib) ishga tushiring — u tipik OLAP: barcha buyurtmalarni viloyat bo‘yicha jamlaydi.</p>
+  <div class="w-sql" data-title="OLTP so‘rovi va OLAP so‘rovi" data-rows="10">
+  <script type="text/plain" class="baza">
+CREATE TABLE viloyat(id INTEGER PRIMARY KEY, nom TEXT);
+CREATE TABLE mijoz(id INTEGER PRIMARY KEY, ism TEXT, viloyat_id INTEGER REFERENCES viloyat(id));
+CREATE TABLE buyurtma(id INTEGER PRIMARY KEY, mijoz_id INTEGER, sana TEXT, holat TEXT);
+CREATE TABLE buyurtma_qator(buyurtma_id INTEGER, mahsulot TEXT, soni INTEGER, narx INTEGER);
+INSERT INTO viloyat VALUES (1,'Toshkent'),(2,'Andijon'),(3,'Samarqand'),(4,'Farg‘ona');
+INSERT INTO mijoz VALUES (1,'Aziz',2),(2,'Malika',1),(3,'Jasur',3),(4,'Nodira',2),(5,'Bekzod',4),(6,'Dilnoza',1);
+INSERT INTO buyurtma VALUES (1001,1,'2026-03-01','yetkazildi'),(1002,2,'2026-03-01','yetkazildi'),(1003,3,'2026-03-02','yo‘lda'),(1004,4,'2026-03-02','yetkazildi'),(1005,5,'2026-03-03','bekor'),(1006,6,'2026-03-03','yetkazildi'),(1007,1,'2026-03-04','yo‘lda'),(1008,2,'2026-03-05','yetkazildi');
+INSERT INTO buyurtma_qator VALUES (1001,'Quloqchin',1,250000),(1001,'Chexol',2,40000),(1002,'Smartfon',1,3200000),(1003,'Krossovka',1,450000),(1004,'Choynak',1,180000),(1004,'Piyola',6,15000),(1005,'Noutbuk',1,7800000),(1006,'Kitob',3,60000),(1007,'Powerbank',1,210000),(1008,'Smart-soat',1,900000);
+  </script>
+  <script type="text/plain" class="kod">
+-- OLTP: bitta buyurtmaning holati (bir nechta qator o‘qiladi)
+SELECT b.id, m.ism, b.holat, SUM(q.soni*q.narx) AS summa
+FROM buyurtma b JOIN mijoz m ON m.id=b.mijoz_id
+JOIN buyurtma_qator q ON q.buyurtma_id=b.id
+WHERE b.id=1003
+GROUP BY b.id, m.ism, b.holat;
+
+-- OLAP: viloyatlar bo‘yicha jami savdo (hamma qator o‘qiladi)
+-- SELECT v.nom AS viloyat, COUNT(DISTINCT b.id) AS buyurtmalar, SUM(q.soni*q.narx) AS savdo
+-- FROM buyurtma b JOIN mijoz m ON m.id=b.mijoz_id JOIN viloyat v ON v.id=m.viloyat_id
+-- JOIN buyurtma_qator q ON q.buyurtma_id=b.id
+-- WHERE b.holat<>'bekor'
+-- GROUP BY v.nom ORDER BY savdo DESC;
+  </script></div>
+  <p>Ikkinchi so‘rov to‘rtta jadvalni birlashtirib, <b>barcha</b> qatorlarni o‘qiydi. Real do‘konda bu yuz millionlab qator degani. Omborda shu savol uchun ma’lumot oldindan «yulduz» ko‘rinishiga keltiriladi va ustunli formatda saqlanadi — shuning uchun javob soniyalarda keladi.</p>
+
+  <div class="w-tf" data-title="Tez tekshiruv: 6.1-mavzu"><script type="application/json">
+  [{"s":"OLTP tizimida asosiy amallar — ommaviy yuklash va murakkab agregat so‘rovlar.","a":false,"e":"Bu OLAP/ombor tavsifi. OLTP — qisqa INSERT/UPDATE/DELETE va nuqtaviy SELECT."},
+   {"s":"«Vaqtga bog‘liq» xususiyati omborda tarix saqlanishini va har yozuvning vaqt bilan bog‘langanini bildiradi.","a":true,"e":"Ombor «har oy oxiridagi holat»ni ham saqlaydi, OLTP esa odatda faqat joriy holatni."},
+   {"s":"OLAP tizimida bir vaqtda ishlaydigan foydalanuvchilar soni odatda OLTP dagidan ancha ko‘p.","a":false,"e":"Aksincha: OLTP’da minglab-millionlab mijozlar, OLAP’da o‘nlab-yuzlab tahlilchilar."},
+   {"s":"Ombor normallashtirilmagan (denormallashgan) sxemalardan foydalanishi mumkin, chunki u yozish emas, o‘qish uchun optimallashtiriladi.","a":true,"e":"Yulduz sxemada JOIN’lar kam, takrorlanish esa o‘qish tezligi evaziga qabul qilinadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ombor arxitekturasi" data-sub="6.2-mavzu">
+  <h2>Ma’lumotlar ombori arxitekturasi (ODS, staging area, data mart)</h2>
+  <p class="lead-p">Ombor — bitta jadval emas, balki ma’lumot pastdan yuqoriga «ko‘tariladigan» qatlamli shaxta. Har qatlamning o‘z vazifasi bor: xom rudani qabul qilish, yuvish, saralash, quyma qilish va do‘konga chiqarish.</p>
+
+  <figure class="fig">
+    <svg viewBox="0 0 760 300" role="img" aria-label="Ma’lumotlar ombori arxitekturasi qatlamlari">
+      <defs>
+        <marker id="m06ar" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#F5B83D"/></marker>
+        <linearGradient id="m06g1" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#F5B83D" stop-opacity=".28"/><stop offset="1" stop-color="#F5B83D" stop-opacity=".06"/></linearGradient>
+        <linearGradient id="m06g2" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4FD1C5" stop-opacity=".28"/><stop offset="1" stop-color="#4FD1C5" stop-opacity=".06"/></linearGradient>
+      </defs>
+      <g font-family="Work Sans, sans-serif" font-size="12" fill="#F4EEE2">
+        <text x="70" y="22" text-anchor="middle" fill="#8C836F" font-size="11">MANBALAR</text>
+        <rect x="10" y="34" width="120" height="34" rx="8" fill="#1D1912" stroke="#8C836F"/><text x="70" y="55" text-anchor="middle">Uzum OLTP (SQL)</text>
+        <rect x="10" y="76" width="120" height="34" rx="8" fill="#1D1912" stroke="#8C836F"/><text x="70" y="97" text-anchor="middle">Payme API (JSON)</text>
+        <rect x="10" y="118" width="120" height="34" rx="8" fill="#1D1912" stroke="#8C836F"/><text x="70" y="139" text-anchor="middle">Ombor hisobi (CSV)</text>
+        <rect x="10" y="160" width="120" height="34" rx="8" fill="#1D1912" stroke="#8C836F"/><text x="70" y="181" text-anchor="middle">CRM, Excel, loglar</text>
+        <text x="225" y="22" text-anchor="middle" fill="#8C836F" font-size="11">ETL / ELT</text>
+        <rect x="165" y="60" width="120" height="110" rx="12" fill="url(#m06g1)" stroke="#F5B83D"/><text x="225" y="100" text-anchor="middle" font-weight="700">Staging area</text><text x="225" y="120" text-anchor="middle" font-size="11" fill="#C8BEA8">xom nusxa,</text><text x="225" y="136" text-anchor="middle" font-size="11" fill="#C8BEA8">tozalash, o‘zgartirish</text>
+        <rect x="320" y="34" width="120" height="58" rx="12" fill="url(#m06g2)" stroke="#4FD1C5"/><text x="380" y="58" text-anchor="middle" font-weight="700">ODS</text><text x="380" y="77" text-anchor="middle" font-size="11" fill="#C8BEA8">joriy, integratsiyalangan</text>
+        <rect x="320" y="112" width="120" height="90" rx="12" fill="url(#m06g1)" stroke="#F5B83D" stroke-width="2"/><text x="380" y="145" text-anchor="middle" font-weight="700">EDW</text><text x="380" y="164" text-anchor="middle" font-size="11" fill="#C8BEA8">korporativ ombor:</text><text x="380" y="180" text-anchor="middle" font-size="11" fill="#C8BEA8">tarixiy, yagona model</text>
+        <text x="535" y="22" text-anchor="middle" fill="#8C836F" font-size="11">DATA MART</text>
+        <rect x="475" y="34" width="120" height="34" rx="8" fill="url(#m06g2)" stroke="#4FD1C5"/><text x="535" y="55" text-anchor="middle">Marketing</text>
+        <rect x="475" y="86" width="120" height="34" rx="8" fill="url(#m06g2)" stroke="#4FD1C5"/><text x="535" y="107" text-anchor="middle">Moliya</text>
+        <rect x="475" y="138" width="120" height="34" rx="8" fill="url(#m06g2)" stroke="#4FD1C5"/><text x="535" y="159" text-anchor="middle">Logistika</text>
+        <text x="690" y="22" text-anchor="middle" fill="#8C836F" font-size="11">FOYDALANUVCHI</text>
+        <rect x="630" y="34" width="120" height="70" rx="10" fill="#1D1912" stroke="#F5B83D"/><text x="690" y="62" text-anchor="middle">BI, dashboard</text><text x="690" y="80" text-anchor="middle" font-size="11" fill="#C8BEA8">Power BI, Superset</text>
+        <rect x="630" y="118" width="120" height="70" rx="10" fill="#1D1912" stroke="#F5B83D"/><text x="690" y="146" text-anchor="middle">Data mining, ML</text><text x="690" y="164" text-anchor="middle" font-size="11" fill="#C8BEA8">Python, sklearn</text>
+        <g stroke="#F5B83D" stroke-width="1.6" fill="none" marker-end="url(#m06ar)">
+          <path d="M130 51 L163 90"/><path d="M130 93 L163 105"/><path d="M130 135 L163 125"/><path d="M130 177 L163 150"/>
+          <path d="M285 95 L318 68"/><path d="M285 135 L318 150"/><path d="M380 92 L380 110"/>
+          <path d="M440 140 L473 55"/><path d="M440 150 L473 103"/><path d="M440 162 L473 155"/>
+          <path d="M595 51 L628 65"/><path d="M595 103 L628 80"/><path d="M595 155 L628 150"/>
+        </g>
+        <rect x="165" y="232" width="585" height="46" rx="10" fill="none" stroke="#8C836F" stroke-dasharray="5 4"/>
+        <text x="457" y="252" text-anchor="middle" fill="#C8BEA8">Metama’lumotlar ombori (metadata repository): manba, qoidalar, yuklash jurnali, sifat</text>
+        <text x="457" y="269" text-anchor="middle" fill="#8C836F" font-size="11">barcha qatlamlarni kuzatadi</text>
+      </g>
+    </svg>
+    <figcaption><b>6.1-rasm.</b> Ma’lumotlar omborining umumiy arxitekturasi: manbalar → staging → ODS/EDW → data mart → foydalanuvchilar</figcaption>
+  </figure>
+
+  <div class="table-wrap"><div class="cap">6.2-jadval. Qatlamlar va ularning xususiyatlari</div>
+  <table><thead><tr><th>Qatlam</th><th>Nima saqlanadi</th><th>Yangilanish</th><th>Kim foydalanadi</th></tr></thead><tbody>
+    <tr><td><b>Staging area</b></td><td>Manbadan olingan xom nusxa (ko‘pincha «qanday bo‘lsa shunday»), vaqtinchalik</td><td>Har ETL siklida tozalanadi</td><td>Faqat ETL jarayonlari</td></tr>
+    <tr><td><b>ODS</b></td><td>Integratsiyalangan, batafsil, <b>joriy</b> ma’lumot (masalan, mijozning bugungi profili)</td><td>Tez-tez, deyarli real vaqtda; yozuvlar ustiga yoziladi</td><td>Operatsion hisobotlar, call-markaz</td></tr>
+    <tr><td><b>EDW</b> (Enterprise DW)</td><td>Butun korxona bo‘yicha yagona, tarixiy, integratsiyalangan ma’lumot</td><td>Davriy (soatlik, kunlik), faqat qo‘shiladi</td><td>Tahlilchilar, data mart’lar</td></tr>
+    <tr><td><b>Data mart</b></td><td>Bitta bo‘lim uchun mavzuli, ko‘pincha agregatlangan ma’lumot</td><td>EDW’dan keyin</td><td>Bo‘lim xodimlari, BI</td></tr>
+    <tr><td><b>Metadata</b></td><td>Texnik (sxema, tur, lineage) va biznes (atama ta’rifi, egasi) metama’lumot</td><td>Har o‘zgarishda</td><td>Hamma: «bu ustun nimani bildiradi?»</td></tr>
+  </tbody></table></div>
+
+  <h3>Shaxta lifti: bitta yozuvning sayohati</h3>
+  <p>Payme’dan kelgan bitta to‘lov yozuvini qatlamdan qatlamga tushiring. Har bosqichda ma’lumot qanday o‘zgarishiga e’tibor bering: xom matn → tozalangan qator → tarixiy yozuv → agregat.</p>
+  <div class="card" id="m06-mine">
+    <style>
+      #m06-mine{display:grid;grid-template-columns:200px 1fr;gap:16px;border:1px solid rgba(79,209,197,.35)}
+      @media(max-width:640px){#m06-mine{grid-template-columns:1fr}}
+      #m06-mine .shaft{position:relative;background:repeating-linear-gradient(180deg,#1D1912 0 54px,#14110C 54px 56px);border:2px solid #3a3020;border-radius:12px;min-height:340px}
+      #m06-mine .lvl{position:absolute;left:8px;right:8px;height:46px;display:flex;align-items:center;justify-content:center;font:600 .82rem var(--f-body);color:var(--muted);border-radius:8px;cursor:pointer;text-align:center}
+      #m06-mine .lvl.on{color:#14110C;background:var(--accent)}
+      #m06-mine .lvl.done{color:var(--accent-2)}
+      #m06-mine .cart{position:absolute;right:-10px;width:22px;height:16px;background:var(--accent-2);border-radius:3px 3px 6px 6px;transition:top .45s ease;box-shadow:0 0 12px rgba(79,209,197,.7)}
+      #m06-mine .view h4{margin:0 0 6px;color:var(--accent)}
+      #m06-mine pre{background:#0B1020;color:#E5E7EB;border-radius:10px;padding:10px;font:500 .8rem var(--f-mono);white-space:pre-wrap;margin:8px 0;min-height:110px}
+      #m06-mine .nav{display:flex;gap:8px;margin-top:8px}
+    </style>
+    <div class="shaft"><div class="cart"></div></div>
+    <div class="view"><h4></h4><p class="d"></p><pre></pre><div class="nav"><button type="button" class="btn sm m06-up">↑ Yuqoriga</button><button type="button" class="btn sm primary m06-dn">↓ Keyingi qatlam</button></div></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m06-mine'); if(!w) return;
+    var L=[
+      {n:'1. Manba (Payme API)',h:'Manba: xom ruda',d:'To‘lov tizimi JSON qaytaradi. Sana formati boshqacha, summa tiyinda, viloyat — erkin matn, ism bo‘sh joylar bilan.',p:'{"txn":"PM-88412","user":"  aziz KARIMOV ","amt":12500000,\n "ts":"05/03/2026 14:07","region":"andijon vil.","svc":"elektr"}'},
+      {n:'2. Staging area',h:'Staging: «qanday bo‘lsa shunday» nusxa',d:'Xom yozuv o‘zgarishsiz jadvalga tushadi + texnik ustunlar (qachon, qayerdan yuklandi). Agar keyingi bosqichda xato chiqsa, manbaga qayta murojaat qilmasdan shu yerdan qayta ishlaymiz.',p:'stg_payme(txn, user_raw, amt_raw, ts_raw, region_raw, svc, _load_id, _loaded_at)\nPM-88412 | "  aziz KARIMOV " | 12500000 | "05/03/2026 14:07"\n         | "andijon vil." | elektr | L-0305-14 | 2026-03-05 15:00'},
+      {n:'3. Transform (tozalash)',h:'Yuvish sexi: tozalash va standartlash',d:'Bo‘sh joylar olinadi, ism Title-case, summa so‘mga (100 tiyin = 1 so‘m), sana ISO formatga, viloyat ma’lumotnoma (lookup) orqali kodga keltiriladi.',p:'ism      = "Aziz Karimov"\nsumma    = 125000.00 so‘m\nsana     = 2026-03-05 14:07:00\nviloyat  = 03 (Andijon)  -- lookup jadvalidan\nxizmat   = "Elektr energiyasi"'},
+      {n:'4. ODS',h:'ODS: joriy, integratsiyalangan holat',d:'Mijozning bugungi profili Payme, Uzum va CRM dan birlashtiriladi. Yangi qiymat eskisining ustiga yoziladi — tarix yo‘q, lekin operator hozirgi holatni darhol ko‘radi.',p:'ods_mijoz: id=5521 | Aziz Karimov | Andijon | tel +99890***12\n           oxirgi_tolov=2026-03-05 | jami_bu_oy=125000'},
+      {n:'5. EDW (fakt + o‘lchov)',h:'Korporativ ombor: oltin quyma',d:'To‘lov fakt jadvaliga surrogat kalitlar bilan yoziladi. O‘lchovlar alohida: sana, mijoz, hudud, xizmat. Yozuv endi o‘zgarmaydi, tarix yillab saqlanadi.',p:'fact_tolov(sana_key=20260305, mijoz_key=88017, hudud_key=3,\n           xizmat_key=12, summa=125000, soni=1)'},
+      {n:'6. Data mart',h:'Data mart: zargarlik do‘koni',d:'«Kommunal to‘lovlar» bo‘limi uchun oylik agregat: hisobot so‘rovi millionlab qator o‘rniga bir necha qatorni o‘qiydi.',p:'mart_kommunal_oylik\noy       | viloyat | xizmat | tolovlar | summa\n2026-03  | Andijon | Elektr |  184 230 | 21.4 mlrd so‘m'},
+      {n:'7. BI / Mining',h:'Foydalanuvchi: qaror',d:'Dashboard grafigi, prognoz modeli yoki anomaliya detektori shu mart’dan o‘qiydi. Masalan: «Mart oyida Andijonda elektr to‘lovlari 12% oshdi».',p:'Power BI: chiziqli grafik (oylar × viloyatlar)\nPython:   model.fit(mart_kommunal_oylik)  -> aprel prognozi'}
+    ];
+    var shaft=w.querySelector('.shaft'), cart=w.querySelector('.cart'), i=0;
+    L.forEach(function(l,k){ var d=document.createElement('div'); d.className='lvl'; d.style.top=(8+k*48)+'px'; d.textContent=l.n; d.addEventListener('click',function(){ i=k; show(); }); shaft.appendChild(d); });
+    shaft.style.minHeight=(16+L.length*48)+'px';
+    function show(){
+      var lv=shaft.querySelectorAll('.lvl');
+      [].forEach.call(lv,function(d,k){ d.classList.toggle('on',k===i); d.classList.toggle('done',k<i); });
+      cart.style.top=(23+i*48)+'px';
+      w.querySelector('h4').textContent=L[i].h; w.querySelector('.d').textContent=L[i].d; w.querySelector('pre').textContent=L[i].p;
+      w.querySelector('.m06-dn').disabled=i===L.length-1; w.querySelector('.m06-up').disabled=i===0;
+    }
+    w.querySelector('.m06-dn').addEventListener('click',function(){ if(i<L.length-1){i++;show();} });
+    w.querySelector('.m06-up').addEventListener('click',function(){ if(i>0){i--;show();} });
+    show();
+  })();
+  </script>
+
+  <h3>Uch darajali arxitektura</h3>
+  <p>Klassik adabiyotda (Han, Kamber, Pei) ombor tizimi uch darajali (three-tier) deb tasvirlanadi:</p>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">1</div><h4>Pastki daraja</h4><p><b>Ombor serveri</b> — relyatsion MBBT (PostgreSQL, Oracle, ClickHouse, Snowflake). ETL vositalari ma’lumotni shu yerga yuklaydi; metama’lumotlar ombori ham shu darajada.</p></div>
+    <div class="feature"><div class="ic">2</div><h4>O‘rta daraja</h4><p><b>OLAP serveri</b> — ROLAP (relyatsion ustida) yoki MOLAP (ko‘p o‘lchovli massiv). Kub operatsiyalarini bajaradi (keyingi ma’ruza).</p></div>
+    <div class="feature"><div class="ic">3</div><h4>Yuqori daraja</h4><p><b>Mijoz vositalari</b> — so‘rov va hisobot, BI dashboard’lar, data mining va ML vositalari.</p></div>
+  </div>
+
+  <h3>Inmon va Kimball: ikki maktab</h3>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Inmon — yuqoridan pastga (top-down)</h4><p>Avval butun korxona uchun <b>3NF dagi yagona EDW</b> quriladi, so‘ng undan bo‘limlar uchun <b>bog‘liq data mart</b>lar ajratiladi. Afzalligi — yagona «haqiqat manbai», izchillik. Kamchiligi — uzoq va qimmat loyiha, birinchi natija kech keladi.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent-2)">Kimball — pastdan yuqoriga (bottom-up)</h4><p>Avval eng muhim biznes jarayoni (masalan, savdo) uchun <b>yulduz sxemali data mart</b> quriladi. Mart’lar <b>umumiy (conformed) o‘lchovlar</b> — bir xil dim_sana, dim_mijoz — orqali «shina»ga ulanadi. Tez natija beradi, lekin o‘lchovlar kelishilmasa, «orolchalar» paydo bo‘ladi.</p></div>
+  </div>
+  <div class="callout info"><span class="ct">Data mart turlari</span><p><b>Bog‘liq (dependent)</b> — EDW’dan oziqlanadi, raqamlar korxona bo‘yicha bir xil. <b>Mustaqil (independent)</b> — to‘g‘ridan-to‘g‘ri manbadan, tez quriladi, lekin turli bo‘limlarda «savdo» turlicha hisoblanib qolishi mumkin. <b>Gibrid</b> — ikkalasidan ham. Ombor modellari: <i>korporativ ombor</i>, <i>data mart</i> va <i>virtual ombor</i> (OLTP bazalari ustidagi view’lar to‘plami).</p></div>
+  <div class="callout note"><span class="ct">Zamonaviy ko‘rinish</span><p>Bulutli omborlarda (Snowflake, BigQuery, Amazon Redshift) va «lakehouse» yondashuvida ko‘pincha <b>ELT</b> ishlatiladi: xom ma’lumot avval obyektli saqlash yoki ombordagi «bronze» qatlamga yuklanadi, keyin SQL bilan «silver» (tozalangan) va «gold» (biznes uchun tayyor, mart’ga o‘xshash) qatlamlarga o‘tkaziladi. Bu — staging → EDW → mart g‘oyasining yangi nomlari.</p></div>
+
+  <h3>Amalda: staging’dan omborga INSERT…SELECT</h3>
+  <p>ETL’ning «T» va «L» qismini SQL bilan bajaramiz. <code>stg_tolov</code> — xom staging jadvali (ism bo‘sh joylar bilan, summa tiyinda, ba’zi qatorlar takror). Vazifa: tozalangan yozuvlarni <code>dw_tolov</code> ga yuklang.</p>
+  <div class="w-sql" data-title="Mini-topshiriq: staging → ombor" data-rows="9" data-tekshir="SELECT txn, ism, viloyat, summa FROM dw_tolov ORDER BY txn">
+  <script type="text/plain" class="baza">
+CREATE TABLE stg_tolov(txn TEXT, ism_raw TEXT, summa_tiyin INTEGER, viloyat_raw TEXT);
+INSERT INTO stg_tolov VALUES ('PM-1','  aziz karimov ',12500000,'andijon'),('PM-2','MALIKA  ',4500000,'Toshkent '),('PM-2','MALIKA  ',4500000,'Toshkent '),('PM-3',' jasur',990000,' SAMARQAND'),('PM-4','Nodira',NULL,'andijon');
+CREATE TABLE dw_tolov(txn TEXT PRIMARY KEY, ism TEXT, viloyat TEXT, summa REAL);
+  </script>
+  <script type="text/plain" class="kod">
+-- Talablar: 1) takrorlar bitta bo‘lsin (DISTINCT)
+-- 2) ism: TRIM + UPPER (soddalik uchun katta harf)
+-- 3) viloyat: TRIM + UPPER
+-- 4) summa: tiyindan so‘mga (/100.0); summasi NULL qatorlar yuklanmasin
+INSERT INTO dw_tolov(txn, ism, viloyat, summa)
+SELECT ...
+  </script>
+  <script type="text/plain" class="yechim">
+INSERT INTO dw_tolov(txn, ism, viloyat, summa)
+SELECT DISTINCT txn, UPPER(TRIM(ism_raw)), UPPER(TRIM(viloyat_raw)), summa_tiyin/100.0
+FROM stg_tolov
+WHERE summa_tiyin IS NOT NULL;
+  </script></div>
+
+  <div class="w-match" data-title="Qatlam va uning vazifasi"><script type="application/json">
+  [["Staging area","Xom nusxa, vaqtinchalik, foydalanuvchiga yopiq"],["ODS","Joriy, integratsiyalangan, tez-tez yangilanadi"],["EDW","Korxona bo‘yicha yagona, tarixiy ombor"],["Data mart","Bitta bo‘lim uchun mavzuli ombor"],["Metadata repository","Manba, qoidalar, lineage va ta’riflar"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Operatsion vs analitik" data-sub="6.3-mavzu">
+  <h2>Operatsion vs analitik ma’lumotlar ishlovlari</h2>
+  <p class="lead-p">OLTP va OLAP farqi faqat «kim foydalanadi»da emas. Ular ma’lumotni <b>boshqacha saqlaydi, boshqacha indekslaydi va boshqacha yangilaydi</b>. Shu farqlarni tushunish — ombor loyihalashning yarmi.</p>
+
+  <div class="table-wrap"><div class="cap">6.3-jadval. Ikki turdagi ishlovning texnik tavsifi</div>
+  <table><thead><tr><th>Jihat</th><th>Operatsion ishlov</th><th>Analitik ishlov</th></tr></thead><tbody>
+    <tr><td>Tipik amal</td><td><code>UPDATE qoldiq SET soni=soni-1 WHERE id=…</code></td><td><code>SELECT viloyat, oy, SUM(summa) … GROUP BY …</code></td></tr>
+    <tr><td>Tranzaksiya</td><td>ACID, qisqa, qulflar (lock), izolyatsiya darajalari</td><td>Odatda faqat o‘qish; yuklash katta partiyalarda (batch)</td></tr>
+    <tr><td>Sxema</td><td>Normallashgan (3NF): takror yo‘q, yozish xavfsiz</td><td>Denormallashgan (yulduz): JOIN kam, o‘qish tez</td></tr>
+    <tr><td>Indeks</td><td>B-daraxt: «kalit bo‘yicha bitta qator»</td><td>Ustunli saqlash, bitmap indeks, bo‘laklash (partitioning), oldindan agregatlar</td></tr>
+    <tr><td>Tarix</td><td>Joriy holat ustiga yoziladi</td><td>Snapshot’lar, sekin o‘zgaruvchan o‘lchovlar (SCD)</td></tr>
+    <tr><td>Yuklama shakli</td><td>Ko‘p, kichik, tasodifiy murojaatlar</td><td>Kam, katta, ketma-ket skanerlash</td></tr>
+  </tbody></table></div>
+
+  <h3>Qatorli va ustunli saqlash</h3>
+  <p>OLTP’da «bitta buyurtmaning <b>barcha</b> ustunlari» kerak — shuning uchun qator diskda yaxlit saqlanadi (row-store). Analitikada esa «millionlab qatorning <b>bitta</b> ustuni» (masalan, summa) kerak — ustunli saqlashda (column-store) faqat o‘sha ustun o‘qiladi, bir xil turdagi qiymatlar esa yaxshi siqiladi. ClickHouse, Vertica, Amazon Redshift, BigQuery — ustunli omborlar.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 700 170" role="img" aria-label="Qatorli va ustunli saqlash">
+      <g font-family="JetBrains Mono, monospace" font-size="12">
+        <text x="170" y="18" text-anchor="middle" fill="#F5B83D" font-family="Work Sans" font-weight="700">Qatorli (row-store)</text>
+        <rect x="20" y="30" width="300" height="28" fill="#F5B83D" fill-opacity=".2" stroke="#F5B83D"/><text x="30" y="49" fill="#F4EEE2">1001 | Aziz | Andijon | 250000</text>
+        <rect x="20" y="62" width="300" height="28" fill="#F5B83D" fill-opacity=".12" stroke="#F5B83D"/><text x="30" y="81" fill="#F4EEE2">1002 | Malika | Toshkent | 3200000</text>
+        <rect x="20" y="94" width="300" height="28" fill="#F5B83D" fill-opacity=".2" stroke="#F5B83D"/><text x="30" y="113" fill="#F4EEE2">1003 | Jasur | Samarqand | 450000</text>
+        <text x="170" y="150" text-anchor="middle" fill="#C8BEA8" font-family="Work Sans">bitta buyurtma = bitta yaxlit blok</text>
+        <text x="530" y="18" text-anchor="middle" fill="#4FD1C5" font-family="Work Sans" font-weight="700">Ustunli (column-store)</text>
+        <rect x="380" y="30" width="70" height="92" fill="#4FD1C5" fill-opacity=".1" stroke="#4FD1C5"/><text x="390" y="52" fill="#F4EEE2">1001</text><text x="390" y="80" fill="#F4EEE2">1002</text><text x="390" y="108" fill="#F4EEE2">1003</text>
+        <rect x="455" y="30" width="70" height="92" fill="#4FD1C5" fill-opacity=".1" stroke="#4FD1C5"/><text x="463" y="52" fill="#F4EEE2">Aziz</text><text x="463" y="80" fill="#F4EEE2">Malika</text><text x="463" y="108" fill="#F4EEE2">Jasur</text>
+        <rect x="530" y="30" width="70" height="92" fill="#4FD1C5" fill-opacity=".1" stroke="#4FD1C5"/><text x="536" y="52" fill="#F4EEE2">Andij.</text><text x="536" y="80" fill="#F4EEE2">Toshk.</text><text x="536" y="108" fill="#F4EEE2">Samarq.</text>
+        <rect x="605" y="30" width="80" height="92" fill="#F5B83D" fill-opacity=".35" stroke="#F5B83D" stroke-width="2"/><text x="610" y="52" fill="#F4EEE2">250000</text><text x="610" y="80" fill="#F4EEE2">3200000</text><text x="610" y="108" fill="#F4EEE2">450000</text>
+        <text x="530" y="150" text-anchor="middle" fill="#C8BEA8" font-family="Work Sans">SUM(summa) faqat sariq ustunni o‘qiydi</text>
+      </g>
+    </svg>
+    <figcaption><b>6.2-rasm.</b> Bir xil jadvalning qatorli va ustunli joylashuvi</figcaption>
+  </figure>
+  <p>Buni Python’da modellashtiramiz: 200 000 ta buyurtmani ikki xil saqlaymiz va (1) buyurtmalarni butunligicha o‘qish, (2) hamma summani yig‘ish vaqtini o‘lchaymiz. Bu albatta haqiqiy disk emas, lekin «kerakli ma’lumotga qanchalik zich yetib borish» g‘oyasini ko‘rsatadi.</p>
+  <div class="w-py" data-title="Qatorli va ustunli saqlash tajribasi" data-tez data-desc="Ishga tushiring va ikki usulning vaqtini solishtiring. N ni o‘zgartirib ko‘ring.">
+  <script type="text/plain" class="kod">
+import time, random
+random.seed(1)
+N = 200_000
+viloyatlar = ["Toshkent", "Andijon", "Samarqand", "Farg‘ona", "Buxoro"]
+
+# Qatorli: har buyurtma — bitta lug‘at (yozuv)
+qatorlar = [{"id": i, "mijoz": random.randint(1, 50_000),
+             "viloyat": random.choice(viloyatlar),
+             "summa": random.randint(10_000, 5_000_000)} for i in range(N)]
+
+# Ustunli: har ustun — alohida ro‘yxat
+ustunlar = {k: [r[k] for r in qatorlar] for k in ("id", "mijoz", "viloyat", "summa")}
+
+# 1) OLTP: 10 000 ta buyurtmani (har birini butunligicha) o‘qish
+idx = range(0, N, 20)
+t = time.perf_counter()
+for i in idx: r = qatorlar[i]
+t1 = time.perf_counter() - t
+t = time.perf_counter()
+for i in idx: r2 = {k: ustunlar[k][i] for k in ustunlar}
+t2 = time.perf_counter() - t
+print(f"10 000 yozuvni butunligicha o‘qish: qatorli {t1*1000:.1f} ms | ustunli {t2*1000:.1f} ms")
+
+# 2) OLAP: barcha summalarni yig‘ish
+t = time.perf_counter(); s1 = sum(r["summa"] for r in qatorlar); t3 = time.perf_counter() - t
+t = time.perf_counter(); s2 = sum(ustunlar["summa"]); t4 = time.perf_counter() - t
+print(f"SUM(summa):   qatorli {t3*1000:.1f} ms | ustunli {t4*1000:.1f} ms  (natija bir xil: {s1 == s2})")
+print(f"Ustunli SUM taxminan {t3/t4:.1f} marta tezroq")
+  </script></div>
+  <div class="callout tip"><span class="ct">Bilasizmi?</span><p>Ustunli omborlarda bir ustundagi qiymatlar ko‘pincha takrorlanadi (masalan, «viloyat» ustunida 14 ta qiymat millionlab marta). Shuning uchun <b>lug‘atli kodlash</b> (dictionary encoding) va <b>RLE</b> (run-length encoding) bilan ular 5–10 marta va undan ham ko‘proq siqiladi. Bu usullarni oldingi ma’ruzada (ma’lumotni siqish) ko‘rgansiz.</p></div>
+
+  <h3>Operatsion tranzaksiya va analitik so‘rov — SQL’da</h3>
+  <p>Kichik yulduz sxemasi: <code>fact_savdo</code> va uchta o‘lchov. Pastdagi kod tranzaksiya qanday ko‘rinishini (operatsion tomonda) va ombordagi analitik so‘rovni ko‘rsatadi. So‘ng mini-topshiriqni bajaring.</p>
+  <pre class="code"><span class="code-cap">OLTP tranzaksiyasi (operatsion bazada)</span>BEGIN;
+  INSERT INTO buyurtma(id, mijoz_id, sana, holat) VALUES (1009, 3, '2026-03-06', 'yangi');
+  UPDATE qoldiq SET soni = soni - 1 WHERE mahsulot_id = 77 AND soni &gt; 0;
+COMMIT;   <span class="tc">-- millisekundlar, bir necha qator, qulflar bilan</span></pre>
+  <div class="w-sql" data-title="Mini-topshiriq: viloyatlar bo‘yicha savdo (ombor)" data-rows="8">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_sana(sana_key INTEGER PRIMARY KEY, sana TEXT, oy TEXT, chorak TEXT);
+CREATE TABLE dim_hudud(hudud_key INTEGER PRIMARY KEY, viloyat TEXT);
+CREATE TABLE dim_kategoriya(kat_key INTEGER PRIMARY KEY, kategoriya TEXT);
+CREATE TABLE fact_savdo(sana_key INTEGER, hudud_key INTEGER, kat_key INTEGER, soni INTEGER, summa INTEGER);
+INSERT INTO dim_sana VALUES (20260215,'2026-02-15','2026-02','2026-Q1'),(20260301,'2026-03-01','2026-03','2026-Q1'),(20260318,'2026-03-18','2026-03','2026-Q1'),(20260402,'2026-04-02','2026-04','2026-Q2');
+INSERT INTO dim_hudud VALUES (1,'Toshkent'),(2,'Andijon'),(3,'Samarqand'),(4,'Farg‘ona');
+INSERT INTO dim_kategoriya VALUES (1,'Elektronika'),(2,'Kiyim'),(3,'Oziq-ovqat');
+INSERT INTO fact_savdo VALUES (20260215,1,1,3,9600000),(20260215,2,2,5,1500000),(20260301,1,1,2,6400000),(20260301,2,1,1,3200000),(20260301,3,3,40,2000000),(20260318,2,2,7,2100000),(20260318,4,3,25,1250000),(20260318,1,2,4,1600000),(20260402,2,1,2,6400000),(20260402,3,2,3,900000),(20260318,3,1,1,3100000),(20260301,4,2,2,700000);
+  </script>
+  <script type="text/plain" class="kod">
+-- 2026-yil MART oyidagi savdo summasini viloyatlar bo‘yicha chiqaring,
+-- ustunlar: viloyat, savdo; savdo bo‘yicha kamayish tartibida.
+SELECT h.viloyat, SUM(f.summa) AS savdo
+FROM fact_savdo f
+JOIN dim_hudud h ON h.hudud_key = f.hudud_key
+-- shu yerga dim_sana bilan JOIN va WHERE qo‘shing
+GROUP BY h.viloyat
+ORDER BY savdo DESC;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT h.viloyat, SUM(f.summa) AS savdo
+FROM fact_savdo f
+JOIN dim_hudud h ON h.hudud_key = f.hudud_key
+JOIN dim_sana s ON s.sana_key = f.sana_key
+WHERE s.oy = '2026-03'
+GROUP BY h.viloyat
+ORDER BY savdo DESC;
+  </script></div>
+
+  <div class="w-trials" data-title="Bashorat qiling: qaysi tizimga yuboriladi?"><script type="application/json">
+  [{"t":"Humo karta balansi","task":"<p>Mijoz bankomatda kartasidagi joriy qoldiqni tekshiradi.</p>","predict":{"q":"So‘rov qayerga boradi?","o":["OLTP (operatsion baza)","Ma’lumotlar ombori","Data mart","Staging area"],"a":0},"result":"OLTP","why":"Joriy, aniq, bitta yozuv va millisekundlik javob kerak. Omborda ma’lumot ETL davriyligiga qarab kechikadi."},
+   {"t":"Metro yo‘lovchi oqimi","task":"<p>Toshkent metrosi rahbariyati oxirgi 3 yildagi bekatlar bo‘yicha soatlik yo‘lovchi oqimining trendini so‘raydi.</p>","predict":{"q":"Eng to‘g‘ri manba?","o":["Turniket OLTP bazasi","Ma’lumotlar ombori (yoki transport data mart)","ODS","Staging area"],"a":1},"result":"Ombor / data mart","why":"Uch yillik tarix, agregat va trend — klassik OLAP savoli. ODS tarix saqlamaydi, staging esa foydalanuvchilar uchun emas."},
+   {"t":"Call-markaz operatori","task":"<p>Operator mijozning Uzum, Payme va CRM’dagi <b>bugungi</b> umumlashgan profilini ko‘rishi kerak.</p>","predict":{"q":"Qaysi qatlam?","o":["Data mart","Staging area","ODS","EDW tarixiy fakt jadvali"],"a":2},"result":"ODS","why":"Integratsiyalangan, lekin joriy va batafsil ma’lumot — ODS’ning aynan vazifasi."},
+   {"t":"Bekor qilingan buyurtma","task":"<p>Mijoz buyurtmani bekor qildi. Omborda o‘tgan haftadagi fakt yozuvi bor edi.</p>","predict":{"q":"Ombor uni qanday aks ettiradi?","o":["Fakt yozuvini o‘chiradi","Fakt yozuvini UPDATE qiladi","Yangi tuzatuvchi (manfiy yoki «bekor» holatli) yozuv qo‘shadi","Hech narsa qilmaydi"],"a":2},"result":"Tuzatuvchi yozuv qo‘shiladi","why":"Ombor o‘zgarmas (non-volatile): tarixni buzmaslik uchun o‘zgarish yangi yozuv sifatida qo‘shiladi. Shunda «o‘tgan haftaning hisoboti» qayta hisoblanganda ham izohlanadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Noto‘g‘ri fikr yoki amal</th><th>Nima uchun xato</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>«Ombor — bu OLTP bazasining zaxira nusxasi»</td><td>Zaxira nusxa sxemani, normallashtirishni va joriylikni saqlaydi; integratsiya va tarix yo‘q</td><td>Ombor — boshqa model (yulduz), integratsiyalangan, tarixiy</td></tr>
+    <tr><td>Hisobotlarni to‘g‘ridan-to‘g‘ri prod OLTP bazasidan chiqarish</td><td>Og‘ir so‘rovlar tranzaksiyalarni sekinlashtiradi, qulflar yuzaga keladi</td><td>Hech bo‘lmaganda replika, yaxshisi — ombor</td></tr>
+    <tr><td>Staging jadvallariga BI vositasini ulash</td><td>Staging — xom, tozalanmagan va vaqtinchalik</td><td>BI — faqat EDW yoki data mart’ga</td></tr>
+    <tr><td>Har bo‘lim o‘z mustaqil mart’ini quradi</td><td>«Savdo» turlicha hisoblanadi, raqamlar to‘qnashadi</td><td>Umumiy (conformed) o‘lchovlar yoki EDW orqali bog‘liq mart’lar</td></tr>
+    <tr><td>Omborda yozuvlarni UPDATE bilan «tuzatish»</td><td>Tarix yo‘qoladi, o‘tmishdagi hisobotlarni takrorlab bo‘lmaydi</td><td>Tuzatuvchi yozuv yoki SCD (2-tur) bilan versiyalash</td></tr>
+    <tr><td>ODS va EDW ni bir narsa deb o‘ylash</td><td>ODS — joriy, o‘zgaruvchan; EDW — tarixiy, o‘zgarmas</td><td>Vazifaga qarab qatlamni tanlang</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Ombor (Inmon): <b>predmetga yo‘naltirilgan, integratsiyalangan, vaqtga bog‘liq, o‘zgarmas</b>.</li>
+    <li>OLTP — tranzaksiya, joriy, 3NF, qisqa yozish; OLAP — tahlil, tarix, yulduz sxema, uzun o‘qish.</li>
+    <li>Qatlamlar: manbalar → staging → (ODS) → EDW → data mart → BI / mining; hammasini metadata kuzatadi.</li>
+    <li>Inmon — top-down, EDW avval; Kimball — bottom-up, yulduzli mart’lar + umumiy o‘lchovlar.</li>
+    <li>Analitikaga ustunli saqlash, siqish, bo‘laklash va oldindan agregatlar mos.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-savat:</span><b>Korzinka / Makro</b>Kassa tizimi — OLTP; «qaysi filialda qaysi mahsulot dam olish kunlari ko‘proq sotiladi» — ombor savoli.</div>
+    <div><span class="e">:ik-karta:</span><b>Humo / bank</b>Karta tranzaksiyasi — OLTP; firibgarlik modeli uchun bir yillik xulq-atvor — ombor va mining.</div>
+    <div><span class="e">:ik-bino:</span><b>my.gov.uz</b>Ariza berish — operatsion; «qaysi xizmatga qaysi hududdan talab o‘smoqda» — analitik.</div>
+  </div>
+  <div class="w-order" data-title="Ma’lumot oqimini tartiblang" data-desc="Payme to‘lovi dashboard’ga yetib borguncha bosib o‘tadigan bosqichlarni tartibga keltiring."><script type="application/json">
+  ["Manba tizimda tranzaksiya yoziladi (OLTP)","Extract: yozuv staging area’ga nusxalanadi","Transform: tozalash, standartlash, kalitlarni moslash","Load: EDW fakt va o‘lchov jadvallariga yuklash","Data mart’da oylik agregat yangilanadi","BI dashboard yangi raqamni ko‘rsatadi"]
+  </script></div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"Data mart har doim EDW’dan keyin quriladi.","a":false,"e":"Mustaqil data mart to‘g‘ridan-to‘g‘ri manbalardan quriladi (Kimball yondashuvida ham mart’lar birinchi)."},
+   {"s":"ODS tarixiy ma’lumotni yillab saqlash uchun mo‘ljallangan.","a":false,"e":"ODS joriy holatni saqlaydi; tarix — EDW vazifasi."},
+   {"s":"Virtual ombor — operatsion bazalar ustidagi view’lar to‘plami.","a":true,"e":"Qurish oson, lekin so‘rovlar operatsion serverlarni yuklaydi."},
+   {"s":"Ustunli saqlash bitta yozuvni butunligicha o‘qish uchun eng qulay.","a":false,"e":"Bitta yozuvni yig‘ish uchun barcha ustun fayllariga murojaat kerak — bu qatorli saqlashning kuchli tomoni."},
+   {"s":"Metama’lumot «bu ustun qaysi manbadan va qaysi qoida bilan olingan» degan savolga javob beradi.","a":true,"e":"Bu — ma’lumot kelib chiqishi (data lineage), texnik metama’lumotning muhim qismi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="6-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"Inmon ta’rifiga ko‘ra ma’lumotlar omborining to‘rt xususiyati qaysi?","o":["Predmetga yo‘naltirilgan, integratsiyalangan, vaqtga bog‘liq, o‘zgarmas","Normallashgan, tranzaksion, joriy, tez","Taqsimlangan, replikatsiyalangan, shifrlangan, siqilgan","Relyatsion, obyektli, grafli, hujjatli"],"a":0,"e":"Subject-oriented, integrated, time-variant, non-volatile."},
+   {"q":"Quyidagilardan qaysi biri tipik OLTP amali?","o":["Buyurtma qo‘shish va qoldiqni kamaytirish","Uch yillik savdoni viloyat bo‘yicha jamlash","Klasterlash modelini o‘qitish","Oylik KPI dashboard’ini yangilash"],"a":0,"e":"Qisqa yozish tranzaksiyasi — OLTP."},
+   {"q":"Staging area’ning asosiy vazifasi nima?","o":["Xom ma’lumotni vaqtincha joylab, tozalash va o‘zgartirishga tayyorlash","Foydalanuvchilarga hisobot berish","Joriy mijoz profilini real vaqtda ko‘rsatish","Tarixni 10 yil saqlash"],"a":0,"e":"Staging — ETL ning ichki ish maydoni."},
+   {"q":"ODS ning EDW dan asosiy farqi?","o":["ODS joriy va tez-tez yangilanadi, EDW tarixiy va o‘zgarmas","ODS faqat agregatlarni saqlaydi","ODS faqat bitta manbadan oladi","Farqi yo‘q"],"a":0,"e":"ODS — integratsiyalangan joriy holat."},
+   {"q":"Kimball yondashuvidagi «conformed dimension» nima?","o":["Bir nechta data mart’da bir xil ma’noda ishlatiladigan umumiy o‘lchov","Faqat bitta fakt jadvaliga tegishli o‘lchov","Normallashtirilgan ER-jadval","Vaqtinchalik staging jadvali"],"a":0,"e":"Masalan, yagona dim_sana va dim_mijoz barcha mart’larda."},
+   {"q":"Mustaqil (independent) data mart’ning asosiy xavfi?","o":["Turli bo‘limlarda bir xil ko‘rsatkich turlicha hisoblanishi","Juda sekin quriladi","EDW ni talab qiladi","Faqat MOLAP’da ishlaydi"],"a":0,"e":"Yagona qoidalarsiz «haqiqatning bir nechta versiyasi» paydo bo‘ladi."},
+   {"q":"Nega analitik omborlar ko‘pincha ustunli saqlashdan foydalanadi?","o":["So‘rov faqat kerakli ustunlarni o‘qiydi va ular yaxshi siqiladi","Bitta qatorni yozish tezroq","ACID ni ta’minlash osonroq","Indeks kerak bo‘lmaydi"],"a":0,"e":"Agregat so‘rovlar bir nechta ustunni millionlab qatorda o‘qiydi."},
+   {"q":"Uch darajali arxitekturaning o‘rta darajasi nima?","o":["OLAP serveri (ROLAP/MOLAP)","Ombor MBBT serveri","BI dashboard","Manba tizimlari"],"a":0,"e":"Pastki — ombor serveri, o‘rta — OLAP serveri, yuqori — mijoz vositalari."},
+   {"q":"Omborda o‘tgan oydagi noto‘g‘ri yozuvni qanday tuzatish tavsiya etiladi?","o":["Tuzatuvchi yozuv qo‘shish yoki versiyalash","DELETE bilan o‘chirish","UPDATE bilan ustiga yozish","Butun omborni qayta yaratish"],"a":0,"e":"O‘zgarmaslik va tarixni saqlash tamoyili."},
+   {"q":"ELT ning ETL dan farqi nimada?","o":["Ma’lumot avval omborga yuklanib, keyin ombor ichida o‘zgartiriladi","Ma’lumot hech qachon o‘zgartirilmaydi","Faqat real vaqt rejimida ishlaydi","Faqat NoSQL bazalar uchun"],"a":0,"e":"Bulutli omborlarning hisoblash quvvati transformatsiyani ichkarida bajarishga imkon beradi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Ma’lumotlar omborining Inmon bergan ta’rifini va to‘rtta xususiyatini tushuntiring.</summary><p>Ombor — qaror qabul qilishni qo‘llab-quvvatlovchi predmetga yo‘naltirilgan (mavzular atrofida), integratsiyalangan (yagona standart), vaqtga bog‘liq (tarix saqlanadi) va o‘zgarmas (faqat yuklash va o‘qish) ma’lumotlar to‘plami.</p></details>
+    <details class="qa"><summary>OLTP va OLAP ni kamida 6 ta mezon bo‘yicha solishtiring.</summary><p>Yo‘nalish (tranzaksiya / tahlil), foydalanuvchi (operator / tahlilchi), ma’lumot (joriy / tarixiy), sxema (3NF / yulduz), murojaat (o‘qish-yozish / asosan o‘qish), ish birligi (qisqa tranzaksiya / murakkab so‘rov), hajm (GB / TB), metrika (TPS / so‘rov javob vaqti).</p></details>
+    <details class="qa"><summary>Nima uchun analitik so‘rovlarni operatsion bazada bajarish tavsiya etilmaydi?</summary><p>Ular millionlab qatorni skanerlab, CPU, disk, bufer va qulflar uchun tranzaksiyalar bilan raqobat qiladi; mijozlar uchun kechikish oshadi. Bundan tashqari OLTP’da tarix va integratsiya yo‘q.</p></details>
+    <details class="qa"><summary>Staging area, ODS va EDW ning vazifalarini farqlang.</summary><p>Staging — xom ma’lumot uchun vaqtinchalik ish maydoni; ODS — integratsiyalangan joriy holat, tez-tez yangilanadi; EDW — korxona bo‘yicha yagona tarixiy ombor.</p></details>
+    <details class="qa"><summary>Data mart nima? Uning qanday turlari bor?</summary><p>Bitta bo‘lim yoki mavzu uchun kichik ombor. Bog‘liq (EDW’dan), mustaqil (manbadan) va gibrid turlari bor.</p></details>
+    <details class="qa"><summary>Inmon va Kimball yondashuvlarining afzallik va kamchiliklari qanday?</summary><p>Inmon: yagona izchil EDW, lekin qimmat va sekin. Kimball: tez natija beruvchi yulduzli mart’lar, lekin umumiy o‘lchovlar kelishilmasa, izchillik buziladi.</p></details>
+    <details class="qa"><summary>Uch darajali ombor arxitekturasini tushuntiring.</summary><p>Pastki — ombor serveri (MBBT, ETL, metadata); o‘rta — OLAP serveri (ROLAP/MOLAP); yuqori — so‘rov, hisobot, BI va data mining vositalari.</p></details>
+    <details class="qa"><summary>Qatorli va ustunli saqlashning qaysi biri qaysi yuklamaga mos va nima uchun?</summary><p>Qatorli — bitta yozuvni butunligicha o‘qish/yozish (OLTP); ustunli — ko‘p qatorda bir necha ustunni agregatlash (OLAP), chunki faqat kerakli ustunlar o‘qiladi va yaxshi siqiladi.</p></details>
+    <details class="qa"><summary>Metama’lumot omborda qanday rol o‘ynaydi?</summary><p>Sxema, tur, manba, o‘zgartirish qoidalari, yuklash jurnali, egalik va biznes ta’riflarini saqlaydi; ma’lumot kelib chiqishini (lineage) kuzatish va ishonchni ta’minlaydi.</p></details>
+    <details class="qa"><summary>«O‘zgarmaslik» tamoyili bekor qilingan buyurtmalarni qanday aks ettirishga ta’sir qiladi?</summary><p>Eski fakt o‘chirilmaydi yoki o‘zgartirilmaydi; o‘zgarish yangi tuzatuvchi yozuv (yoki holatning yangi versiyasi) sifatida qo‘shiladi, shunda tarix saqlanadi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzulari: <b>«OLTP va OLAP tizimlari o‘rtasidagi farqlarni taqqoslash»</b> (5 soat) va <b>«Data mart va data warehouse: o‘xshash va farqli jihatlarni tahlil qilish.»</b> (5 soat).</p>
+  <ol class="num-list">
+    <li>Variantingizdagi tashkilot uchun 3–4 ta manba tizimini (OLTP, API, fayllar) aniqlang va ularning har birida qanday ma’lumot borligini jadvalda yozing.</li>
+    <li>Shu tashkilot uchun 6.1-rasmga o‘xshash arxitektura sxemasini chizing: staging, ODS (kerak bo‘lsa), EDW va kamida 2 ta data mart.</li>
+    <li>Tashkilotdan 5 ta OLTP va 5 ta OLAP savoliga misol keltiring; har bir OLAP savoli uchun SQL so‘rov eskizini yozing.</li>
+    <li>OLTP va OLAP ni 10 ta mezon bo‘yicha o‘z tashkilotingiz misolida taqqoslovchi jadval tuzing; data mart va EDW ning o‘xshash va farqli jihatlarini alohida qisqa jadvalda bering.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq: tashkilot"><script type="application/json">
+  ["Uzum Market: buyurtmalar, sotuvchilar, yetkazib berish","Korzinka supermarketlar tarmog‘i: kassa, ombor, sodiqlik kartalari","Payme to‘lov tizimi: to‘lovlar, provayderlar, foydalanuvchilar","Humo kartalari protsessing markazi: tranzaksiyalar, bankomatlar, banklar","Toshkent metropoliteni: turniketlar, bekatlar, yo‘lovchi oqimi","hh.uz vakansiyalar portali: vakansiyalar, rezyumelar, arizalar","my.gov.uz yagona interaktiv davlat xizmatlari portali: arizalar, xizmatlar, hududlar","Universitet: talabalar, baholar, davomat, kontrakt to‘lovlari","Shahar poliklinikasi: bemorlar, qabul, tashxislar, dori-darmon","Mobil operator: qo‘ng‘iroqlar, internet trafigi, tariflar","Makro supermarketlari: yetkazib beruvchilar, narxlar, aksiyalar","Taksi xizmati: buyurtmalar, haydovchilar, marshrutlar"]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Manbalar va ularning ma’lumotlari to‘g‘ri aniqlangan</td><td>1</td></tr>
+    <tr><td>Arxitektura sxemasi to‘liq (staging, EDW, kamida 2 mart, metadata)</td><td>1</td></tr>
+    <tr><td>OLTP/OLAP savollari to‘g‘ri ajratilgan, SQL eskizlari mantiqli</td><td>1</td></tr>
+    <tr><td>10 mezonli taqqoslash jadvali va data mart / EDW tahlili</td><td>1</td></tr>
+    <tr><td>Rasmiylashtirish, xulosa va manbalarga havola</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Ombor nima</b>Predmetga yo‘naltirilgan, integratsiyalangan, vaqtga bog‘liq, o‘zgarmas ma’lumotlar to‘plami.</div>
+    <div><b>OLTP ≠ OLAP</b>Tranzaksiya va tahlil turli sxema, indeks va saqlashni talab qiladi — ularni ajrating.</div>
+    <div><b>Qatlamlar</b>Manbalar → staging → ODS/EDW → data mart → BI va mining.</div>
+    <div><b>Staging</b>Xom ma’lumotning vaqtinchalik ish maydoni; foydalanuvchiga yopiq.</div>
+    <div><b>ODS</b>Joriy, integratsiyalangan, tez yangilanadigan qatlam.</div>
+    <div><b>Data mart</b>Bo‘lim uchun mavzuli ombor: bog‘liq, mustaqil yoki gibrid.</div>
+    <div><b>Inmon vs Kimball</b>Top-down EDW yoki bottom-up yulduzli mart’lar + umumiy o‘lchovlar.</div>
+    <div><b>Ustunli saqlash</b>Analitik so‘rovlar uchun tez va ixcham; OLTP uchun esa qatorli saqlash qulay.</div>
+  </div>
+</section>

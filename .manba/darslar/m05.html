@@ -1,0 +1,784 @@
+<!--meta
+{
+  "lead": "Uzum’dan kelgan buyurtmalarda narx so‘mda, xalqaro hamkordan — dollarda; Korzinka sanani <code>27.11.2026</code> deb, Payme esa <code>2026-11-27T10:15:00</code> deb yozadi; bitta mijoz bir tizimda «Aziz Karimov», boshqasida «Karimov A.». Bu konlarning rudasini bitta pechga solishdan oldin <b>integratsiya</b> kerak. Bu darsda ko‘p manbali ma’lumotlarni birlashtirish, ETL va data pipeline’larni qurish hamda ma’lumotni siqib, xotira va diskni tejashni o‘rganamiz.",
+  "goals": [
+    "sxema integratsiyasi, qiymat ziddiyatlari, ortiqchalik va takroriy obyektlar muammolarini aniqlay olasiz",
+    "turli sxemali manbalarni SQL’da UNION ALL va JOIN bilan yagona ko‘rinishga keltira olasiz",
+    "obyektlarni moslash (entity resolution) uchun Levenshtein va Jaccard o‘xshashlik o‘lchovlarini qo‘llay olasiz",
+    "ETL va ELT jarayonlarini, staging area, to‘liq va inkremental yuklashni tushuntira olasiz",
+    "INSERT…SELECT bilan o‘lchov va fakt jadvallarini to‘ldiruvchi ETL qadamlarini yoza olasiz, SCD 1 va 2-turlarini farqlay olasiz",
+    "data pipeline’ni DAG, orkestratsiya, idempotentlik va sifat tekshiruvlari nuqtai nazaridan loyihalay olasiz",
+    "RLE, lug‘at, delta kodlash va umumiy siqish algoritmlarini qo‘llab, siqish koeffitsiyentini hisoblay olasiz"
+  ],
+  "z": "Ko‘p kon — bitta pech",
+  "pyto": "ETL’ning oltin qoidasi — <b>idempotentlik</b>: bir xil yuklashni ikki marta ishga tushirsangiz, natija ikki baravar bo‘lib qolmasligi kerak. Har bir SQL topshiriqda o‘zingizdan so‘rang: «Agar buni yana bir marta bossam, nima bo‘ladi?»"
+}
+-->
+<div class="hook"><b class="q">Nega bitta mijoz omborda uch kishiga aylanib qoldi?</b><p>Tarmoq do‘koni sodiqlik dasturi uchun mijozlarni sanadi: 120 ming. Marketing bo‘limi hayron — shahar aholisi bilan solishtirganda bu juda ko‘p. Tekshiruv ko‘rsatdiki, «Aziz Karimov» kassa tizimida bir marta, internet-do‘konda «Karimov Aziz» deb, mobil ilovada esa «aziz.karimov» login bilan ro‘yxatdan o‘tgan. Telefon raqamlari ham turlicha yozilgan: <code>+998 90 111-22-33</code>, <code>901112233</code>. Manbalarni shunchaki «ustma-ust qo‘yish» integratsiya emas. Bugun ularni to‘g‘ri birlashtirishni o‘rganamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval atamaning ma’nosini o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Ma’lumotlar integratsiyasi","d":"Turli manbalardagi ma’lumotlarni yagona, izchil ko‘rinishga birlashtirish: sxemalarni moslash, ziddiyatlarni hal qilish, takrorlarni yo‘qotish."},
+   {"t":"Obyektlarni moslash (entity resolution)","d":"Turli manbalardagi yozuvlar bitta real obyektga (mijoz, mahsulot) tegishli ekanini aniqlash. Record linkage, deduplication deb ham ataladi."},
+   {"t":"ETL","d":"Extract (olish) → Transform (o‘zgartirish) → Load (yuklash). Klassik ombor to‘ldirish jarayoni: o‘zgartirish omborga yuklashdan oldin bajariladi."},
+   {"t":"ELT","d":"Extract → Load → Transform: xom ma’lumot avval omborga (bulutli DW yoki lake) yuklanadi, o‘zgartirish ombor ichida SQL bilan bajariladi."},
+   {"t":"Staging area","d":"Manbalardan olingan xom ma’lumot vaqtincha saqlanadigan oraliq qatlam. Bu yerda tozalash va tekshiruv bajariladi."},
+   {"t":"Inkremental yuklash","d":"Har safar faqat oxirgi yuklashdan keyin yangi yoki o‘zgargan yozuvlarni olish (suv belgisi — watermark: updated_at, id)."},
+   {"t":"SCD (Slowly Changing Dimension)","d":"Sekin o‘zgaruvchi o‘lchov: mijoz shahri o‘zgarsa nima qilish kerak. 1-tur — ustidan yozish, 2-tur — yangi versiya qatori (tarix saqlanadi)."},
+   {"t":"Data pipeline","d":"Ma’lumotni manbadan iste’molchigacha avtomatik olib boruvchi bosqichlar zanjiri (ko‘pincha DAG ko‘rinishida), rejalashtirish va monitoring bilan."},
+   {"t":"Idempotentlik","d":"Amalni bir necha marta bajarish bir marta bajarish bilan bir xil natija berishi. ETL qayta ishga tushirilganda dublikat hosil bo‘lmasligi."},
+   {"t":"Siqish koeffitsiyenti","d":"Asl hajmning siqilgan hajmga nisbati: 10 MB → 2 MB bo‘lsa, koeffitsiyent 5:1."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Birlashtirish usullari" data-sub="5.1-mavzu">
+  <h2>Ko‘p manbali ma’lumotlarni birlashtirish usullari</h2>
+  <p class="lead-p">Integratsiya ikki savolga javob beradi: <b>qayerda</b> birlashtiramiz (omborga nusxalab yoki so‘rov paytida virtual) va <b>qanday</b> birlashtiramiz (sxemalar, qiymatlar va obyektlarni qanday moslaymiz).</p>
+
+  <h3>Arxitektura yondashuvlari</h3>
+  <div class="table-wrap"><div class="cap">5.1-jadval. Integratsiya arxitekturalari</div>
+  <table><thead><tr><th>Yondashuv</th><th>G‘oya</th><th>Afzallik</th><th>Kamchilik</th><th>Misol</th></tr></thead><tbody>
+    <tr><td><b>Ma’lumotlar ombori</b> (eager, «oldindan»)</td><td>Manbalar ETL bilan nusxalanib, bitta joyda saqlanadi</td><td>Tez so‘rovlar, tarix, sifat nazorati</td><td>Kechikish (yuklash davri), saqlash xarajati</td><td>Korzinka tungi ETL</td></tr>
+    <tr><td><b>Federativ / virtual</b> (lazy, mediator)</td><td>So‘rov paytida manbalarga yo‘naltiriladi va natijalar birlashtiriladi</td><td>Doimo dolzarb, nusxa yo‘q</td><td>Sekin, manbalarga yuk, tarix yo‘q</td><td>Davlat tizimlari o‘rtasidagi so‘rovlar (masalan, idoralararo ma’lumot almashinuvi)</td></tr>
+    <tr><td><b>Data lake</b></td><td>Xom ma’lumot o‘z formatida saqlanadi, sxema o‘qishda</td><td>Moslashuvchan, arzon</td><td>Boshqaruvsiz qolsa — «ma’lumot botqog‘i»</td><td>Clickstream va loglar arxivi</td></tr>
+  </tbody></table></div>
+
+  <h3>To‘rt asosiy muammo</h3>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">1. Sxema integratsiyasi</h4><p>Bir xil ma’no — turli nom va tuzilma: <code>customer_id</code> va <code>mijoz_raqami</code>; bitta tizimda <code>fio</code>, boshqasida <code>ism</code> + <code>familiya</code>. Yechim: <b>metadata</b> (ma’lumot haqida ma’lumot) va moslik jadvali (mapping).</p></div>
+    <div class="card"><h4 style="margin-top:0">2. Qiymat ziddiyatlari</h4><p>Birlik va format: so‘m/dollar, kg/g, <code>27.11.2026</code>/<code>2026-11-27</code>, «E»/«M». Yechim: yagona standart va konvertatsiya qoidalari.</p></div>
+    <div class="card"><h4 style="margin-top:0">3. Ortiqchalik (redundancy)</h4><p>Bir atribut boshqasidan kelib chiqadi (yosh va tug‘ilgan sana) yoki ikki manba bir xil maydonni beradi. Aniqlash: sonli belgilar uchun korrelyatsiya, kategoriyalilar uchun χ² testi.</p></div>
+    <div class="card"><h4 style="margin-top:0">4. Takroriy obyektlar</h4><p>«Aziz Karimov» = «Karimov Aziz» = «aziz.karimov». Yechim: normallashtirish + o‘xshashlik o‘lchovlari (Levenshtein, Jaccard) + qoidalar.</p></div>
+  </div>
+
+  <h3>SQL’da sxemalarni moslash: UNION ALL</h3>
+  <p>Ikki savdo kanali — onlayn (Uzum) va oflayn kassa — turli sxemaga ega. Onlayn: summa <b>so‘mda</b>, sana <code>YYYY-MM-DD</code>. Xalqaro hamkor: summa <b>dollarda</b>, sana <code>DD.MM.YYYY</code>. Yagona ko‘rinish yaratamiz: ustunlarni moslaymiz, valyutani konvertatsiya qilamiz, sanani ISO formatiga keltiramiz va manba belgisini qo‘shamiz (data lineage).</p>
+  <div class="w-sql" data-title="Ikki manbani yagona jadvalga keltirish" data-desc="substr() bilan DD.MM.YYYY → YYYY-MM-DD. Ishga tushiring, keyin oxiriga tashqi so‘rov qo‘shib, kanal bo‘yicha jami summani hisoblang." data-rows="12">
+  <script type="text/plain" class="baza">
+CREATE TABLE uzum_buyurtma(order_id INTEGER, sana TEXT, mijoz_tel TEXT, summa_som INTEGER);
+CREATE TABLE xalqaro_savdo(id TEXT, date_dmy TEXT, phone TEXT, amount_usd REAL);
+CREATE TABLE kurs(sana TEXT, usd_som INTEGER);
+INSERT INTO uzum_buyurtma VALUES (501,'2026-11-25','901112233',189000),(502,'2026-11-25','935556677',540000),(503,'2026-11-26','901112233',64000);
+INSERT INTO xalqaro_savdo VALUES ('X-1','25.11.2026','+998 90 111-22-33',15.5),('X-2','26.11.2026','+998 97 777-88-99',40.0);
+INSERT INTO kurs VALUES ('2026-11-25',12850),('2026-11-26',12870);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT 'uzum' AS manba, CAST(order_id AS TEXT) AS buyurtma, sana,
+       mijoz_tel AS tel, summa_som
+FROM uzum_buyurtma
+UNION ALL
+SELECT 'xalqaro', x.id,
+       substr(x.date_dmy, 7, 4) || '-' || substr(x.date_dmy, 4, 2) || '-' || substr(x.date_dmy, 1, 2),
+       substr(replace(replace(replace(x.phone, ' ', ''), '-', ''), '+998', ''), 1, 9),
+       CAST(ROUND(x.amount_usd * k.usd_som) AS INTEGER)
+FROM xalqaro_savdo x
+JOIN kurs k ON k.sana = substr(x.date_dmy, 7, 4) || '-' || substr(x.date_dmy, 4, 2) || '-' || substr(x.date_dmy, 1, 2)
+ORDER BY sana, manba;
+  </script></div>
+  <div class="callout tip"><span class="ct">E’tibor bering</span><p>Telefon raqami tozalangach, <code>901112233</code> ikkala manbada ham uchraydi — bu bitta mijoz. Integratsiyadan keyin uni <b>kalit</b> sifatida ishlatib, mijozning barcha kanallardagi xaridlarini birlashtirish mumkin. Valyuta kursi esa alohida <b>o‘lchov</b> (kurs jadvali) — har bir sana uchun o‘z kursi, aks holda tarixiy summalar buziladi.</p></div>
+
+  <h3>JOIN turlari integratsiyada</h3>
+  <div class="table-wrap"><div class="cap">5.2-jadval. Qaysi birlashtirish nima beradi</div>
+  <table><thead><tr><th>Amal</th><th>Natija</th><th>Integratsiyadagi vazifasi</th></tr></thead><tbody>
+    <tr><td><code>INNER JOIN</code></td><td>Faqat ikkala manbada bor yozuvlar</td><td>Moslangan mijozlar</td></tr>
+    <tr><td><code>LEFT JOIN … WHERE o‘ng.id IS NULL</code></td><td>Chapda bor, o‘ngda yo‘q</td><td>«Yetim» yozuvlar: buyurtma bor, mijoz kartasi yo‘q</td></tr>
+    <tr><td><code>FULL OUTER JOIN</code> (SQLite’da LEFT JOIN ∪ LEFT JOIN)</td><td>Ikkalasidagi hamma yozuv</td><td>To‘liq moslik hisoboti</td></tr>
+    <tr><td><code>UNION ALL</code></td><td>Qatorlarni ustma-ust qo‘shish</td><td>Bir xil ma’noli jadvallarni birlashtirish</td></tr>
+    <tr><td><code>UNION</code></td><td>Takrorlarsiz qo‘shish</td><td>Noyob ro‘yxat (lekin qimmatroq — saralash/xesh kerak)</td></tr>
+  </tbody></table></div>
+
+  <h3>Obyektlarni moslash: o‘xshashlik o‘lchovlari</h3>
+  <p>Ismlar har doim aynan mos kelmaydi: imlo xatolari, tartib, qisqartmalar, lotin-kirill. Shuning uchun «tengmi?» o‘rniga «qanchalik o‘xshash?» deb so‘raladi.</p>
+  <div class="table-wrap"><div class="cap">5.3-jadval. Satrlar o‘xshashligi o‘lchovlari</div>
+  <table><thead><tr><th>O‘lchov</th><th>Ta’rif</th><th>Misol</th><th>Qachon yaxshi</th></tr></thead><tbody>
+    <tr><td><b>Levenshtein masofasi</b></td><td>Bir satrni ikkinchisiga aylantirish uchun minimal qo‘shish/o‘chirish/almashtirish soni</td><td>«Karimov» → «Karimav»: 1</td><td>Imlo xatolari</td></tr>
+    <tr><td><b>Jaccard (so‘zlar bo‘yicha)</b></td><td><code>|A ∩ B| / |A ∪ B|</code></td><td>{aziz, karimov} va {karimov, aziz} → 1,0</td><td>So‘zlar tartibi farqi</td></tr>
+    <tr><td><b>Normallashgan o‘xshashlik</b></td><td><code>1 − lev(a,b) / max(|a|,|b|)</code></td><td>0 … 1</td><td>Chegara bilan qaror qilish</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-title="Mijozlarni moslash: normallashtirish + o‘xshashlik" data-desc="Chegarani 0.8 dan 0.6 ga tushiring — qaysi juftlar yangi moslik sifatida qo‘shiladi? Ular haqiqatan bitta odammi?">
+  <script type="text/plain" class="kod">
+from difflib import SequenceMatcher
+
+kassa  = ["Aziz Karimov", "Malika Tosheva", "Sardor Rahimov", "Dilnoza Yusupova"]
+onlayn = ["karimov aziz", "Malika Toshева", "Sardor Rahimov", "Dilshod Yusupov", "Karimav Aziz"]
+
+KIRILL = {"а": "a", "е": "e", "о": "o", "в": "v", "с": "s", "р": "r", "к": "k", "т": "t", "м": "m", "и": "i"}
+
+def normal(ism):
+    ism = "".join(KIRILL.get(h, h) for h in ism.lower())   # aralash yozuvni tuzatish
+    return " ".join(sorted(ism.split()))                   # so‘zlar tartibini bir xil qilish
+
+def jaccard(a, b):
+    A, B = set(a.split()), set(b.split())
+    return len(A & B) / len(A | B)
+
+CHEGARA = 0.8
+for k in kassa:
+    for o in onlayn:
+        a, b = normal(k), normal(o)
+        sm = SequenceMatcher(None, a, b).ratio()
+        if sm >= CHEGARA:
+            print(f"MOS: {k:<17} ~ {o:<17} ratio={sm:.2f} jaccard={jaccard(a, b):.2f}")
+  </script></div>
+  <div class="callout warn"><span class="ct">Diqqat</span><p>O‘xshashlik chegarasi — murosa. Past chegara ko‘p <b>yolg‘on moslik</b> beradi (Dilnoza Yusupova ≠ Dilshod Yusupov!), yuqori chegara esa haqiqiy takrorlarni o‘tkazib yuboradi. Amalda bir nechta belgi birga ishlatiladi: ism o‘xshashligi + telefon + tug‘ilgan sana; noaniq juftliklar esa qo‘lda tekshiruvga yuboriladi.</p></div>
+
+  <h3>Ortiqchalikni aniqlash: korrelyatsiya</h3>
+  <p>Ikki manbadan kelgan ustunlar bir xil axborotni takrorlashi mumkin. Pirson koeffitsienti |r| ≈ 1 bo‘lsa, ulardan biri ortiqcha. Kategoriyali belgilar uchun esa χ² (xi-kvadrat) testi ishlatiladi: <code>χ² = Σ (kuzatilgan − kutilgan)² / kutilgan</code>.</p>
+  <div class="w-py" data-title="Ortiqcha ustunni topish" data-desc="narx_som va narx_usd deyarli to‘liq korrelyatsiyalangan — biri ortiqcha.">
+  <script type="text/plain" class="kod">
+import numpy as np
+
+narx_som = np.array([189000, 540000, 64000, 1250000, 99000, 310000])
+narx_usd = np.array([14.7, 42.0, 5.0, 97.3, 7.7, 24.1])          # boshqa manbadan
+yetkazish_kun = np.array([2, 1, 3, 1, 2, 4])
+
+ustunlar = {"narx_som": narx_som, "narx_usd": narx_usd, "yetkazish_kun": yetkazish_kun}
+nomlar = list(ustunlar)
+M = np.corrcoef([ustunlar[n] for n in nomlar])
+for i in range(len(nomlar)):
+    for j in range(i + 1, len(nomlar)):
+        r = M[i, j]
+        belgi = "  <- ortiqcha (biri olib tashlanadi)" if abs(r) > 0.95 else ""
+        print(f"{nomlar[i]:<14} ~ {nomlar[j]:<14} r = {r:+.3f}{belgi}")
+  </script></div>
+
+  <div class="w-match" data-title="Muammo va uning yechimi"><script type="application/json">
+  [["customer_id va mijoz_raqami","Sxema moslik jadvali (metadata)"],["So‘m va dollardagi narxlar","Sana bo‘yicha kurs bilan konvertatsiya"],["«Karimov Aziz» va «Aziz Karimov»","Normallashtirish + o‘xshashlik o‘lchovi"],["Yosh va tug‘ilgan sana ustunlari","Ortiqchalik — bittasini qoldirish"],["Kassada bor, kartasi yo‘q mijoz","LEFT JOIN … IS NULL bilan yetimlarni topish"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="ETL va pipeline" data-sub="5.2-mavzu">
+  <h2>ETL jarayoni va Data Pipeline tushunchasi</h2>
+  <p class="lead-p">ETL — omborning «konveyer lentasi». Har kecha (yoki har soatda) u manbalardan yangi rudani oladi, boyitadi va omborga joylaydi. Agar konveyer jim buzilsa, ertalab direktor noto‘g‘ri raqamlarni ko‘radi.</p>
+
+  <figure class="fig">
+    <svg viewBox="0 0 760 200" role="img" aria-label="ETL bosqichlari: manbalar, staging, transformatsiya, ombor">
+      <defs><marker id="m05ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#C8BEA8"/></marker></defs>
+      <g font-family="Work Sans, sans-serif" font-size="13" fill="#F4EEE2">
+        <rect x="10" y="20" width="120" height="36" rx="8" fill="#1D1912" stroke="#8C836F"/><text x="70" y="43" text-anchor="middle">Uzum (API)</text>
+        <rect x="10" y="82" width="120" height="36" rx="8" fill="#1D1912" stroke="#8C836F"/><text x="70" y="105" text-anchor="middle">Kassa (CSV)</text>
+        <rect x="10" y="144" width="120" height="36" rx="8" fill="#1D1912" stroke="#8C836F"/><text x="70" y="167" text-anchor="middle">CRM (PostgreSQL)</text>
+        <path d="M130 38 L195 92 M130 100 L195 100 M130 162 L195 108" stroke="#C8BEA8" fill="none" marker-end="url(#m05ar)"/>
+        <text x="160" y="16" fill="#F5B83D" font-weight="700" text-anchor="middle">E</text>
+        <rect x="200" y="70" width="130" height="60" rx="10" fill="rgba(245,184,61,.10)" stroke="#F5B83D"/><text x="265" y="96" text-anchor="middle" fill="#F5B83D" font-weight="700">Staging</text><text x="265" y="114" text-anchor="middle" font-size="11" fill="#C8BEA8">xom nusxa</text>
+        <path d="M330 100 L385 100" stroke="#C8BEA8" marker-end="url(#m05ar)"/>
+        <text x="357" y="88" fill="#F5B83D" font-weight="700" text-anchor="middle">T</text>
+        <rect x="390" y="55" width="170" height="90" rx="10" fill="#1D1912" stroke="#4FD1C5"/><text x="475" y="78" text-anchor="middle" fill="#4FD1C5" font-weight="700">Transformatsiya</text>
+        <text x="475" y="98" text-anchor="middle" font-size="11" fill="#C8BEA8">tozalash · moslash</text><text x="475" y="114" text-anchor="middle" font-size="11" fill="#C8BEA8">konvertatsiya · kalitlar</text><text x="475" y="130" text-anchor="middle" font-size="11" fill="#C8BEA8">sifat tekshiruvi</text>
+        <path d="M560 100 L615 100" stroke="#C8BEA8" marker-end="url(#m05ar)"/>
+        <text x="587" y="88" fill="#F5B83D" font-weight="700" text-anchor="middle">L</text>
+        <rect x="620" y="60" width="130" height="80" rx="12" fill="rgba(245,184,61,.14)" stroke="#F5B83D" stroke-width="2"/><text x="685" y="95" text-anchor="middle" fill="#F5B83D" font-weight="700">Ombor</text><text x="685" y="113" text-anchor="middle" font-size="11" fill="#C8BEA8">fakt + o‘lchovlar</text>
+      </g>
+    </svg>
+    <figcaption><b>5.1-rasm.</b> Klassik ETL: Extract → Staging → Transform → Load</figcaption>
+  </figure>
+
+  <div class="table-wrap"><div class="cap">5.4-jadval. ETL bosqichlari batafsil</div>
+  <table><thead><tr><th>Bosqich</th><th>Vazifalar</th><th>Tipik xatolar</th></tr></thead><tbody>
+    <tr><td><b>Extract</b></td><td>To‘liq yoki inkremental olish (watermark: <code>updated_at &gt; oxirgi_yuklash</code>), CDC, API sahifalash, fayllarni o‘qish</td><td>O‘tkazib yuborilgan yozuvlar, vaqt zonasi xatosi</td></tr>
+    <tr><td><b>Transform</b></td><td>Tozalash, standartlashtirish, konvertatsiya, deduplikatsiya, surrogat kalitlar berish, o‘lchovlar bilan moslash (lookup), agregatsiya, biznes qoidalari</td><td>Noto‘g‘ri kurs, yo‘qolgan lookup (yetim fakt)</td></tr>
+    <tr><td><b>Load</b></td><td>O‘lchovlarni yangilash (SCD), faktlarni qo‘shish, indekslar, statistika, yuklash jurnali</td><td>Dublikat (idempotent emas), qisman yuklash</td></tr>
+  </tbody></table></div>
+
+  <h3>ETL konveyeri simulyatori</h3>
+  <p>Uch manbadan 9 ta yozuv keladi. Transformatsiya qoidalarini yoqing yoki o‘chiring, so‘ng <b>«Konveyerni ishga tushirish»</b> tugmasini bosing. Qaysi qoida o‘chirilganda ombordagi «Kunlik tushum» noto‘g‘ri bo‘lib qolishini kuzating — haqiqiy qiymat: <b>1 524 700 so‘m</b>.</p>
+
+  <div class="card" id="m05-etl">
+    <style>
+      #m05-etl .m05-rules{display:flex;flex-wrap:wrap;gap:8px 16px;margin:6px 0 10px;font-size:.88rem}
+      #m05-etl .m05-rules label{display:flex;gap:6px;align-items:center;cursor:pointer}
+      #m05-etl .m05-lane{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+      @media (max-width:760px){#m05-etl .m05-lane{grid-template-columns:1fr 1fr}}
+      #m05-etl .m05-col{background:var(--surface-2);border-radius:12px;padding:8px;min-height:150px}
+      #m05-etl .m05-col h5{margin:0 0 6px;font:700 .82rem var(--f-body);color:var(--accent);text-transform:uppercase;letter-spacing:.04em}
+      #m05-etl .m05-r{font:.72rem/1.35 var(--f-mono);padding:4px 6px;border-radius:6px;margin:3px 0;background:var(--surface);border-left:3px solid var(--line-2);opacity:0;transform:translateX(-8px);transition:opacity .35s,transform .35s}
+      #m05-etl .m05-r.in{opacity:1;transform:none}
+      #m05-etl .m05-r.rej{border-left-color:var(--bad);color:var(--bad);text-decoration:line-through}
+      #m05-etl .m05-r.fix{border-left-color:var(--accent-2)}
+      #m05-etl .m05-r.bad{border-left-color:var(--warn);color:var(--warn)}
+      #m05-etl .m05-res{margin-top:10px;padding:10px 14px;border-radius:12px;font-size:.92rem}
+      #m05-etl .m05-res.ok{border:1px solid var(--ok)} #m05-etl .m05-res.no{border:1px solid var(--bad)}
+    </style>
+    <h4 style="margin-top:0">:ik-zavod: ETL konveyeri — Kunlik savdo (27.11.2026)</h4>
+    <div class="m05-rules">
+      <label><input type="checkbox" data-r="dup" checked> Takrorlarni o‘chirish</label>
+      <label><input type="checkbox" data-r="usd" checked> USD → so‘m (kurs 12 870)</label>
+      <label><input type="checkbox" data-r="date" checked> Sanani ISO formatga</label>
+      <label><input type="checkbox" data-r="neg" checked> Manfiy/test yozuvlarni rad etish</label>
+      <label><input type="checkbox" data-r="city" checked> Filial kodini o‘lchovga moslash</label>
+    </div>
+    <div class="row"><button class="btn sm primary m05-run" type="button">:ik-ijro: Konveyerni ishga tushirish</button></div>
+    <div class="m05-lane" style="margin-top:10px">
+      <div class="m05-col m05-c0"><h5>Manbalar</h5></div>
+      <div class="m05-col m05-c1"><h5>Staging</h5></div>
+      <div class="m05-col m05-c2"><h5>Transform</h5></div>
+      <div class="m05-col m05-c3"><h5>Ombor (fakt)</h5></div>
+    </div>
+    <div class="m05-res" hidden></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m05-etl'); if(!w) return;
+    var SRC=[
+      {k:'kassa',id:'K-1',sana:'27.11.2026',filial:'AND-01',summa:120000,val:'UZS'},
+      {k:'kassa',id:'K-2',sana:'27.11.2026',filial:'and-01 ',summa:85000,val:'UZS'},
+      {k:'kassa',id:'K-2',sana:'27.11.2026',filial:'and-01 ',summa:85000,val:'UZS'},
+      {k:'uzum',id:'U-7',sana:'2026-11-27',filial:'TSH-03',summa:540000,val:'UZS'},
+      {k:'uzum',id:'U-8',sana:'2026-11-27',filial:'TSH-03',summa:-540000,val:'UZS',test:1},
+      {k:'uzum',id:'U-9',sana:'2026-11-27',filial:'SAM-02',summa:310000,val:'UZS'},
+      {k:'xalqaro',id:'X-1',sana:'27/11/2026',filial:'TSH-03',summa:20,val:'USD'},
+      {k:'xalqaro',id:'X-2',sana:'27/11/2026',filial:'SAM-02',summa:10,val:'USD'},
+      {k:'kassa',id:'K-3',sana:'27.11.2026',filial:'Andijon1',summa:83600,val:'UZS'}
+    ];
+    var FIL={'AND-01':'Andijon-1','TSH-03':'Toshkent-3','SAM-02':'Samarqand-2','ANDIJON1':'Andijon-1'};
+    var TRUE=1524700;
+    function on(r){return w.querySelector('[data-r='+r+']').checked;}
+    function fmt(n){return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
+    function row(txt,cls){var d=document.createElement('div');d.className='m05-r '+(cls||'');d.textContent=txt;return d;}
+    function clear(){[0,1,2,3].forEach(function(i){var c=w.querySelector('.m05-c'+i);while(c.children.length>1)c.removeChild(c.lastChild);});}
+    function put(i,el,delay){w.querySelector('.m05-c'+i).appendChild(el);setTimeout(function(){el.classList.add('in');},delay);}
+    function iso(s){var m=s.match(/^(\d{2})[.\/](\d{2})[.\/](\d{4})$/);return m?m[3]+'-'+m[2]+'-'+m[1]:s;}
+    function runIt(){
+      clear(); var res=w.querySelector('.m05-res'); res.hidden=true;
+      var d=0, seen={}, fakt=[], issues=[];
+      SRC.forEach(function(s){put(0,row(s.k+' '+s.id+' '+s.summa+' '+s.val),d+=60);});
+      SRC.forEach(function(s){put(1,row(s.id+' | '+s.sana+' | '+s.filial),d+=60);});
+      SRC.forEach(function(s){
+        var t={id:s.id,sana:s.sana,filial:s.filial,summa:s.summa}, note=[], rej=null;
+        if(on('dup')){ if(seen[s.k+s.id]) rej='takror'; seen[s.k+s.id]=1; }
+        if(!rej && on('neg') && (s.summa<0||s.test)) rej='manfiy/test';
+        if(!rej){
+          if(s.val==='USD'){ if(on('usd')){t.summa=s.summa*12870;note.push('USD→so‘m');} else {issues.push('USD summalari so‘m deb qo‘shildi');} }
+          if(on('date')){var iv=iso(s.sana); if(iv!==s.sana)note.push('sana'); t.sana=iv;} else if(!/^\d{4}-/.test(s.sana)) issues.push('sana formati aralash: «'+s.sana+'» kunlik filtrga tushmaydi');
+          var key=s.filial.trim().toUpperCase();
+          if(on('city')){ if(FIL[key]){t.filial=FIL[key]; if(key!==s.filial)note.push('filial');} } else if(!FIL[s.filial]) issues.push('«'+s.filial+'» filial o‘lchovida topilmadi (yetim fakt)');
+        }
+        var txt=s.id+(rej?' rad: '+rej:' → '+fmt(t.summa)+(note.length?' ('+note.join(', ')+')':''));
+        put(2,row(txt,rej?'rej':(note.length?'fix':'')),d+=90);
+        if(!rej){ fakt.push(t); }
+      });
+      var sum=0;
+      fakt.forEach(function(t){ var ok=t.sana==='2026-11-27'; if(ok) sum+=t.summa;
+        put(3,row(t.sana+' | '+t.filial+' | '+fmt(t.summa),ok?'':'bad'),d+=70);});
+      setTimeout(function(){
+        res.hidden=false; var uniq=issues.filter(function(x,i){return issues.indexOf(x)===i;}); var good=Math.round(sum)===TRUE&&uniq.length===0;
+        res.className='m05-res '+(good?'ok':'no');
+        res.innerHTML=(good?':ik-ok: ':':ik-ogoh: ')+'Ombordagi «2026-11-27 kunlik tushum»: <b>'+fmt(sum)+' so‘m</b> (to‘g‘risi: '+fmt(TRUE)+'). Fakt qatorlari: '+fakt.length+'.'+
+          (good?' Barcha qoidalar ishladi — raqamlarga ishonish mumkin.':'<br>Muammolar: '+(uniq.length?uniq.join('; '):'takror yoki test yozuvlar summani buzdi')+'.');
+      },d+200);
+    }
+    w.querySelector('.m05-run').onclick=runIt;
+    runIt();
+  })();
+  </script>
+
+  <h3>ETL’ni SQL’da yozish: staging → o‘lchov → fakt</h3>
+  <p>Klassik ombor yuklash tartibi: avval <b>o‘lchovlar</b> (yangi mijoz va mahsulotlar qo‘shiladi, surrogat kalit oladi), keyin <b>faktlar</b> (o‘lchovlardan kalitlarni lookup qilib). Pastdagi skript Korzinka staging jadvalidan ma’lumotni yulduzsimon sxemaga yuklaydi. Ishga tushiring va oxirgi SELECT natijasini ko‘ring.</p>
+  <div class="w-sql" data-title="INSERT…SELECT bilan ETL" data-desc="Skriptni ikki marta ishga tushirsangiz nima bo‘ladi? NOT EXISTS va NOT IN shartlari idempotentlikni ta’minlaydi." data-rows="18">
+  <script type="text/plain" class="baza">
+CREATE TABLE stg_chek(chek_no TEXT, sana TEXT, filial TEXT, mahsulot TEXT, soni INTEGER, narx INTEGER);
+INSERT INTO stg_chek VALUES
+('C-101','2026-11-27',' Andijon-1','Non',3,4000),('C-101','2026-11-27','Andijon-1','Sut 1L',2,13000),
+('C-102','2026-11-27','Toshkent-3','Yogurt',4,9000),('C-103','2026-11-27','toshkent-3','Non',5,4000),
+('C-104','2026-11-27','Samarqand-2','Kir yuvish kukuni',1,54000);
+CREATE TABLE dim_filial(filial_key INTEGER PRIMARY KEY AUTOINCREMENT, nomi TEXT UNIQUE);
+CREATE TABLE dim_mahsulot(mahsulot_key INTEGER PRIMARY KEY AUTOINCREMENT, nomi TEXT UNIQUE);
+CREATE TABLE fakt_sotuv(chek_no TEXT, sana TEXT, filial_key INTEGER, mahsulot_key INTEGER, soni INTEGER, summa INTEGER, UNIQUE(chek_no, mahsulot_key));
+  </script>
+  <script type="text/plain" class="kod">
+-- 1) Transform: staging’dagi filial nomlarini standartlashtirish
+UPDATE stg_chek SET filial = upper(substr(trim(filial),1,1)) || lower(substr(trim(filial),2));
+
+-- 2) Load o‘lchovlar: faqat yangilarini qo‘shish (idempotent)
+INSERT INTO dim_filial(nomi)
+SELECT DISTINCT filial FROM stg_chek
+WHERE filial NOT IN (SELECT nomi FROM dim_filial);
+
+INSERT INTO dim_mahsulot(nomi)
+SELECT DISTINCT mahsulot FROM stg_chek
+WHERE mahsulot NOT IN (SELECT nomi FROM dim_mahsulot);
+
+-- 3) Load faktlar: surrogat kalitlarni lookup qilib
+INSERT INTO fakt_sotuv
+SELECT s.chek_no, s.sana, f.filial_key, m.mahsulot_key, s.soni, s.soni * s.narx
+FROM stg_chek s
+JOIN dim_filial f   ON f.nomi = s.filial
+JOIN dim_mahsulot m ON m.nomi = s.mahsulot
+WHERE NOT EXISTS (SELECT 1 FROM fakt_sotuv x
+                  WHERE x.chek_no = s.chek_no AND x.mahsulot_key = m.mahsulot_key);
+
+-- 4) Tekshiruv
+SELECT f.nomi AS filial, COUNT(*) AS qatorlar, SUM(t.summa) AS tushum
+FROM fakt_sotuv t JOIN dim_filial f ON f.filial_key = t.filial_key
+GROUP BY f.nomi ORDER BY tushum DESC;
+  </script></div>
+
+  <h3>SCD: o‘lchov o‘zgarsa-chi?</h3>
+  <p>Mijoz Andijondan Toshkentga ko‘chdi. Eski xaridlari qaysi shaharga yozilishi kerak? Kimball tasnifidagi eng ko‘p ishlatiladigan ikki tur:</p>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">SCD 1-tur: ustidan yozish</h4><p><code>UPDATE dim_mijoz SET shahar='Toshkent'</code>. Sodda, lekin tarix yo‘qoladi: o‘tgan yilgi Andijon savdosi ham «Toshkent»ga o‘tib ketadi.</p></div>
+    <div class="card"><h4 style="margin-top:0">SCD 2-tur: yangi versiya</h4><p>Eski qator yopiladi (<code>amal_qilish_oxiri</code>, <code>joriy = 0</code>), yangi qator yangi surrogat kalit bilan qo‘shiladi. Eski faktlar eski versiyaga bog‘liq qoladi — tarix to‘g‘ri.</p></div>
+  </div>
+  <div class="w-sql" data-title="SCD 2-tur: mijoz ko‘chdi" data-desc="Staging’da mijoz M-7 ning yangi shahri keldi. 1) joriy versiyani yoping, 2) yangi versiyani qo‘shing. Natijada M-7 uchun ikki qator bo‘lishi kerak." data-rows="14">
+  <script type="text/plain" class="baza">
+CREATE TABLE dim_mijoz(mijoz_key INTEGER PRIMARY KEY AUTOINCREMENT, mijoz_id TEXT, ism TEXT, shahar TEXT, boshi TEXT, oxiri TEXT, joriy INTEGER);
+INSERT INTO dim_mijoz(mijoz_id, ism, shahar, boshi, oxiri, joriy) VALUES
+('M-7','Aziz Karimov','Andijon','2024-01-10','9999-12-31',1),('M-9','Malika Tosheva','Toshkent','2025-03-02','9999-12-31',1);
+CREATE TABLE stg_mijoz(mijoz_id TEXT, ism TEXT, shahar TEXT, sana TEXT);
+INSERT INTO stg_mijoz VALUES ('M-7','Aziz Karimov','Toshkent','2026-11-27'),('M-9','Malika Tosheva','Toshkent','2026-11-27');
+  </script>
+  <script type="text/plain" class="kod">
+-- 1) O‘zgargan mijozlarning joriy versiyasini yopish
+UPDATE dim_mijoz
+SET oxiri = (SELECT s.sana FROM stg_mijoz s WHERE s.mijoz_id = dim_mijoz.mijoz_id),
+    joriy = 0
+WHERE joriy = 1
+  AND EXISTS (SELECT 1 FROM stg_mijoz s
+              WHERE s.mijoz_id = dim_mijoz.mijoz_id AND s.shahar <> dim_mijoz.shahar);
+
+-- 2) Yangi versiyalarni qo‘shish (joriy versiyasi qolmagan mijozlar uchun)
+INSERT INTO dim_mijoz(mijoz_id, ism, shahar, boshi, oxiri, joriy)
+SELECT s.mijoz_id, s.ism, s.shahar, s.sana, '9999-12-31', 1
+FROM stg_mijoz s
+WHERE NOT EXISTS (SELECT 1 FROM dim_mijoz d WHERE d.mijoz_id = s.mijoz_id AND d.joriy = 1);
+
+SELECT * FROM dim_mijoz ORDER BY mijoz_id, boshi;
+  </script></div>
+
+  <h3>ETL va ELT</h3>
+  <div class="table-wrap"><div class="cap">5.5-jadval. ETL va ELT taqqoslash</div>
+  <table><thead><tr><th>Jihat</th><th>ETL</th><th>ELT</th></tr></thead><tbody>
+    <tr><td>O‘zgartirish joyi</td><td>Alohida ETL serveri / vosita</td><td>Ombor ichida (SQL)</td></tr>
+    <tr><td>Xom ma’lumot</td><td>Omborga kirmaydi</td><td>Omborda saqlanadi — qayta ishlash mumkin</td></tr>
+    <tr><td>Mos muhit</td><td>An’anaviy on-premise omborlar</td><td>Bulutli ustunli omborlar (BigQuery, Snowflake), lakehouse</td></tr>
+    <tr><td>Vositalar</td><td>Informatica PowerCenter, Microsoft SSIS, IBM DataStage, Talend, Pentaho</td><td>dbt, Fivetran/Airbyte (yuklash) + SQL</td></tr>
+  </tbody></table></div>
+
+  <h3>Data pipeline: ETL’dan kengroq tushuncha</h3>
+  <p>Pipeline — ma’lumotni manbadan iste’molchigacha (ombor, dashboard, ML modeli) avtomatik olib boruvchi bosqichlar zanjiri. Zamonaviy pipeline’lar odatda <b>DAG</b> (yo‘naltirilgan atsiklik graf) ko‘rinishida tasvirlanadi va <b>orkestrator</b> (masalan, Apache Airflow) tomonidan rejalashtiriladi: qaysi vazifa qachon, nimadan keyin ishlaydi, xato bo‘lsa necha marta qayta urinadi.</p>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">1</div><h4>Idempotentlik</h4><p>Qayta ishga tushirish dublikat yaratmaydi: <code>NOT EXISTS</code>, <code>UPSERT</code>, «bo‘limni o‘chirib, qayta yozish».</p></div>
+    <div class="feature"><div class="ic">2</div><h4>Sifat tekshiruvlari</h4><p>Qatorlar soni, NULL ulushi, kalit yagonaligi, summa nazorati (manbadagi jami = ombordagi jami).</p></div>
+    <div class="feature"><div class="ic">3</div><h4>Kuzatuvchanlik</h4><p>Har bir ishga tushirish jurnali, davomiylik, xato ogohlantirishi (Telegram/Email), data lineage.</p></div>
+  </div>
+  <div class="w-py" data-title="Kichik pipeline: DAG tartibini topish" data-desc="Vazifalar bog‘liqligidan bajarish tartibi topologik saralash (Kahn algoritmi) bilan aniqlanadi — orkestratorlar ham shunday ishlaydi.">
+  <script type="text/plain" class="kod">
+from collections import deque
+
+# vazifa: [undan oldin bajarilishi kerak bo‘lganlar]
+dag = {
+    "extract_uzum":   [],
+    "extract_kassa":  [],
+    "extract_kurs":   [],
+    "staging_tozala": ["extract_uzum", "extract_kassa"],
+    "valyuta":        ["staging_tozala", "extract_kurs"],
+    "dim_yukla":      ["staging_tozala"],
+    "fakt_yukla":     ["valyuta", "dim_yukla"],
+    "sifat_tekshir":  ["fakt_yukla"],
+    "dashboard":      ["sifat_tekshir"],
+}
+kirish = {v: len(oldin) for v, oldin in dag.items()}
+keyin = {v: [] for v in dag}
+for v, oldin in dag.items():
+    for o in oldin:
+        keyin[o].append(v)
+
+navbat = deque(sorted(v for v, k in kirish.items() if k == 0))
+qadam = 1
+while navbat:
+    tayyor = list(navbat); navbat.clear()
+    print(f"{qadam}-to‘lqin (parallel): {tayyor}")
+    for v in tayyor:
+        for u in keyin[v]:
+            kirish[u] -= 1
+            if kirish[u] == 0:
+                navbat.append(u)
+    qadam += 1
+  </script></div>
+
+  <div class="w-order" data-title="Tungi ETL qadamlarini tartiblang" data-desc="Korzinka ombori uchun to‘g‘ri tartib."><script type="application/json">
+  ["Oxirgi muvaffaqiyatli yuklash vaqtini (watermark) o‘qish","Manbalardan faqat yangi/o‘zgargan yozuvlarni staging’ga olish","Staging’da tozalash, standartlashtirish, valyuta konvertatsiyasi","O‘lchov jadvallarini yangilash (SCD)","Fakt jadvaliga surrogat kalitlar bilan yuklash","Sifat tekshiruvlari (qatorlar soni, summa nazorati)","Watermark’ni yangilash va jurnalga yozish"]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Siqish va xotira" data-sub="5.3-mavzu">
+  <h2>Ma’lumotni siqish va xotira samaradorligi</h2>
+  <p class="lead-p">Ombor yillar davomida o‘sadi: milliardlab fakt qatori, terabaytlab log. Siqish disk xarajatini kamaytiradi va — kutilmaganda — so‘rovlarni <b>tezlashtiradi</b>: diskdan kamroq bayt o‘qiladi, xotiraga ko‘proq ma’lumot sig‘adi.</p>
+
+  <h3>Ma’lumotni qisqartirish strategiyalari (data reduction)</h3>
+  <div class="table-wrap"><div class="cap">5.6-jadval. Ma’lumot hajmini kamaytirish usullari (Han, Kamber, Pei)</div>
+  <table><thead><tr><th>Strategiya</th><th>Usullar</th><th>Misol</th></tr></thead><tbody>
+    <tr><td>O‘lchamni kamaytirish</td><td>Xususiyatlarni tanlash, PCA, vayvlet transformatsiyasi</td><td>200 ustundan 15 ta asosiysi</td></tr>
+    <tr><td>Sonni kamaytirish (numerosity)</td><td>Namuna olish (sampling), gistogrammalar, klasterlash, agregatsiya, regressiya modellari</td><td>Har bir soniyalik sensor o‘rniga daqiqalik o‘rtacha</td></tr>
+    <tr><td>Siqish (compression)</td><td>Yo‘qotishsiz (RLE, lug‘at, delta, LZ77/Huffman — gzip, zstd) va yo‘qotishli (JPEG, kvantlash)</td><td>Parquet fayllari, ustunli omborlar</td></tr>
+  </tbody></table></div>
+  <div class="callout def"><span class="ct">Yo‘qotishsiz va yo‘qotishli siqish</span><p><b>Yo‘qotishsiz</b> (lossless) siqishda asl ma’lumot bit-bitigacha tiklanadi — moliyaviy va tranzaksion ma’lumotlar uchun majburiy. <b>Yo‘qotishli</b> (lossy) siqish kichik aniqlikni qurbon qiladi (rasm, audio, sensor signalining yaxlitlanishi) — tahlil maqsadiga zarar bermasa qo‘llanadi.</p></div>
+
+  <h3>Ustunli omborlarda kodlash usullari</h3>
+  <div class="table-wrap"><div class="cap">5.7-jadval. Ustun kodlash usullari</div>
+  <table><thead><tr><th>Usul</th><th>G‘oya</th><th>Misol</th><th>Qachon samarali</th></tr></thead><tbody>
+    <tr><td><b>RLE</b> (Run-Length Encoding)</td><td>Ketma-ket takrorlarni (qiymat, soni) juftligi bilan saqlash</td><td>A A A A B B → (A,4)(B,2)</td><td>Saralangan, kam qiymatli ustunlar</td></tr>
+    <tr><td><b>Lug‘at kodlash</b> (dictionary)</td><td>Har bir noyob qiymatga kichik butun son beriladi</td><td>«Toshkent»→0, «Andijon»→1</td><td>Kam noyob qiymatli matnlar (shahar, kategoriya)</td></tr>
+    <tr><td><b>Delta kodlash</b></td><td>Qiymat o‘rniga oldingisidan farqni saqlash</td><td>1000, 1003, 1004 → 1000, +3, +1</td><td>Vaqt belgilari, o‘suvchi ID’lar</td></tr>
+    <tr><td><b>Bit-packing</b></td><td>Qiymatni kerakli minimal bitlarda saqlash</td><td>0…7 oralig‘i uchun 3 bit (8 bayt o‘rniga)</td><td>Kichik butun sonlar, lug‘at kodlari</td></tr>
+  </tbody></table></div>
+
+  <p>Quyidagi kalkulyatorda Korzinka fakt jadvalining «filial» ustuni (24 qator) turli usullarda kodlanadi. «Saralash» belgisini yoqib-o‘chirib, RLE qanchalik o‘zgarishini kuzating.</p>
+
+  <div class="card" id="m05-siq">
+    <style>
+      #m05-siq .m05-opts{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:.88rem;margin-bottom:10px}
+      #m05-siq .m05-colv{font:.72rem/1.6 var(--f-mono);background:var(--surface-2);border-radius:10px;padding:8px 10px;word-break:break-word}
+      #m05-siq .m05-bars{display:grid;grid-template-columns:170px 1fr 120px;gap:6px 10px;align-items:center;margin-top:12px;font-size:.84rem}
+      @media (max-width:600px){#m05-siq .m05-bars{grid-template-columns:110px 1fr 86px;font-size:.76rem}}
+      #m05-siq .m05-b{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .4s}
+      #m05-siq .m05-tr{background:var(--surface-2);border-radius:7px}
+      #m05-siq .m05-enc{font:.74rem/1.5 var(--f-mono);margin-top:10px;color:var(--text-2);white-space:pre-wrap}
+    </style>
+    <h4 style="margin-top:0">:ik-quti: Ustun siqish kalkulyatori</h4>
+    <div class="m05-opts">
+      <label><input type="checkbox" class="m05-sort"> Ustunni saralash (ombor yuklashda clustering)</label>
+      <button class="btn sm m05-shuf" type="button">:ik-aralash: Boshqa tartib</button>
+    </div>
+    <div class="m05-colv"></div>
+    <div class="m05-bars"></div>
+    <div class="m05-enc"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m05-siq'); if(!w) return;
+    var base=[]; var cnt={'Toshkent-3':11,'Andijon-1':6,'Samarqand-2':4,'Namangan-1':3};
+    Object.keys(cnt).forEach(function(k){for(var i=0;i<cnt[k];i++)base.push(k);});
+    var col=base.slice();
+    function shuffle(){for(var i=col.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=col[i];col[i]=col[j];col[j]=t;}}
+    function rle(a){var r=[];a.forEach(function(x){if(r.length&&r[r.length-1][0]===x)r[r.length-1][1]++;else r.push([x,1]);});return r;}
+    function upd(){
+      var a=w.querySelector('.m05-sort').checked?col.slice().sort():col;
+      w.querySelector('.m05-colv').textContent=a.join(' · ');
+      var raw=a.reduce(function(s,x){return s+x.length;},0); // UTF-8 ASCII: 1 bayt/belgi
+      var dict=Object.keys(cnt), dictBytes=dict.reduce(function(s,x){return s+x.length;},0);
+      var dictEnc=dictBytes+a.length*1;                // har kod 1 bayt
+      var bits=Math.ceil(Math.log2(dict.length)), packed=dictBytes+Math.ceil(a.length*bits/8);
+      var r=rle(a), rleRaw=r.reduce(function(s,p){return s+p[0].length+1;},0);  // qiymat + 1 bayt soni
+      var rleDict=dictBytes+r.length*2;                 // (kod, soni) = 2 bayt
+      var rows=[['Siqilmagan matn',raw],['Lug‘at (1 bayt kod)',dictEnc],['Lug‘at + bit-packing ('+bits+' bit)',packed],['RLE (matn)',rleRaw],['Lug‘at + RLE',rleDict]];
+      var mx=raw;
+      w.querySelector('.m05-bars').innerHTML=rows.map(function(x){return '<span>'+x[0]+'</span><div class="m05-tr"><div class="m05-b" style="width:'+Math.max(2,x[1]/mx*100)+'%"></div></div><b>'+x[1]+' B ('+(raw/x[1]).toFixed(1)+':1)</b>';}).join('');
+      w.querySelector('.m05-enc').textContent='Lug‘at: '+dict.map(function(x,i){return i+'='+x;}).join(', ')+'\nRLE yugurishlari soni: '+r.length+' → '+r.slice(0,8).map(function(p){return '('+dict.indexOf(p[0])+','+p[1]+')';}).join('')+(r.length>8?'…':'');
+    }
+    w.querySelector('.m05-sort').onchange=upd;
+    w.querySelector('.m05-shuf').onclick=function(){shuffle();upd();};
+    shuffle(); upd();
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Kalkulyatordan xulosa</span><p>Saralanmagan ustunda RLE deyarli foyda bermaydi (yugurishlar qisqa), saralanganda esa bir necha baravar siqadi. Shuning uchun ustunli omborlar ma’lumotni yuklashda tez-tez filtrlanadigan ustunlar (sana, filial) bo‘yicha <b>saralab/klasterlab</b> saqlaydi — siqish ham, filtr bo‘yicha bloklarni o‘tkazib yuborish ham yaxshilanadi.</p></div>
+
+  <div class="w-py" data-title="Siqish usullarini o‘lchash: RLE, delta, zlib" data-desc="CSV matnini 10 baravar uzaytiring — zlib koeffitsiyenti qanday o‘zgaradi?">
+  <script type="text/plain" class="kod">
+import zlib, json
+
+# 1) RLE
+def rle(a):
+    natija = []
+    for x in a:
+        if natija and natija[-1][0] == x:
+            natija[-1][1] += 1
+        else:
+            natija.append([x, 1])
+    return natija
+
+holat = ["ok"] * 9 + ["xato"] + ["ok"] * 14
+print("RLE:", rle(holat))
+
+# 2) Delta kodlash: vaqt belgilari (soniyalarda)
+vaqt = [1764230400, 1764230402, 1764230403, 1764230407, 1764230408, 1764230411]
+delta = [vaqt[0]] + [b - a for a, b in zip(vaqt, vaqt[1:])]
+print("Delta:", delta, "-> kichik sonlar, kam bit kerak")
+tiklangan = [delta[0]]
+for d in delta[1:]:
+    tiklangan.append(tiklangan[-1] + d)
+print("Yo‘qotishsizmi?", tiklangan == vaqt)
+
+# 3) Umumiy maqsadli siqish (DEFLATE = LZ77 + Huffman)
+satrlar = ["2026-11-27,Toshkent-3,Non,3,12000", "2026-11-27,Toshkent-3,Sut 1L,2,26000",
+           "2026-11-27,Andijon-1,Non,5,20000", "2026-11-27,Toshkent-3,Yogurt,4,36000"] * 50
+csv = "\n".join(satrlar).encode("utf-8")
+siq = zlib.compress(csv, 9)
+print(f"\nCSV: {len(csv)} B -> zlib: {len(siq)} B, koeffitsiyent {len(csv)/len(siq):.1f}:1")
+print("JSON (xuddi shu ma’lumot):", len(json.dumps([s.split(",") for s in satrlar]).encode()), "B")
+  </script></div>
+
+  <h3>Xotira samaradorligi: turlar ham muhim</h3>
+  <p>pandas’da matnli ustun odatda Python obyektlari sifatida saqlanadi — har bir qiymat alohida obyekt. <code>category</code> turi esa ichkarida lug‘at kodlashni ishlatadi; kichik butun sonlar uchun <code>int64</code> o‘rniga <code>int8</code>/<code>int16</code> yetarli. Bu «arzon» optimallashtirish katta jadvallarda xotirani bir necha baravar tejaydi.</p>
+  <div class="w-py" data-title="pandas: turlarni optimallashtirish" data-desc="memory_usage(deep=True) — haqiqiy xotira hajmi.">
+  <script type="text/plain" class="kod">
+import numpy as np
+import pandas as pd
+
+n = 20000
+rng = np.random.default_rng(7)
+df = pd.DataFrame({
+    "filial": rng.choice(["Toshkent-3", "Andijon-1", "Samarqand-2", "Namangan-1"], n),
+    "soni":   rng.integers(1, 20, n),
+    "summa":  rng.integers(1000, 900000, n),
+})
+oldin = df.memory_usage(deep=True)
+
+df["filial"] = df["filial"].astype("category")       # lug‘at kodlash
+df["soni"] = pd.to_numeric(df["soni"], downcast="integer")    # int8
+df["summa"] = pd.to_numeric(df["summa"], downcast="integer")  # int32
+keyin = df.memory_usage(deep=True)
+
+for ustun in ["filial", "soni", "summa"]:
+    print(f"{ustun:<7} {oldin[ustun]:>9,} B -> {keyin[ustun]:>8,} B  ({df[ustun].dtype})")
+print(f"JAMI    {oldin.sum():>9,} B -> {keyin.sum():>8,} B  ({oldin.sum()/keyin.sum():.1f} baravar)")
+print("Kategoriyalar (lug‘at):", list(df["filial"].cat.categories))
+  </script></div>
+
+  <div class="w-quiz" data-title="Qaysi kodlash?"><script type="application/json">
+  [{"q":"Sana bo‘yicha saralangan «sana» ustuni (har kunda minglab qator) uchun eng samarali kodlash?","o":["RLE","Delta kodlashsiz oddiy matn","Yo‘qotishli JPEG","One-hot"],"a":0,"e":"Bir xil sanalar ketma-ket — uzun yugurishlar."},
+   {"q":"Monoton o‘suvchi tranzaksiya ID’lari (1000001, 1000002, …) uchun?","o":["Delta kodlash","Lug‘at kodlash","RLE","Yo‘qotishli kvantlash"],"a":0,"e":"Farqlar kichik (+1) — kam bit."},
+   {"q":"Bank tranzaksiyalari summalarini arxivlashda qaysi siqish turi mumkin emas?","o":["Yo‘qotishli","Yo‘qotishsiz","Lug‘at","Delta"],"a":0,"e":"Moliyaviy ma’lumot bit-bitigacha tiklanishi shart."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibat</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Idempotent bo‘lmagan yuklash (oddiy INSERT)</td><td>Qayta ishga tushirishda summa ikki baravar</td><td>NOT EXISTS / UPSERT / bo‘limni qayta yozish</td></tr>
+    <tr><td>Valyutani bitta «bugungi» kurs bilan konvertatsiya qilish</td><td>Tarixiy summalar buziladi</td><td>Sana bo‘yicha kurs jadvali (o‘lchov)</td></tr>
+    <tr><td>Faktlarni o‘lchovlardan oldin yuklash</td><td>Yetim faktlar (lookup topilmaydi)</td><td>Avval o‘lchovlar, keyin faktlar; «noma’lum» a’zo (-1 kalit)</td></tr>
+    <tr><td>Aniq tenglik bilan obyektlarni moslash</td><td>Bitta mijoz bir necha nusxada</td><td>Normallashtirish + o‘xshashlik + bir nechta belgi</td></tr>
+    <tr><td>Juda past o‘xshashlik chegarasi</td><td>Turli odamlar birlashib ketadi</td><td>Chegara + qo‘lda tekshiruv navbati</td></tr>
+    <tr><td>Sifat tekshiruvisiz pipeline</td><td>Xato jim tarqaladi, dashboard noto‘g‘ri</td><td>Qatorlar soni va summa nazorati, ogohlantirishlar</td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-bug data-title="Xatoni toping: idempotent bo‘lmagan yuklash" data-desc="Yuklash skripti stg dagi yangi to‘lovlarni fakt jadvaliga qo‘shishi kerak, lekin ikkinchi marta ishga tushirilsa dublikat yaratadi va manfiy test yozuvni ham yuklaydi. Ikkala xatoni tuzating." data-tekshir="SELECT id, summa FROM fakt ORDER BY id" data-rows="8">
+  <script type="text/plain" class="baza">
+CREATE TABLE stg(id INTEGER, summa INTEGER);
+CREATE TABLE fakt(id INTEGER, summa INTEGER);
+INSERT INTO stg VALUES (1,35000),(2,120000),(3,-120000),(4,47000);
+INSERT INTO fakt VALUES (1,35000),(2,120000);
+  </script>
+  <script type="text/plain" class="kod">
+INSERT INTO fakt
+SELECT id, summa FROM stg;
+  </script>
+  <script type="text/plain" class="yechim">
+INSERT INTO fakt
+SELECT s.id, s.summa FROM stg s
+WHERE s.summa > 0
+  AND NOT EXISTS (SELECT 1 FROM fakt f WHERE f.id = s.id);
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Integratsiya arxitekturalari: ombor (oldindan nusxa), federativ (so‘rov paytida), data lake.</li>
+    <li>4 muammo: sxema, qiymat ziddiyati, ortiqchalik (r, χ²), takroriy obyektlar (Levenshtein, Jaccard).</li>
+    <li>ETL: Extract (to‘liq/inkremental, CDC) → Transform (tozalash, konvertatsiya, kalitlar) → Load (avval o‘lchovlar, keyin faktlar).</li>
+    <li>ELT: avval yuklash, o‘zgartirish ombor ichida (bulut, dbt).</li>
+    <li>SCD 1 — ustidan yozish, SCD 2 — yangi versiya qatori; pipeline: DAG, orkestrator, idempotentlik, sifat tekshiruvi.</li>
+    <li>Siqish: RLE (saralangan), lug‘at, delta, bit-packing, zlib/zstd; yo‘qotishsiz va yo‘qotishli.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-savat:</span><b>Omnikanal savdo</b>Kassa, Uzum va ilova xaridlari telefon raqami bo‘yicha bitta mijozga birlashtiriladi.</div>
+    <div><span class="e">:ik-pul:</span><b>Valyuta</b>Xalqaro to‘lovlar har kunning o‘z kursi bilan so‘mga o‘tkaziladi — kurs alohida o‘lchov.</div>
+    <div><span class="e">:ik-saqlash:</span><b>Arxiv</b>Yillik loglar Parquet’da ustunli siqish bilan saqlanadi — disk bir necha baravar tejaladi.</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"ELT’da xom ma’lumot avval omborga yuklanadi, o‘zgartirish keyin ombor ichida bajariladi.","a":true,"e":"Bulutli ustunli omborlarda keng tarqalgan yondashuv."},
+   {"s":"SCD 1-turda o‘lchovning eski qiymati tarix uchun saqlanadi.","a":false,"e":"1-tur ustidan yozadi — tarix yo‘qoladi. Tarix — 2-tur."},
+   {"s":"Jaccard o‘xshashligi so‘zlar tartibiga bog‘liq emas.","a":true,"e":"To‘plamlar kesishmasi/birlashmasi — tartib ahamiyatsiz."},
+   {"s":"RLE saralanmagan, ko‘p noyob qiymatli ustunda eng yaxshi ishlaydi.","a":false,"e":"Aksincha: uzun takroriy yugurishlar kerak."},
+   {"s":"Faktlarni yuklashdan oldin o‘lchov jadvallarini yangilash kerak.","a":true,"e":"Aks holda lookup topilmay, yetim faktlar paydo bo‘ladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Kod topshiriqlari" data-sub="Amaliyot">
+  <h2>Kod topshiriqlari</h2>
+  <p class="lead-p">Har bir topshiriqni yozing va <b>Tekshirish</b> tugmasini bosing. SQL yuklash topshiriqlarida yakuniy jadval holati tekshiriladi.</p>
+  <div class="w-sql" data-title="1. Ikki filial jadvalini birlashtirish" data-desc="andijon_sotuv (summa so‘mda) va toshkent_sotuv (summa ming so‘mda!) jadvallaridan filial, sana va summa_som ustunli yagona natija chiqaring (UNION ALL); sana, so‘ng filial bo‘yicha tartiblang." data-rows="8">
+  <script type="text/plain" class="baza">
+CREATE TABLE andijon_sotuv(sana TEXT, summa INTEGER);
+CREATE TABLE toshkent_sotuv(kun TEXT, summa_ming REAL);
+INSERT INTO andijon_sotuv VALUES ('2026-11-25',450000),('2026-11-26',380000);
+INSERT INTO toshkent_sotuv VALUES ('2026-11-25',1250.5),('2026-11-26',990);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT 'Andijon' AS filial, sana, summa AS summa_som FROM andijon_sotuv
+-- UNION ALL ...
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT 'Andijon' AS filial, sana, summa AS summa_som FROM andijon_sotuv
+UNION ALL
+SELECT 'Toshkent', kun, CAST(summa_ming * 1000 AS INTEGER) FROM toshkent_sotuv
+ORDER BY sana, filial;
+  </script></div>
+
+  <div class="w-sql" data-title="2. Inkremental yuklash (watermark)" data-desc="etl_jurnal dagi oxirgi_vaqt dan keyin o‘zgargan (updated_at &gt; oxirgi_vaqt) buyurtmalarni ombor jadvaliga qo‘shing, so‘ng etl_jurnal.oxirgi_vaqt ni yuklangan yozuvlarning eng katta updated_at qiymatiga yangilang. Ikki amal." data-tekshir="SELECT (SELECT group_concat(id) FROM (SELECT id FROM ombor ORDER BY id)), (SELECT oxirgi_vaqt FROM etl_jurnal)" data-rows="9">
+  <script type="text/plain" class="baza">
+CREATE TABLE manba(id INTEGER, summa INTEGER, updated_at TEXT);
+CREATE TABLE ombor(id INTEGER, summa INTEGER, updated_at TEXT);
+CREATE TABLE etl_jurnal(oxirgi_vaqt TEXT);
+INSERT INTO manba VALUES (1,100,'2026-11-26 22:10'),(2,250,'2026-11-26 23:40'),(3,90,'2026-11-27 08:05'),(4,310,'2026-11-27 09:30');
+INSERT INTO ombor VALUES (1,100,'2026-11-26 22:10'),(2,250,'2026-11-26 23:40');
+INSERT INTO etl_jurnal VALUES ('2026-11-26 23:40');
+  </script>
+  <script type="text/plain" class="kod">
+INSERT INTO ombor
+SELECT * FROM manba
+WHERE updated_at > (SELECT oxirgi_vaqt FROM etl_jurnal);
+-- watermark’ni yangilang
+  </script>
+  <script type="text/plain" class="yechim">
+INSERT INTO ombor
+SELECT * FROM manba
+WHERE updated_at > (SELECT oxirgi_vaqt FROM etl_jurnal);
+UPDATE etl_jurnal SET oxirgi_vaqt = (SELECT MAX(updated_at) FROM ombor);
+  </script></div>
+
+  <div class="w-py" data-title="3. RLE kodlash" data-desc="Bir qatorda bo‘sh joy bilan ajratilgan qiymatlar kiritiladi. Ketma-ket takrorlarni «qiymat×soni» ko‘rinishida, bo‘sh joy bilan ajratib chiqaring; ikkinchi qatorda «Yugurishlar: k»." data-stdin="ok ok ok xato ok ok">
+  <script type="text/plain" class="kod">
+a = input().split()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"ok ok ok xato ok ok","out":"ok×3 xato×1 ok×2\nYugurishlar: 3","nom":"holatlar"},{"in":"A A A A","out":"A×4\nYugurishlar: 1","nom":"bitta yugurish"},{"in":"T A T A","out":"T×1 A×1 T×1 A×1\nYugurishlar: 4","nom":"takrorsiz"}]</script>
+  <script type="text/plain" class="yechim">
+a = input().split()
+r = []
+for x in a:
+    if r and r[-1][0] == x:
+        r[-1][1] += 1
+    else:
+        r.append([x, 1])
+print(" ".join(f"{q}×{n}" for q, n in r))
+print("Yugurishlar:", len(r))
+  </script></div>
+
+  <div class="w-py" data-title="4. Jaccard o‘xshashligi" data-desc="Ikki qatorda ikki ism (bir necha so‘z) kiritiladi. Kichik harfga o‘tkazib, so‘zlar to‘plamlari bo‘yicha Jaccard o‘xshashligini 2 xona aniqlikda «J = x.xx» ko‘rinishida, keyingi qatorda J ≥ 0.5 bo‘lsa «MOS», aks holda «MOS EMAS» deb chiqaring." data-stdin="Aziz Karimov\nkarimov aziz">
+  <script type="text/plain" class="kod">
+a = input()
+b = input()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"Aziz Karimov\nkarimov aziz","out":"J = 1.00\nMOS","nom":"tartib farqi"},{"in":"Aziz Karimov\nAziz Rahimov","out":"J = 0.33\nMOS EMAS","nom":"familiya farqi"},{"in":"Malika Tosheva Anvarovna\nMalika Tosheva","out":"J = 0.67\nMOS","nom":"otasining ismi"}]</script>
+  <script type="text/plain" class="yechim">
+a = set(input().lower().split())
+b = set(input().lower().split())
+j = len(a & b) / len(a | b)
+print(f"J = {j:.2f}")
+print("MOS" if j >= 0.5 else "MOS EMAS")
+  </script></div>
+
+  <div class="boss">
+    <h3>Boss level: Levenshtein bilan mijozlarni moslash</h3>
+    <p>Birinchi qatorda n — kassa mijozlari soni, keyin n ta ism; so‘ng m — onlayn mijozlar soni, keyin m ta ism. Har bir ismni kichik harfga o‘tkazib, so‘zlarini alifbo bo‘yicha saralab birlashtiring (normallashtirish). Dinamik dasturlash bilan Levenshtein masofasini hisoblang. Har bir kassa mijozi uchun eng yaqin onlayn mijozni toping (teng bo‘lsa — ro‘yxatda birinchisi); masofa ≤ 2 bo‘lsa «kassa_ismi -> onlayn_ismi (d)», aks holda «kassa_ismi -> yo‘q» deb chiqaring. <span class="xp">+90 XP</span></p>
+    <div class="w-py" data-title="Entity resolution" data-stdin="3\nAziz Karimov\nMalika Tosheva\nSardor Rahimov\n3\nkarimav aziz\nDilshod Yusupov\nTosheva Malika">
+    <script type="text/plain" class="kod">
+def lev(a, b):
+    # dinamik dasturlash jadvali
+    pass
+
+n = int(input())
+kassa = [input() for _ in range(n)]
+m = int(input())
+onlayn = [input() for _ in range(m)]
+  </script>
+    <script type="application/json" class="testlar">[{"in":"3\nAziz Karimov\nMalika Tosheva\nSardor Rahimov\n3\nkarimav aziz\nDilshod Yusupov\nTosheva Malika","out":"Aziz Karimov -> karimav aziz (1)\nMalika Tosheva -> Tosheva Malika (0)\nSardor Rahimov -> yo‘q","nom":"asosiy"},{"in":"1\nBobur Aliyev\n2\nBobur Aliev\nBobur Aliyeva","out":"Bobur Aliyev -> Bobur Aliev (1)","nom":"teng masofa — birinchisi"},{"in":"2\nLaylo\nJasur Ergashev\n1\nlaylo","out":"Laylo -> laylo (0)\nJasur Ergashev -> yo‘q","nom":"bitta so‘z"}]</script>
+    <script type="text/plain" class="yechim">
+def lev(a, b):
+    oldingi = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        joriy = [i]
+        for j, cb in enumerate(b, 1):
+            joriy.append(min(oldingi[j] + 1, joriy[j - 1] + 1, oldingi[j - 1] + (ca != cb)))
+        oldingi = joriy
+    return oldingi[-1]
+
+def normal(s):
+    return " ".join(sorted(s.lower().split()))
+
+n = int(input())
+kassa = [input() for _ in range(n)]
+m = int(input())
+onlayn = [input() for _ in range(m)]
+for k in kassa:
+    eng, d_eng = None, None
+    for o in onlayn:
+        d = lev(normal(k), normal(o))
+        if d_eng is None or d < d_eng:
+            eng, d_eng = o, d
+    print(f"{k} -> {eng} ({d_eng})" if d_eng is not None and d_eng <= 2 else f"{k} -> yo‘q")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="5-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"So‘rov paytida manbalarga murojaat qilib, natijalarni birlashtiruvchi integratsiya yondashuvi qaysi?","o":["Federativ (virtual)","Ma’lumotlar ombori","ETL","Data mart"],"a":0,"e":"Nusxa olinmaydi, so‘rov manbalarga yo‘naltiriladi."},
+   {"q":"customer_id va mijoz_raqami ustunlarini moslash qaysi muammo?","o":["Sxema integratsiyasi","Qiymat ziddiyati","Ortiqchalik","Siqish"],"a":0,"e":"Bir xil ma’no — turli nom (entity identification)."},
+   {"q":"Ikki kategoriyali atribut o‘rtasidagi bog‘liqlik (ortiqchalik) qaysi test bilan tekshiriladi?","o":["χ² (xi-kvadrat)","Pirson korrelyatsiyasi","Levenshtein","RLE"],"a":0,"e":"Sonli uchun — korrelyatsiya, kategoriyali uchun — χ²."},
+   {"q":"«Karimov» va «Karimav» orasidagi Levenshtein masofasi nechaga teng?","o":["1","0","2","7"],"a":0,"e":"Bitta harf almashtiriladi."},
+   {"q":"ETL’da «T» bosqichi qayerda bajariladi?","o":["Omborga yuklashdan oldin, alohida qatlamda","Ombor ichida, yuklashdan keyin","Manba tizimida","Dashboardda"],"a":0,"e":"ELT’da esa ombor ichida."},
+   {"q":"Inkremental yuklashda «watermark» nima?","o":["Oxirgi muvaffaqiyatli yuklangan vaqt/ID chegarasi","Ma’lumotning shifrlangan belgisi","Siqish koeffitsiyenti","Takroriy yozuvlar soni"],"a":0,"e":"Keyingi safar faqat undan keyingi yozuvlar olinadi."},
+   {"q":"Mijoz shahri o‘zgarganda tarixni saqlash uchun qaysi SCD turi ishlatiladi?","o":["2-tur (yangi versiya qatori)","1-tur (ustidan yozish)","0-tur","Hech qaysi"],"a":0,"e":"Eski versiya yopiladi, yangi versiya qo‘shiladi."},
+   {"q":"ETL’ning idempotentligi nimani anglatadi?","o":["Qayta ishga tushirish dublikat yaratmaydi","Har safar boshqa natija beradi","Faqat bir marta ishlaydi","Parallel ishlay olmaydi"],"a":0,"e":"NOT EXISTS, UPSERT, bo‘limni qayta yozish."},
+   {"q":"Saralangan, kam noyob qiymatli ustun uchun eng samarali kodlash qaysi?","o":["RLE","Delta","Yo‘qotishli kvantlash","One-hot"],"a":0,"e":"Uzun takroriy yugurishlar."},
+   {"q":"10 MB fayl 2 MB ga siqildi. Siqish koeffitsiyenti?","o":["5:1","1:5","8:1","20%"],"a":0,"e":"Asl / siqilgan = 10 / 2."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Ma’lumotlar integratsiyasining asosiy arxitektura yondashuvlarini taqqoslang.</summary><p>Ombor — oldindan nusxalash, tez so‘rov, tarix; federativ — so‘rov paytida, doimo dolzarb, sekin; data lake — xom ma’lumot, sxema o‘qishda.</p></details>
+    <details class="qa"><summary>Integratsiyadagi to‘rt asosiy muammoni misollar bilan ayting.</summary><p>Sxema (customer_id/mijoz_raqami), qiymat ziddiyati (so‘m/dollar, sana formatlari), ortiqchalik (yosh va tug‘ilgan sana), takroriy obyektlar (Aziz Karimov / Karimov Aziz).</p></details>
+    <details class="qa"><summary>Ortiqchalik qanday aniqlanadi?</summary><p>Sonli atributlar uchun korrelyatsiya koeffitsienti, kategoriyali atributlar uchun χ² testi.</p></details>
+    <details class="qa"><summary>Levenshtein masofasi va Jaccard o‘xshashligi qanday hisoblanadi va qachon qo‘llanadi?</summary><p>Levenshtein — minimal tahrirlar soni (imlo xatolari); Jaccard — |A∩B|/|A∪B| so‘zlar to‘plami bo‘yicha (tartib farqi).</p></details>
+    <details class="qa"><summary>ETL bosqichlarida qanday vazifalar bajariladi?</summary><p>Extract — to‘liq/inkremental olish, CDC; Transform — tozalash, konvertatsiya, dedup, surrogat kalit, lookup; Load — o‘lchovlar (SCD), faktlar, indekslar, jurnal.</p></details>
+    <details class="qa"><summary>ETL va ELT farqi nimada?</summary><p>ETL — o‘zgartirish yuklashdan oldin alohida vositada; ELT — xom ma’lumot avval omborga, o‘zgartirish ombor ichida SQL bilan.</p></details>
+    <details class="qa"><summary>SCD 1 va 2-turlari qanday farqlanadi?</summary><p>1-tur — ustidan yozish (tarix yo‘q); 2-tur — eski versiya yopiladi, yangi versiya yangi surrogat kalit bilan qo‘shiladi.</p></details>
+    <details class="qa"><summary>Data pipeline va ETL o‘rtasidagi farq nima? Yaxshi pipeline’ning xususiyatlari qanday?</summary><p>Pipeline — kengroq tushuncha (ETL, oqim, ML ta’minoti). Xususiyatlari: DAG va orkestratsiya, idempotentlik, sifat tekshiruvlari, monitoring va lineage.</p></details>
+    <details class="qa"><summary>RLE, lug‘at va delta kodlash qanday ishlaydi?</summary><p>RLE — (qiymat, soni) juftlari; lug‘at — noyob qiymatlarga kichik kodlar; delta — oldingi qiymatdan farq.</p></details>
+    <details class="qa"><summary>Siqish nima uchun so‘rovlarni tezlashtirishi mumkin?</summary><p>Diskdan kamroq bayt o‘qiladi, xotiraga ko‘proq ma’lumot sig‘adi; ba’zi amallar (filtr, sanash) to‘g‘ridan-to‘g‘ri kodlangan ma’lumot ustida bajariladi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«ETL (Extract, Transform, Load) jarayonining bosqichlari va vositalari o‘rganish.»</b> (5 soat).</p>
+  <ol class="num-list">
+    <li>Variantingizdagi integratsiya masalasi uchun kamida 3 ta manbani, ularning sxemalarini va moslik jadvalini (source → target mapping) tuzing.</li>
+    <li>ETL bosqichlarini batafsil yozing: qanday olinadi (to‘liq/inkremental/CDC), qanday transformatsiyalar, yuklash tartibi va SCD turi.</li>
+    <li>SQLite yoki Python’da kichik prototip yozing: staging → o‘lchov → fakt, idempotent (ikki marta ishga tushiring va natija o‘zgarmasligini ko‘rsating).</li>
+    <li>Ikki ETL vositasini (masalan, SSIS va Apache Airflow yoki Talend va dbt) jadvalda solishtiring.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq: integratsiya masalasi"><script type="application/json">
+  ["Korzinka: kassa cheklari + sodiqlik ilovasi + yetkazib beruvchilar narxlari.","Uzum Market: buyurtmalar API + sotuvchilar Excel hisobotlari + kurer GPS.","Payme: to‘lovlar + mijoz profillari (CRM) + valyuta kurslari.","Universitet: dekanat bazasi + LMS natijalari + kontrakt to‘lovlari.","hh.uz: vakansiyalar + kompaniyalar ma’lumotnomasi + maosh so‘rovnomasi.","Toshkent metrosi: turniketlar + karta to‘ldirishlar + bekatlar ma’lumotnomasi.","Shifoxona: qabul tizimi + laboratoriya + dorixona (anonim).","Makro: filiallar savdosi + ombor qoldiqlari + aksiyalar jadvali.","Mobil operator: CDR + tarif o‘zgarishlari + to‘lovlar.","Yandex Go: safarlar + haydovchilar profili + ob-havo API.","my.gov.uz: murojaatlar + idoralar ma’lumotnomasi + SMS xabarnomalar jurnali.","Telegram do‘kon-bot: buyurtmalar + Click to‘lovlari + yetkazish xizmati."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Manbalar va moslik jadvali to‘liq</td><td>1</td></tr>
+    <tr><td>ETL bosqichlari va SCD tanlovi asoslangan</td><td>1</td></tr>
+    <tr><td>Prototip ishlaydi va idempotent</td><td>2</td></tr>
+    <tr><td>Vositalar taqqoslamasi aniq</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Arxitektura</b>Ombor (eager), federativ (lazy), data lake.</div>
+    <div><b>4 muammo</b>Sxema, qiymat ziddiyati, ortiqchalik, takroriy obyektlar.</div>
+    <div><b>Entity resolution</b>Normallashtirish + Levenshtein/Jaccard + chegara + qo‘lda tekshiruv.</div>
+    <div><b>ETL / ELT</b>Olish → o‘zgartirish → yuklash; bulutda ko‘pincha ELT.</div>
+    <div><b>Yuklash tartibi</b>Avval o‘lchovlar (SCD 1/2), keyin faktlar (surrogat kalitlar).</div>
+    <div><b>Pipeline</b>DAG, orkestrator, idempotentlik, sifat tekshiruvi, monitoring.</div>
+    <div><b>Siqish</b>RLE, lug‘at, delta, bit-packing, zlib/zstd; saralash RLE’ni kuchaytiradi.</div>
+    <div><b>Xotira</b>To‘g‘ri tur (category, int8) — eng arzon optimallashtirish.</div>
+  </div>
+</section>
