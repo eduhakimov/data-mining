@@ -1,0 +1,1860 @@
+<!doctype html>
+<html lang="zh" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>讲座 11. 智能数据分析中的聚类方法与数据细分 — 数据仓库与数据挖掘</title>
+<meta name="description" content="在 Uzum Market 这样的电商平台上有数百万顾客，但没有人给他们贴上“精打细算的学生”“VIP 买家”或“即将流失的顾客”之类的标签。可营销部门仍想给每个群体发送专属优惠。本课你将学习如何从无标签数据中自行发现群体">
+<meta name="author" content="Hakimov Bahtiyorjon Muzaffar o‘g‘li">
+<link rel="canonical" href="https://eduhakimov.github.io/data-mining/zh/1_Maruza_darslari/11_Malumotlarni_intellektual_tahlil_qilishda_klasterlash_usullar.html">
+<meta name="theme-color" content="#14110C">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Work+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('dm26:theme')||'dark')}catch(e){}</script>
+<script src="../../sayt.js" data-ks-ulangan></script>
+<style>
+/* ===== Kompyuter grafikasi — interaktiv dars dizayn tizimi ===== */
+:root{
+  --accent:#8B7CFF; --accent-2:#5EE6D0; --accent-rgb:139,124,255;
+  --bg:#0B0D14; --bg-2:#11141F; --surface:rgba(255,255,255,.045); --surface-2:rgba(255,255,255,.075);
+  --line:rgba(255,255,255,.10); --line-2:rgba(255,255,255,.18);
+  --text:#ECEEF6; --text-2:#B4B9CC; --muted:#7D8399;
+  --ok:#3DDC97; --bad:#FF6B7A; --warn:#FFC145; --info:#52B6FF;
+  --radius:18px; --radius-sm:12px;
+  --shadow:0 10px 40px rgba(0,0,0,.35);
+  --f-display:"Bahnschrift","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  --f-body:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-mono:"Cascadia Code","Cascadia Mono",Consolas,"SFMono-Regular",Menlo,monospace;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --bg:#F5F6FA; --bg-2:#FFFFFF; --surface:rgba(255,255,255,.75); --surface-2:rgba(20,24,40,.045);
+  --line:rgba(20,24,40,.10); --line-2:rgba(20,24,40,.18);
+  --text:#151826; --text-2:#41465A; --muted:#6B7085;
+  --shadow:0 10px 30px rgba(30,35,60,.10);
+  color-scheme:light;
+}
+/* dastur ranglari */
+body[data-prog="ps"]{--accent:#31A8FF;--accent-2:#7FD0FF;--accent-rgb:49,168,255}
+body[data-prog="ai"]{--accent:#FF9A00;--accent-2:#FFC766;--accent-rgb:255,154,0}
+body[data-prog="cdr"]{--accent:#3DD68C;--accent-2:#A6F0C6;--accent-rgb:61,214,140}
+body[data-prog="id"]{--accent:#FF3D7F;--accent-2:#FF9EBF;--accent-rgb:255,61,127}
+body[data-prog="gd"]{--accent:#8B7CFF;--accent-2:#5EE6D0;--accent-rgb:139,124,255}
+:root[data-theme="light"] body[data-prog="ps"]{--accent:#0A84D6}
+:root[data-theme="light"] body[data-prog="ai"]{--accent:#D97B00}
+:root[data-theme="light"] body[data-prog="cdr"]{--accent:#16A866}
+:root[data-theme="light"] body[data-prog="id"]{--accent:#E01F63}
+:root[data-theme="light"] body[data-prog="gd"]{--accent:#6A58F0}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--text);font:16.5px/1.7 var(--f-body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:
+   radial-gradient(900px 600px at 85% -10%,rgba(var(--accent-rgb),.22),transparent 60%),
+   radial-gradient(700px 500px at -10% 30%,rgba(var(--accent-rgb),.10),transparent 60%),
+   radial-gradient(600px 600px at 60% 110%,rgba(94,230,208,.07),transparent 60%);}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.035;
+  background-image:linear-gradient(var(--text) 1px,transparent 1px),linear-gradient(90deg,var(--text) 1px,transparent 1px);background-size:48px 48px;
+  mask-image:radial-gradient(ellipse at 50% 0%,#000 30%,transparent 75%)}
+a{color:var(--accent)}
+img,svg{max-width:100%}
+::selection{background:rgba(var(--accent-rgb),.35)}
+h1,h2,h3,h4{font-family:var(--f-display);line-height:1.2;letter-spacing:-.01em;margin:0}
+h2{font-size:clamp(1.55rem,2.6vw,2.1rem);font-weight:700}
+h3{font-size:1.25rem;font-weight:650;margin:1.8em 0 .6em}
+h4{font-size:1.05rem;font-weight:650;margin:1.4em 0 .4em}
+p{margin:.7em 0}
+strong{color:var(--text);font-weight:650}
+kbd{font:600 .82em var(--f-mono);padding:.15em .5em;border-radius:7px;border:1px solid var(--line-2);border-bottom-width:3px;background:var(--surface-2);color:var(--text);white-space:nowrap}
+code{font:.88em var(--f-mono);background:var(--surface-2);padding:.1em .4em;border-radius:6px;overflow-wrap:anywhere}
+.menu{font:600 .86em var(--f-mono);color:var(--accent);background:rgba(var(--accent-rgb),.10);padding:.1em .5em;border-radius:6px;white-space:normal;overflow-wrap:anywhere;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+hr{border:0;border-top:1px solid var(--line);margin:2.5em 0}
+
+/* ===== Top bar ===== */
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;padding:10px clamp(14px,3vw,28px);
+  background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);font:700 .95rem var(--f-display);white-space:nowrap}
+.brand .logo{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0B0D14;font-weight:800;font-size:.8rem}
+.topbar .crumb{color:var(--muted);font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.topbar .actions{display:flex;gap:8px;margin-left:auto}
+.topbar .brand{min-width:0;flex:0 1 auto;overflow:hidden}.topbar .brand>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.topbar .brand .logo{flex:none}.topbar .actions{flex:none}
+.icon-btn{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--surface);color:var(--text);display:grid;place-items:center;cursor:pointer;transition:.2s}
+.icon-btn:hover{border-color:rgba(var(--accent-rgb),.6);background:rgba(var(--accent-rgb),.12)}
+.icon-btn svg{width:18px;height:18px}
+.read-progress{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .1s}
+@media (max-width:640px){.topbar .crumb{display:none}}
+
+/* ===== Layout ===== */
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:clamp(20px,3vw,44px);max-width:1320px;margin:0 auto;padding:0 clamp(14px,3vw,28px) 80px}
+@media (max-width:1020px){.layout{grid-template-columns:1fr}}
+.toc{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 96px);overflow:auto;padding:18px 6px 18px 0;scrollbar-width:thin}
+.toc .toc-title{font:700 .72rem var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 10px 12px}
+.toc a{display:flex;gap:10px;align-items:flex-start;padding:7px 12px;border-radius:10px;color:var(--text-2);text-decoration:none;font-size:.9rem;line-height:1.4;border-left:2px solid transparent;transition:.15s}
+.toc a:hover{background:var(--surface);color:var(--text)}
+.toc a.active{color:var(--text);background:rgba(var(--accent-rgb),.10);border-left-color:var(--accent)}
+.toc a .dot{flex:none;width:18px;height:18px;margin-top:1px;border-radius:50%;border:1.5px solid var(--line-2);display:grid;place-items:center;font-size:.6rem;color:transparent;transition:.2s}
+.toc a.seen .dot{background:var(--accent);border-color:var(--accent);color:#0B0D14}
+.toc .toc-progress{margin:16px 12px 0;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:.82rem;color:var(--text-2)}
+.toc .bar{height:6px;border-radius:9px;background:var(--surface-2);overflow:hidden;margin-top:8px}
+.toc .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .4s}
+@media (max-width:1020px){.toc{position:fixed;inset:0 auto 0 0;width:min(320px,86vw);top:0;max-height:none;z-index:60;background:var(--bg-2);padding:20px 10px;transform:translateX(-102%);transition:transform .3s;box-shadow:var(--shadow)}
+  .toc.open{transform:none}}
+.toc-toggle{display:none}
+@media (max-width:1020px){.toc-toggle{display:grid}}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:55;opacity:0;pointer-events:none;transition:.3s}
+.scrim.show{opacity:1;pointer-events:auto}
+main{min-width:0}
+
+/* ===== Hero ===== */
+.hero{position:relative;margin:28px 0 10px;padding:clamp(26px,4vw,48px);border-radius:28px;overflow:hidden;border:1px solid var(--line);
+  background:linear-gradient(140deg,rgba(var(--accent-rgb),.20),rgba(var(--accent-rgb),.03) 55%),var(--surface)}
+.hero::after{content:"";position:absolute;right:-80px;top:-80px;width:340px;height:340px;border-radius:50%;
+  background:conic-gradient(from 200deg,var(--accent),var(--accent-2),transparent 70%);filter:blur(60px);opacity:.35;pointer-events:none}
+.hero .kicker{display:inline-flex;align-items:center;gap:8px;font:700 .76rem var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);
+  padding:6px 12px;border-radius:99px;background:rgba(var(--accent-rgb),.12);border:1px solid rgba(var(--accent-rgb),.3)}
+.hero h1{font-size:clamp(1.9rem,4.4vw,3.2rem);font-weight:750;margin:18px 0 12px;max-width:22ch;position:relative;z-index:1}
+.hero .lead{font-size:1.1rem;color:var(--text-2);max-width:62ch;position:relative;z-index:1}
+.hero .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;position:relative;z-index:1}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:99px;background:var(--surface);border:1px solid var(--line);font-size:.85rem;color:var(--text-2)}
+.chip b{color:var(--text);font-weight:650}
+.hero .num{position:absolute;right:clamp(16px,4vw,44px);bottom:-30px;font:800 clamp(7rem,16vw,12rem)/1 var(--f-display);color:transparent;-webkit-text-stroke:1.5px rgba(var(--accent-rgb),.35);pointer-events:none;user-select:none}
+
+/* ===== Sections ===== */
+.sec{margin-top:clamp(44px,6vw,72px);scroll-margin-top:80px}
+.sec-head{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.sec-head .sec-no{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font:750 1rem var(--f-display);color:#0B0D14;background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 6px 24px rgba(var(--accent-rgb),.35)}
+.sec-head .sec-sub{display:block;font:600 .75rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(18px,2.6vw,28px);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.card + .card{margin-top:16px}
+.grid{display:grid;gap:16px}
+.grid.c2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.grid.c3{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.grid.c4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.feature{padding:20px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line);transition:.25s;position:relative;overflow:hidden}
+.feature:hover{transform:translateY(-3px);border-color:rgba(var(--accent-rgb),.45)}
+.feature .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.14);color:var(--accent);font:700 1.1rem var(--f-display);margin-bottom:12px}
+.feature h4{margin:0 0 6px}
+.feature p{margin:0;color:var(--text-2);font-size:.94rem}
+.lead-p{font-size:1.08rem;color:var(--text-2)}
+ul.clean,ol.clean{padding-left:1.2em}
+ul.clean li,ol.clean li{margin:.35em 0}
+ol.num-list{counter-reset:n;list-style:none;padding:0;margin:1em 0;display:grid;gap:10px}
+ol.num-list>li{counter-increment:n;position:relative;padding:14px 16px 14px 58px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+ol.num-list>li::before{content:counter(n);position:absolute;left:14px;top:13px;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.15);color:var(--accent);font:700 .9rem var(--f-display)}
+
+/* goals / plan */
+.plan{display:grid;gap:8px;counter-reset:p;margin:0;padding:0;list-style:none}
+.plan li{counter-increment:p;display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.plan li::before{content:counter(p,decimal-leading-zero);font:700 .85rem var(--f-mono);color:var(--accent)}
+
+/* ===== Callouts ===== */
+.callout{position:relative;margin:22px 0;padding:18px 20px 18px 64px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.callout::before{position:absolute;left:18px;top:17px;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font:700 1rem var(--f-display)}
+.callout .ct{display:block;font:700 .74rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;margin-bottom:4px}
+.callout p:first-of-type{margin-top:0}.callout p:last-child{margin-bottom:0}
+.callout.def{border-color:rgba(var(--accent-rgb),.4);background:linear-gradient(120deg,rgba(var(--accent-rgb),.12),var(--surface))}
+.callout.def::before{content:"✎";background:rgba(var(--accent-rgb),.2);color:var(--accent)}.callout.def .ct{color:var(--accent)}
+.callout.tip{border-color:rgba(61,220,151,.35)}.callout.tip::before{content:"✓";background:rgba(61,220,151,.16);color:var(--ok)}.callout.tip .ct{color:var(--ok)}
+.callout.warn{border-color:rgba(255,193,69,.4)}.callout.warn::before{content:"!";background:rgba(255,193,69,.16);color:var(--warn)}.callout.warn .ct{color:var(--warn)}
+.callout.info{border-color:rgba(82,182,255,.35)}.callout.info::before{content:"?";background:rgba(82,182,255,.16);color:var(--info)}.callout.info .ct{color:var(--info)}
+.callout.note::before{content:"i";background:var(--surface-2);color:var(--text-2)}.callout.note .ct{color:var(--text-2)}
+.callout.bad{border-color:rgba(255,107,122,.4)}.callout.bad::before{content:"✕";background:rgba(255,107,122,.16);color:var(--bad)}.callout.bad .ct{color:var(--bad)}
+
+/* ===== Tables ===== */
+.table-wrap{overflow-x:auto;margin:20px 0;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.table-wrap .cap{padding:14px 18px 0;font:650 .9rem var(--f-display);color:var(--text-2)}
+table{width:100%;border-collapse:collapse;font-size:.94rem}
+th,td{padding:12px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font:650 .78rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--surface-2)}
+tr:last-child td{border-bottom:0}
+tbody tr{transition:background .15s}
+tbody tr:hover{background:rgba(var(--accent-rgb),.06)}
+td:first-child{font-weight:600;color:var(--text)}
+
+/* ===== Figures ===== */
+figure.fig{margin:26px 0;padding:clamp(14px,2vw,22px);border-radius:var(--radius);background:var(--surface);border:1px solid var(--line)}
+figure.fig svg{display:block;width:100%;height:auto}
+figure.fig figcaption{margin-top:12px;font-size:.88rem;color:var(--muted);text-align:center}
+figure.fig figcaption b{color:var(--accent)}
+.svg-text{fill:var(--text);font-family:var(--f-body)}
+.svg-muted{fill:var(--muted);font-family:var(--f-body)}
+.svg-accent{fill:var(--accent)}
+.svg-stroke{stroke:var(--line-2)}
+.svg-surface{fill:var(--surface-2)}
+
+/* ===== Tabs ===== */
+.tabs{margin:22px 0;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface);overflow:hidden}
+.tabs .tab-list{display:flex;gap:4px;padding:6px;overflow-x:auto;border-bottom:1px solid var(--line);background:var(--surface-2);scrollbar-width:none}
+.tabs .tab-btn{flex:none;padding:9px 16px;border-radius:11px;border:0;background:transparent;color:var(--text-2);font:600 .9rem var(--f-body);cursor:pointer;transition:.2s}
+.tabs .tab-btn:hover{color:var(--text)}
+.tabs .tab-btn[aria-selected="true"]{background:var(--bg-2);color:var(--text);box-shadow:0 2px 10px rgba(0,0,0,.2),inset 0 -2px 0 var(--accent)}
+.tabs .tab{padding:clamp(16px,2.4vw,24px);display:none;animation:fade .3s}
+.tabs .tab.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ===== Accordion / QA ===== */
+details.acc,details.qa{margin:10px 0;border-radius:14px;border:1px solid var(--line);background:var(--surface);overflow:hidden;transition:border-color .2s}
+details.acc[open],details.qa[open]{border-color:rgba(var(--accent-rgb),.45)}
+details.acc summary,details.qa summary{cursor:pointer;list-style:none;padding:14px 50px 14px 18px;font-weight:600;position:relative}
+details summary::-webkit-details-marker{display:none}
+details.acc summary::after,details.qa summary::after{content:"+";position:absolute;right:16px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);color:var(--accent);font-weight:700;transition:.25s}
+details[open] summary::after{transform:translateY(-50%) rotate(45deg)}
+details.acc .acc-body,details.qa .acc-body{padding:0 18px 16px;color:var(--text-2)}
+details.qa summary{padding-left:56px}
+details.qa summary::before{content:attr(data-n);position:absolute;left:16px;top:13px;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.14);color:var(--accent);font:700 .8rem var(--f-display)}
+details.qa .acc-body::before{content:"Javob namunasi";display:block;font:700 .7rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--ok);margin-bottom:4px}
+
+/* ===== Buttons ===== */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:600 .92rem var(--f-body);cursor:pointer;transition:.2s;text-decoration:none}
+.btn:hover{border-color:var(--accent);background:rgba(var(--accent-rgb),.12)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0B0D14;border:0;box-shadow:0 6px 22px rgba(var(--accent-rgb),.35)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.sm{padding:7px 12px;font-size:.84rem;border-radius:10px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* ===== Widget shell ===== */
+.widget{margin:26px 0;border-radius:22px;border:1px solid rgba(var(--accent-rgb),.3);background:linear-gradient(160deg,rgba(var(--accent-rgb),.09),var(--surface) 50%);padding:clamp(18px,2.6vw,28px);position:relative}
+.widget .w-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.widget .w-badge{font:700 .7rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;color:var(--accent);padding:5px 10px;border-radius:99px;background:rgba(var(--accent-rgb),.13)}
+.widget .w-title{font:700 1.12rem var(--f-display)}
+.widget .w-score{margin-left:auto;font:600 .88rem var(--f-body);color:var(--text-2)}
+.widget .w-desc{color:var(--text-2);margin:-6px 0 16px;font-size:.95rem}
+.fb{margin-top:12px;padding:12px 14px;border-radius:12px;font-size:.93rem;display:none}
+.fb.show{display:block;animation:fade .3s}
+.fb.ok{background:rgba(61,220,151,.12);border:1px solid rgba(61,220,151,.35)}
+.fb.no{background:rgba(255,107,122,.10);border:1px solid rgba(255,107,122,.35)}
+
+/* quiz */
+.q-item{display:none}.q-item.on{display:block;animation:fade .3s}
+.q-num{font:600 .8rem var(--f-display);color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.q-text{font:650 1.12rem/1.45 var(--f-display);margin:6px 0 16px}
+.q-opts{display:grid;gap:10px}
+.q-opt{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:13px 15px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:.97rem;cursor:pointer;transition:.18s;line-height:1.45}
+.q-opt:hover:not(:disabled){border-color:rgba(var(--accent-rgb),.6);transform:translateX(3px)}
+.q-opt .k{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);font:700 .8rem var(--f-display);color:var(--text-2)}
+.q-opt.right{border-color:var(--ok);background:rgba(61,220,151,.12)}.q-opt.right .k{background:var(--ok);color:#0B0D14}
+.q-opt.wrong{border-color:var(--bad);background:rgba(255,107,122,.10)}.q-opt.wrong .k{background:var(--bad);color:#0B0D14}
+.q-opt:disabled{cursor:default}
+.q-nav{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:10px;flex-wrap:wrap}
+.q-dots{display:flex;gap:5px;flex-wrap:wrap}
+.q-dots i{width:9px;height:9px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line-2)}
+.q-dots i.cur{background:var(--accent);border-color:var(--accent)}.q-dots i.ok{background:var(--ok);border-color:var(--ok)}.q-dots i.no{background:var(--bad);border-color:var(--bad)}
+.q-result{text-align:center;padding:16px 0;display:none}
+.q-result.on{display:block;animation:fade .4s}
+.q-ring{--p:0;width:130px;height:130px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--surface-2) 0)}
+.q-ring span{width:104px;height:104px;border-radius:50%;background:var(--bg-2);display:grid;place-items:center;font:750 1.8rem var(--f-display)}
+
+/* flip cards */
+.flip-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.flip{perspective:1000px;height:170px;cursor:pointer;outline:none}
+.flip .fi{position:relative;width:100%;height:100%;transition:transform .55s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
+.flip.on .fi{transform:rotateY(180deg)}
+.flip .ff,.flip .fbk{position:absolute;inset:0;border-radius:16px;padding:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;justify-content:center;border:1px solid var(--line)}
+.flip .ff{background:linear-gradient(145deg,rgba(var(--accent-rgb),.18),var(--surface));text-align:center;align-items:center}
+.flip .ff b{font:700 1.12rem var(--f-display)}
+.flip .ff small{margin-top:8px;color:var(--muted);font-size:.75rem}
+.flip .fbk{transform:rotateY(180deg);background:var(--bg-2);font-size:.9rem;color:var(--text-2);line-height:1.5;overflow:auto}
+.flip:focus-visible .fi{outline:2px solid var(--accent);border-radius:16px}
+
+/* match */
+.match-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:560px){.match-cols{grid-template-columns:1fr}}
+.match-cols .mc{display:grid;gap:9px;align-content:start}
+.m-item{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:.93rem;text-align:left;cursor:pointer;transition:.18s;line-height:1.4}
+.m-item:hover:not(:disabled){border-color:rgba(var(--accent-rgb),.6)}
+.m-item.sel{border-color:var(--accent);background:rgba(var(--accent-rgb),.16);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.18)}
+.m-item.done{border-color:var(--ok);background:rgba(61,220,151,.1);opacity:.75;cursor:default}
+.m-item.shake{animation:shake .4s;border-color:var(--bad)}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+/* true/false */
+.tf-item{display:flex;gap:14px;align-items:center;padding:13px 15px;border-radius:14px;border:1px solid var(--line);background:var(--surface);margin:9px 0;flex-wrap:wrap}
+.tf-item .tf-s{flex:1;min-width:220px}
+.tf-item .tf-b{display:flex;gap:6px}
+.tf-item.ok{border-color:var(--ok)}.tf-item.no{border-color:var(--bad)}
+.tf-item .tf-e{flex-basis:100%;font-size:.88rem;color:var(--text-2);display:none}
+.tf-item.ok .tf-e,.tf-item.no .tf-e{display:block}
+
+/* order */
+.ord-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ord-list li{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:grab;user-select:none;transition:border-color .2s,background .2s}
+.ord-list li.drag{opacity:.4}
+.ord-list li.ok{border-color:var(--ok);background:rgba(61,220,151,.08)}
+.ord-list li.no{border-color:var(--bad)}
+.ord-list .grip{color:var(--muted);font-size:1.1rem;letter-spacing:-2px}
+.ord-list .t{flex:1;font-size:.94rem}
+.ord-list .mv{display:flex;gap:4px}
+.ord-list .mv button{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);cursor:pointer}
+
+/* kbd trainer */
+.kt-q{font:650 1.2rem var(--f-display);margin:4px 0 14px}
+.kt-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kt-opts button{padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;font:600 .95rem var(--f-mono);transition:.18s}
+.kt-opts button:hover:not(:disabled){border-color:var(--accent)}
+.kt-opts button.right{border-color:var(--ok);background:rgba(61,220,151,.12)}
+.kt-opts button.wrong{border-color:var(--bad);background:rgba(255,107,122,.1)}
+.kt-stats{display:flex;gap:16px;font-size:.88rem;color:var(--text-2);margin-top:14px;flex-wrap:wrap}
+.kt-stats b{color:var(--text)}
+
+/* hotspot map */
+.hs-wrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--bg-2)}
+.hs-wrap svg{display:block;width:100%;height:auto}
+.hs-dot{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:var(--accent);color:#0B0D14;font:800 .75rem var(--f-display);cursor:pointer;display:grid;place-items:center;box-shadow:0 0 0 0 rgba(var(--accent-rgb),.6);animation:pulse 2.2s infinite;padding:0}
+.hs-dot.on{background:#fff;animation:none;box-shadow:0 0 0 6px rgba(var(--accent-rgb),.35)}
+.hs-dot.seen{background:var(--ok)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),.6)}70%{box-shadow:0 0 0 14px rgba(var(--accent-rgb),0)}100%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),0)}}
+.hs-info{margin-top:14px;padding:16px 18px;border-radius:14px;background:var(--surface);border:1px solid var(--line);min-height:76px}
+.hs-info b{font:700 1.05rem var(--f-display);color:var(--accent)}
+.hs-info p{margin:4px 0 0;color:var(--text-2);font-size:.94rem}
+
+/* steps (practical) */
+.steps{list-style:none;margin:20px 0;padding:0;counter-reset:s;position:relative}
+.steps>li{counter-increment:s;position:relative;padding:0 0 22px 62px}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--line-2);font:750 1rem var(--f-display);color:var(--text-2);transition:.25s;z-index:1}
+.steps>li::after{content:"";position:absolute;left:20px;top:46px;bottom:4px;width:2px;background:var(--line)}
+.steps>li:last-child::after{display:none}
+.steps>li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:#0B0D14}
+.steps>li.done::after{background:var(--ok)}
+.steps .st-card{padding:16px 18px;border-radius:16px;background:var(--surface);border:1px solid var(--line);transition:.25s}
+.steps>li.done .st-card{border-color:rgba(61,220,151,.4)}
+.steps .st-title{font:700 1.05rem var(--f-display);margin:0 0 6px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.steps .st-check{flex:none;font:600 .78rem var(--f-body);padding:6px 10px;border-radius:9px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text-2);cursor:pointer;white-space:nowrap}
+.steps>li.done .st-check{background:rgba(61,220,151,.15);color:var(--ok);border-color:rgba(61,220,151,.4)}
+.steps .st-card p{margin:.4em 0;color:var(--text-2)}
+
+/* checklist */
+.checklist{list-style:none;padding:0;margin:16px 0;display:grid;gap:8px}
+.checklist li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);cursor:pointer;transition:.2s}
+.checklist li .box{flex:none;width:22px;height:22px;margin-top:2px;border-radius:7px;border:2px solid var(--line-2);display:grid;place-items:center;font-size:.75rem;color:transparent;transition:.2s}
+.checklist li.on{border-color:rgba(61,220,151,.4)}
+.checklist li.on .box{background:var(--ok);border-color:var(--ok);color:#0B0D14}
+.checklist li .pts{margin-left:auto;font:600 .8rem var(--f-mono);color:var(--muted);white-space:nowrap}
+.cl-sum{display:flex;align-items:center;gap:12px;margin-top:10px;font-size:.92rem;color:var(--text-2)}
+.cl-sum .bar{flex:1;height:8px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+.cl-sum .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .3s}
+
+/* variant picker */
+.vp-in{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.vp-in input{width:120px;padding:11px 14px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:600 1rem var(--f-body)}
+.vp-out{margin-top:14px;padding:18px;border-radius:16px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.2),var(--surface));border:1px solid rgba(var(--accent-rgb),.4);display:none}
+.vp-out.on{display:block;animation:fade .35s}
+.vp-out .vn{font:700 .78rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.vp-out .vt{font:700 1.35rem var(--f-display);margin-top:4px}
+.vp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-top:14px}
+.vp-grid div{padding:9px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:.86rem;color:var(--text-2)}
+.vp-grid div.hl{border-color:var(--accent);color:var(--text);background:rgba(var(--accent-rgb),.12)}
+.vp-grid div b{color:var(--accent);margin-right:6px}
+
+/* timer */
+.timer{display:inline-flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.timer .tv{font:700 1.4rem var(--f-mono);min-width:5ch}
+
+/* notes */
+.notes-box textarea{width:100%;min-height:150px;padding:14px 16px;border-radius:14px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;resize:vertical}
+.notes-box .saved{font-size:.8rem;color:var(--muted);margin-top:6px}
+
+/* summary / key takeaways */
+.takeaways{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.takeaways div{padding:16px;border-radius:14px;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--accent);font-size:.94rem;color:var(--text-2)}
+.takeaways div b{display:block;color:var(--text);font-family:var(--f-display);margin-bottom:4px}
+
+/* do / dont */
+.dodont{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:20px 0}
+.dodont>div{padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}
+.dodont .do{border-top:3px solid var(--ok)}.dodont .dont{border-top:3px solid var(--bad)}
+.dodont h4{margin:0 0 8px}.dodont .do h4{color:var(--ok)}.dodont .dont h4{color:var(--bad)}
+.dodont ul{margin:0;padding-left:1.1em;color:var(--text-2);font-size:.94rem}
+
+/* timeline */
+.timeline{position:relative;margin:22px 0;padding-left:28px}
+.timeline::before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--accent),var(--accent-2))}
+.timeline .tl{position:relative;margin-bottom:18px;padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.timeline .tl::before{content:"";position:absolute;left:-26px;top:18px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--accent)}
+.timeline .tl .yr{font:700 .82rem var(--f-mono);color:var(--accent)}
+.timeline .tl h4{margin:2px 0 4px}
+.timeline .tl p{margin:0;color:var(--text-2);font-size:.93rem}
+
+/* demo playground */
+.demo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:760px){.demo{grid-template-columns:1fr}}
+.demo .stage{border-radius:16px;border:1px solid var(--line);background:var(--bg-2);min-height:240px;display:grid;place-items:center;overflow:hidden;position:relative}
+.demo .controls{display:grid;gap:14px}
+.ctrl label{display:flex;justify-content:space-between;font-size:.86rem;color:var(--text-2);margin-bottom:5px}
+.ctrl label output{font:600 .84rem var(--f-mono);color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+select,.inp{padding:9px 12px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;font-size:.92rem}
+input[type=color]{width:44px;height:36px;border:1px solid var(--line-2);border-radius:10px;background:none;padding:2px;cursor:pointer}
+.seg{display:inline-flex;padding:4px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);flex-wrap:wrap;gap:2px}
+.seg button{padding:7px 12px;border-radius:9px;border:0;background:transparent;color:var(--text-2);font:600 .85rem var(--f-body);cursor:pointer}
+.seg button.on{background:var(--bg-2);color:var(--text);box-shadow:0 1px 6px rgba(0,0,0,.2)}
+
+/* result panel */
+.final{margin-top:60px;padding:clamp(22px,3vw,34px);border-radius:26px;border:1px solid rgba(var(--accent-rgb),.4);background:linear-gradient(140deg,rgba(var(--accent-rgb),.18),var(--surface) 60%)}
+.final h2{margin-bottom:6px}
+.final .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
+.final .stat{padding:16px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.final .stat b{display:block;font:750 1.7rem var(--f-display)}
+.final .stat span{font-size:.84rem;color:var(--muted)}
+.pager{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:26px}
+.pager a{display:block;min-width:0;overflow-wrap:anywhere;padding:18px 20px;border-radius:18px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--text);transition:.2s}
+.pager a:hover{border-color:var(--accent);transform:translateY(-2px)}
+.pager a small{display:block;color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+.pager a b{font-family:var(--f-display);font-weight:650}
+.pager a.next{text-align:right}
+.pager .ph{visibility:hidden}
+@media (max-width:480px){.pager{grid-template-columns:minmax(0,1fr)}.pager .ph{display:none}.pager a.next{text-align:left}}
+.checklist li{flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}.checklist li>*{min-width:0}.checklist li .pts{min-width:0}.checklist li code{white-space:normal}.checklist li>.ct{flex:1 1 0;min-width:0}
+.pager a b{overflow-wrap:anywhere}
+footer.foot{text-align:center;color:var(--muted);font-size:.82rem;padding:30px 0 10px}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);opacity:0;padding:12px 18px;border-radius:14px;background:var(--bg-2);border:1px solid var(--line-2);box-shadow:var(--shadow);z-index:100;transition:.35s;font-size:.92rem}
+.toast.show{transform:translate(-50%,0);opacity:1}
+.to-top{position:fixed;right:18px;bottom:18px;z-index:40;opacity:0;pointer-events:none;transition:.3s}
+.to-top.show{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media print{.topbar,.toc,.to-top,.widget .btn,.pager{display:none!important}.layout{display:block}body{background:#fff;color:#000}}
+@media (max-width:600px){.menu,kbd{white-space:normal}}
+.demo .controls,.demo .stage{min-width:0}code{overflow-wrap:anywhere}
+
+/* ===== Sinov ishlari (Predict–Observe–Explain) ===== */
+.trials{display:grid;gap:16px}
+.tr-card{border-radius:20px;border:1px solid var(--line);background:var(--surface);overflow:hidden;transition:border-color .25s}
+.tr-card.done{border-color:rgba(61,220,151,.45)}
+.tr-head{display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;background:var(--surface-2)}
+.tr-no{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:750 .95rem var(--f-display);color:#0B0D14;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+.tr-card.done .tr-no{background:var(--ok)}
+.tr-ttl{flex:1;min-width:0;font:700 1.03rem/1.35 var(--f-display)}
+.tr-ttl small{display:block;font:600 .7rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.tr-tog{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--surface);color:var(--accent);font-weight:700;transition:transform .25s}
+.tr-card.open .tr-tog{transform:rotate(45deg)}
+.tr-body{display:none;padding:6px 18px 18px}
+.tr-card.open .tr-body{display:block;animation:fade .3s}
+.tr-part{margin-top:14px}
+.tr-lab{display:inline-flex;align-items:center;gap:6px;font:700 .7rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;margin-bottom:6px}
+.tr-lab.t1{color:var(--accent)}.tr-lab.t2{color:var(--info)}.tr-lab.t3{color:var(--warn)}.tr-lab.t4{color:var(--ok)}.tr-lab.t5{color:var(--text-2)}
+.tr-part p{margin:.35em 0;color:var(--text-2)}
+.tr-part ol,.tr-part ul{margin:.3em 0;padding-left:1.25em;color:var(--text-2)}
+.tr-part li{margin:.25em 0}
+.tr-pred{display:grid;gap:8px}
+.tr-pred button{text-align:left;padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:var(--bg-2);color:var(--text);font:inherit;font-size:.93rem;cursor:pointer;line-height:1.4}
+.tr-pred button:hover:not(:disabled){border-color:var(--accent)}
+.tr-pred button.right{border-color:var(--ok);background:rgba(61,220,151,.12)}
+.tr-pred button.wrong{border-color:var(--bad);background:rgba(255,107,122,.1)}
+.tr-reveal{display:none;margin-top:14px;padding:16px 18px;border-radius:16px;background:linear-gradient(140deg,rgba(61,220,151,.10),var(--surface));border:1px solid rgba(61,220,151,.3)}
+.tr-card.shown .tr-reveal{display:block;animation:fade .35s}
+.tr-reveal .tr-part:first-child{margin-top:0}
+.tr-note textarea{width:100%;min-height:74px;padding:10px 12px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;font-size:.93rem;resize:vertical}
+.tr-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tr-sum{display:flex;align-items:center;gap:12px;margin-bottom:14px;font-size:.92rem;color:var(--text-2);flex-wrap:wrap}
+.tr-sum .bar{flex:1;min-width:120px;height:8px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+.tr-sum .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .3s}
+
+/* telefon (375px) uchun himoya — vidjet ichidagi flex/grid bolalari toshmasin */
+.sec-head>div{min-width:0}.sec .card div,.sec .card label{min-width:0}.sec .card select,.sec .card input,.sec .card textarea{min-width:0;max-width:100%}.hook{overflow-wrap:anywhere}
+/* 390px: uzun variant/identifikatorlar katakni kengaytirmasin (tarjima-4 QA) */
+.ord-list{grid-template-columns:minmax(0,1fr)}
+.ord-list li>*{min-width:0}.ord-list li .t{min-width:0;overflow-wrap:anywhere}
+.q-opts{grid-template-columns:minmax(0,1fr)}
+.q-opt{min-width:0;overflow-wrap:anywhere}
+
+:root{--code-bg:#0B1020;--code-line:#1B2440}
+/* --- statik kod bloklari --- */
+pre.code,pre.pe-static{margin:14px 0;padding:14px 16px;border-radius:14px;background:var(--code-bg);border:1px solid var(--code-line);color:#E6EAFF;font:14px/1.6 var(--f-mono);overflow:auto;white-space:pre;tab-size:4}
+pre.code .cap,.code-cap{display:block;font:600 11px/1 var(--f-mono);color:#7A84A8;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.tc{color:#6B7699;font-style:italic}.ts{color:#FDE68A}.tk{color:#C4B5FD;font-weight:600}.tb{color:#5EEAD4}.tn{color:#FDBA74}
+/* terminal ko'rinishidagi natija */
+.term{margin:12px 0;border-radius:14px;overflow:hidden;border:1px solid var(--code-line);background:#05080F}
+.term .tbar{display:flex;gap:6px;align-items:center;padding:8px 12px;background:#0E1426;font:600 12px var(--f-mono);color:#7A84A8}
+.term .tbar i{width:10px;height:10px;border-radius:50%;background:#FF5F57}.term .tbar i:nth-child(2){background:#FEBC2E}.term .tbar i:nth-child(3){background:#28C840}
+.term .tbar span{margin-left:8px}
+.term pre{margin:0;padding:12px 16px;color:#CFFFE3;font:14px/1.55 var(--f-mono);white-space:pre-wrap}
+
+/* --- Python vidjeti --- */
+.pyw .pe-wrap{display:flex;border-radius:14px;overflow:hidden;border:1px solid var(--code-line);background:var(--code-bg);font:14px/1.55 var(--f-mono)}
+.pe-gut{flex:0 0 auto;padding:.65em .55em;text-align:right;color:#4B5577;background:#080D1C;user-select:none;overflow:hidden;min-width:2.6em}
+.pe-gut span{display:block;line-height:1.55}
+.pe-box{position:relative;flex:1;min-width:0}
+.pe-hl,.pe-ta{position:absolute;inset:0;margin:0;padding:.65em .9em;font:inherit;line-height:1.55;white-space:pre;overflow:auto;tab-size:4;border:0;letter-spacing:0;word-spacing:0}
+.pe-hl{color:#E6EAFF;pointer-events:none}
+.pe-ta{background:transparent;color:transparent;caret-color:var(--accent);resize:none;outline:none;-webkit-text-fill-color:transparent}
+.pe-ta::selection{background:rgba(var(--accent-rgb),.25);-webkit-text-fill-color:#fff}
+.pe-wrap:focus-within{border-color:rgba(var(--accent-rgb),.55);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.12)}
+.pe-stdin{margin-top:10px}
+.pe-stdin label{display:block;font-size:.85rem;color:var(--text-2);margin-bottom:4px}
+.pe-stdin label small{color:var(--muted)}
+.pe-stdin textarea{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:14px/1.5 var(--f-mono);padding:8px 10px;resize:vertical}
+.pe-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 10px}
+.pe-bar .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent));color:var(--bg);border-color:transparent;font-weight:700}
+.py-holat{font-size:.85rem;color:var(--muted);font-family:var(--f-mono)}
+.pe-out{margin:0;min-height:2.6em;max-height:340px;overflow:auto;padding:10px 14px;border-radius:12px;background:#05080F;border:1px solid var(--code-line);color:#CFFFE3;font:14px/1.55 var(--f-mono);white-space:pre-wrap;word-break:break-word}
+.pe-out .pe-err{color:#FF8FA3}.pe-out .pe-in{color:#FACC15}.pe-ph{color:#4B5577;font-style:italic}
+.pe-hint{margin-top:10px;padding:10px 14px;border-radius:12px;background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.35);font-size:.94rem}
+.pe-hint .pe-q{color:var(--warn);font-weight:600}
+.pe-gui{margin-top:12px}
+.pe-turtle{display:block;margin:12px auto 0;max-width:100%;border-radius:12px;border:1px solid var(--line-2);background:#fff}
+.pe-tests{margin-top:10px}
+.pe-tsum{padding:10px 14px;border-radius:12px;font-weight:600;margin-bottom:8px}
+.pe-tsum.ok{background:rgba(var(--accent-rgb),.10);border:1px solid rgba(var(--accent-rgb),.45);color:var(--ok)}
+.pe-tsum.no{background:rgba(255,92,122,.08);border:1px solid rgba(255,92,122,.4);color:var(--bad)}
+details.pe-t{border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--surface)}
+details.pe-t summary{cursor:pointer;padding:8px 12px;font-weight:600}
+details.pe-t.ok summary{color:var(--ok)}details.pe-t.no summary{color:var(--bad)}
+details.pe-t div{padding:0 12px 10px;display:grid;gap:4px}
+details.pe-t code{display:block;white-space:pre-wrap;padding:6px 10px;color:var(--text)}
+/* qadamma-qadam */
+.pe-iz{margin-top:14px;border:1px solid var(--line-2);border-radius:14px;padding:12px;background:var(--surface)}
+.iz-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.iz-n{font:600 .85rem var(--f-mono);color:var(--accent)}
+.iz-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}
+@media (max-width:760px){.iz-grid{grid-template-columns:1fr}}
+.iz-kod{max-height:320px;overflow:auto;border-radius:10px;background:var(--code-bg);padding:8px 0;font:13.5px/1.6 var(--f-mono);color:#E6EAFF}
+.iz-l{display:flex;gap:10px;padding:0 10px;border-left:3px solid transparent;white-space:pre}
+.iz-l code{background:none;padding:0;color:inherit;font:inherit}
+.iz-l.on{background:rgba(var(--accent-rgb),.14);border-left-color:var(--accent)}
+.iz-l.on .iz-no:before{content:"➜ ";color:var(--accent)}
+.iz-no{color:#4B5577;min-width:2.4em;text-align:right;user-select:none}
+.iz-stek{font-size:.85rem;color:var(--text-2);margin-bottom:6px}
+.iz-var{width:100%;border-collapse:collapse;font:13px var(--f-mono)}
+.iz-var th,.iz-var td{border:1px solid var(--line);padding:5px 8px;text-align:left}
+.iz-var th{background:var(--surface-2);font-family:var(--f-body);font-size:.8rem}
+.iz-var tr.yangi td{background:rgba(250,204,21,.14);transition:background .3s}
+.iz-var tr.glob td{background:var(--surface-2);color:var(--muted);font-size:.75rem}
+.iz-lab{margin:8px 0 4px;font-size:.8rem;color:var(--muted)}
+.iz-out{margin:0;padding:8px 10px;border-radius:8px;background:#05080F;color:#CFFFE3;font:13px/1.5 var(--f-mono);min-height:2em;max-height:140px;overflow:auto;white-space:pre-wrap}
+.iz-nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.iz-nav input[type=range]{flex:1;min-width:120px;accent-color:var(--accent)}
+/* tkinter oynasi */
+.tk-oyna{display:inline-block;max-width:100%;border-radius:10px;overflow:hidden;border:1px solid #9aa3b5;box-shadow:0 10px 30px rgba(0,0,0,.35);background:#f0f0f0;color:#111;font:14px "Segoe UI",system-ui,sans-serif;margin:0 12px 12px 0;vertical-align:top}
+.tk-sarl{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:6px 10px;background:#fff;border-bottom:1px solid #d5d8de;font-size:12.5px}
+.tk-b{display:flex;gap:12px}.tk-b i{display:block;width:10px;height:10px;border-radius:2px;border:1.5px solid #666}.tk-b i:last-child{border-color:#c33}
+.tk-ich{padding:10px;min-width:220px;min-height:60px;box-sizing:border-box;position:relative}
+.tk-ich.tk-grid,.tk-frame.tk-grid{display:grid;align-items:center;justify-items:start}
+.tkw{box-sizing:border-box;font:inherit;color:inherit}
+.tk-label{padding:2px 4px}
+.tk-btn{padding:5px 14px;border:1px solid #adadad;border-radius:3px;background:#e1e1e1;color:#111;cursor:pointer}
+.tk-btn:hover{background:#e5f1fb;border-color:#0078d7}.tk-btn:active{background:#cce4f7}
+.tk-entry,.tk-text,.tk-list,.tk-check input{font:inherit}
+.tk-entry{padding:4px 6px;border:1px solid #7a7a7a;background:#fff;color:#111;border-radius:2px}
+.tk-text{border:1px solid #7a7a7a;background:#fff;color:#111;padding:4px;min-width:30ch}
+.tk-list{border:1px solid #7a7a7a;background:#fff;color:#111;min-width:16ch}
+.tk-frame{display:block;padding:2px}
+.tk-lframe{border:1px solid #c6c6c6;border-radius:4px;padding:14px 8px 8px;position:relative;margin-top:8px}
+.tk-lframe:before{content:attr(data-t);position:absolute;top:-9px;left:8px;background:#f0f0f0;padding:0 4px;font-size:12px}
+.tk-check{display:inline-flex;align-items:center;gap:2px;cursor:pointer}
+.tk-canvas{border:1px solid #bbb;background:#fff}
+/* Z-avlod elementlari */
+.hook{position:relative;margin:4px 0 22px;padding:18px 20px 18px 64px;border-radius:18px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.10),rgba(167,139,250,.12));border:1px solid rgba(var(--accent-rgb),.28)}
+.hook:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M13 2 4 14h7l-1 8 9-12h-7z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M13 2 4 14h7l-1 8 9-12h-7z%22/%3E%3C/svg%3E") center/contain no-repeat;position:absolute;left:18px;top:16px;font-size:28px}
+.hook b.q{display:block;font-family:var(--f-display);font-size:1.08rem;margin-bottom:4px}
+.hook p{margin:.2em 0 0}
+.minut{margin:22px 0;padding:18px 20px;border-radius:18px;border:1px dashed rgba(var(--accent-rgb),.5);background:rgba(var(--accent-rgb),.05)}
+.minut h4{margin:0 0 8px;font-family:var(--f-mono);color:var(--accent);font-size:.95rem;letter-spacing:.04em}
+.minut ol{margin:0;padding-left:1.3em}.minut li{margin:4px 0}
+.hayot{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0}
+.hayot>div{padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.hayot>div b{display:block;margin-bottom:4px}
+.hayot>div .e{font-size:1.6rem;line-height:1;display:block;margin-bottom:6px}
+.pyto{display:flex;gap:12px;align-items:flex-start;margin:16px 0;padding:12px 16px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line)}
+.pyto:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z%22/%3E%3C/svg%3E") center/contain no-repeat;font-size:26px;line-height:1}
+.pyto p{margin:0}
+.xp{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:rgba(250,204,21,.12);border:1px solid rgba(250,204,21,.4);color:var(--warn);font:700 .8rem var(--f-mono)}
+.boss{margin:26px 0;padding:20px 22px;border-radius:20px;background:linear-gradient(135deg,rgba(255,92,122,.12),rgba(167,139,250,.14));border:1px solid rgba(255,92,122,.35)}
+.boss h3{margin-top:0}
+.boss h3:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 19h18M4 16 3 7l5 4 4-6 4 6 5-4-1 9z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 19h18M4 16 3 7l5 4 4-6 4 6 5-4-1 9z%22/%3E%3C/svg%3E") center/contain no-repeat;margin-right:.35em;}
+.xarita{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.xarita a,.xarita div{display:block;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--text)}
+.xarita small{display:block;color:var(--muted);font-family:var(--f-mono);font-size:.75rem}
+@media (max-width:600px){.pe-out{font-size:13px}.pyw .pe-wrap{font-size:13px}.hook{padding-left:54px}}
+
+/* --- SQL va veb vidjetlari --- */
+.sql-out{margin-top:4px}.sql-nat{margin:0}.sql-nat table{font:13.5px var(--f-mono)}.sql-nat td,.sql-nat th{padding:6px 10px}
+.sql-n{display:block;color:var(--muted);font-size:.8rem;margin-top:4px}.nul{color:var(--muted)}
+.sql-jad{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.9rem}
+.web-tab{display:flex;gap:6px;margin-bottom:8px}
+.web-natija{display:block;width:100%;border:1px solid var(--line-2);border-radius:12px;background:#fff}
+.web-t{padding:6px 12px;border-radius:10px;margin:4px 0;font-size:.92rem}.web-t.ok{color:var(--ok);background:rgba(var(--accent-rgb),.06)}.web-t.no{color:var(--bad);background:rgba(255,92,122,.06)}
+/* 390px: uzun so'z/identifikatorlar chiqib ketmasin (tarjima-4 QA) */
+.minut li{overflow-wrap:anywhere}
+
+/* --- Moslashuvchanlik himoyasi (telefon 360px dan katta monitorgacha) --- */
+img,video,canvas,iframe{max-width:100%}
+img,video{height:auto}
+.sec{min-width:0;overflow-wrap:break-word}
+.sec .widget,.sec .card,.sec figure,.sec .tabs,.sec .grid>*{min-width:0;max-width:100%}
+.sec .widget,.sec figure{overflow-x:auto}
+.sec button,.sec .btn{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.sec code,.sec kbd,.sec .menu{overflow-wrap:anywhere}
+.sec table{max-width:100%}
+.sec svg{max-width:100%}
+@media (max-width:820px){.sec [style*="width:"]{max-width:100%}.sec pre{max-width:100%}}
+@media (max-width:480px){.steps .st-check{flex:0 1 auto;white-space:normal;text-align:center}.steps>li{flex-wrap:wrap}.sec select{max-width:100%;min-width:0}}
+
+/* «Ma’lumot koni — oltin qazish shaxtasi» mavzusi */
+:root{--accent:#F5B83D;--accent-2:#4FD1C5;--accent-rgb:245,184,61;--bg:#14110C;--bg-2:#1D1912;--text:#F4EEE2;--text-2:#C8BEA8;--muted:#8C836F;--code-bg:#0B1020;--code-line:#1B2440;--surface:rgba(255,255,255,.05);--surface-2:rgba(255,255,255,.085);--line:rgba(255,255,255,.12);--line-2:rgba(255,255,255,.22);
+  --ok:#34D399;--bad:#FB7185;--warn:#FBBF24;--info:#60A5FA;
+  --f-display:"Rajdhani","Segoe UI",system-ui,sans-serif;--f-body:"Work Sans","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;--f-mono:"JetBrains Mono",Consolas,Menlo,monospace}
+[data-theme="light"]{--accent:#B45309;--accent-2:#0F766E;--accent-rgb:180,83,9;--bg:#FAF7F0;--bg-2:#F1EBDD;--text:#1E1A12;--text-2:#4E4636;--muted:#82796A;--code-bg:#0F172A;--code-line:#1B2440;--surface:#FFFFFF;--surface-2:rgba(0,0,0,.035);--line:rgba(20,30,60,.12);--line-2:rgba(20,30,60,.22);
+  --ok:#059669;--bad:#DC2626;--warn:#B45309;--info:#2563EB}
+body{background-image:radial-gradient(1000px 460px at 90% -15%,rgba(245,184,61,.14),transparent 60%),radial-gradient(800px 400px at -10% 25%,rgba(79,209,197,.10),transparent 60%);background-attachment:fixed}
+.brand .logo{background:linear-gradient(135deg,var(--accent),var(--accent-2))!important;color:var(--bg)!important;font-weight:800}
+.hero h1{font-size:clamp(1.6rem,3.4vw,2.6rem)!important;line-height:1.15}
+.hero h1.uzun{font-size:clamp(1.35rem,2.6vw,2.05rem)!important}
+code{color:var(--accent)}
+.pyto:before{content:"";flex:none;width:28px;height:28px;background:var(--accent);-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%206c0-1.7%203.6-3%208-3s8%201.3%208%203-3.6%203-8%203-8-1.3-8-3zM4%206v12c0%201.7%203.6%203%208%203s8-1.3%208-3V6M4%2012c0%201.7%203.6%203%208%203s8-1.3%208-3%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%206c0-1.7%203.6-3%208-3s8%201.3%208%203-3.6%203-8%203-8-1.3-8-3zM4%206v12c0%201.7%203.6%203%208%203s8-1.3%208-3V6M4%2012c0%201.7%203.6%203%208%203s8-1.3%208-3%22/%3E%3C/svg%3E") center/contain no-repeat}
+.pe-bar .btn.primary{color:#fff}
+[data-theme="dark"] .pe-bar .btn.primary{color:var(--bg)}
+
+
+</style>
+<link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/11_Malumotlarni_intellektual_tahlil_qilishda_klasterlash_usullar.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/1_Maruza_darslari/11_Malumotlarni_intellektual_tahlil_qilishda_klasterlash_usullar.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/1_Maruza_darslari/11_Malumotlarni_intellektual_tahlil_qilishda_klasterlash_usullar.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/1_Maruza_darslari/11_Malumotlarni_intellektual_tahlil_qilishda_klasterlash_usullar.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/11_Malumotlarni_intellektual_tahlil_qilishda_klasterlash_usullar.html">
+</head>
+<body data-prog="dwdm">
+<script type="application/json" id="lesson-meta">{"id": "M11", "kind": "maruza", "num": 11, "prog": "dwdm", "title": "智能数据分析中的聚类方法与数据细分", "lead": "在 Uzum Market 这样的电商平台上有数百万顾客，但没有人给他们贴上“精打细算的学生”“VIP 买家”或“即将流失的顾客”之类的标签。可营销部门仍想给每个群体发送专属优惠。本课你将学习能从无标签数据中自行发现群体的<b>聚类</b>方法——K-means、层次聚类和 DBSCAN——包括它们的公式、复杂度和薄弱环节，并用肘部法和轮廓系数法确定簇的数量。模拟器和 Python 代码就在本页内运行。", "duration": "2 个学时（80 分钟）", "goals": ["能够区分监督学习与无监督学习，并论证聚类在实践中的优势与局限", "能够选择距离度量（欧氏距离、曼哈顿距离、余弦距离），并证明特征缩放的必要性", "能够手工和用 numpy 实现 K-means（Lloyd）算法，并解释惯性（WCSS）目标函数", "能够理解层次聚类中的连接方式（linkage）类型并读懂树状图", "能够选择 DBSCAN 的 eps 和 minPts 参数，并区分核心点、边界点和噪声点", "能够借助肘部法、轮廓系数和 Davies–Bouldin 指标有理有据地选择簇的数量", "能够通过画像表和二维投影，用业务语言解释聚类结果"], "plan": ["聚类无监督特性的优势", "K-means、Hierarchical、DBSCAN算法", "确定聚类数量与可视化分析"], "file": "11_Malumotlarni_intellektual_tahlil_qilishda_klasterlash_usullar.html"}</script>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+  <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
+  <span class="crumb">/ 讲座 / 第11讲</span>
+  <div class="actions">
+    <a class="icon-btn" href="../index.html" aria-label="首页" title="首页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="切换颜色主题" title="深色 / 浅色模式"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  </div>
+  <div class="read-progress"></div>
+</header>
+<div class="scrim"></div>
+<div class="layout">
+<aside class="toc" aria-label="目录">
+  <div class="toc-title">目录</div>
+  <nav id="tocList"></nav>
+  <div class="toc-progress">掌握程度：<span id="tocPct"></span><div class="bar"><i id="tocBar"></i></div></div>
+</aside>
+<main>
+<header class="hero">
+  <span class="kicker">讲座 · 数据仓库 · 数据挖掘</span>
+  <h1 class="uzun">智能数据分析中的聚类方法与数据细分</h1>
+  <p class="lead">在 Uzum Market 这样的电商平台上有数百万顾客，但没有人给他们贴上“精打细算的学生”“VIP 买家”或“即将流失的顾客”之类的标签。可营销部门仍想给每个群体发送专属优惠。本课你将学习能从无标签数据中自行发现群体的<b>聚类</b>方法——K-means、层次聚类和 DBSCAN——包括它们的公式、复杂度和薄弱环节，并用肘部法和轮廓系数法确定簇的数量。模拟器和 Python 代码就在本页内运行。</p>
+  <div class="meta">
+    <span class="chip">:ik-kitob: <b>第11讲</b></span>
+    <span class="chip">⏱ <b>2 学时（80 分钟）</b></span>
+    <span class="chip">:ik-baza: <b>SQL 和 Python</b> · 浏览器内运行</span>
+    <span class="chip">⚡ 无标签的金矿</span>
+  </div>
+  <div class="num">11</div>
+</header>
+<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将…</h4><ul class="clean"><li>能够区分监督学习与无监督学习，并论证聚类在实践中的优势与局限</li><li>能够选择距离度量（欧氏距离、曼哈顿距离、余弦距离），并证明特征缩放的必要性</li><li>能够手工和用 numpy 实现 K-means（Lloyd）算法，并解释惯性（WCSS）目标函数</li><li>能够理解层次聚类中的连接方式（linkage）类型并读懂树状图</li><li>能够选择 DBSCAN 的 eps 和 minPts 参数，并区分核心点、边界点和噪声点</li><li>能够借助肘部法、轮廓系数和 Davies–Bouldin 指标有理有据地选择簇的数量</li><li>能够通过画像表和二维投影，用业务语言解释聚类结果</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>聚类无监督特性的优势</li><li>K-means、Hierarchical、DBSCAN算法</li><li>确定聚类数量与可视化分析</li></ol></div></div><div class="pyto"><p>聚类就像在矿井里没有地图行走：没人告诉你金脉在哪儿，你得根据密度自己去找。在模拟器里故意把参数“调坏”——看看算法会在哪里出错，比死记公式更有用。</p></div></section>
+<div class="hook"><b class="q">在不知道谁买了什么的情况下，如何给顾客分组？</b><p>Korzinka 的收银台一天要处理数万张小票。每张小票上有金额、时间、商品，却没有哪一栏写着“这是家庭买家”或“这是夜间学生”。但数据里<b>确实有</b>群体：它们就像牛仔裤里的金脉——看不见，却藏在密度高的地方。聚类算法就是专门寻找这些矿脉的“地质学家”。今天你将认识三位最有名的“地质学家”：K-means、层次聚类和 DBSCAN。</p></div>
+
+<section class="sec" data-toc="关键术语" data-sub="术语表">
+  <h2>关键术语</h2>
+  <p class="lead-p">先自己回想一下术语的含义，再点击卡片核对。</p>
+  <div class="w-flip" data-title="10 个核心术语"><script type="application/json">
+  [
+   {"t":"Klasterlash (clustering)","d":"在没有预先给定标签的情况下，把对象分成若干组，使组内对象彼此相似、不同组的对象彼此不同。"},
+   {"t":"无监督学习（unsupervised learning）","d":"从没有给出正确答案（target、标签）的数据中发现结构：聚类、降维、异常检测。"},
+   {"t":"Markaz (centroid)","d":"Klaster nuqtalarining o‘rtacha qiymati: <code>μ = (1/|C|)·Σ x</code>. K-means har bir klasterni o‘z markazi bilan ifodalaydi."},
+   {"t":"Inertia (WCSS)","d":"Klaster ichidagi kvadratik chetlanishlar yig‘indisi: <code>J = Σ Σ ‖x − μ<sub>j</sub>‖²</code>. K-means aynan shuni kamaytiradi."},
+   {"t":"Evklid masofasi","d":"<code>d(x,y) = √Σ(x<sub>i</sub> − y<sub>i</sub>)²</code> — «to‘g‘ri chiziq bo‘yicha» masofa. Masshtabga juda sezgir."},
+   {"t":"Dendrogramma","d":"表示层次聚类结果的树：高度表示合并距离。水平切开它，就能选出簇的数量。"},
+   {"t":"Bog‘lanish (linkage)","d":"度量两个簇之间距离的规则：single（最近）、complete（最远）、average（平均）、Ward（方差增量）。"},
+   {"t":"eps 和 minPts","d":"DBSCAN 的参数：<code>eps</code>——邻域半径，<code>minPts</code>——一个点成为“核心点”所需的半径内最少点数。"},
+   {"t":"Shovqin (noise)","d":"DBSCAN 没有归入任何簇的低密度点。它们往往是异常的候选对象。"},
+   {"t":"Silhouette koeffitsienti","d":"<code>s = (b − a) / max(a, b)</code>, [−1; 1] oralig‘ida. 1 ga yaqin — nuqta o‘z klasteriga yaxshi tushgan, 0 atrofida — chegarada, manfiy — noto‘g‘ri klasterda."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="无监督特性" data-sub="主题 11.1">
+  <h2>聚类无监督特性的优势</h2>
+  <p class="lead-p">在第 10 讲中你学过分类模型：要回答“这位顾客会流失吗？”，决策树或 K-NN 需要<b>历史标签</b>。而在聚类中，问题和答案都由数据本身提供。这是它最大的优势，也是最大的风险。</p>
+
+  <div class="callout def"><span class="ct">定义</span><p><strong>聚类</strong>——把集合 <code>X = {x<sub>1</sub>, …, x<sub>n</sub>}</code> 划分为 <code>C<sub>1</sub>, …, C<sub>k</sub></code> 若干组，使组内相似度（intra-cluster similarity）最大，组间相似度（inter-cluster similarity）最小。这里对任何 <code>x<sub>i</sub></code> 来说，“正确的分组”都是事先未知的。</p></div>
+
+  <div class="table-wrap"><div class="cap">表 11.1　监督学习与无监督学习</div>
+  <table><thead><tr><th>标准</th><th>监督学习（分类、回归）</th><th>无监督学习（聚类）</th></tr></thead><tbody>
+    <tr><td>输入数据</td><td><code>(x, y)</code> 成对出现——有标签</td><td>只有 <code>x</code>——没有标签</td></tr>
+    <tr><td>目的</td><td>对新的 <code>x</code> 预测 <code>y</code></td><td>发现数据内部的自然分组</td></tr>
+    <tr><td>质量评估</td><td>accuracy、F1、RMSE——与真实答案对比</td><td>内部指标（silhouette、inertia）、专家解读</td></tr>
+    <tr><td>价格</td><td>打标签很贵：需要操作员、医生、专家的时间</td><td>原始数据就够了——通常免费</td></tr>
+    <tr><td>风险</td><td>标签中的错误会传递给模型</td><td>算法可能找出“漂亮”但毫无意义的分组</td></tr>
+    <tr><td>生活实例</td><td>Payme 中的一笔交易是否为欺诈</td><td>把 Payme 用户划分为行为细分群体</td></tr>
+  </tbody></table></div>
+
+  <h3>优势：为什么无需标签反而是强项？</h3>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">1</div><h4>不需要标签</h4><p>手工标注银行的 500 万客户是不可能的。聚类可以直接处理原始日志和交易数据。</p></div>
+    <div class="feature"><div class="ic">2</div><h4>发现（discovery）</h4><p>能发现营销人员没想到的细分群体：例如“只在夜里、只买化妆品”的买家。</p></div>
+    <div class="feature"><div class="ic">3</div><h4>数据压缩</h4><p>可以用 k 个质心代替上百万个点来处理（向量量化、减少图像颜色数）。</p></div>
+    <div class="feature"><div class="ic">4</div><h4>为其他模型做准备</h4><p>簇编号可作为新特征；可为每个细分群体单独建立预测模型。</p></div>
+    <div class="feature"><div class="ic">5</div><h4>异常检测</h4><p>不属于任何簇的点——是欺诈、传感器故障或录入错误的候选对象。</p></div>
+    <div class="feature"><div class="ic">6</div><h4>加速标注</h4><p>先聚类，再从每个簇中挑几个样本给专家看——可大幅降低标注成本。</p></div>
+  </div>
+
+  <div class="callout warn"><span class="ct">注意：没有免费的午餐</span><p>聚类总是会返回<b>某些</b>分组——即使数据完全随机也是如此。正如 Kleinberg（2002）在“不可能性定理”中所证明的，不存在同时满足尺度不变性、完备性和一致性这三个自然要求的聚类函数。因此，选择算法永远是一种折中，而没有<b>专家解读</b>，结果就没有价值。</p></div>
+
+  <h3>一切都从距离开始</h3>
+  <p>在数学上，“相似”这个词要用<b>距离</b>（或相似度函数）来代替。选哪种距离，直接决定簇的形状。</p>
+  <div class="table-wrap"><div class="cap">表 11.2　聚类中常用的距离</div>
+  <table><thead><tr><th>距离</th><th>公式</th><th>何时适用</th></tr></thead><tbody>
+    <tr><td>欧氏距离（L2）</td><td><code>√Σ(x<sub>i</sub> − y<sub>i</sub>)²</code></td><td>连续的、尺度相同的数值特征；K-means 的标准选择</td></tr>
+    <tr><td>曼哈顿距离（L1）</td><td><code>Σ|x<sub>i</sub> − y<sub>i</sub>|</code></td><td>对离群值更稳健；就像沿着城市街区行走</td></tr>
+    <tr><td>闵可夫斯基距离（L<sub>p</sub>）</td><td><code>(Σ|x<sub>i</sub> − y<sub>i</sub>|<sup>p</sup>)<sup>1/p</sup></code></td><td>p=1——曼哈顿距离，p=2——欧氏距离，p→∞——切比雪夫距离</td></tr>
+    <tr><td>余弦距离</td><td><code>1 − (x·y)/(‖x‖‖y‖)</code></td><td>文本（TF-IDF）、购物篮——重要的是方向，而非长度</td></tr>
+    <tr><td>杰卡德距离</td><td><code>1 − |A∩B| / |A∪B|</code></td><td>集合和二值特征：“买过哪些类别”</td></tr>
+    <tr><td>Gower 距离</td><td>按特征类型归一化后的平均值</td><td>混合数据：数值 + 类别（城市、性别、套餐）</td></tr>
+  </tbody></table></div>
+
+  <p>下面是最常见的陷阱。我们用两个特征来描述 Uzum 的顾客：月消费金额（千 soum）和订单数。金额的变化以几百计，而订单数只有几个单位。在未缩放的欧氏距离中，金额“说了算”。运行代码，比较在两种情况下哪位顾客离顾客 A 更近。</p>
+  <div class="w-py" id="py-1" data-title="缩放如何改变聚类" data-desc="A——订单少的顾客，B——经常下单的顾客，C——同样订单少的顾客。第一次加载 numpy 需要一点时间。">
+  <script type="text/plain" class="kod">
+import numpy as np
+# [oylik xarid, ming so‘m ; oyiga buyurtmalar soni]
+X = np.array([[900, 2],    # A
+              [960, 18],   # B — summa A ga yaqin, lekin juda faol
+              [700, 3],    # C — summa farq qiladi, xulqi A ga o‘xshash
+              [1800, 20], [200, 1], [1500, 9]], dtype=float)
+
+def d(a, b):
+    return np.sqrt(((a - b) ** 2).sum())
+
+print("Masshtabsiz:   A-B =", round(d(X[0], X[1]), 1), "  A-C =", round(d(X[0], X[2]), 1))
+Z = (X - X.mean(axis=0)) / X.std(axis=0)          # z-score: (x - o‘rtacha) / std
+print("z-score bilan: A-B =", round(d(Z[0], Z[1]), 2), "  A-C =", round(d(Z[0], Z[2]), 2))
+M = (X - X.min(axis=0)) / (X.max(axis=0) - X.min(axis=0))   # min-max [0;1]
+print("min-max bilan: A-B =", round(d(M[0], M[1]), 2), "  A-C =", round(d(M[0], M[2]), 2))
+  </script></div>
+  <p>在未缩放的情况下，A 看起来更接近“活跃的 B”（62 &lt; 200），因为金额差异占主导。标准化之后，A 则靠近行为相似的 C。<b>结论：</b>在做任何基于距离的聚类之前，都要先对特征做缩放（第 4 讲中的归一化方法）——否则决定簇的是度量单位，而不是你。</p>
+
+  <h3>聚类方法家族</h3>
+  <div class="table-wrap"><div class="cap">表 11.3　聚类方法的主要类型（依据 Han、Kamber、Pei 的分类）</div>
+  <table><thead><tr><th>家族</th><th>思路</th><th>代表算法</th></tr></thead><tbody>
+    <tr><td>基于划分（partitioning）</td><td>预先指定 k 个组，迭代地优化目标函数</td><td>K-means、K-medoids（PAM）、K-modes</td></tr>
+    <tr><td>层次（hierarchical）</td><td>逐步合并或拆分簇，构建一棵树</td><td>AGNES（凝聚式）、DIANA（分裂式）、BIRCH</td></tr>
+    <tr><td>基于密度（density-based）</td><td>簇是稠密区域，簇之间由稀疏区域隔开</td><td>DBSCAN、OPTICS、HDBSCAN</td></tr>
+    <tr><td>基于网格（grid-based）</td><td>把空间划分为网格单元，再合并稠密单元</td><td>STING、CLIQUE</td></tr>
+    <tr><td>基于模型（model-based）</td><td>假设数据由若干概率分布混合而成</td><td>高斯混合模型（GMM，EM 算法）</td></tr>
+  </tbody></table></div>
+
+  <div class="callout info"><span class="ct">你知道吗？</span><p>营销中著名的 <b>RFM</b> 模型为聚类提供了现成的特征：<b>R</b>ecency——距上次购买过去的天数，<b>F</b>requency——购买次数，<b>M</b>onetary——总金额。从数据仓库的销售事实表中，只需一条 <code>GROUP BY mijoz_id</code> 查询就能得到这三列——仓库与数据挖掘就在这里交汇。</p></div>
+
+  <div class="w-sql" data-title="从仓库中提取 RFM 特征" data-desc="从销售事实表中，为每位顾客计算 R（距上次购买到 2026-11-30 的天数）、F（订单数）和 M（总金额）。结果按 mijoz_id 排序。">
+  <script type="text/plain" class="baza">
+CREATE TABLE fakt_savdo(buyurtma_id INTEGER, mijoz_id INTEGER, sana TEXT, summa INTEGER);
+INSERT INTO fakt_savdo VALUES
+(1,101,'2026-11-28',180000),(2,101,'2026-11-20',95000),(3,101,'2026-11-02',240000),(4,101,'2026-10-15',60000),
+(5,102,'2026-06-10',1250000),(6,102,'2026-05-02',890000),
+(7,103,'2026-11-29',45000),(8,103,'2026-11-27',38000),(9,103,'2026-11-25',52000),(10,103,'2026-11-21',41000),(11,103,'2026-11-18',47000),
+(12,104,'2026-09-01',320000),
+(13,105,'2026-11-10',510000),(14,105,'2026-10-12',470000),(15,105,'2026-09-14',530000);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT mijoz_id,
+       COUNT(*)   AS F,
+       SUM(summa) AS M
+FROM fakt_savdo
+GROUP BY mijoz_id;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT mijoz_id,
+       CAST(julianday('2026-11-30') - julianday(MAX(sana)) AS INTEGER) AS R,
+       COUNT(*)   AS F,
+       SUM(summa) AS M
+FROM fakt_savdo
+GROUP BY mijoz_id
+ORDER BY mijoz_id;
+  </script></div>
+
+  <div class="w-tf" data-title="快速检测：主题 11.1"><script type="application/json">
+  [{"s":"聚类算法要工作，每个对象的正确分组必须事先已知。","a":false,"e":"这是监督学习的要求。聚类在没有标签的情况下工作——所以它属于无监督学习。"},
+   {"s":"在未缩放的数据上，欧氏距离由取值范围最大的特征主导。","a":true,"e":"在平方和中，几百个单位的差异会“吞掉”几个单位的差异。"},
+   {"s":"对文本做聚类时，余弦距离通常比欧氏距离更合适。","a":true,"e":"长文档和短文档如果主题相同，它们的 TF-IDF 向量方向相近，长度却不同。"},
+   {"s":"对随机数据，聚类算法不会返回任何分组。","a":false,"e":"恰恰相反——算法总是会返回 k 个组（或某种划分）。分组是否有意义，必须另行检验。"}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="K-means、层次聚类、DBSCAN" data-sub="主题 11.2">
+  <h2>K-means、Hierarchical、DBSCAN算法</h2>
+  <p class="lead-p">三种算法——三种哲学。K-means 把簇看作<b>围绕质心的球</b>，层次方法把它看作<b>亲缘关系树</b>，而 DBSCAN 把它看作<b>稠密区域</b>。哪种哲学与你的数据相符，哪种算法就胜出。</p>
+
+  <h3>1. K-means：质心之舞</h3>
+  <p>想象一下：Uzum 打算在 Andijan 州开设 3 个新的取货点。订货人的地址是地图上的点。取货点的位置要使每位顾客到最近取货点的距离平方和最小。这正是 K-means 要解决的问题。</p>
+  <div class="callout def"><span class="ct">目标函数</span><p>K-means 最小化下面的<b>惯性</b>（WCSS——within-cluster sum of squares，簇内平方和）：<br><code>J(C, μ) = Σ<sub>j=1..k</sub> Σ<sub>x∈C<sub>j</sub></sub> ‖x − μ<sub>j</sub>‖²</code><br>寻找全局最小值是 NP 难问题（即使在平面上也是如此），所以实践中使用<b>Lloyd 算法</b>——它保证收敛到局部最小值。</p></div>
+  <ol class="steps">
+    <li><span class="st-title">初始化</span>选取 k 个初始质心（随机点或 k-means++）。</li>
+    <li><span class="st-title">分配（assignment）</span>每个点分给最近的质心：<code>c(i) = argmin<sub>j</sub> ‖x<sub>i</sub> − μ<sub>j</sub>‖²</code>。</li>
+    <li><span class="st-title">更新（update）</span>每个质心移动到自己所含点的平均位置：<code>μ<sub>j</sub> = (1/|C<sub>j</sub>|) Σ<sub>x∈C<sub>j</sub></sub> x</code>。</li>
+    <li><span class="st-title">停止</span>如果分配不再变化（或质心的位移小于 ε）——结束；否则回到第 2 步。</li>
+  </ol>
+  <p>算法为什么一定会停止？这两个步骤都不会使 <code>J</code> <b>增大</b>：分配把每个点交给最近的质心，而更新中的平均值是使平方偏差之和最小的唯一点。划分的个数是有限的，所以 J 单调下降，并在有限步内停止。一次迭代的复杂度——<code>O(n·k·d)</code>。</p>
+
+  <h3>模拟器：亲手移动质心</h3>
+  <p>先点击<b>“放置中心”</b>，然后依次点击<b>“1) 分配”</b>和<b>“2) 更新中心”</b>。背景颜色表示每个质心的“领地”（Voronoi 图）。你也可以在画布上点击来添加新点。然后观察 K-means 在“双半月”和“环中环”数据上是如何出错的。</p>
+  <div class="card" id="m11-km">
+    <style>
+      #m11-km .m11-h{margin:0 0 10px;font-family:var(--f-display);font-size:1.15rem;color:var(--accent)}
+      #m11-km .m11-ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:10px;font-size:.92rem}
+      #m11-km select{background:var(--surface-2);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:4px 6px;font:inherit}
+      #m11-km input[type=range]{accent-color:var(--accent);vertical-align:middle;width:120px}
+      #m11-km canvas{width:100%;max-width:640px;height:auto;display:block;border-radius:12px;border:1px solid var(--line-2);cursor:crosshair;background:#0E0B07}
+      #m11-km .m11-hud{display:flex;flex-wrap:wrap;gap:6px 18px;font:600 .85rem var(--f-mono);color:var(--text-2);margin:10px 0 6px}
+      #m11-km .m11-hud b{color:var(--accent)}
+      #m11-km .m11-msg{font:.88rem/1.5 var(--f-mono);padding:8px 12px;border-left:3px solid var(--accent-2);background:var(--surface);min-height:44px;white-space:pre-wrap;border-radius:0 8px 8px 0}
+    </style>
+    <p class="m11-h">:ik-kubik: K-means 实验室</p>
+    <div class="m11-ctl">
+      <label>数据： <select class="m11-ds"><option value="b3">3 个簇（顾客）</option><option value="b5">5 个簇</option><option value="uneq">大小不同的簇</option><option value="moon">双半月</option><option value="ring">环中环</option></select></label>
+      <label>k = <b class="m11-kv">3</b> <input type="range" class="m11-k" min="1" max="8" value="3"></label>
+      <label>初始化： <select class="m11-init"><option value="rnd">随机点</option><option value="pp">k-means++</option></select></label>
+    </div>
+    <canvas class="m11-cv" width="640" height="400"></canvas>
+    <div class="row" style="margin-top:10px">
+      <button class="btn sm" type="button" data-a="new">新数据</button>
+      <button class="btn sm primary" type="button" data-a="seed">放置中心</button>
+      <button class="btn sm" type="button" data-a="as">1) 分配</button>
+      <button class="btn sm" type="button" data-a="up">2) 更新中心</button>
+      <button class="btn sm" type="button" data-a="auto">Avto</button>
+    </div>
+    <div class="m11-hud"><span>迭代 <b class="m11-it">0</b></span><span>Inertia（WCSS） <b class="m11-in">—</b></span><span>变化的点 <b class="m11-ch">—</b></span><span>下一步 <b class="m11-hl">放置中心</b></span></div>
+    <div class="m11-msg">数据已就绪。请点击“放置中心”。</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m11-km'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var cv=q('.m11-cv'), cx=cv.getContext('2d'), W=640, H=400, S=400;
+    var COL=['#F5B83D','#4FD1C5','#FB7185','#60A5FA','#A3E635','#C084FC','#F97316','#E879F9'];
+    var P=[],L=[],C=[],prevC=null,it=0,phase='bosh',timer=null,seed=11,R;
+    function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;var t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+    function g(){var u=1-R(),v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+    function cx2(v){return Math.max(.03,Math.min(1.57,v));} function cy2(v){return Math.max(.03,Math.min(.97,v));}
+    function make(kind){
+      R=rng(seed); P=[];
+      if(kind==='b3'||kind==='b5'){
+        var n=kind==='b3'?3:5, cs=[], guard=0;
+        while(cs.length<n&&guard<999){guard++;var c=[.2+1.2*R(),.18+.64*R()],ok=true;for(var i=0;i<cs.length;i++){if(Math.hypot(c[0]-cs[i][0],c[1]-cs[i][1])<.3)ok=false;} if(ok)cs.push(c);}
+        cs.forEach(function(c){for(var j=0;j<(n===3?45:30);j++)P.push([cx2(c[0]+g()*.065),cy2(c[1]+g()*.065)]);});
+      } else if(kind==='uneq'){
+        [[.45,.5,.15,120],[1.2,.25,.04,18],[1.25,.75,.04,18]].forEach(function(b){for(var j=0;j<b[3];j++)P.push([cx2(b[0]+g()*b[2]),cy2(b[1]+g()*b[2])]);});
+      } else if(kind==='moon'){
+        for(var j=0;j<160;j++){var t=Math.PI*R(),X,Y; if(j%2){X=Math.cos(t);Y=Math.sin(t);}else{X=1-Math.cos(t);Y=.5-Math.sin(t);} P.push([cx2(.2+(X+1)/3*1.2+g()*.025),cy2(.85-(Y+.5)/1.5*.7+g()*.025)]);}
+      } else {
+        for(var j=0;j<160;j++){var t=2*Math.PI*R(),r=j<55?.11:.34; P.push([cx2(.8+(r+g()*.018)*Math.cos(t)),cy2(.5+(r+g()*.018)*Math.sin(t))]);}
+      }
+      L=P.map(function(){return -1;});
+    }
+    function nearest(p){var b=0,bd=1e9;for(var j=0;j<C.length;j++){var dx=p[0]-C[j][0],dy=p[1]-C[j][1],d=dx*dx+dy*dy;if(d<bd){bd=d;b=j;}}return [b,bd];}
+    function inertia(){var s=0;for(var i=0;i<P.length;i++){if(L[i]>=0){var c=C[L[i]];s+=(P[i][0]-c[0])*(P[i][0]-c[0])+(P[i][1]-c[1])*(P[i][1]-c[1]);}}return s;}
+    function k(){return +q('.m11-k').value;}
+    function seedC(){
+      var r=rng((Date.now()^seed*7919)&0x7fffffff), kk=Math.min(k(),P.length); C=[];
+      if(q('.m11-init').value==='rnd'){var used={};while(C.length<kk){var i=Math.floor(r()*P.length);if(!used[i]){used[i]=1;C.push(P[i].slice());}}}
+      else{C.push(P[Math.floor(r()*P.length)].slice());while(C.length<kk){var D=P.map(function(p){return nearest(p)[1];}),Sm=D.reduce(function(a,b){return a+b;},0),t=r()*Sm,i=0;while(i<P.length-1&&t>D[i]){t-=D[i];i++;}C.push(P[i].slice());}}
+    }
+    function hexA(h,a){var n=parseInt(h.slice(1),16);return 'rgba('+(n>>16)+','+(n>>8&255)+','+(n&255)+','+a+')';}
+    function draw(){
+      cx.fillStyle='#0E0B07'; cx.fillRect(0,0,W,H);
+      if(C.length){for(var gx=0;gx<W;gx+=10)for(var gy=0;gy<H;gy+=10){var j=nearest([(gx+5)/S,(gy+5)/S])[0];cx.fillStyle=hexA(COL[j],.10);cx.fillRect(gx,gy,10,10);}}
+      for(var i=0;i<P.length;i++){cx.beginPath();cx.arc(P[i][0]*S,P[i][1]*S,3.3,0,7);cx.fillStyle=L[i]>=0?COL[L[i]]:'#8C836F';cx.fill();}
+      if(prevC){cx.setLineDash([4,4]);cx.lineWidth=1.5;prevC.forEach(function(c,j){if(!C[j])return;cx.strokeStyle=COL[j];cx.beginPath();cx.moveTo(c[0]*S,c[1]*S);cx.lineTo(C[j][0]*S,C[j][1]*S);cx.stroke();});cx.setLineDash([]);}
+      C.forEach(function(c,j){var x=c[0]*S,y=c[1]*S;cx.lineWidth=5;cx.strokeStyle='#14110C';cx.beginPath();cx.moveTo(x-8,y-8);cx.lineTo(x+8,y+8);cx.moveTo(x+8,y-8);cx.lineTo(x-8,y+8);cx.stroke();cx.lineWidth=2.5;cx.strokeStyle=COL[j];cx.stroke();cx.lineWidth=1.5;cx.beginPath();cx.arc(x,y,13,0,7);cx.stroke();});
+      cx.lineWidth=1;
+      q('.m11-it').textContent=it;
+      q('.m11-in').textContent=(C.length&&L.some(function(l){return l>=0;}))?inertia().toFixed(3):'—';
+      q('.m11-hl').textContent={bosh:'markazlarni tashlash',assign:'1) biriktirish',update:'2) markazni yangilash',done:'tugadi (konvergensiya)'}[phase];
+    }
+    function msg(t){q('.m11-msg').textContent=t;}
+    function stop(){if(timer){clearInterval(timer);timer=null;q('[data-a=auto]').textContent='Avto';}}
+    function reset(t){stop();L=P.map(function(){return -1;});C=[];prevC=null;it=0;phase='bosh';q('.m11-ch').textContent='—';draw();msg(t||'数据已就绪。请点击“放置中心”。');}
+    function doSeed(){if(!P.length)return;stop();L=P.map(function(){return -1;});seedC();prevC=null;it=0;phase='assign';q('.m11-ch').textContent='—';draw();
+      msg(C.length+'个中心已放置（'+(q('.m11-init').value==='pp'?'k-means++：每个后续中心从离已有中心较远的点中选取，概率与 D² 成正比':'随机点：两个中心可能落在同一个簇里')+').\nEndi «1) Biriktirish».');}
+    function doAssign(){
+      if(phase==='bosh'){msg('请先点击“放置中心”。');return false;}
+      if(phase==='update'){msg('分配已完成。接下来是“2) 更新中心”。');return false;}
+      if(phase==='done'){msg('算法已经停止。请用新的中心重新开始。');return false;}
+      var ch=0;for(var i=0;i<P.length;i++){var b=nearest(P[i])[0];if(L[i]!==b)ch++;L[i]=b;}
+      prevC=null;q('.m11-ch').textContent=ch;
+      if(ch===0&&it>0){phase='done';draw();msg('Biriktirish o‘zgarmadi — algoritm konvergensiyaga erishdi.\nInertia = '+inertia().toFixed(3)+'. Bu LOKAL minimum: «Markazlarni tashlash» ni yana bosib, natija o‘zgarishini tekshiring.');return false;}
+      phase='update';draw();msg(ch+' ta nuqta o‘z rangini oldi/almashtirdi. Har bir nuqta eng yaqin markazga biriktirildi.\nEndi «2) Markazni yangilash».');return true;
+    }
+    function doUpdate(){
+      if(phase!=='update'){msg(phase==='assign'?'需要先执行“1) 分配”。':(phase==='bosh'?'请先放置中心。':'Algoritm to‘xtagan.'));return false;}
+      prevC=C.map(function(c){return c.slice();});var s=C.map(function(){return [0,0,0];});
+      for(var i=0;i<P.length;i++){var l=L[i];if(l>=0){s[l][0]+=P[i][0];s[l][1]+=P[i][1];s[l][2]++;}}
+      var mv=0,emp=0;C=C.map(function(c,j){if(!s[j][2]){emp++;return c;}var n=[s[j][0]/s[j][2],s[j][1]/s[j][2]];mv=Math.max(mv,Math.hypot(n[0]-c[0],n[1]-c[1]));return n;});
+      it++;phase='assign';draw();msg('中心已移动到各自所含点的平均位置（虚线为移动路径）。最大位移：'+(mv*S).toFixed(1)+' px.'+(emp?'\nDiqqat: '+emp+'个中心没有分到任何点（空簇）——它保持在原位。':'')+'\nEndi yana «1) Biriktirish».');return true;
+    }
+    q('.m11-k').addEventListener('input',function(){q('.m11-kv').textContent=this.value;reset('k = '+this.value+'. Markazlarni qayta tashlang.');});
+    q('.m11-init').addEventListener('change',function(){reset('初始化方式已更改。请点击“放置中心”。');});
+    q('.m11-ds').addEventListener('change',function(){make(this.value);var v=this.value;
+      reset(v==='moon'||v==='ring'?'这些形状不是球形的。K-means 把簇看作围绕质心的“球”——请观察结果，并与 DBSCAN 对比。':(v==='uneq'?'Bitta katta va ikkita kichik to‘da. K-means katta to‘dani «bo‘lib», kichiklarni birlashtirib yuborishga moyil — k = 3 bilan sinang.':'数据已就绪。请点击“放置中心”。'));});
+    w.addEventListener('click',function(e){var a=e.target.getAttribute&&e.target.getAttribute('data-a');if(!a)return;
+      if(a==='new'){seed++;make(q('.m11-ds').value);reset();}
+      else if(a==='seed')doSeed();
+      else if(a==='as'){stop();doAssign();}
+      else if(a==='up'){stop();doUpdate();}
+      else if(a==='auto'){if(timer){stop();return;}if(phase==='bosh'||phase==='done')doSeed();e.target.textContent='To‘xtatish';
+        timer=setInterval(function(){var r=phase==='assign'?doAssign():doUpdate();if(!r&&phase==='done')stop();if(it>60)stop();},420);}
+    });
+    cv.addEventListener('click',function(e){var b=cv.getBoundingClientRect(),x=(e.clientX-b.left)*W/b.width/S,y=(e.clientY-b.top)*H/b.height/S;P.push([x,y]);L.push(-1);if(phase!=='bosh')phase='assign';prevC=null;draw();msg('Nuqta qo‘shildi ('+P.length+' ta). '+(C.length?'要分配它，请点击“1) 分配”。':''));});
+    make('b3');draw();
+  })();
+  </script>
+
+  <div class="callout tip"><span class="ct">k-means++ 带来了什么？</span><p>Arthur 和 Vassilvitskii（2007）提出的 <b>k-means++</b> 初始化，按与已有质心距离平方（D²）成正比的概率选取每个后续质心。仅这一初始化就能保证期望惯性至多比最优值差 <code>O(log k)</code> 倍，并显著减少“两个中心落在同一个簇里”的情况。在 scikit-learn 中它默认开启：<code>init="k-means++"</code>，此外会重新运行 <code>n_init</code> 次，选取惯性最小的解。</p></div>
+
+  <p>现在我们用 numpy 来“手工”编写 Lloyd 算法。场景：Tashkent 的快递服务把订单地址（km 坐标）围绕三个仓库分组。请注意，距离矩阵是通过广播（broadcasting）一行代码算出的。</p>
+  <div class="w-py" id="py-2" data-title="用 numpy 从零实现 K-means" data-desc="观察每次迭代中 inertia 是如何下降的。修改 seed 的值，用不同的初始化试一试。">
+  <script type="text/plain" class="kod">
+import numpy as np
+rng = np.random.default_rng(42)
+# 3 ta hudud atrofidagi 60 ta buyurtma manzili (km)
+X = np.vstack([rng.normal([2, 2], 0.6, (20, 2)),
+               rng.normal([7, 3], 0.7, (20, 2)),
+               rng.normal([4, 8], 0.6, (20, 2))])
+
+def kmeans(X, k, iters=20, seed=3):
+    r = np.random.default_rng(seed)
+    C = X[r.choice(len(X), k, replace=False)]                 # 1) boshlash
+    for t in range(iters):
+        D = ((X[:, None, :] - C[None, :, :]) ** 2).sum(axis=2)  # n x k masofalar kvadrati
+        L = D.argmin(axis=1)                                    # 2) biriktirish
+        J = D[np.arange(len(X)), L].sum()
+        print(f"iter {t}: inertia = {J:.2f}")
+        newC = np.array([X[L == j].mean(axis=0) if np.any(L == j) else C[j]
+                         for j in range(k)])                    # 3) yangilash
+        if np.allclose(newC, C):                                # 4) to‘xtash
+            break
+        C = newC
+    return C, L
+
+C, L = kmeans(X, 3)
+print("Markazlar (ombor joylari, km):\n", C.round(2))
+print("Klaster o‘lchamlari:", np.bincount(L))
+  </script></div>
+
+  <p>实际工作中我们用 scikit-learn 来运行 K-means。下面是 12 位顾客的 RFM 特征（R——天，F——订单数，M——千 soum）。特征用 <code>StandardScaler</code> 缩放，而簇的画像则以<b>原始单位</b>输出——业务人员看得懂的正是这个。</p>
+  <div class="w-py" id="py-3" data-title="RFM 细分：scikit-learn KMeans" data-desc="首次运行时会加载 scikit-learn（10–30 秒）。请给每个簇起一个业务名称：“VIP”“活跃”“沉睡”“流失”。">
+  <script type="text/plain" class="kod">
+import numpy as np
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans
+
+# R (oxirgi xariddan beri kun), F (buyurtmalar), M (ming so‘m)
+X = np.array([[2, 14, 620], [5, 11, 540], [3, 16, 700],
+              [40, 3, 180], [55, 2, 150], [35, 4, 210],
+              [10, 6, 2400], [12, 5, 2600], [8, 7, 2900],
+              [120, 1, 90], [150, 1, 60], [95, 2, 120]], dtype=float)
+
+Z = StandardScaler().fit_transform(X)
+km = KMeans(n_clusters=4, n_init=10, random_state=0).fit(Z)
+print("Yorliqlar:", km.labels_)
+print("Inertia (masshtablangan fazoda):", round(km.inertia_, 3))
+for j in range(4):
+    g = X[km.labels_ == j]
+    print(f"Klaster {j}: n={len(g)}  R={g[:, 0].mean():5.0f} kun  "
+          f"F={g[:, 1].mean():4.1f}  M={g[:, 2].mean():6.0f} ming so‘m")
+  </script></div>
+
+  <div class="table-wrap"><div class="cap">表 11.4　K-means：优点与缺点</div>
+  <table><thead><tr><th>优势</th><th>缺点</th></tr></thead><tbody>
+    <tr><td>简单且快速：<code>O(n·k·d·t)</code>，适合百万级的点（用 Mini-Batch K-means 还能处理更多）</td><td>需要预先给定 k</td></tr>
+    <tr><td>结果易懂：每个簇——一个质心（原型）</td><td>只能很好地找出凸的、近似球形且大小相近的簇</td></tr>
+    <tr><td>把新点归入某个簇的代价极低</td><td>离群值会把质心拉偏（平均值不稳健）</td></tr>
+    <tr><td>许多库中都有，SQL 和 Spark 中也有</td><td>只适用于数值特征；类别特征需要 K-modes 或 K-prototypes</td></tr>
+  </tbody></table></div>
+  <div class="callout note"><span class="ct">近亲</span><p><b>K-medoids（PAM）</b>不用平均值，而用真实的点（medoid）作为中心，并且能配合任意距离——对离群值更稳健，但速度更慢。<b>K-modes</b>对类别特征使用众数和匹配距离。<b>Mini-Batch K-means</b>每次迭代只用一小批样本——适合流式数据（通向第 12 讲的桥梁）。</p></div>
+
+  <h3>2. 层次聚类：亲缘关系树</h3>
+  <p>有时并不存在唯一“正确”的 k：把 hh.uz 上的职位先分为“IT”和“非 IT”，再把 IT 分为“backend”“frontend”“data”，这很自然。<b>层次聚类</b>一次就构建出整个层次结构。</p>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">凝聚式（自底向上，AGNES）</h4><p style="margin:0">每个点自成一个簇。每一步把<b>最近的两个簇</b>合并，直到只剩一个簇。这是实际中最常用的方式。</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent-2)">分裂式（自顶向下，DIANA）</h4><p style="margin:0">所有点是一个簇。每一步把最“多样”的簇一分为二。计算上更昂贵。</p></div>
+  </div>
+  <p>凝聚式方法的核心在于<b>如何度量两个簇之间的距离</b>（linkage）：</p>
+  <div class="table-wrap"><div class="cap">表 11.5　连接方式（linkage）准则</div>
+  <table><thead><tr><th>Linkage</th><th>公式：d(A, B)</th><th>特点</th></tr></thead><tbody>
+    <tr><td>Single（最近邻）</td><td><code>min d(a, b)</code>，a∈A，b∈B</td><td>能找出细长、弯曲的簇，但容易出现“链式效应”</td></tr>
+    <tr><td>Complete（最远邻）</td><td><code>max d(a, b)</code></td><td>紧凑、直径小的簇；对离群值敏感</td></tr>
+    <tr><td>Average（UPGMA）</td><td><code>(1/|A||B|) Σ Σ d(a, b)</code></td><td>介于 single 与 complete 之间的折中</td></tr>
+    <tr><td>Ward（1963）</td><td>birlashtirishdan keyingi WCSS o‘sishi: <code>(|A||B|/(|A|+|B|))·‖μ<sub>A</sub> − μ<sub>B</sub>‖²</code></td><td>最接近 K-means 的思想：大小相近的球形簇</td></tr>
+  </tbody></table></div>
+
+  <p>我们手工计算。一维例子：六名学生每周去图书馆的小时数 A=1、B=2.5、C=7、D=8、E=10、F=17。用 single linkage：</p>
+  <div class="grid c2">
+    <div class="table-wrap"><div class="cap">表 11.6　Single linkage 的步骤</div>
+    <table><thead><tr><th>步骤</th><th>合并</th><th>距离</th></tr></thead><tbody>
+      <tr><td>1</td><td>C + D</td><td>|8 − 7| = 1</td></tr>
+      <tr><td>2</td><td>A + B</td><td>|2.5 − 1| = 1.5</td></tr>
+      <tr><td>3</td><td>{C,D} + E</td><td>min(3, 2) = 2</td></tr>
+      <tr><td>4</td><td>{A,B} + {C,D,E}</td><td>min = 7 − 2.5 = 4.5</td></tr>
+      <tr><td>5</td><td>全部 + F</td><td>17 − 10 = 7</td></tr>
+    </tbody></table></div>
+    <figure class="fig" style="margin:0">
+      <svg viewBox="0 0 600 260" role="img" aria-label="Single linkage 树状图">
+        <g font-family="JetBrains Mono, monospace" font-size="13">
+          <line x1="30" y1="220" x2="30" y2="40" stroke="#8C836F"/>
+          <g fill="#8C836F" text-anchor="end"><text x="24" y="224">0</text><text x="24" y="174">2</text><text x="24" y="124">4</text><text x="24" y="74">6</text></g>
+          <g stroke="#F5B83D" stroke-width="2.5" fill="none">
+            <path d="M260 220V195H340V220M300 195V170"/>
+            <path d="M60 220V182.5H140V220"/>
+            <path d="M300 170H420V220M360 170V107.5"/>
+            <path d="M100 182.5V107.5H360"/>
+            <path d="M230 107.5V45H540V220"/>
+          </g>
+          <line x1="30" y1="145" x2="580" y2="145" stroke="#4FD1C5" stroke-width="2" stroke-dasharray="6 5"/>
+          <text x="575" y="138" fill="#4FD1C5" text-anchor="end">在 h = 3 处切开 → 3 个簇</text>
+          <g fill="#F4EEE2" text-anchor="middle"><text x="60" y="242">A</text><text x="140" y="242">B</text><text x="260" y="242">C</text><text x="340" y="242">D</text><text x="420" y="242">E</text><text x="540" y="242">F</text></g>
+        </g>
+      </svg>
+      <figcaption><b>图 11.1。</b>树状图：纵轴——合并距离。在 h = 3 处切开，得到：{A,B}、{C,D,E}、{F}。</figcaption>
+    </figure>
+  </div>
+  <p>现在用 SciPy 以四种 linkage 处理同样的数据。<code>linkage()</code> 返回的每一行就是一次合并：<code>[i, j, 高度, 大小]</code>；索引 0–5 是原始点，从 6 开始是新形成的簇。你能解释一下，在 complete linkage 中第 4 步的高度为什么变成了 9 吗？</p>
+  <div class="w-py" id="py-4" data-title="SciPy：比较 linkage 类型" data-desc="改变 method，把 fcluster 中的 t=3 换成 2。">
+  <script type="text/plain" class="kod">
+import numpy as np
+from scipy.cluster.hierarchy import linkage, fcluster
+
+X = np.array([[1.0], [2.5], [7.0], [8.0], [10.0], [17.0]])   # A..F
+for usul in ["single", "complete", "average", "ward"]:
+    Z = linkage(X, method=usul)
+    print(usul.upper())
+    for i, j, h, n in Z:
+        print(f"  {int(i)} + {int(j)}  balandlik={h:.2f}  hajm={int(n)}")
+    print("  3 klaster:", fcluster(Z, t=3, criterion="maxclust"))
+  </script></div>
+  <div class="callout warn"><span class="ct">代价</span><p>朴素的凝聚式算法需要 <code>O(n²)</code> 的内存（距离矩阵）和 <code>O(n³)</code> 的时间；借助优先队列可降到 <code>O(n² log n)</code>。对 100 000 位顾客来说，仅距离矩阵就有 10<sup>10</sup> 个元素——这是层次方法的主要限制。对于大数据，先用 K-means 得到几百个“微簇”，再对它们做层次合并（BIRCH 的思想）。</p></div>
+
+  <h3>3. DBSCAN：哪里密度高，哪里就是簇</h3>
+  <p>想象一张 Tashkent 地铁站周围的打车订单地图：稠密的“斑块”可以是任意形状，它们之间则是稀疏、随机的订单。K-means 会把这些稀疏的点也硬塞进某个簇。而 Ester、Kriegel、Sander 和 Xu（1996）提出的 <b>DBSCAN</b>（Density-Based Spatial Clustering of Applications with Noise）会把它们划为<b>噪声</b>。</p>
+  <div class="grid c2">
+    <div>
+      <div class="callout def"><span class="ct">定义</span><p><b>eps 邻域：</b> <code>N<sub>eps</sub>(p) = {q : d(p, q) ≤ eps}</code>。<br><b>核心点（core）：</b> <code>|N<sub>eps</sub>(p)| ≥ minPts</code>（自身也计入）。<br><b>边界点（border）：</b> 自己不是核心点，但属于某个核心点的 eps 邻域。<br><b>噪声点（noise）：</b> 既不是核心点，也不是边界点。<br><b>密度可达：</b> 如果能通过一串核心点从 p 到达 q。</p></div>
+    </div>
+    <figure class="fig" style="margin:0">
+      <svg viewBox="0 0 320 220" role="img" aria-label="DBSCAN 的点类型">
+        <g font-family="Work Sans, sans-serif" font-size="12">
+          <circle cx="110" cy="110" r="55" fill="rgba(245,184,61,.10)" stroke="#F5B83D" stroke-dasharray="5 4"/>
+          <circle cx="110" cy="110" r="7" fill="#F5B83D"/>
+          <circle cx="80" cy="90" r="5" fill="#F5B83D"/><circle cx="135" cy="85" r="5" fill="#F5B83D"/><circle cx="95" cy="140" r="5" fill="#F5B83D"/><circle cx="140" cy="130" r="5" fill="#F5B83D"/>
+          <circle cx="210" cy="120" r="55" fill="rgba(79,209,197,.07)" stroke="#4FD1C5" stroke-dasharray="5 4"/>
+          <circle cx="160" cy="112" r="6" fill="none" stroke="#4FD1C5" stroke-width="2.5"/>
+          <line x1="110" y1="110" x2="160" y2="112" stroke="#8C836F" stroke-dasharray="3 3"/>
+          <g stroke="#FB7185" stroke-width="2.5"><line x1="270" y1="40" x2="282" y2="52"/><line x1="282" y1="40" x2="270" y2="52"/></g>
+          <text x="110" y="196" fill="#F5B83D" text-anchor="middle">核心点（minPts = 4）</text>
+          <text x="215" y="196" fill="#4FD1C5" text-anchor="middle">chegara</text>
+          <text x="276" y="72" fill="#FB7185" text-anchor="middle">shovqin</text>
+          <text x="60" y="58" fill="#C8BEA8">eps</text>
+          <line x1="110" y1="110" x2="70" y2="72" stroke="#C8BEA8"/>
+        </g>
+      </svg>
+      <figcaption><b>图 11.2。</b>核心点、边界点和噪声点。</figcaption>
+    </figure>
+  </div>
+  <p>算法：取一个尚未访问的点；如果它是核心点，就新建一个簇，并把所有从它出发密度可达的点（用 BFS）加入；否则暂时标记为噪声（之后如果发现它与某个核心点相邻，就变为边界点）。借助空间索引（KD 树、R 树），平均复杂度接近 <code>O(n log n)</code>，最坏情况为 <code>O(n²)</code>。</p>
+
+  <h3>模拟器：玩转 eps 和 minPts</h3>
+  <p>拖动滑块——聚类会立刻重新计算。大圆圈——核心点，小圆圈——边界点，红色叉号——噪声。点击任意一个点：会显示它的 eps 圆和邻居数。下方的<b>k 距离图</b>是选择 eps 的经典方法：排序后的距离曲线上陡然出现的“肘部”高度就是一个好的 eps 候选值。</p>
+  <div class="card" id="m11-db">
+    <style>
+      #m11-db .m11-h{margin:0 0 10px;font-family:var(--f-display);font-size:1.15rem;color:var(--accent-2)}
+      #m11-db .m11-ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:10px;font-size:.92rem}
+      #m11-db select{background:var(--surface-2);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:4px 6px;font:inherit}
+      #m11-db input[type=range]{accent-color:var(--accent-2);vertical-align:middle;width:130px}
+      #m11-db canvas{width:100%;max-width:640px;height:auto;display:block;border-radius:12px;border:1px solid var(--line-2);background:#0E0B07}
+      #m11-db .m11-cv{cursor:pointer}
+      #m11-db .m11-kd{margin-top:8px}
+      #m11-db .m11-hud{display:flex;flex-wrap:wrap;gap:6px 18px;font:600 .85rem var(--f-mono);color:var(--text-2);margin:10px 0 6px}
+      #m11-db .m11-hud b{color:var(--accent-2)}
+      #m11-db .m11-msg{font:.88rem/1.5 var(--f-mono);padding:8px 12px;border-left:3px solid var(--accent);background:var(--surface);min-height:44px;white-space:pre-wrap;border-radius:0 8px 8px 0}
+    </style>
+    <p class="m11-h">:ik-qidiruv: DBSCAN 密度扫描器</p>
+    <div class="m11-ctl">
+      <label>数据： <select class="m11-ds"><option value="moon">双半月 + 噪声</option><option value="ring">环中环 + 噪声</option><option value="b3">3 个簇 + 噪声</option><option value="dens">密度不同</option></select></label>
+      <label>eps = <b class="m11-ev">0.080</b> <input type="range" class="m11-e" min="0.02" max="0.22" step="0.005" value="0.08"></label>
+      <label>minPts = <b class="m11-mv">5</b> <input type="range" class="m11-m" min="2" max="15" value="5"></label>
+      <button class="btn sm" type="button" data-a="new">新数据</button>
+    </div>
+    <canvas class="m11-cv" width="640" height="400"></canvas>
+    <canvas class="m11-kd" width="640" height="130"></canvas>
+    <div class="m11-hud"><span>簇 <b class="m11-nc">0</b></span><span>核心点 <b class="m11-nco">0</b></span><span>边界点 <b class="m11-nb">0</b></span><span>噪声 <b class="m11-nn">0</b></span></div>
+    <div class="m11-msg">请点击任意一个点。</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m11-db'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var cv=q('.m11-cv'),cx=cv.getContext('2d'),kd=q('.m11-kd'),kx=kd.getContext('2d'),S=400;
+    var COL=['#F5B83D','#4FD1C5','#60A5FA','#A3E635','#C084FC','#F97316','#E879F9','#FDE68A','#5EEAD4','#93C5FD'];
+    var P=[],lab=[],core=[],nb=[],sel=-1,seed=5,R;
+    function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;var t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+    function g(){var u=1-R(),v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+    function make(kind){
+      R=rng(seed);P=[];
+      if(kind==='moon'){for(var j=0;j<200;j++){var t=Math.PI*R(),X,Y;if(j%2){X=Math.cos(t);Y=Math.sin(t);}else{X=1-Math.cos(t);Y=.5-Math.sin(t);}P.push([.2+(X+1)/3*1.2+g()*.03,.85-(Y+.5)/1.5*.7+g()*.03]);}}
+      else if(kind==='ring'){for(var j=0;j<210;j++){var t=2*Math.PI*R(),r=j<70?.11:.34;P.push([.8+(r+g()*.017)*Math.cos(t),.5+(r+g()*.017)*Math.sin(t)]);}}
+      else if(kind==='b3'){[[.35,.35],[1.15,.3],[.8,.72]].forEach(function(c){for(var j=0;j<60;j++)P.push([c[0]+g()*.06,c[1]+g()*.06]);});}
+      else {for(var j=0;j<110;j++)P.push([.45+g()*.05,.45+g()*.05]);for(var j=0;j<60;j++)P.push([1.15+g()*.13,.55+g()*.13]);}
+      for(var j=0;j<22;j++)P.push([.05+1.5*R(),.05+.9*R()]);
+      P=P.filter(function(p){return p[0]>.01&&p[0]<1.59&&p[1]>.01&&p[1]<.99;});
+    }
+    function run(){
+      var eps=+q('.m11-e').value,mp=+q('.m11-m').value,n=P.length,e2=eps*eps;
+      nb=P.map(function(p){var a=[];for(var j=0;j<n;j++){var dx=p[0]-P[j][0],dy=p[1]-P[j][1];if(dx*dx+dy*dy<=e2)a.push(j);}return a;});
+      core=nb.map(function(a){return a.length>=mp;});lab=P.map(function(){return -2;});var c=0;
+      for(var i=0;i<n;i++){if(lab[i]!==-2)continue;if(!core[i]){lab[i]=-1;continue;}lab[i]=c;var qu=nb[i].slice();
+        while(qu.length){var j=qu.pop();if(lab[j]===-1)lab[j]=c;if(lab[j]!==-2)continue;lab[j]=c;if(core[j])Array.prototype.push.apply(qu,nb[j]);}c++;}
+      var nco=core.filter(Boolean).length,nn=lab.filter(function(l){return l===-1;}).length;
+      q('.m11-nc').textContent=c;q('.m11-nco').textContent=nco;q('.m11-nb').textContent=n-nco-nn;q('.m11-nn').textContent=nn;
+      draw();drawK(mp,eps);
+    }
+    function draw(){
+      cx.fillStyle='#0E0B07';cx.fillRect(0,0,640,400);var eps=+q('.m11-e').value;
+      if(sel>=0){cx.beginPath();cx.arc(P[sel][0]*S,P[sel][1]*S,eps*S,0,7);cx.fillStyle='rgba(245,184,61,.10)';cx.fill();cx.strokeStyle='#F5B83D';cx.setLineDash([5,4]);cx.stroke();cx.setLineDash([]);
+        nb[sel].forEach(function(j){cx.beginPath();cx.moveTo(P[sel][0]*S,P[sel][1]*S);cx.lineTo(P[j][0]*S,P[j][1]*S);cx.strokeStyle='rgba(244,238,226,.35)';cx.stroke();});}
+      for(var i=0;i<P.length;i++){var x=P[i][0]*S,y=P[i][1]*S;
+        if(lab[i]===-1){cx.strokeStyle='#FB7185';cx.lineWidth=2;cx.beginPath();cx.moveTo(x-4,y-4);cx.lineTo(x+4,y+4);cx.moveTo(x+4,y-4);cx.lineTo(x-4,y+4);cx.stroke();cx.lineWidth=1;continue;}
+        var col=COL[lab[i]%COL.length];cx.beginPath();cx.arc(x,y,core[i]?4.2:3,0,7);
+        if(core[i]){cx.fillStyle=col;cx.fill();}else{cx.strokeStyle=col;cx.lineWidth=2;cx.stroke();cx.lineWidth=1;}}
+    }
+    function drawK(mp,eps){
+      var n=P.length,d=[];for(var i=0;i<n;i++){var a=[];for(var j=0;j<n;j++){if(j!==i)a.push(Math.hypot(P[i][0]-P[j][0],P[i][1]-P[j][1]));}a.sort(function(x,y){return x-y;});d.push(a[Math.min(mp-2,a.length-1)]);}
+      d.sort(function(x,y){return x-y;});var mx=Math.max(.25,d[d.length-1]),Wk=640,Hk=130;
+      kx.fillStyle='#0E0B07';kx.fillRect(0,0,Wk,Hk);kx.strokeStyle='#4FD1C5';kx.lineWidth=2;kx.beginPath();
+      d.forEach(function(v,i){var x=40+i/(n-1)*590,y=Hk-18-Math.min(v,mx)/mx*(Hk-30);if(i)kx.lineTo(x,y);else kx.moveTo(x,y);});kx.stroke();kx.lineWidth=1;
+      var ye=Hk-18-Math.min(eps,mx)/mx*(Hk-30);kx.strokeStyle='#F5B83D';kx.setLineDash([6,4]);kx.beginPath();kx.moveTo(40,ye);kx.lineTo(632,ye);kx.stroke();kx.setLineDash([]);
+      kx.fillStyle='#C8BEA8';kx.font='12px JetBrains Mono, monospace';kx.fillText((mp-1)+'近邻距离（已排序）',44,14);kx.fillStyle='#F5B83D';kx.fillText('eps',8,ye+4);
+    }
+    function msgFor(i){var mp=+q('.m11-m').value,t=core[i]?'YADRO':(lab[i]===-1?'SHOVQIN':'CHEGARA');
+      q('.m11-msg').textContent='Tanlangan nuqta: '+t+'. eps-doirada '+nb[i].length+' ta nuqta (o‘zi bilan), minPts = '+mp+'.\n'+(core[i]?'邻居数 ≥ minPts——它会让簇“生长”。':(lab[i]===-1?'邻居很少，且不靠近任何核心点——不属于任何簇。':'自己不是核心点，但属于某个核心点的邻居——位于簇的边缘。'));}
+    q('.m11-e').addEventListener('input',function(){q('.m11-ev').textContent=(+this.value).toFixed(3);run();if(sel>=0)msgFor(sel);});
+    q('.m11-m').addEventListener('input',function(){q('.m11-mv').textContent=this.value;run();if(sel>=0)msgFor(sel);});
+    q('.m11-ds').addEventListener('change',function(){make(this.value);sel=-1;run();q('.m11-msg').textContent=this.value==='dens'?'两个簇的密度不同：同一个 eps 无法同时适合两者。这是 DBSCAN 的主要弱点（解决办法：OPTICS、HDBSCAN）。':'请点击任意一个点。';});
+    q('[data-a=new]').addEventListener('click',function(){seed++;make(q('.m11-ds').value);sel=-1;run();});
+    cv.addEventListener('click',function(e){var b=cv.getBoundingClientRect(),x=(e.clientX-b.left)*640/b.width/S,y=(e.clientY-b.top)*400/b.height/S,bi=-1,bd=1e9;
+      P.forEach(function(p,i){var d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;bi=i;}});if(bd<.05){sel=bi;draw();msgFor(bi);}});
+    make('moon');run();
+  })();
+  </script>
+
+  <p>现在在 scikit-learn 中，用同样的“半月”数据比较这两种算法。这里真实标签是已知的（数据是人造的），所以我们可以计算 <b>ARI</b>（Adjusted Rand Index——外部质量指标：1——完全吻合，接近 0——随机）。真实项目中不会有这样的“答案”。</p>
+  <div class="w-py" id="py-5" data-title="K-means 与 DBSCAN：半月形数据" data-desc="把 eps 分别改为 0.1 和 0.4 试试：簇的数量会怎样变化？">
+  <script type="text/plain" class="kod">
+import numpy as np
+from sklearn.datasets import make_moons
+from sklearn.cluster import KMeans, DBSCAN
+from sklearn.metrics import adjusted_rand_score
+
+X, y = make_moons(n_samples=300, noise=0.06, random_state=1)
+km = KMeans(n_clusters=2, n_init=10, random_state=0).fit_predict(X)
+db = DBSCAN(eps=0.2, min_samples=5).fit_predict(X)
+
+print("K-means ARI:", round(adjusted_rand_score(y, km), 3))
+print("DBSCAN  ARI:", round(adjusted_rand_score(y, db), 3))
+print("DBSCAN yorliqlari:", sorted(set(db)), " (-1 = shovqin)")
+print("Shovqin nuqtalar soni:", int((db == -1).sum()))
+  </script></div>
+
+  <div class="table-wrap"><div class="cap">表 11.7　三种算法的比较</div>
+  <table><thead><tr><th>标准</th><th>K-means</th><th>层次聚类（凝聚式）</th><th>DBSCAN</th></tr></thead><tbody>
+    <tr><td>需要指定 k 吗？</td><td>ha</td><td>否（选择切割树的高度）</td><td>否（需给出 eps、minPts）</td></tr>
+    <tr><td>簇的形状</td><td>凸的、球形</td><td>取决于 linkage</td><td>任意形状</td></tr>
+    <tr><td>噪声 / 离群值</td><td>所有点都归入某个簇</td><td>成为单独的小分支</td><td>有明确的“噪声”标记</td></tr>
+    <tr><td>复杂性</td><td><code>O(nkdt)</code>——非常快</td><td><code>O(n²)</code> 内存，<code>O(n² log n)</code>…<code>O(n³)</code> 时间</td><td>借助索引约为 <code>O(n log n)</code></td></tr>
+    <tr><td>密度不同</td><td>yomon</td><td>o‘rtacha</td><td>差（只有一个 eps）→ HDBSCAN</td></tr>
+    <tr><td>结果的稳定性</td><td>取决于初始化</td><td>deterministik</td><td>基本上是确定性的（边界点取决于顺序）</td></tr>
+    <tr><td>典型应用</td><td>RFM 细分、图像颜色量化</td><td>文档/基因分类体系、小规模数据</td><td>GPS 点、异常检测、空间数据</td></tr>
+  </tbody></table></div>
+
+  <div class="w-quiz" data-title="11.2 节：选择算法"><script type="application/json">
+  [{"q":"需要从 Yandex Go 订单的 GPS 点中找出城市里任意形状的“热点”，并剔除随机订单。哪种算法最合适？","o":["DBSCAN","K-means","使用 Ward linkage 的层次聚类","都不行——只能用分类"],"a":0,"e":"能识别任意形状并分离噪声——这正是基于密度的方法的强项。"},
+   {"q":"在 K-means 的迭代中，inertia 如何变化？","o":["永远不会增大","每次至少下降 10%","Tasodifiy o‘zgaradi","第一次迭代时增大，之后下降"],"a":0,"e":"分配和更新都不会使 J 增大——所以算法会在有限步内（在局部最小值处）停止。"},
+   {"q":"Single linkage 的著名“毛病”是什么？","o":["链式效应：两个簇通过一条细细的点链被合并在一起","只能找出球形的簇","需要事先指定 k","单独标记噪声"],"a":0,"e":"最近点对的距离可能通过一个“桥梁”点把两个大群体连在一起。"},
+   {"q":"在 DBSCAN 中，一个点不是核心点，但属于某个核心点的 eps 邻域。它是什么点？","o":["Chegara (border)","Shovqin","Markaz","Medoid"],"a":0,"e":"边界点属于该簇，但不会让簇再向外“生长”。"}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="簇的数量与可视化分析" data-sub="主题 11.3">
+  <h2>确定聚类数量与可视化分析</h2>
+  <p class="lead-p">营销总监问：“我们的顾客能分成几个细分群体——3 个还是 7 个？”对这个问题，不能回答“算法是这么说的”，而要用<b>可度量的指标</b>和<b>看得见的证据</b>来回答。</p>
+
+  <h3>内部质量指标</h3>
+  <p>既然没有标签，我们就从簇本身来度量质量：组内有多紧密（cohesion，内聚性），组与组之间分得有多开（separation，分离性）。</p>
+  <div class="table-wrap"><div class="cap">表 11.8　选择簇数量的指标</div>
+  <table><thead><tr><th>标准</th><th>公式 / 思路</th><th>如何解读</th></tr></thead><tbody>
+    <tr><td>肘部法（elbow）</td><td>k = 1, 2, … 时惯性 <code>J(k)</code> 的曲线图</td><td>J 总是下降；选取下降速度明显变缓的“肘部”点</td></tr>
+    <tr><td>轮廓系数 Silhouette（Rousseeuw，1987）</td><td><code>s(i) = (b(i) − a(i)) / max(a(i), b(i))</code>；a——到本簇内其他点的平均距离，b——到最近的其他簇的平均距离</td><td>取平均 s 最大的 k；s &gt; 0.5——结构良好，s &lt; 0.25——几乎没有结构</td></tr>
+    <tr><td>Davies–Bouldin 指数</td><td><code>DB = (1/k) Σ<sub>i</sub> max<sub>j≠i</sub> (σ<sub>i</sub> + σ<sub>j</sub>) / d(μ<sub>i</sub>, μ<sub>j</sub>)</code></td><td>越<b>小</b>越好</td></tr>
+    <tr><td>Calinski–Harabasz 指数</td><td><code>CH = [tr(B)/(k − 1)] / [tr(W)/(n − k)]</code>——簇间方差与簇内方差之比</td><td>越<b>大</b>越好</td></tr>
+    <tr><td>Gap 统计量（Tibshirani 等，2001）</td><td>把真实数据的 <code>log J(k)</code> 与随机均匀数据的同一数值作比较</td><td>与随机情形“差别最大”的 k</td></tr>
+    <tr><td>业务标准</td><td>这个细分群体能管理吗？你会为每一个群体做单独的促销吗？</td><td>如果不能为 7 个细分群体做 7 种不同的活动，那 7 个簇就没有用</td></tr>
+  </tbody></table></div>
+
+  <div class="callout tip"><span class="ct">手工计算 Silhouette</span><p>点 <code>x = (0, 0)</code>；本簇内的其他点 <code>(0, 1)</code> 和 <code>(1, 0)</code> → <code>a = (1 + 1)/2 = 1</code>。最近的其他簇的点 <code>(4, 0)</code> 和 <code>(0, 4)</code> → <code>b = 4</code>。于是 <code>s = (4 − 1)/4 = 0.75</code>——该点牢牢地归在自己的簇里。</p></div>
+
+  <h3>模拟器：当肘部法与 silhouette 意见不一时</h3>
+  <p>左边——数据（颜色按 silhouette 选出的 k 着色），中间——肘部曲线，右边——平均 silhouette。改变“真实簇数”并增大<b>离散度</b>：当簇相互重叠时，这些指标会如何“迷路”？</p>
+  <div class="card" id="m11-elb">
+    <style>
+      #m11-elb .m11-ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:10px;font-size:.92rem}
+      #m11-elb input[type=range]{accent-color:var(--accent);vertical-align:middle;width:120px}
+      #m11-elb canvas{width:100%;max-width:640px;height:auto;display:block;border-radius:12px;border:1px solid var(--line-2);background:#0E0B07}
+      #m11-elb .m11-msg{font:.88rem/1.5 var(--f-mono);padding:8px 12px;border-left:3px solid var(--accent-2);background:var(--surface);min-height:44px;white-space:pre-wrap;border-radius:0 8px 8px 0;margin-top:10px}
+    </style>
+    <div class="m11-ctl">
+      <label>真实簇数：<b class="m11-tv">4</b> <input type="range" class="m11-t" min="2" max="6" value="4"></label>
+      <label>离散度：<b class="m11-sv">0.050</b> <input type="range" class="m11-s" min="0.025" max="0.13" step="0.005" value="0.05"></label>
+      <button class="btn sm primary" type="button" data-a="new">新数据</button>
+    </div>
+    <canvas width="640" height="260"></canvas>
+    <div class="m11-msg">正在计算…</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m11-elb'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var cv=q('canvas'),cx=cv.getContext('2d'),seed=3,R;
+    var COL=['#F5B83D','#4FD1C5','#FB7185','#60A5FA','#A3E635','#C084FC','#F97316','#E879F9'];
+    function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;var t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+    function g(){var u=1-R(),v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+    function gen(K,sp){R=rng(seed*31+K);var cs=[],guard=0,P=[];while(cs.length<K&&guard<2000){guard++;var c=[.15+.7*R(),.15+.7*R()],ok=true;for(var i=0;i<cs.length;i++)if(Math.hypot(c[0]-cs[i][0],c[1]-cs[i][1])<.24)ok=false;if(ok)cs.push(c);}
+      cs.forEach(function(c){for(var j=0;j<35;j++)P.push([c[0]+g()*sp,c[1]+g()*sp]);});return P;}
+    function d2(a,b){return (a[0]-b[0])*(a[0]-b[0])+(a[1]-b[1])*(a[1]-b[1]);}
+    function km(P,k,r){var C=[P[Math.floor(r()*P.length)].slice()];
+      while(C.length<k){var D=P.map(function(p){var m=1e9;C.forEach(function(c){m=Math.min(m,d2(p,c));});return m;}),S=D.reduce(function(a,b){return a+b;},0),t=r()*S,i=0;while(i<P.length-1&&t>D[i]){t-=D[i];i++;}C.push(P[i].slice());}
+      var L=[];for(var it=0;it<30;it++){var ch=0;P.forEach(function(p,i){var b=0,bd=1e9;C.forEach(function(c,j){var d=d2(p,c);if(d<bd){bd=d;b=j;}});if(L[i]!==b)ch++;L[i]=b;});
+        var s=C.map(function(){return [0,0,0];});P.forEach(function(p,i){s[L[i]][0]+=p[0];s[L[i]][1]+=p[1];s[L[i]][2]++;});C=C.map(function(c,j){return s[j][2]?[s[j][0]/s[j][2],s[j][1]/s[j][2]]:c;});if(!ch)break;}
+      var J=0;P.forEach(function(p,i){J+=d2(p,C[L[i]]);});return {L:L,J:J};}
+    function sil(P,L,k){var n=P.length,tot=0;for(var i=0;i<n;i++){var sm=new Array(k).fill(0),cn=new Array(k).fill(0);for(var j=0;j<n;j++){if(i===j)continue;sm[L[j]]+=Math.sqrt(d2(P[i],P[j]));cn[L[j]]++;}
+      if(!cn[L[i]])continue;var a=sm[L[i]]/cn[L[i]],b=1e9;for(var c=0;c<k;c++){if(c!==L[i]&&cn[c])b=Math.min(b,sm[c]/cn[c]);}tot+=(b-a)/Math.max(a,b);}return tot/n;}
+    function run(){
+      var K=+q('.m11-t').value,sp=+q('.m11-s').value,P=gen(K,sp),r=rng(seed*7+1),res=[];
+      for(var k=1;k<=8;k++){var best=null;for(var t=0;t<4;t++){var o=km(P,k,r);if(!best||o.J<best.J)best=o;}best.s=k>1?sil(P,best.L,k):null;res[k]=best;}
+      var J1=res[1].J,J8=res[8].J,el=2,ed=-1;for(var k=2;k<8;k++){var x=(k-1)/7,y=(res[k].J-J8)/(J1-J8),dd=Math.abs(-x-y+1)/Math.SQRT2;if(y<1-x&&dd>ed){ed=dd;el=k;}}
+      var sb=2;for(var k=3;k<=8;k++)if(res[k].s>res[sb].s)sb=k;
+      cx.fillStyle='#0E0B07';cx.fillRect(0,0,640,260);cx.font='12px JetBrains Mono, monospace';
+      var Lb=res[sb].L;P.forEach(function(p,i){cx.beginPath();cx.arc(10+p[0]*190,30+p[1]*200,2.6,0,7);cx.fillStyle=COL[Lb[i]];cx.fill();});
+      cx.fillStyle='#C8BEA8';cx.fillText('ma’lumot (k='+sb+')',10,16);
+      cx.strokeStyle='rgba(255,255,255,.15)';cx.strokeRect(220,30,195,200);cx.strokeRect(440,30,190,200);
+      cx.fillStyle='#C8BEA8';cx.fillText('inertia J(k)',224,16);cx.fillText('silhouette s(k)',444,16);
+      function px(k){return 232+(k-1)/7*172;} function py(J){return 222-(J/J1)*184;}
+      cx.strokeStyle='#F5B83D';cx.lineWidth=2;cx.beginPath();for(var k=1;k<=8;k++){if(k===1)cx.moveTo(px(k),py(res[k].J));else cx.lineTo(px(k),py(res[k].J));}cx.stroke();cx.lineWidth=1;
+      for(var k=1;k<=8;k++){cx.beginPath();cx.arc(px(k),py(res[k].J),k===el?6:3.5,0,7);cx.fillStyle=k===el?'#4FD1C5':'#F5B83D';cx.fill();cx.fillStyle='#8C836F';cx.fillText(k,px(k)-4,246);}
+      var mxs=Math.max(.05,res[sb].s);for(var k=2;k<=8;k++){var x=452+(k-2)*25,h=Math.max(0,res[k].s)/Math.max(.8,mxs)*180;cx.fillStyle=k===sb?'#F5B83D':'rgba(79,209,197,.55)';cx.fillRect(x,222-h,18,h);cx.fillStyle='#8C836F';cx.fillText(k,x+5,246);}
+      q('.m11-msg').textContent='Haqiqiy to‘dalar: '+K+'.  Tirsak: k = '+el+'.  Silhouette maksimumi: k = '+sb+' (s = '+res[sb].s.toFixed(3)+').\n'+
+        (el===K&&sb===K?'两个指标都找到了真实值——簇分得很开。':'指标与真实值不一致：簇相互重叠，或肘部不明显。这种情况下，要把多个指标 + 业务逻辑 + 可视化分析结合起来使用。')+
+        (res[sb].s<.25?'\nOgohlantirish: s < 0.25 — ma’lumotda kuchli klaster tuzilmasi yo‘q.':'');
+    }
+    q('.m11-t').addEventListener('input',function(){q('.m11-tv').textContent=this.value;run();});
+    q('.m11-s').addEventListener('input',function(){q('.m11-sv').textContent=(+this.value).toFixed(3);run();});
+    q('[data-a=new]').addEventListener('click',function(){seed++;run();});
+    run();
+  })();
+  </script>
+
+  <p>现在在 scikit-learn 中做同样的分析。请一起看表里的四列：在哪个 k 处 inertia 的下降变缓，silhouette 和 CH 最大，而 DB 最小？</p>
+  <div class="w-py" id="py-6" data-title="选择 k：四个指标放在一张表里" data-desc="把 cluster_std 增大到 2.5，观察各指标如何变化。">
+  <script type="text/plain" class="kod">
+import numpy as np
+from sklearn.datasets import make_blobs
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score, davies_bouldin_score, calinski_harabasz_score
+
+X, _ = make_blobs(n_samples=400, centers=4, cluster_std=1.1, random_state=7)
+print(" k   inertia  silhouette    DB      CH")
+for k in range(2, 9):
+    km = KMeans(n_clusters=k, n_init=10, random_state=0).fit(X)
+    s = silhouette_score(X, km.labels_)
+    db = davies_bouldin_score(X, km.labels_)
+    ch = calinski_harabasz_score(X, km.labels_)
+    print(f"{k:2d} {km.inertia_:9.1f}   {s:6.3f}   {db:6.2f} {ch:8.0f}  " + "#" * int(s * 40))
+  </script></div>
+
+  <h3>可视化分析：让簇“被看见”、让簇“开口说话”</h3>
+  <p>光有数字还不够——需要把簇看出来，并翻译成业务语言。主要的可视化工具：</p>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">二维投影</h4><p style="margin:0">高维数据用 <b>PCA</b>（线性）或 <b>t-SNE / UMAP</b>（非线性）投影到平面上，并按簇给点上色。注意：在 t-SNE 中，簇之间的距离和大小可能没有意义。</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">画像表与“snake plot”</h4><p style="margin:0">对每个簇给出各特征的平均值（原始单位）及其与总体平均值之比。细分群体的名称就从这张表中产生：“VIP”“沉睡”“精打细算”。</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Silhouette 图</h4><p style="margin:0">每个点的 s(i) 值，按簇排序后画成水平条形。负值的条形——被错误分配的点。</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">树状图与热力图</h4><p style="margin:0">在层次聚类中，树状图 + 行按簇排序的热力图（clustermap）能让你一眼看出分组结构。</p></div>
+  </div>
+  <p>下面的代码用 pandas 构建簇画像和 PCA 投影。即使没有绘图库也能看：PCA 坐标会被画成文本形式的“scatter”（数字——簇）。</p>
+  <div class="w-py" id="py-7" data-title="画像表 + PCA 投影" data-desc="根据画像表给每个簇起名。把 n_clusters 改为 3，看看画像如何变化。">
+  <script type="text/plain" class="kod">
+import warnings
+warnings.filterwarnings("ignore")      # pandas ogohlantirishlarini yashiramiz
+import numpy as np
+import pandas as pd
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans
+from sklearn.decomposition import PCA
+
+df = pd.DataFrame({
+    "R_kun":   [2, 5, 3, 40, 55, 35, 10, 12, 8, 120, 150, 95, 4, 60],
+    "F_soni":  [14, 11, 16, 3, 2, 4, 6, 5, 7, 1, 1, 2, 12, 3],
+    "M_ming":  [620, 540, 700, 180, 150, 210, 2400, 2600, 2900, 90, 60, 120, 580, 160],
+    "chegirma_ulushi": [.10, .15, .08, .60, .70, .55, .05, .02, .04, .30, .20, .40, .12, .65]})
+Z = StandardScaler().fit_transform(df)
+df["klaster"] = KMeans(n_clusters=4, n_init=10, random_state=0).fit_predict(Z)
+
+profil = df.groupby("klaster").mean().round(2)
+profil["soni"] = df["klaster"].value_counts().sort_index()
+print(profil, "\n")
+
+P = PCA(n_components=2).fit(Z)
+xy = P.transform(Z)
+print("PCA: izohlangan dispersiya ulushi =", P.explained_variance_ratio_.round(3))
+W, H = 48, 14
+grid = [[" "] * W for _ in range(H)]
+mn, mx = xy.min(axis=0), xy.max(axis=0)
+for (a, b), c in zip(xy, df["klaster"]):
+    i = int((b - mn[1]) / (mx[1] - mn[1] + 1e-9) * (H - 1))
+    j = int((a - mn[0]) / (mx[0] - mn[0] + 1e-9) * (W - 1))
+    grid[H - 1 - i][j] = str(c)
+print("+" + "-" * W + "+")
+for row in grid:
+    print("|" + "".join(row) + "|")
+print("+" + "-" * W + "+")
+  </script></div>
+
+  <div class="callout info"><span class="ct">聚类与数据仓库</span><p>找到的细分群体会作为新属性——<code>segment</code>，写入仓库中的<b>顾客维度表</b>（dim_mijoz）。细分群体会随时间变化，所以把它作为缓慢变化维度（SCD 第 2 类）保存很方便：“该顾客 3 月是 VIP，8 月变成了沉睡”。此后任何 OLAP 报表都可以按细分群体的切面来生成。</p></div>
+
+  <div class="w-match" data-title="指标及其解读"><script type="application/json">
+  [["Inertia (WCSS)","随着 k 增大总是下降——仅凭它自己无法选出 k"],["Silhouette = 0.71","簇分得清楚且紧凑"],["Silhouette ≈ 0","该点位于两个簇的边界上"],["Davies–Bouldin","越小越好"],["Calinski–Harabasz","簇间方差与簇内方差之比，越大越好"],["t-SNE proyeksiyasi","faqat vizual tekshiruv uchun; masofalarini so‘zma-so‘z talqin qilmang"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="常见错误" data-sub="注意">
+  <h2>常见错误</h2>
+  <div class="table-wrap"><table><thead><tr><th>错误</th><th>后果</th><th>正确的方式</th></tr></thead><tbody>
+    <tr><td>不缩放特征就使用 K-means / DBSCAN</td><td>簇由单位最大的特征（金额，soum）决定</td><td><code>StandardScaler</code>、<code>RobustScaler</code>或 min-max；对数变换（用于金额）</td></tr>
+    <tr><td>把类别编码为 0, 1, 2, … 再取欧氏距离</td><td>“Andijan”与“Namangan”之间会凭空出现虚假的顺序和距离</td><td>one-hot + Jaccard/Gower，或 K-modes / K-prototypes</td></tr>
+    <tr><td>把簇编号当作顺序</td><td>得出“第 2 簇比第 1 簇好”这种毫无意义的结论</td><td>簇编号只是名字；含义要由画像表来给出</td></tr>
+    <tr><td>只用一次随机初始化就运行 K-means</td><td>陷入糟糕的局部最小值，每次结果都不同</td><td>k-means++，<code>n_init ≥ 10</code>，记录 <code>random_state</code></td></tr>
+    <tr><td>只相信肘部图</td><td>肘部常常不明确——属于主观选择</td><td>silhouette、DB、CH + 业务标准 + 稳定性检验（bootstrap）</td></tr>
+    <tr><td>不处理离群值就运行 K-means</td><td>一个“亿万富翁顾客”会自成一个簇，或把质心拉偏</td><td>先用 DBSCAN / IQR 把异常值分离出来，或使用 K-medoids</td></tr>
+    <tr><td>在特征很多（几百列）的数据上直接使用欧氏距离</td><td>“维度灾难”：所有距离都趋于相近</td><td>先做 PCA / 特征选择，或使用余弦距离</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="巩固" data-sub="练习">
+  <h2>巩固</h2>
+  <div class="minut"><h4>// 1 分钟记住</h4><ol>
+    <li>聚类属于无监督：从无标签的数据中按相似性找出分组；结果需要专家解读。</li>
+    <li>距离的选择和<b>缩放</b>决定了簇。</li>
+    <li>K-means：分配 ↔ 更新，inertia 单调下降，结果是局部最小值；k-means++ 和 n_init 有帮助。</li>
+    <li>层次聚类：linkage（single、complete、average、Ward）+ 树状图；<code>O(n²)</code> 内存。</li>
+    <li>DBSCAN：eps + minPts；核心点 / 边界点 / 噪声点；任意形状，但只能有一种密度。</li>
+    <li>选择 k：肘部 + silhouette + DB/CH + 业务逻辑；可视化：PCA、画像表。</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-savat:</span><b>零售</b>按 RFM 对 Korzinka 和 Makro 的顾客做细分，并为每个细分群体提供各自的折扣卡。</div>
+    <div><span class="e">:ik-karta:</span><b>银行</b>按消费结构给 Humo 银行卡持卡人分组；不属于任何一组的交易——欺诈候选对象。</div>
+    <div><span class="e">:ik-avtobus:</span><b>城市交通</b>对地铁和公交乘客的进出时间做聚类，区分“上班族”“学生”“游客”客流。</div>
+  </div>
+  <div class="w-tf" data-title="对还是错？"><script type="application/json">
+  [{"s":"在 K-means 中，增大 k 时，最佳 inertia 永远不会增大。","a":true,"e":"Ko‘proq markaz — har nuqtaga yaqinroq markaz. k = n bo‘lsa, inertia 0 ga teng. Shu sabab inertia yolg‘iz o‘zi k ni tanlay olmaydi."},
+   {"s":"DBSCAN 需要事先给定簇的数量。","a":false,"e":"簇的数量由 eps 和 minPts 的结果自然得出。"},
+   {"s":"Ward linkage 在合并两个簇时使 WCSS 的增量最小。","a":true,"e":"因此 Ward 的结果与 K-means 相似。"},
+   {"s":"如果 silhouette 值接近 −1，说明该点很好地归入了自己的簇。","a":false,"e":"负值——该点离其他簇更近，也就是被错误地分配了。"},
+   {"s":"在层次聚类中，从同一棵树状图的不同高度切开，可以得到不同的 k。","a":true,"e":"这种方法的主要便利之处：层次结构只需构建一次，之后再选 k。"}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="代码任务" data-sub="实践">
+  <h2>代码任务</h2>
+  <p class="lead-p">你将用纯 Python 编写算法的“内核”——不使用库。写好每道题后，点击<b>检查</b>按钮。输出格式必须与示例一致。</p>
+  <div class="w-py" id="py-8" data-title="1. 最近的质心（分配步骤）" data-desc="第 1 行是点“x y”，第 2 行是 k，接下来 k 行是质心。输出“Klaster: j”（从 0 开始计数）和“Masofa: d”（保留 2 位小数）。若距离相等，取索引较小的。" data-stdin="1 1\n3\n0 0\n5 5\n1 2">
+  <script type="text/plain" class="kod">
+x, y = map(float, input().split())
+k = int(input())
+# davom ettiring
+  </script>
+  <script type="application/json" class="testlar">[{"in":"1 1\n3\n0 0\n5 5\n1 2","out":"Klaster: 2\nMasofa: 1.00","nom":"3 markaz"},{"in":"10 2\n2\n0 0\n9 9","out":"Klaster: 1\nMasofa: 7.07","nom":"2 markaz"},{"in":"4 4\n2\n2 4\n6 4","out":"Klaster: 0\nMasofa: 2.00","nom":"teng masofa — kichik indeks"}]</script>
+  <script type="text/plain" class="yechim">
+x, y = map(float, input().split())
+k = int(input())
+best, bd = -1, None
+for j in range(k):
+    cx, cy = map(float, input().split())
+    d = ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5
+    if bd is None or d < bd:
+        best, bd = j, d
+print("Klaster:", best)
+print(f"Masofa: {bd:.2f}")
+  </script></div>
+
+  <div class="w-py" id="py-9" data-title="2. 更新质心与 WCSS" data-desc="第 1 行是 n，随后是 n 个点“x y”。输出簇的质心以及该簇的 WCSS 值（平方偏差之和），精确到 2 位小数。" data-stdin="3\n1 2\n3 4\n5 6">
+  <script type="text/plain" class="kod">
+n = int(input())
+pts = [tuple(map(float, input().split())) for _ in range(n)]
+# Markaz: (mx, my)  va  WCSS: ...
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\n1 2\n3 4\n5 6","out":"Markaz: (3.00, 4.00)\nWCSS: 16.00"},{"in":"4\n0 0\n2 0\n0 2\n2 2","out":"Markaz: (1.00, 1.00)\nWCSS: 8.00"},{"in":"1\n7 -3","out":"Markaz: (7.00, -3.00)\nWCSS: 0.00","nom":"bitta nuqta"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+pts = [tuple(map(float, input().split())) for _ in range(n)]
+mx = sum(p[0] for p in pts) / n
+my = sum(p[1] for p in pts) / n
+wcss = sum((p[0] - mx) ** 2 + (p[1] - my) ** 2 for p in pts)
+print(f"Markaz: ({mx:.2f}, {my:.2f})")
+print(f"WCSS: {wcss:.2f}")
+  </script></div>
+
+  <div class="boss">
+    <h3>Boss level：单个点的 silhouette 值</h3>
+    <p>第 1 行是点“x y”。第 2 行是该点所在簇中的<b>其他</b>点，第 3 行是最近的其他簇的点——两行都采用 <code>x1 y1;x2 y2;…</code> 的格式。输出 <code>a</code>、<code>b</code> 和 <code>s</code>，保留 3 位小数。<span class="xp">+40 XP</span></p>
+    <div class="w-py" id="py-10" data-title="3. Silhouette s(i)" data-stdin="0 0\n0 1;1 0\n4 0;0 4">
+    <script type="text/plain" class="kod">
+def nuqtalar(satr):
+    return [tuple(map(float, p.split())) for p in satr.split(";")]
+
+x, y = map(float, input().split())
+A = nuqtalar(input())
+B = nuqtalar(input())
+# a, b, s ni hisoblang
+    </script>
+    <script type="application/json" class="testlar">[{"in":"0 0\n0 1;1 0\n4 0;0 4","out":"a = 1.000\nb = 4.000\ns = 0.750","nom":"yaxshi biriktirilgan"},{"in":"2 0\n0 0\n3 0","out":"a = 2.000\nb = 1.000\ns = -0.500","nom":"noto‘g‘ri klasterda"},{"in":"1 1\n1 2;2 1;2 2\n5 5","out":"a = 1.138\nb = 5.657\ns = 0.799"}]</script>
+    <script type="text/plain" class="yechim">
+def nuqtalar(satr):
+    return [tuple(map(float, p.split())) for p in satr.split(";")]
+
+x, y = map(float, input().split())
+A = nuqtalar(input())
+B = nuqtalar(input())
+d = lambda p: ((x - p[0]) ** 2 + (y - p[1]) ** 2) ** 0.5
+a = sum(map(d, A)) / len(A)
+b = sum(map(d, B)) / len(B)
+s = (b - a) / max(a, b)
+print(f"a = {a:.3f}")
+print(f"b = {b:.3f}")
+print(f"s = {s:.3f}")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="结业测试" data-sub="检测">
+  <h2>结业测试</h2>
+  <div class="w-quiz" data-title="讲座 11 结业测试"><script type="application/json">
+  [{"q":"为什么聚类属于无监督学习？","o":["训练时不使用正确答案（标签）","模型没有任何参数","只处理文本","结果无需人来检查"],"a":0,"e":"在无监督学习中只给出 x，没有 y（标签）。"},
+   {"q":"K-means 最小化的目标函数是哪个？","o":["Σ Σ ‖x − μ<sub>j</sub>‖²（簇内平方偏差之和）","簇之间的最小距离","Silhouette koeffitsienti","Klasterlar soni"],"a":0,"e":"即 inertia 或 WCSS。"},
+   {"q":"一个特征以 soum 计量（几十万），另一个以件数计量（1–20）。运行 K-means 之前该怎么做？","o":["缩放（z-score 或 min-max）","什么都不用做——算法会自己适应","交换列的顺序","把 k 增大一倍"],"a":0,"e":"否则欧氏距离会完全被以 soum 计量的特征主导。"},
+   {"q":"k-means++ 的核心思想是什么？","o":["每个后续的初始质心，以 D² 为概率，从离已有质心较远的点中选取","质心总是从坐标原点开始","每次迭代 k 加 1","把 medoid 作为中心"],"a":0,"e":"Bu boshlanish sifatini oshiradi va O(log k) yaqinlik kafolatini beradi."},
+   {"q":"在高度 h 处水平切开树状图，会得到什么？","o":["由合并距离小于 h 的那些组构成的簇集合","最佳的 linkage 类型","每个点的 silhouette 值","Klaster markazlarini"],"a":0,"e":"切割线所穿过的竖线数量——就是簇的数量。"},
+   {"q":"哪种 linkage 最容易出现“链式效应”？","o":["Single","Complete","Ward","Average"],"a":0,"e":"Single linkage 会通过一个最近点对把两个群体连接起来。"},
+   {"q":"在 DBSCAN 中，如果 eps 选得太小，通常会怎样？","o":["很多点被标记为噪声，并出现许多小簇","所有点合并为一个簇","算法会询问 k","Natija o‘zgarmaydi"],"a":0,"e":"eps 太大则相反——所有点会合并成一个簇。"},
+   {"q":"Silhouette uchun a(i) = 2 va b(i) = 5. s(i) = ?","o":["0.6","0.4","−0.6","2.5"],"a":0,"e":"(5 − 2) / max(2, 5) = 3/5 = 0.6."},
+   {"q":"按 Davies–Bouldin 指数，哪个 k 更优？","o":["指数最小的","指数最大的","指数最接近 1 的","Indeks 0.5 bo‘lgan"],"a":0,"e":"DB 度量的是簇内离散度与质心间距离之比——越小越好。"},
+   {"q":"哪种方法能正确分开两个同心环形的簇？","o":["DBSCAN（配合合适的 eps）","K-means","使用 Ward linkage 的层次聚类","K-medoids"],"a":0,"e":"Markazga asoslangan usullar qavariq klaster faraz qiladi; zichlik usuli shaklga bog‘liq emas."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="复习题" data-sub="问答">
+  <h2>复习题</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>聚类与分类有什么区别？</summary><p>分类是在有标签的数据上预测事先已知的类别；聚类是在无标签的数据上自行发现分组，并通过内部指标和专家解读来评估其质量。</p></details>
+    <details class="qa"><summary>请说出聚类无监督特性带来的 4 个优势。</summary><p>不需要标签；能发现新的、意料之外的细分群体；能压缩数据（k 个原型）；能分离出异常；还能为其他模型提供新特征并加速标注。</p></details>
+    <details class="qa"><summary>为什么在基于距离的聚类之前必须做缩放？</summary><p>在欧氏距离中，取值范围大的特征会占据平方和；缩放使所有特征的贡献相等。</p></details>
+    <details class="qa"><summary>请说明 Lloyd 算法的步骤及其停止的原因。</summary><p>初始化 → 把每个点分配给最近的质心 → 把质心移到平均位置 → 重复，直到分配不再变化。每一步都不会使 inertia 增大，而划分的个数有限——所以算法会在有限步内停在局部最小值。</p></details>
+    <details class="qa"><summary>K-means 在哪些数据上效果不好？</summary><p>非球形的簇（半月形、环形）、大小和密度差异悬殊的簇、离群值很多的情形，以及类别特征。</p></details>
+    <details class="qa"><summary>请比较 single、complete、average 和 Ward linkage。</summary><p>Single——最近点对（细长的簇，链式效应）；complete——最远点对（紧凑的簇）；average——所有点对的平均值（折中）；Ward——合并时 WCSS 的增量（结果与 K-means 相近）。</p></details>
+    <details class="qa"><summary>在 DBSCAN 中，核心点、边界点和噪声点是如何确定的？</summary><p>核心点：在半径 eps 内至少有 minPts 个点。边界点：不是核心点，但属于某个核心点的 eps 邻域。噪声点：两者都不是。</p></details>
+    <details class="qa"><summary>如何选择参数 eps？</summary><p>k 距离图：把每个点到其第 (minPts − 1) 个最近邻的距离排序后画出，取曲线上陡然转折（肘部）处的高度作为 eps；然后再用可视化和业务逻辑检验结果。</p></details>
+    <details class="qa"><summary>Silhouette 系数如何计算，又如何解读？</summary><p>s = (b − a) / max(a, b); a — o‘z klasteridagi o‘rtacha masofa, b — eng yaqin begona klastergacha o‘rtacha masofa. 1 ga yaqin — yaxshi, 0 — chegarada, manfiy — noto‘g‘ri klasterda.</p></details>
+    <details class="qa"><summary>你会如何向业务方展示聚类结果？</summary><p>画像表（每个簇各特征的原始单位平均值和规模）、给细分群体起有意义的名字、PCA/t-SNE 投影、为每个细分群体制定具体的行动方案；并把细分群体作为顾客维度的属性写入仓库。</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="自主学习" data-sub="任务">
+  <h2>自主学习</h2>
+  <p>课程大纲中的自主学习主题（5 学时）：<b>“数据挖掘中的关联规则（Apriori 算法）。聚类算法：构建 K-means 和 Hierarchical clustering 模型。”</b>本讲涵盖该主题中的聚类部分（Apriori——在第 9 讲）。</p>
+  <ol class="num-list">
+    <li>为你所选方案的数据自己建一个 20–40 行的表格（或从公开来源获取），并对特征做缩放。</li>
+    <li>运行 K-means（k = 2…8）和使用 Ward linkage 的层次聚类；制作肘部、silhouette 和 Davies–Bouldin 的对比表。</li>
+    <li>针对选定的 k，提交画像表、PCA 投影（文本形式或图形均可）和树状图；为每个细分群体命名，并写出一条业务建议。</li>
+  </ol>
+  <div class="w-variant" data-title="个人任务"><script type="application/json">
+  ["Uzum Market 顾客：按 R、F、M 和退货订单占比进行细分。","Korzinka 门店：按每日小票数、平均客单价、面积和晚间销售占比分组。","Payme 用户：按每月支付次数以及公共事业 / 手机 / P2P 的占比划分行为细分群体。","Tashkent 地铁站：按每小时客流量画像（早晨、中午、傍晚）进行聚类。","hh.uz vakansiyalari: maosh, talab qilingan tajriba, masofaviy ish belgisi bo‘yicha guruhlar.","大学生：基于 6 门课程的成绩划分学习画像（理工型、人文型、混合型）。","Humo 银行卡交易：按金额、时间、MCC 类别聚类，并用 DBSCAN 把噪声作为异常来分析。","Makro 门店商品：按价格、销售速度、毛利率和季节性划分品类组合。","my.gov.uz xizmatlari: murojaatlar soni, o‘rtacha bajarilish vaqti va rad etish ulushi bo‘yicha guruhlash.","移动运营商用户：按通话分钟数、短信、流量（GB）和漫游划分套餐细分群体。","Andijan 州各区：按人口、学校、医疗机构和互联网覆盖情况划分社会聚类。","Yandex Go / 打车订单坐标：用 DBSCAN 找出“热点”，并与 K-means 作比较。"]
+  </script></div>
+  <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
+  <table><thead><tr><th>标准</th><th>分数</th></tr></thead><tbody>
+    <tr><td>数据已准备好：已缩放，类别已正确编码，离群值已处理</td><td>1</td></tr>
+    <tr><td>K-means 和层次聚类实现正确，代码有注释</td><td>1</td></tr>
+    <tr><td>k 的选择至少有三个指标（肘部、silhouette、DB 或 CH）作为依据</td><td>1</td></tr>
+    <tr><td>可视化分析：画像表、投影、树状图</td><td>1</td></tr>
+    <tr><td>细分群体已命名，并为每个群体写出了业务建议</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="小结" data-sub="总结">
+  <h2>小结</h2>
+  <div class="takeaways">
+    <div><b>无监督</b>聚类无需标签即可工作：发现、压缩、异常检测、细分。</div>
+    <div><b>距离 + 缩放</b>簇的形状由距离和特征的尺度决定。</div>
+    <div><b>K-means</b>分配 ↔ 更新；inertia 下降；局部最小值；k-means++ 和 n_init。</div>
+    <div><b>层次聚类</b>Linkage + 树状图；k 可以事后再选；O(n²) 内存。</div>
+    <div><b>DBSCAN</b>eps 和 minPts；任意形状并能识别噪声；在密度不同时表现吃力。</div>
+    <div><b>选择 k</b>肘部、silhouette、Davies–Bouldin、Calinski–Harabasz 与业务逻辑相结合。</div>
+    <div><b>可视化分析</b>画像表、PCA/t-SNE、silhouette 图、树状图。</div>
+    <div><b>回到仓库</b>细分群体作为属性写入顾客维度，并用于 OLAP 分析。</div>
+  </div>
+</section>
+<section class="final" id="natija">
+  <h2>你的本课成绩</h2>
+  <p style="color:var(--text-2);margin:0">成绩保存在此浏览器中。请阅读所有章节，完成练习和任务。</p>
+  <div class="stats" id="finalStats"></div>
+  <div id="finalList" class="row"></div>
+  <h3>我的笔记</h3>
+  <div class="notes-box"></div>
+  <div class="row" style="margin-top:16px"><button class="btn sm" id="resetBtn" type="button">↻ 清除成绩</button></div>
+</section>
+<nav class="pager"><a class="prev" href="10_Malumotlarni_intellektual_tahlil_qilishda_tasniflash_va_basho.html"><small>← 上一课</small><b>讲座 10. 智能数据分析中的分类与预测模型</b></a><a class="next" href="12_Intellektual_tahlil_oqimi_va_real_vaqtli_ishlovlar.html"><small>下一课 →</small><b>讲座 12. 智能分析流与实时处理</b></a></nav>
+<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · 依据《数据仓库与数据挖掘》课程大纲（DWDM2106）· 安集延国立大学 · <a href="../index.html">课程页面</a> · <a href="https://eduhakimov.github.io/?lang=zh" rel="author">:ik-uy: 首页 · eduhakimov.github.io</a></footer>
+</main>
+</div>
+<button class="icon-btn to-top" type="button" aria-label="返回顶部">↑</button>
+<script>
+/* ===== Dasturlash asoslari — interaktiv dars dvigateli ===== */
+(function(){
+"use strict";
+var META = {};
+try{ META = JSON.parse(document.getElementById('lesson-meta').textContent); }catch(e){}
+var LID = 'dm26:' + (META.id || location.pathname);
+var store = {
+  get:function(k,d){ try{ var v = localStorage.getItem(LID+':'+k); return v===null?d:JSON.parse(v);}catch(e){return d;} },
+  set:function(k,v){ try{ localStorage.setItem(LID+':'+k, JSON.stringify(v)); }catch(e){} }
+};
+window.KG = {store:store, meta:META, toast:toast, shuffle:shuffle, prefix:'dm26:', setScore:function(a,b,c,d){setScore(a,b,c,d);}, refresh:function(){renderFinal();}};
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+function el(tag,cls,html){var e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e;}
+function shuffle(a){a=a.slice(); for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t;} return a;}
+function readJSON(w){ var s=w.querySelector('script[type="application/json"]'); if(!s) return null; try{return JSON.parse(s.textContent);}catch(e){ console.error('JSON xato', w, e); return null;} }
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var tt;
+function toast(msg){ var t=$('.toast'); if(!t){t=el('div','toast');document.body.appendChild(t);} t.innerHTML=msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(function(){t.classList.remove('show');},2200); }
+
+/* ---- theme ---- */
+var root=document.documentElement;
+function applyTheme(t){ root.setAttribute('data-theme',t); try{localStorage.setItem('dm26:theme',t);}catch(e){} }
+var savedTheme='dark'; try{savedTheme=localStorage.getItem('dm26:theme')||'dark';}catch(e){}
+applyTheme(savedTheme);
+var tb=$('#themeBtn'); if(tb) tb.addEventListener('click',function(){applyTheme(root.getAttribute('data-theme')==='light'?'dark':'light');});
+
+/* ---- scores registry ---- */
+var SCORES = {}; // id -> {got,total,label}
+function setScore(id,got,total,label){ SCORES[id]={got:got,total:total,label:label}; store.set('score:'+id,SCORES[id]); renderFinal(); }
+
+/* ---- sections & toc ---- */
+var secs=$$('main .sec');
+var tocList=$('#tocList');
+secs.forEach(function(s,i){
+  if(!s.id) s.id='s'+(i+1);
+  var h=s.querySelector('h2');
+  if(h && !s.querySelector('.sec-head')){
+    var head=el('div','sec-head');
+    var no=el('div','sec-no', s.getAttribute('data-no') || String(i+1));
+    var wrap=el('div');
+    if(s.dataset.sub){ wrap.appendChild(el('span','sec-sub',esc(s.dataset.sub))); }
+    h.parentNode.insertBefore(head,h); wrap.appendChild(h); head.appendChild(no); head.appendChild(wrap);
+  }
+  if(tocList){
+    var a=el('a',null,'<span class="dot">✓</span><span>'+esc(s.dataset.toc || (h?h.textContent:'章节'))+'</span>');
+    a.href='#'+s.id; a.dataset.for=s.id; tocList.appendChild(a);
+  }
+});
+var seen=store.get('seen',{}); store.set('secTotal',secs.length);
+function markSeen(id){ if(!seen[id]){ seen[id]=1; store.set('seen',seen); } var a=$('.toc a[data-for="'+id+'"]'); if(a) a.classList.add('seen'); updateTocProg(); }
+function updateTocProg(){ var n=secs.filter(function(s){return seen[s.id];}).length; var p=secs.length?Math.round(n/secs.length*100):0; var b=$('#tocBar'); if(b) b.style.width=p+'%'; var t=$('#tocPct'); if(t) t.textContent=n+' / '+secs.length+' 个章节'; renderFinal(); }
+Object.keys(seen).forEach(function(id){var a=$('.toc a[data-for="'+id+'"]'); if(a)a.classList.add('seen');});
+if('IntersectionObserver' in window){
+  var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ $$('.toc a').forEach(function(a){a.classList.toggle('active',a.dataset.for===e.target.id);}); } }); },{rootMargin:'-30% 0px -60% 0px'});
+  secs.forEach(function(s){io.observe(s);});
+  var io2=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ var s=e.target; s._t=setTimeout(function(){markSeen(s.id);},2500);} else { clearTimeout(e.target._t);} }); },{threshold:.35});
+  secs.forEach(function(s){io2.observe(s);});
+}
+updateTocProg();
+var toc=$('.toc'), scrim=$('.scrim');
+var tg=$('#tocBtn'); if(tg) tg.addEventListener('click',function(){toc.classList.add('open');scrim.classList.add('show');});
+if(scrim) scrim.addEventListener('click',function(){toc.classList.remove('open');scrim.classList.remove('show');});
+$$('.toc a').forEach(function(a){a.addEventListener('click',function(){toc.classList.remove('open');scrim&&scrim.classList.remove('show');});});
+
+/* read progress + to top */
+var rp=$('.read-progress'), top=$('.to-top');
+window.addEventListener('scroll',function(){ var h=document.documentElement; var p=h.scrollTop/(h.scrollHeight-h.clientHeight)*100; if(rp) rp.style.width=p+'%'; if(top) top.classList.toggle('show',h.scrollTop>900); },{passive:true});
+if(top) top.addEventListener('click',function(){window.scrollTo({top:0});});
+
+/* ---- tabs ---- */
+$$('.tabs').forEach(function(t){
+  var tabs=$$(':scope > .tab',t); var list=el('div','tab-list'); list.setAttribute('role','tablist');
+  tabs.forEach(function(tab,i){ var b=el('button','tab-btn',esc(tab.dataset.label||('标签页 '+(i+1)))); b.type='button'; b.setAttribute('role','tab');
+    b.addEventListener('click',function(){ tabs.forEach(function(x,j){x.classList.toggle('on',j===i); list.children[j].setAttribute('aria-selected',j===i);}); });
+    list.appendChild(b); });
+  t.insertBefore(list,t.firstChild); if(tabs.length){tabs[0].classList.add('on'); list.children[0].setAttribute('aria-selected','true');}
+});
+/* ---- qa numbering ---- */
+$$('.qa-list').forEach(function(l){ $$('details.qa',l).forEach(function(d,i){ var s=d.querySelector('summary'); if(s) s.setAttribute('data-n',i+1); }); });
+$$('details.qa, details.acc').forEach(function(d){ var s=d.querySelector('summary'); if(!s) return; if(!d.querySelector('.acc-body')){ var b=el('div','acc-body'); while(s.nextSibling) b.appendChild(s.nextSibling); d.appendChild(b);} });
+
+/* ---- widget shell helper ---- */
+var wcount=0;
+function shell(w,badge,defTitle){
+  wcount++; var id=w.id||('w'+wcount); w.id=id; w.classList.add('widget');
+  var head=el('div','w-head','<span class="w-badge">'+esc(badge)+'</span><span class="w-title">'+esc(w.dataset.title||defTitle)+'</span><span class="w-score"></span>');
+  w.insertBefore(head,w.firstChild);
+  if(w.dataset.desc){ head.insertAdjacentElement('afterend',el('p','w-desc',w.dataset.desc)); }
+  return id;
+}
+
+/* ---- QUIZ ---- */
+$$('.w-quiz').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'测试','检验你的知识');
+  var body=el('div'); w.appendChild(body);
+  var L='ABCDEFG'; var answers=[]; var cur=0;
+  var items=data.map(function(q,qi){
+    var it=el('div','q-item'); it.innerHTML='<div class="q-num">问题 '+(qi+1)+' / '+data.length+'</div><div class="q-text">'+q.q+'</div>';
+    var opts=el('div','q-opts'); var order=shuffle(q.o.map(function(o,i){return i;}));
+    order.forEach(function(oi,k){ var b=el('button','q-opt','<span class="k">'+L[k]+'</span><span>'+q.o[oi]+'</span>'); b.type='button'; b.dataset.i=oi;
+      b.addEventListener('click',function(){ if(answers[qi]!=null) return; answers[qi]=oi;
+        $$('.q-opt',opts).forEach(function(x){x.disabled=true; if(+x.dataset.i===q.a) x.classList.add('right');});
+        if(oi!==q.a) b.classList.add('wrong');
+        var fb=it.querySelector('.fb'); fb.className='fb show '+(oi===q.a?'ok':'no'); fb.innerHTML=(oi===q.a?'<b>正确！</b> ':'<b>错误。</b> ')+(q.e||'');
+        dots(); nextBtn.disabled=false; upd(); });
+      opts.appendChild(b); });
+    it.appendChild(opts); it.appendChild(el('div','fb')); body.appendChild(it); return it; });
+  var nav=el('div','q-nav'); var dotsEl=el('div','q-dots'); var prevBtn=el('button','btn sm','← 上一页'); var nextBtn=el('button','btn sm primary','下一页 →');
+  prevBtn.type=nextBtn.type='button';
+  nav.appendChild(prevBtn); nav.appendChild(dotsEl); nav.appendChild(nextBtn); w.appendChild(nav);
+  var res=el('div','q-result'); w.appendChild(res);
+  function dots(){ dotsEl.innerHTML=''; data.forEach(function(q,i){ var d=el('i'); if(answers[i]!=null) d.className=answers[i]===q.a?'ok':'no'; if(i===cur) d.classList.add('cur'); dotsEl.appendChild(d); }); }
+  function show(i){ cur=i; items.forEach(function(x,j){x.classList.toggle('on',j===i);}); prevBtn.disabled=i===0; nextBtn.disabled=answers[i]==null; nextBtn.textContent=i===data.length-1?'结果':'下一页 →'; dots(); }
+  function upd(){ var got=answers.filter(function(a,i){return a===data[i].a;}).length; var done=answers.filter(function(a){return a!=null;}).length; $('.w-score',w).textContent=got+' / '+data.length; if(done===data.length) setScore(id,got,data.length,w.dataset.title||'测试'); }
+  function finish(){ var got=answers.filter(function(a,i){return a===data[i].a;}).length; var p=Math.round(got/data.length*100);
+    items.forEach(function(x){x.classList.remove('on');}); nav.style.display='none';
+    var msg=p>=86?'优秀！你已经很好地掌握了本主题。':p>=71?'成绩不错。回顾一下你答错的题目。':p>=56?'及格。请再读一遍本主题。':'请重新阅读本主题，然后再做一次测试。';
+    res.innerHTML='<div class="q-ring" style="--p:'+p+'"><span>'+p+'%</span></div><h3 style="margin:0">'+got+' 个正确答案（共 '+data.length+' 题）</h3><p style="color:var(--text-2)">'+msg+'</p><button class="btn" type="button">↻ 重做</button>';
+    res.classList.add('on'); res.querySelector('button').addEventListener('click',reset); }
+  function reset(){ answers=[]; res.classList.remove('on'); nav.style.display=''; items.forEach(function(it){ $$('.q-opt',it).forEach(function(b){b.disabled=false;b.classList.remove('right','wrong');}); var fb=it.querySelector('.fb'); fb.className='fb'; var o=it.querySelector('.q-opts'); shuffle($$('.q-opt',o)).forEach(function(b,k){ b.querySelector('.k').textContent=L[k]; o.appendChild(b);}); }); $('.w-score',w).textContent=''; show(0); }
+  prevBtn.addEventListener('click',function(){ if(cur>0) show(cur-1); });
+  nextBtn.addEventListener('click',function(){ if(cur<data.length-1) show(cur+1); else finish(); });
+  var prev=store.get('score:'+id,null); if(prev){ SCORES[id]=prev; $('.w-score',w).textContent='上次成绩：'+prev.got+' / '+prev.total; }
+  show(0);
+});
+
+/* ---- TRUE / FALSE ---- */
+$$('.w-tf').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'正确 / 错误','这个说法正确吗？');
+  var got=0, done=0;
+  data.forEach(function(d){ var it=el('div','tf-item','<div class="tf-s">'+d.s+'</div><div class="tf-b"><button class="btn sm" type="button" data-v="1">正确</button><button class="btn sm" type="button" data-v="0">错误</button></div><div class="tf-e"></div>');
+    $$('button',it).forEach(function(b){ b.addEventListener('click',function(){ if(it.dataset.done) return; it.dataset.done=1; done++; var ok=(b.dataset.v==='1')===!!d.a; if(ok)got++; it.classList.add(ok?'ok':'no'); b.classList.add('primary');
+      $$('button',it).forEach(function(x){x.disabled=true;}); it.querySelector('.tf-e').innerHTML=(ok?'✓ ':'✕ ')+'<b>'+(d.a?'正确':'错误')+'.</b> '+(d.e||'');
+      $('.w-score',w).textContent=got+' / '+data.length; if(done===data.length) setScore(id,got,data.length,w.dataset.title||'正确/错误'); }); });
+    w.appendChild(it); });
+  var r=el('button','btn sm','↻ 再来'); r.type='button'; r.style.marginTop='8px'; r.addEventListener('click',function(){ got=0;done=0; $$('.tf-item',w).forEach(function(it){ delete it.dataset.done; it.classList.remove('ok','no'); $$('button',it).forEach(function(x){x.disabled=false;x.classList.remove('primary');}); }); $('.w-score',w).textContent=''; }); w.appendChild(r);
+});
+
+/* ---- MATCH ---- */
+$$('.w-match').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'匹配','配对');
+  if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','先点击左列中的一项，再点击右列中与之对应的一项。'));
+  var cols=el('div','match-cols'); var L=el('div','mc'), R=el('div','mc'); cols.appendChild(L); cols.appendChild(R); w.appendChild(cols);
+  var fb=el('div','fb'); w.appendChild(fb);
+  var sel=null, matched=0, errors=0;
+  function build(){ L.innerHTML='';R.innerHTML=''; sel=null; matched=0; errors=0; fb.className='fb'; $('.w-score',w).textContent='';
+    shuffle(data.map(function(p,i){return i;})).forEach(function(i){ var b=el('button','m-item',data[i][0]); b.type='button'; b.dataset.i=i; b.addEventListener('click',function(){ if(b.disabled)return; $$('.m-item',L).forEach(function(x){x.classList.remove('sel');}); b.classList.add('sel'); sel=b; }); L.appendChild(b); });
+    shuffle(data.map(function(p,i){return i;})).forEach(function(i){ var b=el('button','m-item',data[i][1]); b.type='button'; b.dataset.i=i; b.addEventListener('click',function(){ if(b.disabled)return; if(!sel){ toast('请先从左列中选择'); return; }
+      if(sel.dataset.i===b.dataset.i){ sel.classList.remove('sel'); sel.classList.add('done'); b.classList.add('done'); sel.disabled=b.disabled=true; sel=null; matched++;
+        $('.w-score',w).textContent=matched+' / '+data.length;
+        if(matched===data.length){ var g=Math.max(0,data.length-errors); fb.className='fb show ok'; fb.innerHTML='<b>太棒了！</b> 全部配对完成。错误次数：'+errors+'. <button class="btn sm" type="button">↻ Qayta</button>'; fb.querySelector('button').addEventListener('click',build); setScore(id,g,data.length,w.dataset.title||'匹配'); }
+      } else { errors++; b.classList.add('shake'); setTimeout(function(){b.classList.remove('shake');},420); } }); R.appendChild(b); });
+  }
+  build();
+});
+
+/* ---- ORDER ---- */
+$$('.w-order').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
+  var ul=el('ul','ord-list'); w.appendChild(ul);
+  var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
+  var fb=el('div','fb'); w.appendChild(fb); var dragEl=null;
+  function build(){ ul.innerHTML=''; fb.className='fb'; var idx=shuffle(data.map(function(d,i){return i;})); if(data.length>2 && idx.every(function(v,i){return v===i;})) idx.reverse();
+    idx.forEach(function(i){ var li=el('li',null,'<span class="grip">⋮⋮</span><span class="t">'+data[i]+'</span><span class="mv"><button type="button" aria-label="Yuqoriga">↑</button><button type="button" aria-label="Pastga">↓</button></span>'); li.dataset.i=i; li.draggable=true;
+      var bs=$$('.mv button',li); bs[0].addEventListener('click',function(){ if(li.previousElementSibling) ul.insertBefore(li,li.previousElementSibling); clr(); }); bs[1].addEventListener('click',function(){ if(li.nextElementSibling) ul.insertBefore(li.nextElementSibling,li); clr(); });
+      li.addEventListener('dragstart',function(){dragEl=li;li.classList.add('drag');}); li.addEventListener('dragend',function(){li.classList.remove('drag');dragEl=null;clr();});
+      li.addEventListener('dragover',function(e){ e.preventDefault(); if(!dragEl||dragEl===li) return; var r=li.getBoundingClientRect(); ul.insertBefore(dragEl, (e.clientY-r.top)>r.height/2?li.nextSibling:li); });
+      ul.appendChild(li); }); }
+  function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
+  chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
+    fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+  rs.addEventListener('click',build); build();
+});
+
+/* ---- FLIP CARDS ---- */
+$$('.w-flip').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
+  var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
+  data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
+  var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
+  a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
+  row.appendChild(a);row.appendChild(b);row.appendChild(s); w.appendChild(row);
+});
+
+/* ---- KEYBOARD TRAINER ---- */
+$$('.w-kbd').forEach(function(w){
+  var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','记住快捷键');
+  var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
+  var stats=el('div','kt-stats'); w.appendChild(stats);
+  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  w.appendChild(tbl);
+  function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
+    var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
+    box.innerHTML='<div class="q-num">哪个键？</div><div class="kt-q">'+d.d+'</div>'; var o=el('div','kt-opts'); box.appendChild(o);
+    opts.forEach(function(k){ var b=el('button',null,esc(k)); b.type='button'; b.addEventListener('click',function(){ total++; var ok=k===d.k; if(ok){right++;streak++;best=Math.max(best,streak);} else streak=0;
+      $$('button',o).forEach(function(x){x.disabled=true; if(x.textContent===d.k) x.classList.add('right');}); if(!ok) b.classList.add('wrong');
+      upd(); setTimeout(next, ok?650:1500); }); o.appendChild(b); }); }
+  function upd(){ stats.innerHTML='<span>正确：<b>'+right+'</b> / '+total+'</span><span>连对：<b>'+streak+'</b></span><span>最佳：<b>'+best+'</b></span>'; $('.w-score',w).textContent=total?Math.round(right/total*100)+'%':''; if(total>=data.length) setScore(id,Math.min(right,data.length),data.length,w.dataset.title||'快捷键'); }
+  upd(); next();
+});
+
+/* ---- HOTSPOT MAP ---- */
+$$('.w-hotspot').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'界面导览','点击各个圆点进行了解');
+  var svg=w.querySelector('svg'); var wrap=el('div','hs-wrap'); if(svg){ svg.parentNode.insertBefore(wrap,svg); wrap.appendChild(svg); } else w.appendChild(wrap);
+  var info=el('div','hs-info','<b>选择一个圆点</b><p>点击图片上带编号的圆点——每个元素的作用会显示在这里。</p>'); w.appendChild(info);
+  var cnt=0;
+  data.forEach(function(d,i){ var b=el('button','hs-dot',String(i+1)); b.type='button'; b.style.left=d.x+'%'; b.style.top=d.y+'%'; b.title=d.t.replace(/<[^>]+>/g,'');
+    b.addEventListener('click',function(){ $$('.hs-dot',wrap).forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); if(!b.dataset.s){b.dataset.s=1;cnt++;} b.classList.add('seen'); info.innerHTML='<b>'+(i+1)+'. '+d.t+'</b><p>'+d.d+'</p>'; $('.w-score',w).textContent=cnt+' / '+data.length+' 已学习'; });
+    wrap.appendChild(b); });
+});
+
+/* ---- VARIANT PICKER ---- */
+$$('.w-variant').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'个人任务','查找你的题目');
+  var inp=el('div','vp-in','<label for="'+w.id+'n">你在点名册中的序号：</label><input id="'+w.id+'n" type="number" min="1" max="99" placeholder="例如 7"><button class="btn primary sm" type="button">显示</button>');
+  var out=el('div','vp-out'); var grid=el('div','vp-grid'); w.appendChild(inp); w.appendChild(out); w.appendChild(grid);
+  data.forEach(function(v,i){ grid.appendChild(el('div',null,'<b>'+(i+1)+'</b>'+v)); });
+  function go(){ var n=parseInt(inp.querySelector('input').value,10); if(!n||n<1){toast('请输入数字');return;} var k=(n-1)%data.length; out.innerHTML='<div class="vn">你的题目 — '+(k+1)+'</div><div class="vt">'+data[k]+'</div>'+(n>data.length?'<p style="margin:.4em 0 0;color:var(--text-2);font-size:.88rem">'+n+' 号：按列表循环，对应第 '+(k+1)+' 题。</p>':''); out.classList.add('on'); $$('div',grid).forEach(function(d,i){d.classList.toggle('hl',i===k);}); store.set('variant',n); }
+  inp.querySelector('button').addEventListener('click',go); inp.querySelector('input').addEventListener('keydown',function(e){if(e.key==='Enter')go();});
+  var sv=store.get('variant',null); if(sv){ inp.querySelector('input').value=sv; go(); }
+});
+
+/* ---- STEPS ---- */
+$$('ol.steps').forEach(function(ol,oi){
+  var key='steps'+oi; var st=store.get(key,{});
+  $$(':scope > li',ol).forEach(function(li,i){ var title=li.querySelector('.st-title'); if(!title) return; var b=el('button','st-check','已完成'); b.type='button'; title.appendChild(b);
+    function set(v){ li.classList.toggle('done',v); b.textContent=v?'✓ 已完成':'已完成'; }
+    set(!!st[i]); b.addEventListener('click',function(){ st[i]=!st[i]; store.set(key,st); set(st[i]); renderFinal(); }); });
+});
+
+/* ---- CHECKLIST ---- */
+$$('ul.checklist').forEach(function(ul,ci){
+  var key='cl'+ci; var st=store.get(key,{}); var items=$$(':scope > li',ul); var hasPts=items.some(function(li){return li.dataset.pts;});
+  var sum=el('div','cl-sum','<span class="v"></span><div class="bar"><i></i></div>'); ul.insertAdjacentElement('afterend',sum);
+  function upd(){ var tot=0,got=0,n=0; items.forEach(function(li,i){ var p=+(li.dataset.pts||1); tot+=p; if(st[i]){got+=p;n++;} }); sum.querySelector('.v').textContent=hasPts?(got+' / '+tot+' 分'):(n+' / '+items.length+' 已完成'); sum.querySelector('i').style.width=(tot?got/tot*100:0)+'%'; renderFinal(); }
+  items.forEach(function(li,i){ /* li matnini bitta flex bandga o‘raymiz: ichidagi <code>/<b> alohida flex bo‘lib qolmasin (telefonda toshib ketadi) */
+    var ct=document.createElement('span'); ct.className='ct'; while(li.firstChild) ct.appendChild(li.firstChild); li.appendChild(ct);
+    li.insertAdjacentHTML('afterbegin','<span class="box">✓</span>'); if(li.dataset.pts) li.insertAdjacentHTML('beforeend','<span class="pts">'+li.dataset.pts+' 分</span>'); li.classList.toggle('on',!!st[i]);
+    li.addEventListener('click',function(){ st[i]=!st[i]; store.set(key,st); li.classList.toggle('on',st[i]); upd(); }); });
+  upd();
+});
+
+/* ---- JADVALLAR: .table-wrap siz jadvalni o‘rash (telefonda gorizontal aylantiriladi, sahifa toshmaydi) ---- */
+$$('table').forEach(function(t){ if(t.closest('.table-wrap,.widget,.pyw,pre')) return; var w=el('div','table-wrap',''); t.parentNode.insertBefore(w,t); w.appendChild(t); });
+
+/* ---- TIMER ---- */
+$$('.timer').forEach(function(t){
+  var mins=+(t.dataset.min||10); var left=mins*60, iv=null;
+  t.innerHTML='<span>⏱</span><span class="tv"></span><button class="btn sm" type="button">开始</button><button class="btn sm" type="button">↻</button>'+(t.dataset.label?'<span style="color:var(--text-2);font-size:.88rem">'+esc(t.dataset.label)+'</span>':'');
+  var tv=t.querySelector('.tv'), bs=$$('button',t);
+  function r(){ var m=Math.floor(left/60), s=left%60; tv.textContent=(m<10?'0':'')+m+':'+(s<10?'0':'')+s; tv.style.color=left<60?'var(--bad)':''; }
+  bs[0].addEventListener('click',function(){ if(iv){clearInterval(iv);iv=null;bs[0].textContent='继续';return;} bs[0].textContent='暂停'; iv=setInterval(function(){ left--; r(); if(left<=0){clearInterval(iv);iv=null;bs[0].textContent='开始';toast('⏰ 时间到！');left=0;} },1000); });
+  bs[1].addEventListener('click',function(){ clearInterval(iv); iv=null; left=mins*60; bs[0].textContent='开始'; r(); }); r();
+});
+
+/* ---- NOTES ---- */
+$$('.notes-box').forEach(function(n,i){
+  var key='notes'+i; n.innerHTML='<textarea placeholder="Shu darsdan o\'zingiz uchun eslatmalar, savollar va g\'oyalarni yozing — ular shu brauzerda saqlanib qoladi."></textarea><div class="saved"></div>';
+  var ta=n.querySelector('textarea'), sv=n.querySelector('.saved'); ta.value=store.get(key,''); var to;
+  ta.addEventListener('input',function(){ clearTimeout(to); sv.textContent='正在保存…'; to=setTimeout(function(){ store.set(key,ta.value); sv.textContent='✓ 已保存'; },500); });
+});
+
+/* ---- FINAL PANEL ---- */
+function renderFinal(){
+  var f=$('#finalStats'); if(!f) return;
+  var ids=Object.keys(SCORES); var got=0,tot=0; ids.forEach(function(k){got+=SCORES[k].got; tot+=SCORES[k].total;});
+  var n=secs.filter(function(s){return seen[s.id];}).length;
+  var stepsDone=0, stepsTot=0; $$('ol.steps > li').forEach(function(li){ if(li.querySelector('.st-check')){stepsTot++; if(li.classList.contains('done'))stepsDone++;} });
+  var widgets=$$('.w-quiz,.w-tf,.w-match,.w-order,.w-kbd').length+$$('.w-py').filter(function(w){return w.querySelector('script.testlar');}).length+$$('.w-sql').filter(function(w){return w.querySelector('script.yechim');}).length+$$('.w-web').filter(function(w){return w.querySelector('script.talablar');}).length;
+  var html='<div class="stat"><b>'+n+' / '+secs.length+'</b><span>已读章节</span></div>'+
+    '<div class="stat"><b>'+ids.length+' / '+widgets+'</b><span>已完成的练习</span></div>'+
+    '<div class="stat"><b>'+(tot?Math.round(got/tot*100):0)+'%</b><span>练习总成绩</span></div>';
+  if(stepsTot) html+='<div class="stat"><b>'+stepsDone+' / '+stepsTot+'</b><span>已完成的实践步骤</span></div>';
+  f.innerHTML=html;
+  var list=$('#finalList'); if(list){ list.innerHTML=ids.map(function(k){var s=SCORES[k]; return '<span class="chip">'+esc(s.label)+': <b>'+s.got+'/'+s.total+'</b></span>';}).join(' '); }
+}
+$$('.w-quiz,.w-tf,.w-match,.w-order,.w-kbd,.w-py,.w-sql,.w-web').forEach(function(w){ if(!w.id) return; var p=store.get('score:'+w.id,null); if(p) SCORES[w.id]=p; });
+renderFinal();
+var rb=$('#resetBtn'); if(rb) rb.addEventListener('click',function(){ if(!confirm('要删除本课的所有成绩和标记吗？')) return; try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf(LID+':')===0) localStorage.removeItem(k); }); }catch(e){} location.reload(); });
+var pb=$('#printBtn'); if(pb) pb.addEventListener('click',function(){window.print();});
+})();
+
+/* ---- SINOV ISHLARI (w-trials) — Bashorat → Kuzatish → Izoh ---- */
+(function(){
+var LIDp = (function(){ try{ return document.getElementById('lesson-meta') ? JSON.parse(document.getElementById('lesson-meta').textContent).id : location.pathname; }catch(e){ return location.pathname; } })();
+var PFX = (window.KG && window.KG.prefix) || '';
+function sget(k,d){ try{ var v=localStorage.getItem(PFX+LIDp+':'+k); return v===null?d:JSON.parse(v);}catch(e){return d;} }
+function sset(k,v){ try{ localStorage.setItem(PFX+LIDp+':'+k,JSON.stringify(v)); }catch(e){} }
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var blocks=document.querySelectorAll('.w-trials');
+Array.prototype.forEach.call(blocks,function(w,wi){
+  var sc=w.querySelector('script[type="application/json"]'); if(!sc) return; var data;
+  try{ data=JSON.parse(sc.textContent); }catch(e){ console.error('w-trials JSON xato',e); return; }
+  var key='trials'+wi, st=sget(key,{});
+  w.classList.add('widget');
+  var head=document.createElement('div'); head.className='w-head';
+  head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
+  w.insertBefore(head,w.firstChild);
+  var desc=document.createElement('p'); desc.className='w-desc';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  head.insertAdjacentElement('afterend',desc);
+  var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
+  var list=document.createElement('div'); list.className='trials'; w.appendChild(list);
+  function upd(){ var d=0,p=0,pr=0; data.forEach(function(x,i){ var s=st[i]||{}; if(s.done)d++; if(x.predict){p++; if(s.pick!=null && s.pick===x.predict.a) pr++;} });
+    sum.querySelector('.v').innerHTML='已完成：<b>'+d+' / '+data.length+'</b>'+(p?' · 预测正确：<b>'+pr+' / '+p+'</b>':'');
+    sum.querySelector('i').style.width=(d/data.length*100)+'%'; head.querySelector('.w-score').textContent=d+' / '+data.length;
+    if(window.KG && window.KG.setScore && p){ var answered=data.filter(function(x,i){return x.predict && (st[i]||{}).pick!=null;}).length; if(answered===p) window.KG.setScore(w.id||('trials'+wi),pr,p,'实验预测'); }
+    if(window.KG && window.KG.refresh) window.KG.refresh(); }
+  sum.querySelector('button').onclick=function(){ var all=list.querySelectorAll('.tr-card'); var anyClosed=Array.prototype.some.call(all,function(c){return !c.classList.contains('open');}); Array.prototype.forEach.call(all,function(c){c.classList.toggle('open',anyClosed);}); this.textContent=anyClosed?'全部收起':'全部展开'; };
+  data.forEach(function(x,i){
+    var s=st[i]||(st[i]={});
+    var c=document.createElement('div'); c.className='tr-card'+(s.done?' done':'')+(s.shown?' shown':'');
+    var h='<div class="tr-head"><span class="tr-no">'+(i+1)+'</span><div class="tr-ttl"><small>实验 '+(i+1)+' / '+data.length+(x.time?' · ⏱ '+esc(x.time):'')+'</small>'+x.t+'</div><span class="tr-tog">+</span></div><div class="tr-body">';
+    h+='<div class="tr-part"><div class="tr-lab t1">▶ 任务——动手完成</div>'+x.task+'</div>';
+    if(x.observe) h+='<div class="tr-part"><div class="tr-lab t2">◉ 观察</div><p>'+x.observe+'</p></div>';
+    if(x.predict){ h+='<div class="tr-part"><div class="tr-lab t3">? 先做预测</div><p>'+x.predict.q+'</p><div class="tr-pred">'+x.predict.o.map(function(o,k){return '<button type="button" data-k="'+k+'">'+o+'</button>';}).join('')+'</div></div>'; }
+    h+='<div class="tr-reveal"><div class="tr-part"><div class="tr-lab t4">✓ 结果</div><p>'+(x.result||'')+'</p></div><div class="tr-part"><div class="tr-lab t4">💡 为什么会这样？——解释</div>'+(/^\s*</.test(x.why||'')?x.why:'<p>'+(x.why||'')+'</p>')+'</div>'+(x.more?'<div class="tr-part"><div class="tr-lab t5">↻ 再试一次</div><p>'+x.more+'</p></div>':'')+'</div>';
+    h+='<div class="tr-part tr-note"><div class="tr-lab t5">:ik-qalam: 我的观察与结论</div><textarea placeholder="Nimani koʻrdingiz? Bashoratingiz toʻgʻri chiqdimi? Nima uchun?"></textarea></div>';
+    h+='<div class="tr-actions"><button class="btn sm tr-show" type="button">💡 查看结果与解释</button><button class="btn sm primary tr-done" type="button">'+(s.done?'✓ 已完成':'已完成')+'</button></div></div>';
+    c.innerHTML=h; list.appendChild(c);
+    c.querySelector('.tr-head').onclick=function(){ c.classList.toggle('open'); };
+    var ta=c.querySelector('textarea'); ta.value=s.note||''; var to; ta.oninput=function(){ clearTimeout(to); to=setTimeout(function(){ s.note=ta.value; sset(key,st); },400); };
+    function reveal(){ c.classList.add('shown'); s.shown=1; sset(key,st); }
+    c.querySelector('.tr-show').onclick=function(){ if(x.predict && s.pick==null && !confirm('先做预测，学习效果更好。仍要打开解释吗？')) return; reveal(); };
+    c.querySelector('.tr-done').onclick=function(){ s.done=!s.done; c.classList.toggle('done',!!s.done); this.textContent=s.done?'✓ 已完成':'已完成'; sset(key,st); upd(); };
+    if(x.predict){ var bs=c.querySelectorAll('.tr-pred button');
+      function mark(){ Array.prototype.forEach.call(bs,function(b){ b.disabled=true; var k=+b.dataset.k; if(k===x.predict.a) b.classList.add('right'); else if(k===s.pick) b.classList.add('wrong'); }); }
+      Array.prototype.forEach.call(bs,function(b){ b.onclick=function(){ if(s.pick!=null) return; s.pick=+b.dataset.k; sset(key,st); mark(); reveal(); upd(); }; });
+      if(s.pick!=null) mark(); }
+  });
+  if(list.firstChild) list.firstChild.classList.add('open');
+  upd();
+});
+})();
+
+</script>
+<script src="../py.js?v=080afe63"></script>
+</body>
+</html>
