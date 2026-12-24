@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lecture 8. Efficient Calculation of Data Volume — Data warehousing and data mining</title>
-<meta name="description" content="In the previous lesson we «played» with the cube. Now an engineering question: if Uzum has 10 dimensions with 4 hierarchy levels each, the cube has 5¹⁰ ≈ 9.8 million cuboids. You cannot compute and store them all. In this lesson you will see, step by step in simulators, how to reduce cube size, the apex cuboid and the BUC algorithm, the iceberg cube, and the greedy algorithm that picks which views to precompute in the lattice of cuboids.">
+<title>Lecture 8. Efficient Calculation of Data Volume — Data Warehousing and Data Mining</title>
+<meta name="description" content="In the previous lesson we “played” with a cube. Now an engineering question: if Uzum has 10 dimensions with 4 hierarchy levels each, the cube has 5¹⁰ ≈ 9.8 million cuboids. Computing and storing all of them is impossible.">
 <meta name="author" content="Hakimov Bahtiyorjon Muzaffar o‘g‘li">
 <link rel="canonical" href="https://eduhakimov.github.io/data-mining/en/1_Maruza_darslari/08_Malumotlar_hajmini_samarali_hisoblash.html">
 <meta name="theme-color" content="#14110C">
@@ -611,10 +611,10 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/08_Malumotlar_hajmini_samarali_hisoblash.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/1_Maruza_darslari/08_Malumotlar_hajmini_samarali_hisoblash.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/1_Maruza_darslari/08_Malumotlar_hajmini_samarali_hisoblash.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/1_Maruza_darslari/08_Malumotlar_hajmini_samarali_hisoblash.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/08_Malumotlar_hajmini_samarali_hisoblash.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "M08", "kind": "maruza", "num": 8, "prog": "dwdm", "title": "Efficient Calculation of Data Volume", "lead": "In the previous lesson we «played» with the cube. Now an engineering question: if Uzum has 10 dimensions with 4 hierarchy levels each, the cube has 5¹⁰ ≈ 9.8 million cuboids. You cannot compute and store them all. In this lesson you will see, step by step in simulators, how to reduce cube size, the <b>apex cuboid</b> and the <b>BUC</b> algorithm, the <b>iceberg cube</b>, and the greedy algorithm that picks which views to precompute in the <b>lattice of cuboids</b>.", "duration": "2 academic hours (80 minutes)", "goals": ["count the cuboids and cells in an n-dimensional cube and explain the «curse of dimensionality» and the sparsity problem", "compare full, partial and zero materialization, as well as the iceberg, closed cube and cube shell methods", "tell the apex cuboid from the base cuboid and explain the top-down and bottom-up computation orders", "run the BUC algorithm by hand and show how partition pruning by min_sup works", "compute an iceberg cube in SQL (HAVING) and in Python", "choose views to materialize in the lattice of cuboids using the HRU greedy algorithm"], "plan": ["Methods of Reducing Cube Volume", "Fundamentals of the Apex Cuboid and the BUC Algorithm", "Iceberg and Lattice Model"], "file": "08_Malumotlar_hajmini_samarali_hisoblash.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M08", "kind": "maruza", "num": 8, "prog": "dwdm", "title": "Efficient Calculation of Data Volume", "lead": "In the previous lesson we “played” with a cube. Now an engineering question: if Uzum has 10 dimensions with 4 hierarchy levels each, the cube has 5¹⁰ ≈ 9.8 million cuboids. Computing and storing all of them is impossible. In this lesson you will see step by step in simulators how to shrink a cube: the <b>apex cuboid</b> and the <b>BUC</b> algorithm, the <b>iceberg cube</b>, and the greedy algorithm that chooses which views in the <b>cuboid lattice</b> to precompute.", "duration": "2 academic hours (80 minutes)", "goals": ["count the cuboids and cells in an n-dimensional cube and explain the «curse of dimensionality» and the sparsity problem", "compare full, partial and zero materialization, as well as the iceberg, closed cube and cube shell methods", "tell the apex cuboid from the base cuboid and explain the top-down and bottom-up computation orders", "run the BUC algorithm by hand and show how partition pruning by min_sup works", "compute an iceberg cube in SQL (HAVING) and in Python", "choose views to materialize in the lattice of cuboids using the HRU greedy algorithm"], "plan": ["Methods of Reducing Cube Volume", "Fundamentals of the Apex Cuboid and the BUC Algorithm", "Iceberg and Lattice Model"], "file": "08_Malumotlar_hajmini_samarali_hisoblash.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Contents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
-  <a class="brand" href="../index.html"><span class="logo">DM</span><span>Data warehousing and data mining</span></a>
+  <a class="brand" href="../index.html"><span class="logo">DM</span><span>Data Warehousing and Data Mining</span></a>
   <span class="crumb">/ Lecture / Lecture 8</span>
   <div class="actions">
     <a class="icon-btn" href="../index.html" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
@@ -633,12 +633,12 @@ code{color:var(--accent)}
 <header class="hero">
   <span class="kicker">Lecture · Data warehousing · Data mining</span>
   <h1>Efficient Calculation of Data Volume</h1>
-  <p class="lead">In the previous lesson we «played» with the cube. Now an engineering question: if Uzum has 10 dimensions with 4 hierarchy levels each, the cube has 5¹⁰ ≈ 9.8 million cuboids. You cannot compute and store them all. In this lesson you will see, step by step in simulators, how to reduce cube size, the <b>apex cuboid</b> and the <b>BUC</b> algorithm, the <b>iceberg cube</b>, and the greedy algorithm that picks which views to precompute in the <b>lattice of cuboids</b>.</p>
+  <p class="lead">In the previous lesson we “played” with a cube. Now an engineering question: if Uzum has 10 dimensions with 4 hierarchy levels each, the cube has 5¹⁰ ≈ 9.8 million cuboids. Computing and storing all of them is impossible. In this lesson you will see step by step in simulators how to shrink a cube: the <b>apex cuboid</b> and the <b>BUC</b> algorithm, the <b>iceberg cube</b>, and the greedy algorithm that chooses which views in the <b>cuboid lattice</b> to precompute.</p>
   <div class="meta">
     <span class="chip">:ik-kitob: <b>Lecture 8</b></span>
     <span class="chip">⏱ <b>2 academic hours (80 minutes)</b></span>
     <span class="chip">:ik-baza: <b>SQL and Python</b> · in the browser</span>
-    <span class="chip">⚡ Compute what you need, not everything</span>
+    <span class="chip">⚡ Don’t compute everything, only what’s needed</span>
   </div>
   <div class="num">08</div>
 </header>
@@ -757,7 +757,7 @@ print(f"Iceberg (min_sup={MIN_SUP}) to‘liq kubning {jami_ice / jami_hay:.1%} q
                 BUC(p, d + 1)
                 cell[d] = <span class="ts">'*'</span>
             <span class="tb">else</span>: prune(p)                 <span class="tc"># the whole branch is pruned</span></pre>
-  <p>Note: the first call <code>BUC(all_rows, 0)</code> writes the apex cell (*, *, *). Then partitions by dimension A: (a1, *, *), (a2, *, *)… and inside each one by B: (a1, b1, *)… This is a depth-first (DFS) traversal, and only the current partition sits in memory.</p>
+  <p>Note: the first call <code>BUC(barcha_qatorlar, 0)</code> writes the apex cell (*, *, *). Then partitions by dimension A: (a1, *, *), (a2, *, *)… and inside each one by B: (a1, b1, *)… This is a depth-first (DFS) traversal, and only the current partition sits in memory.</p>
 
   <h3>Simulator: BUC step by step</h3>
   <p>The data is 8 purchases: Time (Q1/Q2) × Region (Toshkent/Andijon/Samarqand) × Category (Elektronika/Kiyim). Choose min_sup and watch the algorithm with «Next step». Green — an emitted cell, red — a pruned partition (we do not descend any deeper there).</p>
@@ -1003,7 +1003,7 @@ HAVING COUNT(*) >= 2;
   </script></div>
 </section>
 
-<section class="sec" data-toc="Final test" data-sub="Review">
+<section class="sec" data-toc="Final test" data-sub="Assessment">
   <h2>Final test</h2>
   <div class="w-quiz" data-title="Final test for Lecture 8"><script type="application/json">
   [{"q":"How many cuboids are there in a 6-dimensional cube without hierarchies?","o":["64","36","12","720"],"a":0,"e":"2⁶ = 64."},
@@ -1080,7 +1080,7 @@ HAVING COUNT(*) >= 2;
   <div class="row" style="margin-top:16px"><button class="btn sm" id="resetBtn" type="button">↻ Clear results</button></div>
 </section>
 <nav class="pager"><a class="prev" href="07_Malumotlarni_intellektual_tahlil_qilishda_OLAP_texnologiyasin.html"><small>← Previous lesson</small><b>Lecture 7. Applying OLAP Technology in Intelligent Data Analysis and Multidimensional Analysis</b></a><a class="next" href="09_Malumotlarning_oxshashligi_assotsiatsiya_va_korrelyatsion_tah.html"><small>Next lesson →</small><b>Lecture 9. Data Similarity, Association and Correlation Analysis</b></a></nav>
-<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · Based on the «Data warehousing and data mining» course syllabus (DWDM2106) · Andijan State University · <a href="../index.html">Course page</a> · <a href="https://eduhakimov.github.io/?lang=en" rel="author">:ik-uy: Home · eduhakimov.github.io</a></footer>
+<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · Based on the “Data Warehousing and Data Mining” course syllabus (DWDM2106) · Andijan State University · <a href="../index.html">Course page</a> · <a href="https://eduhakimov.github.io/?lang=en" rel="author">:ik-uy: Home · eduhakimov.github.io</a></footer>
 </main>
 </div>
 <button class="icon-btn to-top" type="button" aria-label="Back to top">↑</button>

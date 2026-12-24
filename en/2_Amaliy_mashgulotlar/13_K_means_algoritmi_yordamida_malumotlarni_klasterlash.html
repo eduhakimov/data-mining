@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Exercise 13: Clustering data using the K-means algorithm Data warehousing and data mining</title>
-<meta name="description" content="Grape has millions of customers, but the marketing team can't write a separate offer for each one. The solution is to divide the customers into groups that are similar in appearance. Today we will explain K-means algorithm step by step on the simulator and then write it from scratch in Python, using k-means++ initial selection, SSE">
+<title>Practical class 13. Clustering Data Using the K-means Algorithm — Data Warehousing and Data Mining</title>
+<meta name="description" content="Uzum has millions of customers, but the marketing team cannot write a separate offer for each. The solution is to divide customers into similar groups.">
 <meta name="author" content="Hakimov Bahtiyorjon Muzaffar o‘g‘li">
 <link rel="canonical" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/13_K_means_algoritmi_yordamida_malumotlarni_klasterlash.html">
 <meta name="theme-color" content="#14110C">
@@ -611,11 +611,11 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/13_K_means_algoritmi_yordamida_malumotlarni_klasterlash.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/13_K_means_algoritmi_yordamida_malumotlarni_klasterlash.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/13_K_means_algoritmi_yordamida_malumotlarni_klasterlash.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/13_K_means_algoritmi_yordamida_malumotlarni_klasterlash.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/13_K_means_algoritmi_yordamida_malumotlarni_klasterlash.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A13", "kind": "amaliy", "num": 13, "prog": "dwdm", "title": "Clustering data using the K-means algorithm", "lead": "Grape has millions of potential customers, but the marketing team can't write a personalized offer to each one. <b>K-means</b> We're going to build the algorithm step-by-step in a simulator, and then we'll write it from scratch in Python. <b>k-means++</b> We're going to look at the initial selection, SSE and elbow techniques, and compare them with KMeans in the storefront, MiniBatchKMeans.", "duration": "2 academic hours (80 minutes)", "goals": ["You can do the two steps of K-means (setting and updating centers) manually", "You can calculate the SSE and explain how it decreases with each iteration.", "You can write k-means completely in Python without a library", "You can explain the difference between k-means++ and random initial selection , as well as what n_init means", "you can show the effect of scaling on clusters", "You can recognize K-means constraints (unfinished shapes, outliers, different densities)", "you can compute cluster profiles with SQL and pandas"], "plan": ["Clustering data using the K-means algorithm"], "file": "13_K_means_algoritmi_yordamida_malumotlarni_klasterlash.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A13", "kind": "amaliy", "num": 13, "prog": "dwdm", "title": "Clustering Data Using the K-means Algorithm", "lead": "Uzum has millions of customers, but the marketing team cannot write a separate offer for each. The solution is to divide customers into similar groups. Today we “turn” the <b>K-means</b> algorithm step by step in a simulator, then write it from scratch in Python, study <b>k-means++</b> initialization, inertia (SSE) and the elbow method, and compare with KMeans and MiniBatchKMeans from sklearn.", "duration": "2 academic hours (80 minutes)", "goals": ["You can do the two steps of K-means (setting and updating centers) manually", "You can calculate the SSE and explain how it decreases with each iteration.", "You can write k-means completely in Python without a library", "You can explain the difference between k-means++ and random initial selection , as well as what n_init means", "you can show the effect of scaling on clusters", "You can recognize K-means constraints (unfinished shapes, outliers, different densities)", "you can compute cluster profiles with SQL and pandas"], "plan": ["Clustering Data Using the K-means Algorithm"], "file": "13_K_means_algoritmi_yordamida_malumotlarni_klasterlash.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Contents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
-  <a class="brand" href="../index.html"><span class="logo">DM</span><span>Data warehousing and data mining</span></a>
-  <span class="crumb">/ Practical training / Practical training 13</span>
+  <a class="brand" href="../index.html"><span class="logo">DM</span><span>Data Warehousing and Data Mining</span></a>
+  <span class="crumb">/ Practical class / Practical class 13</span>
   <div class="actions">
     <a class="icon-btn" href="../index.html" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
     <button class="icon-btn" id="themeBtn" type="button" aria-label="Switch color theme" title="Dark / light mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
@@ -631,18 +631,18 @@ code{color:var(--accent)}
 </aside>
 <main>
 <header class="hero">
-  <span class="kicker">Practical training · Data warehousing · Data mining</span>
-  <h1>Clustering data using the K-means algorithm</h1>
-  <p class="lead">Grape has millions of potential customers, but the marketing team can't write a personalized offer to each one. <b>K-means</b> We're going to build the algorithm step-by-step in a simulator, and then we'll write it from scratch in Python. <b>k-means++</b> We're going to look at the initial selection, SSE and elbow techniques, and compare them with KMeans in the storefront, MiniBatchKMeans.</p>
+  <span class="kicker">Practical class · Data warehousing · Data mining</span>
+  <h1>Clustering Data Using the K-means Algorithm</h1>
+  <p class="lead">Uzum has millions of customers, but the marketing team cannot write a separate offer for each. The solution is to divide customers into similar groups. Today we “turn” the <b>K-means</b> algorithm step by step in a simulator, then write it from scratch in Python, study <b>k-means++</b> initialization, inertia (SSE) and the elbow method, and compare with KMeans and MiniBatchKMeans from sklearn.</p>
   <div class="meta">
-    <span class="chip">- two books: <b>Practical training 13</b></span>
+    <span class="chip">:ik-kitob: <b>Practical class 13</b></span>
     <span class="chip">⏱ <b>2 academic hours (80 minutes)</b></span>
-    <span class="chip">The base: <b>SQL and Python</b> · in the browser</span>
-    <span class="chip">Find the center Find the group</span>
+    <span class="chip">:ik-baza: <b>SQL and Python</b> · in the browser</span>
+    <span class="chip">⚡ Find the centre, find the group</span>
   </div>
   <div class="num">13</div>
 </header>
-<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>You can do the two steps of K-means (setting and updating centers) manually</li><li>You can calculate the SSE and explain how it decreases with each iteration.</li><li>You can write k-means completely in Python without a library</li><li>You can explain the difference between k-means++ and random initial selection , as well as what n_init means</li><li>you can show the effect of scaling on clusters</li><li>You can recognize K-means constraints (unfinished shapes, outliers, different densities)</li><li>you can compute cluster profiles with SQL and pandas</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Clustering data using the K-means algorithm</li></ol></div></div><div class="pyto"><p>K-means always <b>something</b> So always plot the output and check for business sense.</p></div></section>
+<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>You can do the two steps of K-means (setting and updating centers) manually</li><li>You can calculate the SSE and explain how it decreases with each iteration.</li><li>You can write k-means completely in Python without a library</li><li>You can explain the difference between k-means++ and random initial selection , as well as what n_init means</li><li>you can show the effect of scaling on clusters</li><li>You can recognize K-means constraints (unfinished shapes, outliers, different densities)</li><li>you can compute cluster profiles with SQL and pandas</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Clustering Data Using the K-means Algorithm</li></ol></div></div><div class="pyto"><p>K-means always <b>something</b> So always plot the output and check for business sense.</p></div></section>
 <div class="hook"><b class="q">Why does the same action text message make some people happy and others angry?</b><p>We don't know who they are, and we don't know what their needs will be. <b>no class labels</b>K-means finds natural groups in unlabeled data for this case.</p></div>
 
 <section class="sec" data-toc="Key terms" data-sub="Glossary">
@@ -661,9 +661,15 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="Theory note" data-sub="Review">
-  <h2>Theory note</h2>
-  <pre class="code"><span class="code-cap">K-means (Lloyd) pseudocode</span>Input: X = {x1 ... xn}, number of clusters k 1. k is chosen as the initial center μ1 ... μk (random or k-means++) 2. RECOGNIZE: assignment: ci = argminj ‖xi − μj‖2 (each point closest to the center) Update:   μj = (1/ EdgeCj Edge) Σ_{xi ∈ Cj} xi (center of its points) until the assignments change (or centers shift &lt; tol) Goal function: J = Σi ‖xi − μ_{ci}‖2 (inertia) decreases or does not change with each step</pre>
+<section class="sec" data-toc="Theory notes" data-sub="Review">
+  <h2>Theory notes</h2>
+  <pre class="code"><span class="code-cap">K-means (Lloyd) — pseudocode</span>Kirish: X = {x₁ … xₙ}, klasterlar soni k
+1. k ta boshlang‘ich markaz μ₁ … μₖ tanlanadi (tasodifiy yoki k-means++)
+2. TAKRORLASH:
+     tayinlash:   cᵢ = argminⱼ ‖xᵢ − μⱼ‖²            (har nuqta — eng yaqin markazga)
+     yangilash:   μⱼ = (1/|Cⱼ|) Σ_{xᵢ ∈ Cⱼ} xᵢ        (markaz — o‘z nuqtalari o‘rtachasi)
+   tayinlashlar o‘zgarmaguncha (yoki markazlar siljishi &lt; tol)
+Maqsad funksiyasi: J = Σᵢ ‖xᵢ − μ_{cᵢ}‖²  (inertsiya) — har qadamda kamayadi yoki o‘zgarmaydi</pre>
   <div class="table-wrap"><div class="cap">Table 13.1 K-means: strengths and weaknesses</div>
   <table><thead><tr><th>Strength</th><th>Weakness</th><th>What to do</th></tr></thead><tbody>
     <tr><td>Simple and fast: O ((n·k·d·iteration)</td><td>k must be given in advance</td><td>Pillow, silhouette (practice 14), business logic</td></tr>
@@ -681,7 +687,7 @@ code{color:var(--accent)}
 </section>
 
 <section class="sec" data-toc="K-means in action" data-sub="Topic 13.1">
-  <h2>Clustering data using the K-means algorithm</h2>
+  <h2>Clustering Data Using the K-means Algorithm</h2>
   <p class="lead-p">The four sample tasks are: (1) K-means simulator step by step; (2) a single iteration manually and the complete algorithm in Python; (3) the KMeans toolkit: scaling, k-means++, n_init, profiles; (4) large size: MiniBatchKMeans.</p>
 
   <h3>Model assignment 1 K-means simulator</h3>
@@ -695,11 +701,11 @@ code{color:var(--accent)}
       #a13-km select{background:var(--surface-2);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:5px 8px}
       #a13-km .a13-st{margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--surface-2);font-family:var(--f-mono);font-size:.9rem}
     </style>
-    <h4 style="margin-top:0">:ik-target: K-means: assign → renew → repeat</h4>
+    <h4 style="margin-top:0">:ik-maqsad: K-means: assign → update → repeat</h4>
     <div class="a13-top">
       <span>where k =</span><span class="a13-kv">3</span><input type="range" min="1" max="7" value="3" aria-label="k">
       <select class="a13-ds" aria-label="Dataset"><option value="b">3 groups</option><option value="u">Various sizes</option><option value="m">Shape of month</option><option value="o">With Outlier</option><option value="r">Random (without clusters)</option></select>
-      <select class="a13-in" aria-label="Initial method"><option value="pp">k-means++</option><option value="rn">tasodifiy</option><option value="cl">manually (press)</option></select>
+      <select class="a13-in" aria-label="Initial method"><option value="pp">k-means++</option><option value="rn">random</option><option value="cl">manually (press)</option></select>
     </div>
     <div class="a13-top">
       <button class="btn sm a13-as" type="button">1) Assignment</button>
@@ -771,7 +777,7 @@ code{color:var(--accent)}
   <div class="callout note"><span class="ct">Observe</span><p>(1) 3 groups, where k = 3, k-means++ is usually the correct solution in 25 iterations. (2) Click multiple times on From the origin with a random starting point Occasionally two centers fall into one group and SSE remains at a much larger local minimum. (3) K-means cuts months by half: it only sees convex clusters. (4) With an Outlier, three long points at k = 3 equal a whole cluster. (5) Even in the set of Random, K-means finds 3 clusters the algorithm doesn't know if there is meaning or not.</p></div>
 
   <h3>Example task 2: One iteration manually, then complete the algorithm</h3>
-  <p><b>Shart:</b> 6 ta nuqta: A(1,1), B(1.5,2), C(3,4), D(5,7), E(3.5,5), F(4.5,5). k = 2, boshlang‘ich markazlar μ₁ = A, μ₂ = D.</p>
+  <p><b>Problem:</b> 6 points: A(1,1), B(1.5,2), C(3,4), D(5,7), E(3.5,5), F(4.5,5). k = 2, initial centres μ₁ = A, μ₂ = D.</p>
   <ol class="steps">
     <li><div class="st-title">Assignment</div><p>The square of the distance from each point to μ1(1,1) and μ2(5,7): B → 1.25 and 37.25 (the 1st cluster); C → 13 and 13 (equal! first by agreement the 1st cluster); E → 22.25 and 6.25 (2); F → 28.25 and 4.25 (2).</p></li>
     <li><div class="st-title">Update</div><p>μ₁ = ((1+1.5+3)/3, (1+2+4)/3) = (1.83, 2.33); μ₂ = ((5+3.5+4.5)/3, (7+5+5)/3) = (4.33, 5.67).</p></li>
@@ -799,9 +805,9 @@ print("Markazlar:", [(round(x, 2), round(y, 2)) for x, y in M])
   <h3>Sample assignment 3. sklearn KMeans: scale, k-means++ and profile</h3>
   <ol class="steps">
     <li><div class="st-title">Scaling</div><p>The number of purchases (160) and the average check (50 000 2 000 000 soums) differ by units.</p></li>
-    <li><div class="st-title">KMeans</div><p><code>KMeans (((n_clusters=3, init="k-means++", n_init=10, random_state=0) is the name of a group of nodes in the network.</code> works from the initial position 10 times and gets the best one.</p></li>
-    <li><div class="st-title">Return the centers to their original units</div><p><code>scaler.inverse_transform ((km.cluster_centers_) is the</code> The average customer is now read in terms of the number of dollars and purchases.</p></li>
-    <li><div class="st-title">Profile</div><p><code>groupby("klaster").agg(...)</code> — har klaster hajmi va o‘rtacha ko‘rsatkichlari: shundan segmentga nom beriladi.</p></li>
+    <li><div class="st-title">KMeans</div><p><code>KMeans(n_clusters=3, init="k-means++", n_init=10, random_state=0)</code> works from the initial position 10 times and gets the best one.</p></li>
+    <li><div class="st-title">Return the centers to their original units</div><p><code>scaler.inverse_transform(km.cluster_centers_)</code> The average customer is now read in terms of the number of dollars and purchases.</p></li>
+    <li><div class="st-title">Profile</div><p><code>groupby("klaster").agg(...)</code> — the size and average metrics of each cluster: this is how a segment gets its name.</p></li>
   </ol>
   <div class="w-py" id="py-2" data-title="Example 3: KMeans + StandardScaler" data-desc="And then you can compare the results with scale versus non-scale.">
   <script type="text/plain" class="kod">
@@ -851,9 +857,9 @@ for nom, m in [("KMeans", KMeans(5, n_init=1, random_state=0)),
   </script></div>
 </section>
 
-<section class="sec" data-toc="Independent assignments" data-sub="Practice">
-  <h2>Independent assignments</h2>
-  <p class="lead-p">8 tasks, 7 without libraries in Python and 1 in SQL. <code>x,y</code> Distance Euclidean; center with small index at equal distance. <code>round ((..., 2)</code> or as specified in the condition.</p>
+<section class="sec" data-toc="Independent tasks" data-sub="Practice">
+  <h2>Independent tasks</h2>
+  <p class="lead-p">8 tasks, 7 without libraries in Python and 1 in SQL. <code>x,y</code> Distance Euclidean; center with small index at equal distance. <code>round(..., 2)</code> or as specified in the condition.</p>
 
   <div class="w-py" id="py-4" data-title="1 . Stage of appointment" data-desc="Row 1 is the points, row 2 is the centers (pairs of x and y). Subtract the nearest center index for each point from 0 in one line with a blank space." data-stdin="1,1 1.5,2 3,4 5,7 3.5,5 4.5,5\n1,1 5,7">
   <script type="text/plain" class="kod">
@@ -1071,8 +1077,8 @@ for m in M:
   <h2>Boss level</h2>
   <div class="boss">
     <h3>Boss level: n_init select the best attempt</h3>
-    <p>12 client points are given in the code. input: k. make 5 attempts: r-input (r = 0..4) initial centers <code>P[r], P[r+1], ..., and P[r+k−1]</code> (the indexes rotate by a modulus of 12). Perform Lloyd until you get close to it on each attempt (leaving the center of the empty cluster in place). Exit: for every attempt <code>The first is SSE=..., iteration=...</code> (SSE round 3, iteration number of center updates), at the end <code>Best of: r-lighting</code> (first if equal). <span class="xp">+ 70 XP</span></p>
-    <p><b>Suggestion:</b> Function the K-means of task 4: <code>kmeans ((P, M) → (L, M, n))</code>This is exactly what happened in the <code>n_init</code> the essence of a parameter.</p>
+    <p>12 client points are given in the code. input: k. make 5 attempts: r-input (r = 0..4) initial centers <code>P[r], P[r+1], …, P[r+k−1]</code> (the indexes rotate by a modulus of 12). Perform Lloyd until you get close to it on each attempt (leaving the center of the empty cluster in place). Exit: for every attempt <code>1-urinish: SSE=…, iteratsiya=…</code> (SSE round 3, iteration number of center updates), at the end <code>Eng yaxshi: r-urinish</code> (first if equal). <span class="xp">+ 70 XP</span></p>
+    <p><b>Suggestion:</b> Function the K-means of task 4: <code>kmeans(P, M) → (L, M, n)</code>This is exactly what happened in the <code>n_init</code> the essence of a parameter.</p>
     <div class="w-py" id="py-12" data-title="n_init" data-stdin="3" data-rows="16">
     <script type="text/plain" class="kod">
 P = [(1, 1), (1.5, 2), (2, 1.2), (1.2, 1.8), (5, 5), (5.5, 4.8),
@@ -1138,7 +1144,7 @@ print(f"Eng yaxshi: {best[1]}-urinish")
 
 <section class="sec" data-toc="Independent work" data-sub="Assignment">
   <h2>Independent work</h2>
-  <p>The subject of independent education in the science program is: <b>Association rules in data mining (Apriori algorithm) Clustering algorithms: building models of K-means and hierarchical clustering.</b> (5 hours). Depending on your option: (1) prepare and scale a 35 data set of at least 100 objects; (2) compare the results of K-means with those of your own written KMeans; (3) use hierarchical clustering (e.g.,<code>AgglomerativeClustering is</code> or <code>files in this directory .</code>(4) Profile the clusters of two methods and write down a business definition. Additional (Apriori part): Find the most typical purchase combination within each cluster using Apriori in Application 10.</p>
+  <p>The subject of independent education in the science program is: <b>Association rules in data mining (Apriori algorithm) Clustering algorithms: building models of K-means and hierarchical clustering.</b> (5 hours). Depending on your option: (1) prepare and scale a 35 data set of at least 100 objects; (2) compare the results of K-means with those of your own written KMeans; (3) use hierarchical clustering (e.g.,<code>AgglomerativeClustering</code> or <code>scipy.cluster.hierarchy</code>(4) Profile the clusters of two methods and write down a business definition. Additional (Apriori part): Find the most typical purchase combination within each cluster using Apriori in Application 10.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
   ["Grape Market customers: number of purchases, average check, days since last purchase.",
    "Owners of Korzinka loyalty cards: share of visits, checks and product categories.",
@@ -1183,8 +1189,8 @@ print(f"Eng yaxshi: {best[1]}-urinish")
   <div class="notes-box"></div>
   <div class="row" style="margin-top:16px"><button class="btn sm" id="resetBtn" type="button">↻ Clear results</button></div>
 </section>
-<nav class="pager"><a class="prev" href="12_Bashoratlash_modellarini_yaratish_va_model_aniqligini_baholas.html"><small>← Previous lesson</small><b>Exercise 12 - Creating predictive models and assessing their accuracy</b></a><a class="next" href="14_Malumotlarni_segmentatsiyalash_va_klasterlash_natijalarini_vi.html"><small>Next class →</small><b>Exercise 14: Visualizing the results of data segmentation and clustering</b></a></nav>
-<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li Based on the science program Data warehousing and data mining (DWDM2106) · Andijan State University <a href="../index.html">Course page</a> · <a href="https://eduhakimov.github.io/?lang=en" rel="author">: home: Home page · eduhakimov.github.io</a></footer>
+<nav class="pager"><a class="prev" href="12_Bashoratlash_modellarini_yaratish_va_model_aniqligini_baholas.html"><small>← Previous lesson</small><b>Practical class 12. Creating Prediction Models and Evaluating Model Accuracy</b></a><a class="next" href="14_Malumotlarni_segmentatsiyalash_va_klasterlash_natijalarini_vi.html"><small>Next lesson →</small><b>Practical class 14. Visualizing the Results of Data Segmentation and Clustering</b></a></nav>
+<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · Based on the “Data Warehousing and Data Mining” course syllabus (DWDM2106) · Andijan State University · <a href="../index.html">Course page</a> · <a href="https://eduhakimov.github.io/?lang=en" rel="author">:ik-uy: Home · eduhakimov.github.io</a></footer>
 </main>
 </div>
 <button class="icon-btn to-top" type="button" aria-label="Back to top">↑</button>

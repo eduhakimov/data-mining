@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>练习16 . 时间序列的形成和动态数据分析  数据仓储和数据挖掘</title>
-<meta name="description" content="每一张科尔辛卡票，每一个地铁道上的通行证都不是时间线，而是一个混乱的事件日志.今天你会用它来创建一个干净的，没有空隙的，平衡的时序列，然后试着把它弄清楚：差异，增长率，动平均值，自相关性.">
+<title>实践课 16. 构建时间序列并分析动态数据 — 数据仓库与数据挖掘</title>
+<meta name="description" content="Korzinka 收银台的每一张小票、地铁闸机的每一次通过，还不是时间序列，而是杂乱的事件日志。今天你要把它做成干净、无缺口、等间隔的时间序列，然后“品尝”它：差分、增长率、移动平均、自相关，以及分解为趋势 + 季节性 + 残差的经典分解。全部用 Python 和数据仓库 SQL 两种方式完成。">
 <meta name="author" content="Hakimov Bahtiyorjon Muzaffar o‘g‘li">
 <link rel="canonical" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/16_Vaqt_qatorlarini_shakllantirish_va_dinamik_malumotlarni_tahli.html">
 <meta name="theme-color" content="#14110C">
@@ -611,11 +611,11 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/16_Vaqt_qatorlarini_shakllantirish_va_dinamik_malumotlarni_tahli.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/16_Vaqt_qatorlarini_shakllantirish_va_dinamik_malumotlarni_tahli.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/16_Vaqt_qatorlarini_shakllantirish_va_dinamik_malumotlarni_tahli.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/16_Vaqt_qatorlarini_shakllantirish_va_dinamik_malumotlarni_tahli.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/16_Vaqt_qatorlarini_shakllantirish_va_dinamik_malumotlarni_tahli.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A16", "kind": "amaliy", "num": 16, "prog": "dwdm", "title": "形成时间序列和分析动态数据", "lead": "每个支票，每一个地铁道上的通行证都不符合时间线，而是混乱. <b>事件杂志</b>今天，你会用它来创建一个干净的，没有空格的，均步的时间表，然后把它运行起来：差异，增长率，动平均值，自相关性和趋势 + 季节性 + 经典分解到剩余部分.", "duration": "2 个学时（80 分钟）", "goals": ["您可以从交易日志中查看每天，每周和每个月的时间表 （重新采样）", "您可以使用日历表和 LEFT JOIN 来填写空白", "您可以在 Python 和 SQL 中计算差异化，增长率 （MoM ， YoY） 和延迟特征", "您可以从中心移动平均线分辨出趋势", "通过自动相关函数 （ACF） 来找出季节性", "你可以从头开始编程加法经典分解", "在Pandas中，你可以使用resample，rolling，shift和pct_change"], "plan": ["形成时间序列和分析动态数据"], "file": "16_Vaqt_qatorlarini_shakllantirish_va_dinamik_malumotlarni_tahli.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A16", "kind": "amaliy", "num": 16, "prog": "dwdm", "title": "构建时间序列并分析动态数据", "lead": "Korzinka 收银台的每一张小票、地铁闸机的每一次通过，还不是时间序列，而是杂乱的<b>事件日志</b>。今天你要把它做成干净、无缺口、等间隔的时间序列，然后“品尝”它：差分、增长率、移动平均、自相关，以及分解为趋势 + 季节性 + 残差的经典分解。全部用 Python 和数据仓库 SQL 两种方式完成。", "duration": "2 个学时（80 分钟）", "goals": ["您可以从交易日志中查看每天，每周和每个月的时间表 （重新采样）", "您可以使用日历表和 LEFT JOIN 来填写空白", "您可以在 Python 和 SQL 中计算差异化，增长率 （MoM ， YoY） 和延迟特征", "您可以从中心移动平均线分辨出趋势", "通过自动相关函数 （ACF） 来找出季节性", "你可以从头开始编程加法经典分解", "在Pandas中，你可以使用resample，rolling，shift和pct_change"], "plan": ["构建时间序列并分析动态数据"], "file": "16_Vaqt_qatorlarini_shakllantirish_va_dinamik_malumotlarni_tahli.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
-  <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓储和数据挖掘</span></a>
-  <span class="crumb">/ 实践练习 / 第16次实践练习</span>
+  <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
+  <span class="crumb">/ 实践课 / 实践课 16</span>
   <div class="actions">
     <a class="icon-btn" href="../index.html" aria-label="首页" title="首页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
     <button class="icon-btn" id="themeBtn" type="button" aria-label="切换颜色主题" title="深色 / 浅色模式"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
@@ -631,23 +631,23 @@ code{color:var(--accent)}
 </aside>
 <main>
 <header class="hero">
-  <span class="kicker">练习题 · 数据仓储 · 数据挖掘</span>
-  <h1>形成时间序列和分析动态数据</h1>
-  <p class="lead">每个支票，每一个地铁道上的通行证都不符合时间线，而是混乱. <b>事件杂志</b>今天，你会用它来创建一个干净的，没有空格的，均步的时间表，然后把它运行起来：差异，增长率，动平均值，自相关性和趋势 + 季节性 + 经典分解到剩余部分.</p>
+  <span class="kicker">实践课 · 数据仓库 · 数据挖掘</span>
+  <h1>构建时间序列并分析动态数据</h1>
+  <p class="lead">Korzinka 收银台的每一张小票、地铁闸机的每一次通过，还不是时间序列，而是杂乱的<b>事件日志</b>。今天你要把它做成干净、无缺口、等间隔的时间序列，然后“品尝”它：差分、增长率、移动平均、自相关，以及分解为趋势 + 季节性 + 残差的经典分解。全部用 Python 和数据仓库 SQL 两种方式完成。</p>
   <div class="meta">
-    <span class="chip">：双册： <b>第十六次实习</b></span>
-    <span class="chip">⏱ <b>2个学术小时 （80分钟）</b></span>
-    <span class="chip">： 基数： <b>在SQL和Python</b> 在浏览器中</span>
-    <span class="chip">时间也很重要</span>
+    <span class="chip">:ik-kitob: <b>实践课 16</b></span>
+    <span class="chip">⏱ <b>2 学时（80 分钟）</b></span>
+    <span class="chip">:ik-baza: <b>SQL 与 Python</b> · 在浏览器中</span>
+    <span class="chip">⚡ 时间也是一列</span>
   </div>
   <div class="num">16</div>
 </header>
-<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将…</h4><ul class="clean"><li>您可以从交易日志中查看每天，每周和每个月的时间表 （重新采样）</li><li>您可以使用日历表和 LEFT JOIN 来填写空白</li><li>您可以在 Python 和 SQL 中计算差异化，增长率 （MoM ， YoY） 和延迟特征</li><li>您可以从中心移动平均线分辨出趋势</li><li>通过自动相关函数 （ACF） 来找出季节性</li><li>你可以从头开始编程加法经典分解</li><li>在Pandas中，你可以使用resample，rolling，shift和pct_change</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>形成时间序列和分析动态数据</li></ol></div></div><div class="pyto"><p>在使用时间表之前 ，请回答以下三个问题： <b>步骤是什么</b> （日，小时，月）？ <b>有没有空格</b> （周日，节假日，系统故障）？ <b>什么是聚合物</b> 这三个没有答案的图表往往是错误的.</p></div></section>
+<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将…</h4><ul class="clean"><li>您可以从交易日志中查看每天，每周和每个月的时间表 （重新采样）</li><li>您可以使用日历表和 LEFT JOIN 来填写空白</li><li>您可以在 Python 和 SQL 中计算差异化，增长率 （MoM ， YoY） 和延迟特征</li><li>您可以从中心移动平均线分辨出趋势</li><li>通过自动相关函数 （ACF） 来找出季节性</li><li>你可以从头开始编程加法经典分解</li><li>在Pandas中，你可以使用resample，rolling，shift和pct_change</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>构建时间序列并分析动态数据</li></ol></div></div><div class="pyto"><p>在使用时间表之前 ，请回答以下三个问题： <b>步骤是什么</b> （日，小时，月）？ <b>有没有空格</b> （周日，节假日，系统故障）？ <b>什么是聚合物</b> 这三个没有答案的图表往往是错误的.</p></div></section>
 <div class="hook"><b class="q">为什么这样的结论是错误的？</b><p>因为前一周商店关闭了两天的维修，这些日子在日程表中完全没有 <b>没有</b>如果不用零填写空白日，那么周均值会被人为地提升;如果填充了空白日，则情况就不同了. 另一个陷是：每年3月份的销售额都在上升 （季节性），所以要看到去年的实际增长 <b>本周的</b> 时间序列的正确形成是动态分析的一半.</p></div>
 
 <section class="sec" data-toc="关键术语" data-sub="术语表">
   <h2>关键术语</h2>
-  <div class="w-flip" data-title="8 个术语"><script type="application/json">
+  <div class="w-flip" data-title="8个术语"><script type="application/json">
   [
    {"t":"时间序列","d":"价值序列是以相同的时间步骤来衡量：每天的交易，每小时的乘客数量，每个月的通货膨胀."},
    {"t":"重复样本 （重新样本）","d":"改变步骤：检查 → 每日总和 （下样，聚合） 或月度 → 每天 （上样，插入）."},
@@ -655,7 +655,7 @@ code{color:var(--accent)}
    {"t":"区分 （differencing）","d":"<code>Δx<sub>t</sub> = x<sub>t</sub> − x<sub>t−1</sub></code>. Trendni olib tashlaydi; mavsumiy farq: <code>x<sub>t</sub> − x<sub>t−s</sub></code>."},
    {"t":"Trend","d":"线的长期方向 （上升或下降），通常用移动平均值或回归来评估."},
    {"t":"Mavsumiylik (seasonality)","d":"一定周期的振动： 周日 （7），月 （12），小时 （24）."},
-   {"t":"Avtokorrelyatsiya (ACF)","d":"连线与自身延迟的相关性 <code>时间：<sub>k 在</sub></code>. 周期性高峰期是季节性的标志."},
+   {"t":"Avtokorrelyatsiya (ACF)","d":"连线与自身延迟的相关性 <code>r<sub>k</sub></code>. 周期性高峰期是季节性的标志."},
    {"t":"Statsionarlik","d":"随着时间的推移，差异和自动相关性的平均值是不变的."}
   ]
   </script></div>
@@ -663,18 +663,18 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="理论提示" data-sub="复习">
   <h2>理论提示</h2>
-  <p>在第13节中，我们看到时间线被分为三个组成部分. <b>添加值</b> 在模型中 <code>在<sub>这</sub> = T 在<sub>这</sub> + S 时间<sub>这</sub> + R 在<sub>这</sub></code> （季节性振动幅度是恒定的） <b>多倍数</b> 在模型中 <code>在<sub>这</sub> = T 在<sub>这</sub> · 没有<sub>这</sub> · 时间<sub>这</sub></code> （下降随着趋势而增加; 当参数被取去时 ， 它会变为加法）.</p>
+  <p>在第13节中，我们看到时间线被分为三个组成部分. <b>添加值</b> 在模型中 <code>x<sub>t</sub> = T<sub>t</sub> + S<sub>t</sub> + R<sub>t</sub></code> （季节性振动幅度是恒定的） <b>多倍数</b> 在模型中 <code>x<sub>t</sub> = T<sub>t</sub> · S<sub>t</sub> · R<sub>t</sub></code> （下降随着趋势而增加; 当参数被取去时 ， 它会变为加法）.</p>
   <div class="table-wrap"><div class="cap">表16.1 动态分析的主要指标</div>
   <table><thead><tr><th>指标</th><th>公式</th><th>含义</th></tr></thead><tbody>
-    <tr><td>绝对变化</td><td><code>在<sub>这</sub> - x 的值<sub>在t−1</sub></code></td><td>一个步骤的变化</td></tr>
-    <tr><td>增长速度 （MM）</td><td><code>（x 年<sub>这</sub> - x 的值<sub>在t−1</sub>） / x 年<sub>在t−1</sub> · 100%</code></td><td>百分比较上一期</td></tr>
-    <tr><td>年增长 （YY）</td><td><code>（x 年<sub>这</sub> - x 的值<sub>在t−12</sub>） / x 年<sub>在t−12</sub> · 100%</code></td><td>没有季节性影响的比较 （月行）</td></tr>
-    <tr><td>中心的MA （（k）， k 偶数</td><td><code>（x 年<sub>在t−h</sub> + ... + x 在<sub>时间：</sub>） / 公里</code>, h = (k−1) / 2</td><td>趋势价值; k = 周期时季节性消失</td></tr>
+    <tr><td>绝对变化</td><td><code>x<sub>t</sub> − x<sub>t−1</sub></code></td><td>一个步骤的变化</td></tr>
+    <tr><td>增长速度 （MM）</td><td><code>(x<sub>t</sub> − x<sub>t−1</sub>) / x<sub>t−1</sub> · 100%</code></td><td>百分比较上一期</td></tr>
+    <tr><td>年增长 （YY）</td><td><code>(x<sub>t</sub> − x<sub>t−12</sub>) / x<sub>t−12</sub> · 100%</code></td><td>没有季节性影响的比较 （月行）</td></tr>
+    <tr><td>中心的MA （（k）， k 偶数</td><td><code>(x<sub>t−h</sub> + … + x<sub>t+h</sub>) / k</code>, h = (k−1) / 2</td><td>趋势价值; k = 周期时季节性消失</td></tr>
     <tr><td>2×p-MA， p是对的</td><td>两个相邻的p-MA 的中位数</td><td>对于偶数周期 （12，24） 的集中趋势</td></tr>
-    <tr><td>自动对应</td><td><code>时间：<sub>k 在</sub> = Σ（x 在<sub>这</sub>-x̄) ((x<sub>t+k 在</sub>-x̄) / Σ(x<sub>这</sub>-x̄) 2</code></td><td>与 k 步前值的相关性</td></tr>
+    <tr><td>自动对应</td><td><code>r<sub>k</sub> = Σ(x<sub>t</sub>−x̄)(x<sub>t+k</sub>−x̄) / Σ(x<sub>t</sub>−x̄)²</code></td><td>与 k 步前值的相关性</td></tr>
   </tbody></table></div>
   <div class="callout info"><span class="ct">在数据库中</span><p>在Kimball方法中 ，时间是最重要的量：每一个事实表 <b>在日期尺寸上</b> (<code>dim_sana</code>：日期，周日，月份，季度，年份，节日符号） 链接. 在这个表中 <b>所有的</b> 没有交易的日子，这使得填补空白变得更容易.</p></div>
-  <div class="w-tf" data-title="热身：4 个想法"><script type="application/json">
+  <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
   [{"s":"如果我们直接绘制支票表，就会得到一条每日交易时间线.","a":false,"e":"检查不均步需要对前一天进行重抽样并填补空白日."},
    {"s":"七天的集中抽可以缓解每周的季节性.","a":true,"e":"如果窗口等于周期，每个星期的每一天都会在窗口中出现一次，并且季节性振荡是平均值."},
    {"s":"一级差异失去了线性趋势.","a":true,"e":"x = a + bt bo‘lsa, Δx = b — doimiy son."},
@@ -683,16 +683,16 @@ code{color:var(--accent)}
 </section>
 
 <section class="sec" data-toc="时间行" data-sub="实践课 16">
-  <h2>形成时间序列和分析动态数据</h2>
+  <h2>构建时间序列并分析动态数据</h2>
   <p class="lead-p">工作流程： （1） 从事件中创建序列并填补空白; （2） 动态指标; （3） 分离趋势和季节性; （4） 用ACF找到周期.每个阶段的样本任务，然后是独立的任务.</p>
 
   <h3>范例任务 1. 每日行从查询： SQL 和日历大小</h3>
-  <p><b>条件：</b> 科尔津卡分公司 <code>检查</code> 每个购物都在表中.为3月1日至7日创建每天的销售列;结果也显示3月4日 （店铺关闭的一天） <b>0</b> 周中的每一天.</p>
+  <p><b>条件：</b> 科尔津卡分公司 <code>chek</code> 每个购物都在表中.为3月1日至7日创建每天的销售列;结果也显示3月4日 （店铺关闭的一天） <b>0</b> 周中的每一天.</p>
   <ol class="steps">
-    <li><div class="st-title">创建日历</div><p>递归 CTE （<code>在递归状态下</code>） 从起始日期开始 <code>date （（日期为 '+1 day'）</code> 总共可以计算出数天的时间. <code>dim_sana</code> 时间表.</p></li>
-    <li><div class="st-title">聚合</div><p><code>日期 （时间）</code> 根据 <code>在 GROUP BY</code> 将支票转换为每日总额.</p></li>
-    <li><div class="st-title">LEFT JOIN + COALESCE （一个字母）</div><p>日历在左边： 非交易日 <code>NULL</code> 这样， <code>COALESCE （（...， 0） 没有</code> 这样我们就变成了零.</p></li>
-    <li><div class="st-title">周日</div><p><code>strftime （（'% w'， 日）</code> 返回0 （星期天）... 6 （周六） 是季节性分析的关键.</p></li>
+    <li><div class="st-title">创建日历</div><p>递归 CTE （<code>WITH RECURSIVE</code>） 从起始日期开始 <code>date(kun, '+1 day')</code> 总共可以计算出数天的时间. <code>dim_sana</code> 时间表.</p></li>
+    <li><div class="st-title">聚合</div><p><code>date(vaqt)</code> 根据 <code>GROUP BY</code> 将支票转换为每日总额.</p></li>
+    <li><div class="st-title">LEFT JOIN + COALESCE （一个字母）</div><p>日历在左边： 非交易日 <code>NULL</code> 这样， <code>COALESCE(…, 0)</code> 这样我们就变成了零.</p></li>
+    <li><div class="st-title">周日</div><p><code>strftime('%w', kun)</code> 返回0 （星期天）... 6 （周六） 是季节性分析的关键.</p></li>
   </ol>
   <div class="w-sql" data-title="样本 1： 日历 + 每日交易">
   <script type="text/plain" class="baza">
@@ -748,11 +748,11 @@ ORDER BY oy;
   <h3>样本任务 3 ，与熊猫进行抽样和统计</h3>
   <p><b>条件：</b> 地铁站每小时的乘客流量 （有合成，但真实的结构：早上和晚上的高峰，周末低）.使用Pandas计算每日总计，7天动平均值，每日增长率和滞后特征.</p>
   <ol class="steps">
-    <li><div class="st-title">时间表Index</div><p><code>pd.date_range （（start， periods， freq="h"） 时间范围</code> 是一个等步时间指数. 如果该指数是时间，那么熊猫就理解了"时间".</p></li>
-    <li><div class="st-title">resample</div><p><code>s.resample("D").sum()</code> — soatlikdan kunlikka. Xuddi <code>GROUP BY date(vaqt)</code>, lekin bo‘sh kunlar ham avtomatik paydo bo‘ladi.</p></li>
-    <li><div class="st-title">滚动，移动</div><p><code>rolling(7).mean()</code> — sirpanuvchi o‘rtacha; <code>shift(7)</code> — lag; <code>pct_change()</code> — o‘sish sur’ati.</p></li>
+    <li><div class="st-title">时间表Index</div><p><code>pd.date_range(start, periods, freq="h")</code> 是一个等步时间指数. 如果该指数是时间，那么熊猫就理解了"时间".</p></li>
+    <li><div class="st-title">resample</div><p><code>s.resample("D").sum()</code> —— 从小时级聚合到天级。与 <code>GROUP BY date(vaqt)</code> 相同，但没有数据的日期也会自动出现。</p></li>
+    <li><div class="st-title">滚动，移动</div><p><code>rolling(7).mean()</code> —— 移动平均；<code>shift(7)</code> —— 滞后；<code>pct_change()</code> —— 增长率。</p></li>
   </ol>
-  <div class="w-py" id="py-1" data-title="样本 3： 大熊猫重新模拟 / 滚动" data-desc="在第一个启动时 ，熊猫会被加载 （1020秒）. freq=&quot;在W&quot; 也可以尝试每周的行.">
+  <div class="w-py" id="py-1" data-title="样本 3： 大熊猫重新模拟 / 滚动" data-desc="在第一个启动时 ，熊猫会被加载 （1020秒）. freq=&quot;W&quot; 也可以尝试每周的行.">
   <script type="text/plain" class="kod">
 import warnings
 warnings.filterwarnings("ignore")      # pandas ogohlantirishlarini yashirish
@@ -777,7 +777,7 @@ print(kun.head(10).to_string())
 print("\nBo'sh soatlar soni:", int(s.isna().sum()))
 print(f"Eng gavjum soat (o'rtacha): {s.groupby(s.index.hour).mean().idxmax()}:00")
   </script></div>
-  <div class="callout tip"><span class="ct">监视时间</span><p>由于3月10日的停机时间为4小时 ，总量低于 （NaNs <code>总额</code> 在真实分析中 ，确定和插入以下日期： <code>s.interpolate(limit=4)</code> 或上周的这些小时.</p></div>
+  <div class="callout tip"><span class="ct">监视时间</span><p>由于3月10日的停机时间为4小时 ，总量低于 （NaNs <code>sum</code> 在真实分析中 ，确定和插入以下日期： <code>s.interpolate(limit=4)</code> 或上周的这些小时.</p></div>
 
   <h3>实验室： 分解构造</h3>
   <p>下面是合成行 <b>趋势 + 季节性 + 噪音</b> .使用滑块来切换组件，并选择一个集中的旋转平均窗口k.构造器执行经典的加法分解：趋势价格 （MA），季节性指数和余额，下面是ACF.任务：</p>
@@ -797,7 +797,7 @@ print(f"Eng gavjum soat (o'rtacha): {s.groupby(s.index.hour).mean().idxmax()}:00
       #a16-dec .a16-leg{display:flex;flex-wrap:wrap;gap:14px;font:.78rem var(--f-mono);color:var(--text-2);margin:8px 0}
       #a16-dec .a16-leg i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px}
     </style>
-    <h4 style="margin-top:0">图2： 分解构造器： x = T + S + R</h4>
+    <h4 style="margin-top:0">:ik-grafik: 分解构建器：x = T + S + R</h4>
     <div class="a16-ctl">
       <div><label>趋势斜率： <b class="a16-v1">0.8</b></label><input type="range" class="a16-sl" min="0" max="30" value="8" aria-label="趋势斜率"></div>
       <div><label>在季节性振幅上： <b class="a16-v2">25</b></label><input type="range" class="a16-am" min="0" max="50" value="25" aria-label="在幅度上"></div>
@@ -890,7 +890,7 @@ for k, v in enumerate(r, 1):
     print(f"lag {k:2d}: {v:+.3f} " + "#" * int(max(v, 0) * 40))
 print("Eng kuchli lag:", int(np.argmax(r)) + 1)
   </script></div>
-  <p>峰值为7，14，21层，每周季节性.在Lag 1上，r也较大：相邻的天数是相同的 （惯性）.统计学意义边界约为 <code>±1.96 / √n</code> ≈ ±0.26 （n = 56） 的时间.</p>
+  <p>峰值为7，14，21层，每周季节性.在Lag 1上，r也较大：相邻的天数是相同的 （惯性）.统计学意义边界约为 <code>±1.96/√n</code> ≈ ±0.26 （n = 56） 的时间.</p>
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
@@ -1100,11 +1100,11 @@ print(" ".join(natija))
     <h3>主人级别：从零开始进行经典的增材分解</h3>
     <p>在第 1 行 ， 周期p （偶数或偶数），在第 2 行，值. 请执行以下操作： <span class="xp">+ 60 XP 的时间</span></p>
     <ol>
-      <li><b>Trend</b> T<sub>t</sub>: p toq bo‘lsa — markazlashgan MA(p); p juft bo‘lsa — 2×p-MA: <code>(mean(x[t−h : t+h]) + mean(x[t−h+1 : t+h+1])) / 2</code>, h = p//2. To‘liq oyna sig‘magan t larda T aniqlanmaydi.</li>
+      <li><b>趋势</b> T<sub>t</sub>：p 为奇数时用中心化 MA(p)；p 为偶数时用 2×p-MA：<code>(mean(x[t−h : t+h]) + mean(x[t−h+1 : t+h+1])) / 2</code>，h = p//2。放不下完整窗口的 t 处 T 无定义。</li>
       <li><b>季节性索引</b>： 对于每个阶段i = tmod p （x<sub>这</sub> - T 在<sub>这</sub>） 的中位数;然后将指标的平均值减去，使得总和为0.</li>
       <li><b>余额</b>： R 的<sub>这</sub> = x 的值<sub>这</sub> - T 在<sub>这</sub> - 没有<sub>t 模块 p</sub> （T为已知t）; 它的标准偏差 （人口）.</li>
     </ol>
-    <p>输出时间： <code>季节性索引： ...</code> （2个房间，带）， <code>最多的时间： i</code> （从1开始） <code>剩余std： x.xx</code>.</p>
+    <p>输出时间： <code>Mavsumiy indekslar: …</code> （2个房间，带）， <code>Eng yuqori davr: i</code> （从1开始） <code>Qoldiq std: x.xx</code>.</p>
     <div class="w-py" id="py-9" data-title="分解" data-stdin="4\n10 20 30 40 12 22 32 42 14 24 34 44" data-rows="18">
     <script type="text/plain" class="kod">
 p = int(input())
@@ -1141,7 +1141,7 @@ qoldiq = [xs[t] - T[t] - s[t % p] for t in range(n) if T[t] is not None]
 mq = sum(qoldiq) / len(qoldiq)
 print(f"Qoldiq std: {(sum((r - mq) ** 2 for r in qoldiq) / len(qoldiq)) ** 0.5:.2f}")
     </script></div>
-    <p class="muted" style="margin-bottom:0">检查： 在 statsmodels 中 <code>seasonal_decompose （x， 模型="添加值"， 周期=p）</code> 您可以在自己的计算机上进行比较.</p>
+    <p class="muted" style="margin-bottom:0">检查： 在 statsmodels 中 <code>seasonal_decompose(x, model="additive", period=p)</code> 您可以在自己的计算机上进行比较.</p>
   </div>
 </section>
 
@@ -1155,11 +1155,11 @@ print(f"Qoldiq std: {(sum((r - mq) ** 2 for r in qoldiq) / len(qoldiq)) ** 0.5:.
     <li>ACF峰值表示一个时期;缓慢的ACF指的是趋势 （非周期性）.</li>
   </ol></div>
   <div class="hayot">
-    <div><span class="e">：二级：</span><b>收藏箱</b>周日和假期的配置文件收银员表，以及产品订单的基础.</div>
-    <div><span class="e">：二巴士：</span><b>东京地铁</b>钟表列中的早晨和晚上的标志着火车的间隔.</div>
-    <div><span class="e">： 小额：</span><b>中央银行</b>报价和通货膨胀的统计数据总是以季节性调整进行分析.</div>
+    <div><span class="e">:ik-savat:</span><b>Korzinka</b>工作日和节假日的规律是安排收银员班表和订货的依据。</div>
+    <div><span class="e">:ik-avtobus:</span><b>塔什干地铁</b>小时序列中的早晚高峰决定列车发车间隔。</div>
+    <div><span class="e">:ik-pul:</span><b>中央银行</b>通胀和汇率统计数据总是经过季节调整后再分析。</div>
   </div>
-  <div class="w-quiz" data-title="5 个问题"><script type="application/json">
+  <div class="w-quiz" data-title="5个问题"><script type="application/json">
   [{"q":"什么是趋势价格，可以在每月排序中消除年度季节性？","o":["2×12-MA","MA(3)","MA(7)","MA(11)"],"a":0,"e":"周期是12 （偶数） 中心的2×12-MA"},
    {"q":"在SQL中需要什么来列出没有交易的日期？","o":["日历表 + LEFT JOIN + COALESCE","INNER JOIN","DISTINCT","HAVING"],"a":0,"e":"如果日历在左边，那么也会有空白天."},
    {"q":"排： 100， 110， 121. 第二个增长速度是？","o":["10%","11%","21%","9,1%"],"a":0,"e":"(121 − 110)/110 = 0,10."},
@@ -1177,7 +1177,7 @@ print(f"Qoldiq std: {(sum((r - mq) ** 2 for r in qoldiq) / len(qoldiq)) ** 0.5:.
     <details class="qa"><summary>什么时候使用MM和YOY？</summary><p>MoM 用于短期动态，但对季节性敏感. YoY 比较了同一季的周期，因此显示了季节性行中的实际增长.</p></details>
     <details class="qa"><summary>为什么我们把一个中心的旋转玻璃等于一个圆？</summary><p>每个阶段在窗口中都具有平等的作用，季节性波动将被平均化并消失，只剩下趋势. 对于偶数周期，使用2×p-MA.</p></details>
     <details class="qa"><summary>举例说一下经典的添加分解步骤.</summary><p>1） T 是中心MA; 2） x − T; 3） 每个阶段的平均值为 S ，总和为 0; 4） R = x − T − S.</p></details>
-    <details class="qa"><summary>如何计算自相对应函数，它显示了什么？</summary><p><code>时间：<sub>k 在</sub> = Σ（x 在<sub>这</sub>-x̄) ((x<sub>t+k 在</sub>-x̄) /Σ(x<sub>这</sub>-x̄) 2</code>. 周期性高峰季节性，缓慢衰退趋势，在所有延迟 ±1.96/√n 内白噪声.</p></details>
+    <details class="qa"><summary>如何计算自相对应函数，它显示了什么？</summary><p><code>r<sub>k</sub> = Σ(x<sub>t</sub>−x̄)(x<sub>t+k</sub>−x̄)/Σ(x<sub>t</sub>−x̄)²</code>. 周期性高峰季节性，缓慢衰退趋势，在所有延迟 ±1.96/√n 内白噪声.</p></details>
     <details class="qa"><summary>什么是固定性，我们如何保持它？</summary><p>平均值，分散和自动相关性是无时间的.差异 （常规与季节），对数，通过趋势分离来近似.</p></details>
     <details class="qa"><summary>在Pandas中，resample，rolling，ceiling和pct_change会做些什么？</summary><p>resample  将步骤的变化整合起来; rolling  滚动窗口统计数据; shift 延迟; pct_change  与前一个值相对的变化.</p></details>
   </div>
@@ -1232,8 +1232,8 @@ print(f"Qoldiq std: {(sum((r - mq) ** 2 for r in qoldiq) / len(qoldiq)) ** 0.5:.
   <div class="notes-box"></div>
   <div class="row" style="margin-top:16px"><button class="btn sm" id="resetBtn" type="button">↻ 清除成绩</button></div>
 </section>
-<nav class="pager"><a class="prev" href="15_Real_vaqt_rejimida_malumotlarni_yigish_va_intellektual_tahlil.html"><small>← 上一个课</small><b>实习15 . 在实时模式下收集和智能化分析数据</b></a><a class="next" href="17_Vaqt_qatorlari_asosida_prognozlash_modelini_yaratish.html"><small>下一个课 →</small><b>练习17：建立基于时间序列的预测模型</b></a></nav>
-<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · 基于"数据仓储和数据挖掘"的科学计划 （DWDM2106） · 安迪жан州立大学 · <a href="../index.html">课程页面</a> · <a href="https://eduhakimov.github.io/?lang=zh" rel="author">： 首页 · eduhakimov.github.io</a></footer>
+<nav class="pager"><a class="prev" href="15_Real_vaqt_rejimida_malumotlarni_yigish_va_intellektual_tahlil.html"><small>← 上一课</small><b>实践课 15. 实时模式下的数据采集与智能分析</b></a><a class="next" href="17_Vaqt_qatorlari_asosida_prognozlash_modelini_yaratish.html"><small>下一课 →</small><b>实践课 17. 基于时间序列创建预测模型</b></a></nav>
+<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · 依据《数据仓库与数据挖掘》课程大纲（DWDM2106） · 安集延国立大学 · <a href="../index.html">课程主页</a> · <a href="https://eduhakimov.github.io/?lang=zh" rel="author">:ik-uy: 首页 · eduhakimov.github.io</a></footer>
 </main>
 </div>
 <button class="icon-btn to-top" type="button" aria-label="返回顶部">↑</button>

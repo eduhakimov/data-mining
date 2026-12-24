@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Лекция 8. Эффективное вычисление объёма данных — Хранилища данных и интеллектуальный анализ данных</title>
-<meta name="description" content="На прошлом занятии мы «поиграли» с кубом. Теперь инженерный вопрос: если у Uzum 10 измерений и в каждом по 4 уровня иерархии, в кубе будет 5¹⁰ ≈ 9,8 млн кубоидов. Вычислить и хранить их все невозможно. На этом занятии вы шаг за шагом в симуляторах увидите способы уменьшения размера куба, apex-кубоид и алгоритм BUC, iceberg-куб, а также жадный алгоритм, который выбирает, какие представления в решётке кубоидов нужно вычислить заранее.">
+<meta name="description" content="На прошлом занятии мы «поиграли» с кубом. Теперь инженерный вопрос: если в Uzum 10 измерений и в каждом по 4 уровня иерархии, в кубе будет 5¹⁰ ≈ 9,8 миллиона кубоидов. Вычислить и сохранить их все невозможно.">
 <meta name="author" content="Hakimov Bahtiyorjon Muzaffar o‘g‘li">
 <link rel="canonical" href="https://eduhakimov.github.io/data-mining/ru/1_Maruza_darslari/08_Malumotlar_hajmini_samarali_hisoblash.html">
 <meta name="theme-color" content="#14110C">
@@ -611,10 +611,10 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/08_Malumotlar_hajmini_samarali_hisoblash.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/1_Maruza_darslari/08_Malumotlar_hajmini_samarali_hisoblash.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/1_Maruza_darslari/08_Malumotlar_hajmini_samarali_hisoblash.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/1_Maruza_darslari/08_Malumotlar_hajmini_samarali_hisoblash.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/08_Malumotlar_hajmini_samarali_hisoblash.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "M08", "kind": "maruza", "num": 8, "prog": "dwdm", "title": "Эффективное вычисление объёма данных", "lead": "На прошлом занятии мы «поиграли» с кубом. Теперь инженерный вопрос: если у Uzum 10 измерений и в каждом по 4 уровня иерархии, в кубе будет 5¹⁰ ≈ 9,8 млн кубоидов. Вычислить и хранить их все невозможно. На этом занятии вы шаг за шагом в симуляторах увидите способы уменьшения размера куба, <b>apex-кубоид</b> и алгоритм <b>BUC</b>, <b>iceberg-куб</b>, а также жадный алгоритм, который выбирает, какие представления в <b>решётке кубоидов</b> нужно вычислить заранее.", "duration": "2 академических часа (80 минут)", "goals": ["подсчитывать число кубоидов и ячеек в n-мерном кубе и объяснять «проклятие размерности» и проблему разреженности", "сравнивать полную, частичную и нулевую материализацию, а также методы iceberg, замкнутого (closed) куба и оболочки куба (shell)", "различать apex- и базовый кубоид и объяснять порядки вычисления top-down и bottom-up", "выполнять алгоритм BUC вручную и показывать, как работает отсечение (pruning) фрагментов по min_sup", "вычислять iceberg-куб в SQL (HAVING) и в Python", "выбирать представления для материализации в решётке кубоидов жадным алгоритмом HRU"], "plan": ["Методы уменьшения объёма куба", "Основы Apex Cuboid и алгоритма BUC", "Модель Iceberg и lattice"], "file": "08_Malumotlar_hajmini_samarali_hisoblash.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M08", "kind": "maruza", "num": 8, "prog": "dwdm", "title": "Эффективное вычисление объёма данных", "lead": "На прошлом занятии мы «поиграли» с кубом. Теперь инженерный вопрос: если в Uzum 10 измерений и в каждом по 4 уровня иерархии, в кубе будет 5¹⁰ ≈ 9,8 миллиона кубоидов. Вычислить и сохранить их все невозможно. На этом занятии вы шаг за шагом увидите в симуляторах способы уменьшить куб: <b>вершинный (apex) кубоид</b> и алгоритм <b>BUC</b>, <b>iceberg-куб</b> и жадный (greedy) алгоритм, выбирающий, какие представления в <b>решётке кубоидов</b> вычислять заранее.", "duration": "2 академических часа (80 минут)", "goals": ["подсчитывать число кубоидов и ячеек в n-мерном кубе и объяснять «проклятие размерности» и проблему разреженности", "сравнивать полную, частичную и нулевую материализацию, а также методы iceberg, замкнутого (closed) куба и оболочки куба (shell)", "различать apex- и базовый кубоид и объяснять порядки вычисления top-down и bottom-up", "выполнять алгоритм BUC вручную и показывать, как работает отсечение (pruning) фрагментов по min_sup", "вычислять iceberg-куб в SQL (HAVING) и в Python", "выбирать представления для материализации в решётке кубоидов жадным алгоритмом HRU"], "plan": ["Методы уменьшения объёма куба", "Основы Apex Cuboid и алгоритма BUC", "Модель Iceberg и lattice"], "file": "08_Malumotlar_hajmini_samarali_hisoblash.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Содержание"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
-  <a class="brand" href="../index.html"><span class="logo">DM</span><span>Data warehousing and data mining</span></a>
+  <a class="brand" href="../index.html"><span class="logo">DM</span><span>Хранилища данных и интеллектуальный анализ данных</span></a>
   <span class="crumb">/ Лекция / Лекция 8</span>
   <div class="actions">
     <a class="icon-btn" href="../index.html" aria-label="Главная" title="Главная"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
@@ -631,14 +631,14 @@ code{color:var(--accent)}
 </aside>
 <main>
 <header class="hero">
-  <span class="kicker">Лекция · Data warehousing · Data mining</span>
+  <span class="kicker">Лекция · Хранилища данных · Интеллектуальный анализ данных</span>
   <h1>Эффективное вычисление объёма данных</h1>
-  <p class="lead">На прошлом занятии мы «поиграли» с кубом. Теперь инженерный вопрос: если у Uzum 10 измерений и в каждом по 4 уровня иерархии, в кубе будет 5¹⁰ ≈ 9,8 млн кубоидов. Вычислить и хранить их все невозможно. На этом занятии вы шаг за шагом в симуляторах увидите способы уменьшения размера куба, <b>apex-кубоид</b> и алгоритм <b>BUC</b>, <b>iceberg-куб</b>, а также жадный алгоритм, который выбирает, какие представления в <b>решётке кубоидов</b> нужно вычислить заранее.</p>
+  <p class="lead">На прошлом занятии мы «поиграли» с кубом. Теперь инженерный вопрос: если в Uzum 10 измерений и в каждом по 4 уровня иерархии, в кубе будет 5¹⁰ ≈ 9,8 миллиона кубоидов. Вычислить и сохранить их все невозможно. На этом занятии вы шаг за шагом увидите в симуляторах способы уменьшить куб: <b>вершинный (apex) кубоид</b> и алгоритм <b>BUC</b>, <b>iceberg-куб</b> и жадный (greedy) алгоритм, выбирающий, какие представления в <b>решётке кубоидов</b> вычислять заранее.</p>
   <div class="meta">
     <span class="chip">:ik-kitob: <b>Лекция 8</b></span>
     <span class="chip">⏱ <b>2 академических часа (80 минут)</b></span>
     <span class="chip">:ik-baza: <b>SQL и Python</b> · в браузере</span>
-    <span class="chip">⚡ Считайте не всё, а нужное</span>
+    <span class="chip">⚡ Считай не всё, а только нужное</span>
   </div>
   <div class="num">08</div>
 </header>
@@ -715,7 +715,7 @@ print(f"Iceberg (min_sup={MIN_SUP}) to‘liq kubning {jami_ice / jami_hay:.1%} q
 
   <h3>Стратегии уменьшения размера куба</h3>
   <div class="table-wrap"><div class="cap">Таблица 8.2. Основные способы</div>
-  <table><thead><tr><th>Способ</th><th>Идея</th><th>Когда применяется</th></tr></thead><tbody>
+  <table><thead><tr><th>Метод</th><th>Идея</th><th>Когда применяется</th></tr></thead><tbody>
     <tr><td><b>Нулевая материализация</b></td><td>Ничего не вычисляется заранее, каждый запрос идёт к базовым данным</td><td>Небольшие данные, очень быстрое колоночное хранилище</td></tr>
     <tr><td><b>Полная материализация</b></td><td>Вычисляются все кубоиды</td><td>Мало измерений (3–5), низкая кардинальность</td></tr>
     <tr><td><b>Частичная материализация</b></td><td>Выбираются только полезные кубоиды (жадный HRU, по статистике запросов)</td><td>Основной подход на практике</td></tr>
@@ -757,7 +757,7 @@ print(f"Iceberg (min_sup={MIN_SUP}) to‘liq kubning {jami_ice / jami_hay:.1%} q
                 BUC(p, d + 1)
                 cell[d] = <span class="ts">'*'</span>
             <span class="tb">else</span>: prune(p)                 <span class="tc"># вся ветвь отсекается</span></pre>
-  <p>Обратите внимание: первый вызов <code>BUC(все_строки, 0)</code> записывает apex-ячейку (*, *, *). Затем фрагменты по измерению A: (a1, *, *), (a2, *, *)… а внутри каждого — по B: (a1, b1, *)… Это обход в глубину (DFS), и в памяти находится только текущий фрагмент.</p>
+  <p>Обратите внимание: первый вызов <code>BUC(barcha_qatorlar, 0)</code> записывает apex-ячейку (*, *, *). Затем фрагменты по измерению A: (a1, *, *), (a2, *, *)… а внутри каждого — по B: (a1, b1, *)… Это обход в глубину (DFS), и в памяти находится только текущий фрагмент.</p>
 
   <h3>Симулятор: BUC шаг за шагом</h3>
   <p>Данные — 8 покупок: Время (Q1/Q2) × Регион (Toshkent/Andijon/Samarqand) × Категория (Elektronika/Kiyim). Выберите min_sup и следите за алгоритмом кнопкой «Следующий шаг». Зелёный — выведенная ячейка, красный — отсечённый фрагмент (глубже туда не спускаемся).</p>
@@ -1080,7 +1080,7 @@ HAVING COUNT(*) >= 2;
   <div class="row" style="margin-top:16px"><button class="btn sm" id="resetBtn" type="button">↻ Сбросить результаты</button></div>
 </section>
 <nav class="pager"><a class="prev" href="07_Malumotlarni_intellektual_tahlil_qilishda_OLAP_texnologiyasin.html"><small>← Предыдущее занятие</small><b>Лекция 7. Применение технологии OLAP в интеллектуальном анализе данных и многомерный анализ</b></a><a class="next" href="09_Malumotlarning_oxshashligi_assotsiatsiya_va_korrelyatsion_tah.html"><small>Следующее занятие →</small><b>Лекция 9. Сходство данных, ассоциации и корреляционный анализ</b></a></nav>
-<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · По программе дисциплины «Data warehousing and data mining» (DWDM2106) · Андижанский государственный университет · <a href="../index.html">Страница курса</a> · <a href="https://eduhakimov.github.io/?lang=ru" rel="author">:ik-uy: Главная · eduhakimov.github.io</a></footer>
+<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · По программе курса «Хранилища данных и интеллектуальный анализ данных» (DWDM2106) · Андижанский государственный университет · <a href="../index.html">Страница курса</a> · <a href="https://eduhakimov.github.io/?lang=ru" rel="author">:ik-uy: Главная · eduhakimov.github.io</a></footer>
 </main>
 </div>
 <button class="icon-btn to-top" type="button" aria-label="Наверх">↑</button>

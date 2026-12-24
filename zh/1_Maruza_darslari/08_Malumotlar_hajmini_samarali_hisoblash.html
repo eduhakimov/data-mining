@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>讲座 8. 高效计算数据量 — 数据仓库与数据挖掘</title>
-<meta name="description" content="上一课我们“玩”了数据立方体。现在来看一个工程问题：如果 Uzum 有 10 个维度，每个维度有 4 个层次级别，立方体中就有 5¹⁰ ≈ 980 万个方体（cuboid）。把它们全部计算并存储是不可能的。本课你将在模拟器中一步步看到缩小立方体体积的方法、顶点方体（apex cuboid）和 BUC 算法、冰山立方体（iceberg cube），以及在方体格（lattice）中选择哪些视图需要预先计算的贪心算法。">
+<meta name="description" content="上一课我们“玩”了立方体。现在来看一个工程问题：如果 Uzum 有 10 个维度，每个维度有 4 个层次级别，立方体中就有 5¹⁰ ≈ 980 万个方体（cuboid）。把它们全部计算并存储是不可能的。">
 <meta name="author" content="Hakimov Bahtiyorjon Muzaffar o‘g‘li">
 <link rel="canonical" href="https://eduhakimov.github.io/data-mining/zh/1_Maruza_darslari/08_Malumotlar_hajmini_samarali_hisoblash.html">
 <meta name="theme-color" content="#14110C">
@@ -611,11 +611,11 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/08_Malumotlar_hajmini_samarali_hisoblash.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/1_Maruza_darslari/08_Malumotlar_hajmini_samarali_hisoblash.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/1_Maruza_darslari/08_Malumotlar_hajmini_samarali_hisoblash.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/1_Maruza_darslari/08_Malumotlar_hajmini_samarali_hisoblash.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/08_Malumotlar_hajmini_samarali_hisoblash.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "M08", "kind": "maruza", "num": 8, "prog": "dwdm", "title": "高效计算数据量", "lead": "上一课我们“玩”了数据立方体。现在来看一个工程问题：如果 Uzum 有 10 个维度，每个维度有 4 个层次级别，立方体中就有 5¹⁰ ≈ 980 万个方体（cuboid）。把它们全部计算并存储是不可能的。本课你将在模拟器中一步步看到缩小立方体体积的方法、<b>顶点方体（apex cuboid）</b>和 <b>BUC</b> 算法、<b>冰山立方体（iceberg cube）</b>，以及在<b>方体格（lattice）</b>中选择哪些视图需要预先计算的贪心算法。", "duration": "2 个学时（80 分钟）", "goals": ["计算 n 维立方体中的方体数和单元格数，并解释“维度灾难”和稀疏性（sparsity）问题", "比较完全、部分和零物化，以及冰山、闭立方体（closed cube）和立方体外壳（shell）方法", "区分顶点方体与基本方体，并解释自顶向下和自底向上的计算顺序", "手工执行 BUC 算法，并展示按 min_sup 剪枝（pruning）分块是如何工作的", "用 SQL（HAVING）和 Python 计算冰山立方体", "用 HRU 贪心算法在方体格中选择要物化的视图"], "plan": ["减小立方体体积的方法", "Apex Cuboid与BUC算法基础", "Iceberg与lattice模型"], "file": "08_Malumotlar_hajmini_samarali_hisoblash.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M08", "kind": "maruza", "num": 8, "prog": "dwdm", "title": "高效计算数据量", "lead": "上一课我们“玩”了立方体。现在来看一个工程问题：如果 Uzum 有 10 个维度，每个维度有 4 个层次级别，立方体中就有 5¹⁰ ≈ 980 万个方体（cuboid）。把它们全部计算并存储是不可能的。本课中，你将在模拟器里逐步了解缩小立方体的方法：<b>顶点方体（apex cuboid）</b>和 <b>BUC</b> 算法、<b>冰山立方体</b>，以及在<b>方体格</b>中选择哪些视图需要预先计算的贪心（greedy）算法。", "duration": "2 个学时（80 分钟）", "goals": ["计算 n 维立方体中的方体数和单元格数，并解释“维度灾难”和稀疏性（sparsity）问题", "比较完全、部分和零物化，以及冰山、闭立方体（closed cube）和立方体外壳（shell）方法", "区分顶点方体与基本方体，并解释自顶向下和自底向上的计算顺序", "手工执行 BUC 算法，并展示按 min_sup 剪枝（pruning）分块是如何工作的", "用 SQL（HAVING）和 Python 计算冰山立方体", "用 HRU 贪心算法在方体格中选择要物化的视图"], "plan": ["减小立方体体积的方法", "Apex Cuboid与BUC算法基础", "Iceberg与lattice模型"], "file": "08_Malumotlar_hajmini_samarali_hisoblash.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
-  <a class="brand" href="../index.html"><span class="logo">DM</span><span>Data warehousing and data mining</span></a>
-  <span class="crumb">/ 讲座 / 第8讲</span>
+  <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
+  <span class="crumb">/ 讲座 / 讲座 8</span>
   <div class="actions">
     <a class="icon-btn" href="../index.html" aria-label="首页" title="首页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
     <button class="icon-btn" id="themeBtn" type="button" aria-label="切换颜色主题" title="深色 / 浅色模式"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
@@ -631,14 +631,14 @@ code{color:var(--accent)}
 </aside>
 <main>
 <header class="hero">
-  <span class="kicker">讲座 · Data warehousing · Data mining</span>
+  <span class="kicker">讲座 · 数据仓库 · 数据挖掘</span>
   <h1>高效计算数据量</h1>
-  <p class="lead">上一课我们“玩”了数据立方体。现在来看一个工程问题：如果 Uzum 有 10 个维度，每个维度有 4 个层次级别，立方体中就有 5¹⁰ ≈ 980 万个方体（cuboid）。把它们全部计算并存储是不可能的。本课你将在模拟器中一步步看到缩小立方体体积的方法、<b>顶点方体（apex cuboid）</b>和 <b>BUC</b> 算法、<b>冰山立方体（iceberg cube）</b>，以及在<b>方体格（lattice）</b>中选择哪些视图需要预先计算的贪心算法。</p>
+  <p class="lead">上一课我们“玩”了立方体。现在来看一个工程问题：如果 Uzum 有 10 个维度，每个维度有 4 个层次级别，立方体中就有 5¹⁰ ≈ 980 万个方体（cuboid）。把它们全部计算并存储是不可能的。本课中，你将在模拟器里逐步了解缩小立方体的方法：<b>顶点方体（apex cuboid）</b>和 <b>BUC</b> 算法、<b>冰山立方体</b>，以及在<b>方体格</b>中选择哪些视图需要预先计算的贪心（greedy）算法。</p>
   <div class="meta">
-    <span class="chip">:ik-kitob: <b>第8讲</b></span>
+    <span class="chip">:ik-kitob: <b>讲座 8</b></span>
     <span class="chip">⏱ <b>2 学时（80 分钟）</b></span>
-    <span class="chip">:ik-baza: <b>SQL 和 Python</b> · 在浏览器中</span>
-    <span class="chip">⚡ 不必全部计算，只算需要的</span>
+    <span class="chip">:ik-baza: <b>SQL 与 Python</b> · 在浏览器中</span>
+    <span class="chip">⚡ 不必全算，只算需要的</span>
   </div>
   <div class="num">08</div>
 </header>
@@ -648,7 +648,7 @@ code{color:var(--accent)}
 <section class="sec" data-toc="关键术语" data-sub="术语表">
   <h2>关键术语</h2>
   <p class="lead-p">先自己回忆一下术语的含义，再点击卡片核对。</p>
-  <div class="w-flip" data-title="10 个核心术语"><script type="application/json">
+  <div class="w-flip" data-title="10个基本术语"><script type="application/json">
   [
    {"t":"Materializatsiya (materialization)","d":"预先计算聚合（方体）并以表的形式存储。可以是完全、部分或零物化。"},
    {"t":"基本方体（base cuboid）","d":"按所有维度划分的最详细的方体。其余所有方体都可以由它计算得出。"},
@@ -757,7 +757,7 @@ print(f"Iceberg (min_sup={MIN_SUP}) to‘liq kubning {jami_ice / jami_hay:.1%} q
                 BUC(p, d + 1)
                 cell[d] = <span class="ts">'*'</span>
             <span class="tb">else</span>: prune(p)                 <span class="tc"># 整个分支被剪掉</span></pre>
-  <p>请注意：第一次调用 <code>BUC(全部行, 0)</code> 会写出顶点单元格 (*, *, *)。然后按维度 A 分块：(a1, *, *)、(a2, *, *)……每个块内再按 B 分：(a1, b1, *)…… 这是深度优先（DFS）遍历，内存中只保留当前块。</p>
+  <p>请注意：第一次调用 <code>BUC(barcha_qatorlar, 0)</code> 会写出顶点单元格 (*, *, *)。然后按维度 A 分块：(a1, *, *)、(a2, *, *)……每个块内再按 B 分：(a1, b1, *)…… 这是深度优先（DFS）遍历，内存中只保留当前块。</p>
 
   <h3>模拟器：BUC 逐步演示</h3>
   <p>数据为 8 笔购买：时间 (Q1/Q2) × 地区 (Toshkent/Andijon/Samarqand) × 类别 (Elektronika/Kiyim)。选择 min_sup，用“下一步”观察算法。绿色——输出的单元格，红色——被剪掉的块（不再向更深处进入）。</p>
@@ -780,7 +780,7 @@ print(f"Iceberg (min_sup={MIN_SUP}) to‘liq kubning {jami_ice / jami_hay:.1%} q
     <div class="ctl"><label>min_sup: <select class="m08-ms"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
       <button type="button" class="btn sm primary m08-step">下一步 ▸</button><button type="button" class="btn sm m08-all">运行到底 ▸▸</button><button type="button" class="btn sm m08-rst">↺ 重来</button></div>
     <div class="g">
-      <div><table><thead><tr><th>#</th><th>时间</th><th>区域</th><th>类别</th></tr></thead><tbody class="m08-tb"></tbody></table>
+      <div><table><thead><tr><th>#</th><th>时间</th><th>地区</th><th>类别</th></tr></thead><tbody class="m08-tb"></tbody></table>
         <div class="st"><span>已输出：<b class="m08-no">0</b></span><span>已剪枝：<b class="m08-np">0</b></span><span>完整立方体：<b class="m08-nf">—</b></span></div></div>
       <div class="ev"></div>
     </div>
@@ -1003,8 +1003,8 @@ HAVING COUNT(*) >= 2;
   </script></div>
 </section>
 
-<section class="sec" data-toc="结业测试" data-sub="检测">
-  <h2>结业测试</h2>
+<section class="sec" data-toc="总测验" data-sub="考核">
+  <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 8 结业测试"><script type="application/json">
   [{"q":"无层次的 6 维立方体中有多少个方体？","o":["64","36","12","720"],"a":0,"e":"2⁶ = 64."},
    {"q":"各维度分别有 3、2 和 1 个级别。方体数是多少？","o":["4 × 3 × 2 = 24","3 × 2 × 1 = 6","2³ = 8","3 + 2 + 1 = 6"],"a":0,"e":"T = ∏(L_i + 1)."},
@@ -1080,7 +1080,7 @@ HAVING COUNT(*) >= 2;
   <div class="row" style="margin-top:16px"><button class="btn sm" id="resetBtn" type="button">↻ 清除成绩</button></div>
 </section>
 <nav class="pager"><a class="prev" href="07_Malumotlarni_intellektual_tahlil_qilishda_OLAP_texnologiyasin.html"><small>← 上一课</small><b>讲座 7. 在智能数据分析中应用OLAP技术与多维分析</b></a><a class="next" href="09_Malumotlarning_oxshashligi_assotsiatsiya_va_korrelyatsion_tah.html"><small>下一课 →</small><b>讲座 9. 数据相似性、关联与相关性分析</b></a></nav>
-<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · 依据“Data warehousing and data mining”课程大纲 (DWDM2106) · 安集延国立大学 · <a href="../index.html">课程页面</a> · <a href="https://eduhakimov.github.io/?lang=zh" rel="author">:ik-uy: 首页 · eduhakimov.github.io</a></footer>
+<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · 依据《数据仓库与数据挖掘》课程大纲（DWDM2106） · 安集延国立大学 · <a href="../index.html">课程主页</a> · <a href="https://eduhakimov.github.io/?lang=zh" rel="author">:ik-uy: 首页 · eduhakimov.github.io</a></footer>
 </main>
 </div>
 <button class="icon-btn to-top" type="button" aria-label="返回顶部">↑</button>

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Практическое занятие 8 . Обработка больших объемов данных и эффективные вычисления Data warehousing and data mining</title>
-<meta name="description" content="В лекции 8 вы изучали теорию уменьшения кубического размера, апекс-кубоида, BUC и айсберга. Сегодня мы собираемся попробовать их вручную: создадим таблицу заказов на 200 000 строк в браузере SQLite, посмотрим, как работают предварительно рассчитанные таблицы объемов (материализация) и индексы">
+<title>Практическое занятие 8. Обработка больших объёмов данных и эффективные вычисления — Хранилища данных и интеллектуальный анализ данных</title>
+<meta name="description" content="В лекции 8 вы теоретически разобрали уменьшение куба, идеи apex-кубоида, BUC и iceberg. Сегодня «раскопаем» их вручную: в SQLite прямо в браузере создадим таблицу заказов на 200 000 строк, проверим, насколько помогают предварительно рассчитанные сводные таблицы (материализация) и индексы, а затем…">
 <meta name="author" content="Hakimov Bahtiyorjon Muzaffar o‘g‘li">
 <link rel="canonical" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/08_Katta_hajmdagi_malumotlarni_qayta_ishlash_va_samarali_hisobla.html">
 <meta name="theme-color" content="#14110C">
@@ -611,11 +611,11 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/08_Katta_hajmdagi_malumotlarni_qayta_ishlash_va_samarali_hisobla.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/08_Katta_hajmdagi_malumotlarni_qayta_ishlash_va_samarali_hisobla.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/08_Katta_hajmdagi_malumotlarni_qayta_ishlash_va_samarali_hisobla.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/08_Katta_hajmdagi_malumotlarni_qayta_ishlash_va_samarali_hisobla.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/08_Katta_hajmdagi_malumotlarni_qayta_ishlash_va_samarali_hisobla.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A08", "kind": "amaliy", "num": 8, "prog": "dwdm", "title": "Обработка больших объемов данных и эффективные вычисления", "lead": "В лекции 8 вы изучали теорию уменьшения кубического размера, апекс-кубоида, BUC и айсберга. <b>200 000 строк</b> Мы создаем таблицу заказов, проверяем насколько хорошо работают заранее рассчитанные таблицы и индексы, а затем в Python <b>распределение</b>, <b>Описание</b> и ~ ~ ~ статьями <b>куб айсберга</b>мы сами записываем.", "duration": "2 академических часа (80 минут)", "goals": ["Нет ROLLUP/CUBE Вы можете создавать полные кубы и части-наборы в SQLite с UNION ALL", "iceberg shartini (HAVING COUNT(*) ≥ min_sup) qo‘llab, kub hajmini keskin kamaytira olasiz", "вы можете доказать полезность сохранения (материализации) и индексации таблиц с помощью EXPLAIN QUERY PLAN", "вы можете разделить большую массивную часть (chunk) и правильно агрегировать ее в MapReduce", "kuboidlar sonini (2ⁿ va Π(Lᵢ+1)) hisoblab, BUC algoritmining kesish (pruning) mantiqini tushuntira olasiz", "Вы можете сэкономить память и время , используя numpy векторирование и компактные типы данных"], "plan": ["Обработка больших объемов данных и эффективные вычисления"], "file": "08_Katta_hajmdagi_malumotlarni_qayta_ishlash_va_samarali_hisobla.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A08", "kind": "amaliy", "num": 8, "prog": "dwdm", "title": "Обработка больших объёмов данных и эффективные вычисления", "lead": "В лекции 8 вы теоретически разобрали уменьшение куба, идеи apex-кубоида, BUC и iceberg. Сегодня «раскопаем» их вручную: в SQLite прямо в браузере создадим таблицу заказов на <b>200 000 строк</b>, проверим, насколько помогают предварительно рассчитанные сводные таблицы (материализация) и индексы, а затем сами напишем на Python <b>вычисление по частям</b>, <b>MapReduce</b> и <b>iceberg-куб</b>.", "duration": "2 академических часа (80 минут)", "goals": ["Нет ROLLUP/CUBE Вы можете создавать полные кубы и части-наборы в SQLite с UNION ALL", "вы сможете резко уменьшить размер куба, применив условие iceberg (HAVING COUNT(*) ≥ min_sup)", "вы можете доказать полезность сохранения (материализации) и индексации таблиц с помощью EXPLAIN QUERY PLAN", "вы можете разделить большую массивную часть (chunk) и правильно агрегировать ее в MapReduce", "вы сможете вычислить число кубоидов (2ⁿ и Π(Lᵢ+1)) и объяснить логику отсечения (pruning) в алгоритме BUC", "Вы можете сэкономить память и время , используя numpy векторирование и компактные типы данных"], "plan": ["Обработка больших объёмов данных и эффективные вычисления"], "file": "08_Katta_hajmdagi_malumotlarni_qayta_ishlash_va_samarali_hisobla.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Содержание"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
-  <a class="brand" href="../index.html"><span class="logo">DM</span><span>Хранение данных и майнинг данных</span></a>
-  <span class="crumb">/ Практическое занятие / 8 практическое занятие</span>
+  <a class="brand" href="../index.html"><span class="logo">DM</span><span>Хранилища данных и интеллектуальный анализ данных</span></a>
+  <span class="crumb">/ Практическое занятие / Практическое занятие 8</span>
   <div class="actions">
     <a class="icon-btn" href="../index.html" aria-label="Главная" title="Главная"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
     <button class="icon-btn" id="themeBtn" type="button" aria-label="Сменить цветовую тему" title="Тёмный / светлый режим"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
@@ -631,19 +631,19 @@ code{color:var(--accent)}
 </aside>
 <main>
 <header class="hero">
-  <span class="kicker">Урок на практике · Data warehousing · Data mining</span>
-  <h1>Обработка больших объемов данных и эффективные вычисления</h1>
-  <p class="lead">В лекции 8 вы изучали теорию уменьшения кубического размера, апекс-кубоида, BUC и айсберга. <b>200 000 строк</b> Мы создаем таблицу заказов, проверяем насколько хорошо работают заранее рассчитанные таблицы и индексы, а затем в Python <b>распределение</b>, <b>Описание</b> и ~ ~ ~ статьями <b>куб айсберга</b>мы сами записываем.</p>
+  <span class="kicker">Практическое занятие · Хранилища данных · Интеллектуальный анализ данных</span>
+  <h1>Обработка больших объёмов данных и эффективные вычисления</h1>
+  <p class="lead">В лекции 8 вы теоретически разобрали уменьшение куба, идеи apex-кубоида, BUC и iceberg. Сегодня «раскопаем» их вручную: в SQLite прямо в браузере создадим таблицу заказов на <b>200 000 строк</b>, проверим, насколько помогают предварительно рассчитанные сводные таблицы (материализация) и индексы, а затем сами напишем на Python <b>вычисление по частям</b>, <b>MapReduce</b> и <b>iceberg-куб</b>.</p>
   <div class="meta">
-    <span class="chip">: двухкнига: <b>Практическое занятие No 8</b></span>
+    <span class="chip">:ik-kitob: <b>Практическое занятие 8</b></span>
     <span class="chip">⏱ <b>2 академических часа (80 минут)</b></span>
-    <span class="chip">:ик-база: <b>SQL и Python</b> · в браузере</span>
-    <span class="chip">Не все Подсчитай , сколько нужно</span>
+    <span class="chip">:ik-baza: <b>SQL и Python</b> · в браузере</span>
+    <span class="chip">⚡ Не всё — считай только нужное</span>
   </div>
   <div class="num">08</div>
 </header>
-<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы…</h4><ul class="clean"><li>Нет ROLLUP/CUBE Вы можете создавать полные кубы и части-наборы в SQLite с UNION ALL</li><li>iceberg shartini (HAVING COUNT(*) ≥ min_sup) qo‘llab, kub hajmini keskin kamaytira olasiz</li><li>вы можете доказать полезность сохранения (материализации) и индексации таблиц с помощью EXPLAIN QUERY PLAN</li><li>вы можете разделить большую массивную часть (chunk) и правильно агрегировать ее в MapReduce</li><li>kuboidlar sonini (2ⁿ va Π(Lᵢ+1)) hisoblab, BUC algoritmining kesish (pruning) mantiqini tushuntira olasiz</li><li>Вы можете сэкономить память и время , используя numpy векторирование и компактные типы данных</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Обработка больших объемов данных и эффективные вычисления</li></ol></div></div><div class="pyto"><p>Золотое правило в больших данных: <b>рассчитывать один раз читать многократно</b>. В каждом отчете выкопать необработанную таблицу с нуля похоже на ежедневное перерыв шахты.</p></div></section>
-<div class="hook"><b class="q">Почему сегодняшняя торговая панель Vine открывается за секунду, а вопрос из вашей таблицы с 200 000 строками остается незамеченным?</b><p>Потому что эта панель не будет пересчитывать миллиарды заказов каждый раз, когда нужно подвести итоги заранее, сохранить только "важные" ячейки, разбивать данные на кусочки и обрабатывать их параллельно. <b>материализация</b>, <b>айсберг</b> и ~ ~ ~ статьями <b>распределение</b> , мы работаем вручную.</p></div>
+<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы…</h4><ul class="clean"><li>Нет ROLLUP/CUBE Вы можете создавать полные кубы и части-наборы в SQLite с UNION ALL</li><li>вы сможете резко уменьшить размер куба, применив условие iceberg (HAVING COUNT(*) ≥ min_sup)</li><li>вы можете доказать полезность сохранения (материализации) и индексации таблиц с помощью EXPLAIN QUERY PLAN</li><li>вы можете разделить большую массивную часть (chunk) и правильно агрегировать ее в MapReduce</li><li>вы сможете вычислить число кубоидов (2ⁿ и Π(Lᵢ+1)) и объяснить логику отсечения (pruning) в алгоритме BUC</li><li>Вы можете сэкономить память и время , используя numpy векторирование и компактные типы данных</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Обработка больших объёмов данных и эффективные вычисления</li></ol></div></div><div class="pyto"><p>Золотое правило в больших данных: <b>рассчитывать один раз читать многократно</b>. В каждом отчете выкопать необработанную таблицу с нуля похоже на ежедневное перерыв шахты.</p></div></section>
+<div class="hook"><b class="q">Почему сегодняшняя торговая панель Vine открывается за секунду, а вопрос из вашей таблицы с 200 000 строками остается незамеченным?</b><p>Потому что эта панель не будет пересчитывать миллиарды заказов каждый раз, когда нужно подвести итоги заранее, сохранить только "важные" ячейки, разбивать данные на кусочки и обрабатывать их параллельно. <b>материализация</b>, <b>айсберг</b> и <b>распределение</b> , мы работаем вручную.</p></div>
 
 <section class="sec" data-toc="Ключевые понятия" data-sub="Глоссарий">
   <h2>Ключевые понятия</h2>
@@ -665,12 +665,12 @@ code{color:var(--accent)}
   <h2>Теоретическая справка</h2>
   <p>Когда мы работаем с кубиком данных , все сводится к одному вопросу: <b>что мы считаем заранее, что в момент запроса?</b> Ниже приведены формулы, которые показывают "стоимость" этого решения.</p>
   <div class="grid c3">
-    <div class="feature"><div class="ic">2ⁿ</div><h4>Количество кубоидов</h4><p>n измерений, без иерархии: <code>T = 2n</code>. 10 размеров 1024 шт GROUP BY .</p></div>
-    <div class="feature"><div class="ic">Π</div><h4>Иерархией</h4><p>степень Ли в i-уровне (день → месяц → год): <code>T = Π (Li + 1)</code>. +1 уровень ALL.</p></div>
+    <div class="feature"><div class="ic">2ⁿ</div><h4>Количество кубоидов</h4><p>n измерений, без иерархии: <code>T = 2ⁿ</code>. 10 размеров 1024 шт GROUP BY .</p></div>
+    <div class="feature"><div class="ic">Π</div><h4>Иерархией</h4><p>степень Ли в i-уровне (день → месяц → год): <code>T = Π (Lᵢ + 1)</code>. +1 уровень ALL.</p></div>
     <div class="feature"><div class="ic">≥</div><h4>Условия айсберга</h4><p>Клетка сохраняется, если <code>COUNT(*) ≥ min_sup</code> (или SUM ≥ предел). все остальное отбрасывается.</p></div>
   </div>
   <div class="table-wrap"><div class="cap">Таблица 8.1: Способы ускорения больших данных Какой из них экономит</div>
-  <table><thead><tr><th>Способ</th><th>Идея</th><th>Что экономится</th><th>Цена</th></tr></thead><tbody>
+  <table><thead><tr><th>Метод</th><th>Идея</th><th>Что экономится</th><th>Цена</th></tr></thead><tbody>
     <tr><td>Материализация (сводный график)</td><td>Пересмотреть результат GROUP BY</td><td>Время запроса</td><td>Диск + обновление</td></tr>
     <tr><td>Iceberg kub</td><td>Не сохранять редкие ячейки</td><td>Память, вычисления</td><td>Информация о подгруппах будет удалена</td></tr>
     <tr><td>Индекс</td><td>Преобразовать поиск из SCAN в SEARCH</td><td>Время фильтра / JOIN</td><td>Запись замедляется, занимает место</td></tr>
@@ -680,7 +680,7 @@ code{color:var(--accent)}
     <tr><td>Изолированный вид, категория</td><td>int64 → int32, текст → категория</td><td>Память (210 раз)</td><td>Обратить внимание на диапазон значений</td></tr>
   </tbody></table></div>
   <div class="callout def"><span class="ct">Определение</span><p><strong>Дистрибутивный агрегат</strong> функция , которая может получить суммарный результат прямо из результатов кусков: <code>SUM</code>, <code>COUNT</code>, <code>MIN</code>, <code>MAX</code>. <strong>Алгебраическая</strong> рассчитывается из нескольких распределяемых агрегатов: <code>AVG = SUM / COUNT</code>. <strong>Холистический</strong> не может быть точно вычислен из кусков: <code>MEDIAN</code>, <code>MODE</code>Вычисление кубов и фрагментация основаны на этой классификации.</p></div>
-  <div class="w-tf" data-title="Разминка: 4 утверждения"><script type="application/json">
+  <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
   [{"s":"Куб в 4 измерениях (без иерархии) имеет 16 кубоидов.","a":true,"e":"2⁴ = 16, apex va bazaviy kuboid ham shu songa kiradi."},
    {"s":"Среднее значение всегда можно точно рассчитать как среднюю из средних частей.","a":false,"e":"Правильный путь - взять пару (SUM, COUNT) из каждого куска и получить SUM/COUNT в конце."},
    {"s":"Медиан целостный агрегат.","a":true,"e":"Вы не можете точно вывести общую медиану из медиан частей."},
@@ -689,16 +689,16 @@ code{color:var(--accent)}
 </section>
 
 <section class="sec" data-toc="Работа с большим объемом" data-sub="Тема 8.1">
-  <h2>Обработка больших объемов данных и эффективные вычисления</h2>
+  <h2>Обработка больших объёмов данных и эффективные вычисления</h2>
   <p class="lead-p">Четыре типовых задания: (1) генерируем таблицу из 200 000 строк и тестируем материализацию и индексацию; (2) создаём ROLLUP/CUBE с UNION ALL и применяем фильтр айсберга; (3) посмотрим, как работает обрезка в симуляторе BUC; (4) используем Python для фрагментации, MapReduce и нумпийской векторизации.</p>
 
   <h3>Типовое задание 1 , 200 000 заказов: сырьевая таблица и сводная</h3>
   <p><b>Условие:</b> Искусственно сгенерируйте упрощенную таблицу заказов (область, категория, месяц, сумма) в UZUM MARKET с рекурсивным CTE. Затем получите область × месяц из: a) каждократной необработанной таблицы; b) одноразовой таблицы и сравните планы запроса.</p>
   <ol class="steps">
-    <li><div class="st-title">Создать данные</div><p><code>WITH RECURSIVE g(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM g WHERE i) С помощью рекурсивных букв в строке , выделяемых по форме &lt; 200000)</code> выделяет числа от 1 до 200 000 . <code>и (</code> быть остаточным и целостным (<code>%</code>, <code>/</code>не случайно, но достаточно смешивание.</p></li>
-    <li><div class="st-title">Материализировать таблицу Svod</div><p><code>CREATE TABLE svod_vil_oy AS SELECT область, месяц, SUM(сумма) сумма АС, COUNT(*) количество АС СО заказа GROUP BY область, месяц;</code> 200 000 строк сокращены до 14 × 12 = 168 строк.</p></li>
-    <li><div class="st-title">Добавить индекс</div><p>На свидку <code>(область, месяц)</code> поиск одной области при добавлении индекса <b>SCAN</b> (полное чтение) не <b>SEARCH</b> (скачок по индексу).</p></li>
-    <li><div class="st-title">Доказать план</div><p><code>EXPLAIN QUERY PLAN (по умолчанию)</code> SQLite не будет выполнять запрос, а выполнит <b>какой</b> Замените последнюю строку и сравните её с чистой таблицей, в которой представлен план для вознаграждения.</p></li>
+    <li><div class="st-title">Создать данные</div><p><code>WITH RECURSIVE g(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM g WHERE i &lt; 200000)</code> выделяет числа от 1 до 200 000 . <code>i</code> быть остаточным и целостным (<code>%</code>, <code>/</code>не случайно, но достаточно смешивание.</p></li>
+    <li><div class="st-title">Материализировать таблицу Svod</div><p><code>CREATE TABLE svod_vil_oy AS SELECT viloyat, oy, SUM(summa) AS jami, COUNT(*) AS soni FROM buyurtma GROUP BY viloyat, oy;</code> 200 000 строк сокращены до 14 × 12 = 168 строк.</p></li>
+    <li><div class="st-title">Добавить индекс</div><p>На свидку <code>(viloyat, oy)</code> поиск одной области при добавлении индекса <b>SCAN</b> (полное чтение) не <b>SEARCH</b> (скачок по индексу).</p></li>
+    <li><div class="st-title">Доказать план</div><p><code>EXPLAIN QUERY PLAN</code> SQLite не будет выполнять запрос, а выполнит <b>какой</b> Замените последнюю строку и сравните её с чистой таблицей, в которой представлен план для вознаграждения.</p></li>
   </ol>
   <div class="w-sql" data-title="Образец 1: 200 000 строк, свод и индекс" data-desc="Выполните (в первый раз 13 секунд). Затем попробуйте заменить последний запрос на другие варианты, исключенные из комментария." data-rows="24">
   <script type="text/plain" class="kod">
@@ -722,14 +722,14 @@ SELECT oy, jami, soni FROM svod_vil_oy WHERE viloyat = 3 ORDER BY oy;
 -- EXPLAIN QUERY PLAN SELECT jami FROM svod_vil_oy WHERE viloyat = 3;
 -- EXPLAIN QUERY PLAN SELECT SUM(summa) FROM buyurtma WHERE viloyat = 3 GROUP BY oy;
   </script></div>
-  <div class="callout info"><span class="ct">Что вы видите?</span><p>1 и 2 запросы <b>одно и то же</b> результат доказательство правильности исчисления воздаяния . В пункте 3 план для воздаяния <code>SEARCH svod_vil_oy USING INDEX ix_svod (область=?)</code>, а для сырого листа <code>Заявка SCAN</code> и ~ ~ ~ статьями <code>USE TEMP B-TREE Для группы BY</code> В настоящих хранилищах (ClickHouse, BigQuery, Snowflake) эта же идея называется materialized view и aggregate projection.</p></div>
+  <div class="callout info"><span class="ct">Что вы видите?</span><p>1 и 2 запросы <b>одно и то же</b> результат доказательство правильности исчисления воздаяния . В пункте 3 план для воздаяния <code>SEARCH svod_vil_oy USING INDEX ix_svod (viloyat=?)</code>, а для сырого листа <code>SCAN buyurtma</code> и <code>USE TEMP B-TREE FOR GROUP BY</code> В настоящих хранилищах (ClickHouse, BigQuery, Snowflake) эта же идея называется materialized view и aggregate projection.</p></div>
 
   <h3>Типовое задание 2 . Ручное построение РОЛЛУП и КЮБЕ + айсберг</h3>
-  <p><b>Условие:</b> По трем филиалам Корзинки (Чиланзар, Юнусабад, Андижан) выданы 17 торговых записей. <code>GROUP BY ROLLUP (отделение, категория)</code> получите результат в SQLite (в SQLite нет ROLLUP!), затем примените условие айсберга.</p>
+  <p><b>Условие:</b> По трем филиалам Корзинки (Чиланзар, Юнусабад, Андижан) выданы 17 торговых записей. <code>GROUP BY ROLLUP(filial, toifa)</code> получите результат в SQLite (в SQLite нет ROLLUP!), затем примените условие айсберга.</p>
   <ol class="steps">
-    <li><div class="st-title">ROLLUP = 3 группы BY</div><p><code>ROLLUP (отделение, категория)</code> (филиал, категория), (филиал), () группировки. <code>UNION ALL (всего)</code> Замените негруппированный столбец <code>'JAMI'</code> "Объявление о регистрации"</p></li>
-    <li><div class="st-title">CUBE = 2n групп BY</div><p><code>CUBE ((филиал, категория)</code> В итоге 4 SELECT. 8 в 3 измерениях. Вот почему куб "взорвется" при увеличении размера.</p></li>
-    <li><div class="st-title">Фильтр айсберга</div><p>На каждый SELECT <code>COUNT HAVING ((*) (включает в себя &gt;= 3</code> Это простой SQL-образ айсберга куба.</p></li>
+    <li><div class="st-title">ROLLUP = 3 группы BY</div><p><code>ROLLUP(filial, toifa)</code> (филиал, категория), (филиал), () группировки. <code>UNION ALL</code> Замените негруппированный столбец <code>'JAMI'</code> "Объявление о регистрации"</p></li>
+    <li><div class="st-title">CUBE = 2n групп BY</div><p><code>CUBE(filial, toifa)</code> В итоге 4 SELECT. 8 в 3 измерениях. Вот почему куб "взорвется" при увеличении размера.</p></li>
+    <li><div class="st-title">Фильтр айсберга</div><p>На каждый SELECT <code>HAVING COUNT(*) &gt;= 3</code> Это простой SQL-образ айсберга куба.</p></li>
   </ol>
   <div class="w-sql" data-title="Образец 2: с ROLLUP UNION ALL" data-desc="Выполнить . Затем на каждый конец SELECT добавить HAVING COUNT ((*) &gt;= 3 и смотрите, какие ячейки попадают под воду." data-rows="16">
   <script type="text/plain" class="baza">
@@ -752,7 +752,7 @@ SELECT 'JAMI', 'JAMI', COUNT(*), SUM(summa)
 FROM sotuvlar
 ORDER BY 1, 2;
   </script></div>
-  <div class="callout tip"><span class="ct">Совет</span><p>В PostgreSQL, SQL Server, Oracle и ClickHouse это одна строка: <code>GROUP BY ROLLUP (отделение, категория)</code> либо <code>GROUP BY CUBE ((филиал, категория)</code>, а вместо JAMI <code>NULL</code> выпускается и <code>GROUPING ((филиал))</code> UNION ALL работает в любом движке SQL и открыто отображает кубические значения.</p></div>
+  <div class="callout tip"><span class="ct">Совет</span><p>В PostgreSQL, SQL Server, Oracle и ClickHouse это одна строка: <code>GROUP BY ROLLUP(filial, toifa)</code> либо <code>GROUP BY CUBE(filial, toifa)</code>, а вместо JAMI <code>NULL</code> выпускается и <code>GROUPING(filial)</code> UNION ALL работает в любом движке SQL и открыто отображает кубические значения.</p></div>
 
   <h3>Типовое задание 3 . Симулятор BUC: надводная часть айсберга</h3>
   <p>Следующий симулятор показывает , что по 17 продажам выше <b>решетку (lattice)</b> Он рисует. <code>min_sup</code> Сколько ячеек в каждом кубиде преодолело условие айсберга, наивный метод рассчитывает количество ячеек и BUC, чтобы определить остальное. <b>вырезания</b> Смотрите.</p>
@@ -770,7 +770,7 @@ ORDER BY 1, 2;
       #a08-buc .a08-log .y{color:#34D399}#a08-buc .a08-log .n{color:#FB7185}
       @media (max-width:640px){#a08-buc .a08-st{grid-template-columns:1fr}}
     </style>
-    <h4 style="margin-top:0">: бикубик: куб айсберга и сечение BUC</h4>
+    <h4 style="margin-top:0">:ik-kubik: Iceberg-куб и отсечение BUC</h4>
     <div class="a08-top"><span>min_sup =</span><span class="a08-ms">2</span><input type="range" min="1" max="7" value="2" aria-label="min_sup">
       <label><input type="checkbox" class="a08-sum"> SUM(сумма) вместо COUNT ≥ min_sup × 100</label></div>
     <svg viewBox="0 0 640 300" role="img" aria-label="Кубическая решетка 3 измерений"></svg>
@@ -826,7 +826,7 @@ ORDER BY 1, 2;
       #a08-calc input{width:70px;padding:6px 8px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font-family:var(--f-mono)}
       #a08-calc .a08-out{font:600 .95rem/1.7 var(--f-mono);background:var(--surface-2);border-radius:12px;padding:10px 14px;margin-top:8px}
     </style>
-    <h4 style="margin-top:0">:ик-калькулятор: Калькулятор кубического деления</h4>
+    <h4 style="margin-top:0">:ik-kalkulyator: Калькулятор «взрыва» куба</h4>
     <p style="margin:.2rem 0">Для каждого размера: <b>кардинальность</b> (количество различных значений) и <b>иерархические уровни</b> (См.</p>
     <div class="a08-dims"></div>
     <div class="a08-row"><button class="btn sm a08-add" type="button">+ размер</button><button class="btn sm a08-del" type="button">- размер</button></div>
@@ -856,10 +856,10 @@ ORDER BY 1, 2;
   <h3>Примерное задание 4. Python: вычисление вдребезги, MapReduce и векторирование</h3>
   <p><b>Условие:</b> Предположим, что файл платежных транзакций не вмещает оперативную память. Вычислите среднюю сумму платежа по частям, затем векторизуйте то же самое с нумпи и сравните время и память.</p>
   <ol class="steps">
-    <li><div class="st-title">Читать с помощью генератора</div><p>Не создавая целый список, <code>урожайность</code> С помощью мы передаем кусочки один за другим, и только одна часть остается в памяти.</p></li>
-    <li><div class="st-title">Частичный результат (SUM, COUNT)</div><p>Взять два числа с каждой частицы. <b>алгебраическая</b> агрегат: в конце <code>общая_сумма / общее_число</code>.</p></li>
-    <li><div class="st-title">Векторирование</div><p><code>np.sum ((массивный)</code> Работает в цикле , написанном на языке C , и поддерживается Python <code>для</code> Это в десятки раз быстрее, чем цикл.</p></li>
-    <li><div class="st-title">Изолированный тип</div><p>Если суммы меньше 2 миллиардов, <code>int64 (по умолчанию)</code> вместо (8 байт) <code>int32 (по умолчанию)</code> (4 байт) хватит экономит память в два раза.</p></li>
+    <li><div class="st-title">Читать с помощью генератора</div><p>Не создавая целый список, <code>yield</code> С помощью мы передаем кусочки один за другим, и только одна часть остается в памяти.</p></li>
+    <li><div class="st-title">Частичный результат (SUM, COUNT)</div><p>Взять два числа с каждой частицы. <b>алгебраическая</b> агрегат: в конце <code>umumiy_sum / umumiy_son</code>.</p></li>
+    <li><div class="st-title">Векторирование</div><p><code>np.sum(massiv)</code> Работает в цикле , написанном на языке C , и поддерживается Python <code>for</code> Это в десятки раз быстрее, чем цикл.</p></li>
+    <li><div class="st-title">Изолированный тип</div><p>Если суммы меньше 2 миллиардов, <code>int64</code> вместо (8 байт) <code>int32</code> (4 байт) хватит экономит память в два раза.</p></li>
   </ol>
   <div class="w-py" id="py-1" data-title="Образец 4а: среднее по частям" data-desc="Измените размер дроби (1000, 7, 333 333) Результат не должен измениться.">
   <script type="text/plain" class="kod">
@@ -1120,10 +1120,10 @@ print("Ierarxiya bilan:", T)
   <h2>Частые ошибки</h2>
   <div class="table-wrap"><table><thead><tr><th>Ошибка</th><th>Последствие</th><th>Правильный ответ</th></tr></thead><tbody>
     <tr><td>Середина средних дроб</td><td>Последний (маленький) кусок получает неправильный вес</td><td>Объединение пары (SUM, COUNT)</td></tr>
-    <tr><td>Оставить последний неполный фрагмент</td><td>Часть данных исчезнет</td><td>После цикла <code>фрагмент if: фрагмент yield</code></td></tr>
+    <tr><td>Оставить последний неполный фрагмент</td><td>Часть данных исчезнет</td><td>После цикла <code>if bolak: yield bolak</code></td></tr>
     <tr><td>Получение медиан от медианов дробей</td><td>Ориентировочный (неправильный) результат</td><td>Медиан целостный агрегат; алгоритм сортировки или приближения для точного расчета (t-digest)</td></tr>
     <tr><td>UNION ALL имеет разное количество/порядок столбцов</td><td>Ошибки или перемещенные столбцы</td><td>Одинаковые столбцы в каждом SELECT вместо негруппированных <code>'JAMI'</code></td></tr>
-    <tr><td><code>WHERE COUNT ((*) (включает в себя &gt;= 3</code></td><td>Ошибка misuse of aggregate</td><td>Совокупное условие <code>HAVING</code> в ~ ~ ~ декабре</td></tr>
+    <tr><td><code>WHERE COUNT(*) &gt;= 3</code></td><td>Ошибка misuse of aggregate</td><td>Совокупное условие <code>HAVING</code> в декабре</td></tr>
     <tr><td>Не создавать и не обновлять таблицу SWOT</td><td>Устаревшие цифры в отчете</td><td>Обновить в конце ETL</td></tr>
     <tr><td>Применение сокращения BUC к пограничному условию AVG ≥</td><td>Некоторые строчные ячейки исчезнут</td><td>Вырезать только <b>антимонотонный</b> условиях (COUNT ≥, SUM ≥ в положительных значениях)</td></tr>
   </tbody></table></div>
@@ -1154,8 +1154,8 @@ print(round(S / N, 2))
   <h2>Boss level</h2>
   <div class="boss">
     <h3>Уровень босса: собственный куб айсберга</h3>
-    <p>17 продаж (филиал, категория, месяц) указаны в коде. <code>min_sup</code>. Для 8 кубидов 3-мерного куба выделить в следующем порядке: <code>ALL</code>, <code>филиала</code>, <code>Категория</code>, <code>месяцы</code>, <code>филиал,категория</code>, <code>филиал, месяц</code>, <code>категория,месяц</code>, <code>филиал , категория , месяц</code> количество ячеек, в каждой из которых COUNT ≥ min_sup, формат: <code>филиал , категория: 7</code>. В конце <code>Всего: N</code>. <span class="xp">+ 60 ОК</span></p>
-    <p><b>Совет:</b> <code>itertools.combinations (((range ((3), r)</code> Для r = 0, 1, 2, 3 он дает кубоиды в точном порядке. Ключ для каждого кубоида в словаре - это кортеж значений измерений. Дополнительно (необязательно): добавьте BUC-пересечение и подсчитайте, сколько штук было проверено.</p>
+    <p>17 продаж (филиал, категория, месяц) указаны в коде. <code>min_sup</code>. Для 8 кубидов 3-мерного куба выделить в следующем порядке: <code>ALL</code>, <code>filial</code>, <code>toifa</code>, <code>oy</code>, <code>filial,toifa</code>, <code>filial,oy</code>, <code>toifa,oy</code>, <code>filial,toifa,oy</code> количество ячеек, в каждой из которых COUNT ≥ min_sup, формат: <code>филиал , категория: 7</code>. В конце <code>Jami: N</code>. <span class="xp">+ 60 ОК</span></p>
+    <p><b>Совет:</b> <code>itertools.combinations(range(3), r)</code> Для r = 0, 1, 2, 3 он дает кубоиды в точном порядке. Ключ для каждого кубоида в словаре - это кортеж значений измерений. Дополнительно (необязательно): добавьте BUC-пересечение и подсчитайте, сколько штук было проверено.</p>
     <div class="w-py" id="py-9" data-title="Iceberg kub" data-stdin="3" data-rows="16">
     <script type="text/plain" class="kod">
 from itertools import combinations
@@ -1199,7 +1199,7 @@ print("Jami:", jami)
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
   [{"q":"3 измерения: дата (день → месяц → год), продукт (продукт → категория), филиал (без иерархии).","o":["(3+1)(2+1)(1+1) = 24","2³ = 8","3 × 2 × 1 = 6","3 + 2 + 1 = 6"],"a":0,"e":"Har o‘lchov uchun Lᵢ daraja + ALL: 4 · 3 · 2 = 24."},
    {"q":"Какая из следующих составляющих является дистрибутивной?","o":["SUM","AVG","MEDIAN","MODE"],"a":0,"e":"SUM выделяется непосредственно из SUM. AVG алгебраический, MEDIAN/MODE целостный."},
-   {"q":"SQLite’da <code>GROUP BY ROLLUP(a, b)</code> o‘rniga nima yoziladi?","o":["(a,b), (a), () guruhlashlarining UNION ALL i","Только GROUP BY a, b","GROUP BY a UNION GROUP BY b (по умолчанию)","PARTITION BY с функцией WINDOW"],"a":0,"e":"ROLLUP иерархические части-совокупности: n+1 группировки."},
+   {"q":"SQLite’da <code>GROUP BY ROLLUP(a, b)</code> o‘rniga nima yoziladi?","o":["(a,b), (a), () guruhlashlarining UNION ALL i","Только GROUP BY a, b","GROUP BY a UNION GROUP BY b","PARTITION BY с функцией WINDOW"],"a":0,"e":"ROLLUP иерархические части-совокупности: n+1 группировки."},
    {"q":"Какое свойство алгоритма BUC не позволяет считать целые ветви?","o":["Антимонотонность условия COUNT ≥ min_sup","Indekslar tufayli","Сведения для отбора","Для кубоида Apex"],"a":0,"e":"Если более общая ячейка не проходит через условие, то и более конкретные ячейки тоже не пройдут."},
    {"q":"Основной недостаток таблицы свод (материализации)?","o":["Необходимо обновить при изменении источника","So‘rovlar sekinlashadi","Индекс не может быть вставлен","Сохранить только COUNT"],"a":0,"e":"Предварительно рассчитанный результат может устареть Обновляется в процессе ETL."}]
   </script></div>
@@ -1211,7 +1211,7 @@ print("Jami:", jami)
     <details class="qa"><summary>Сколько кубоидов в n-м кубе?</summary><p>Без иерархии 2n. Если в каждом измерении уровень Ли Π(Li + 1), то здесь +1 ALL (негруппированный) уровень.</p></details>
     <details class="qa"><summary>Что такое апекс и базовый кубоид?</summary><p>Apex - наиболее распространенный кубид, где все данные в одной ячейке (агрегат без GROUP BY).</p></details>
     <details class="qa"><summary>Разница между полной, частичной и нулевой материализацией?</summary><p>Полный все кубоиды заранее подсчитаны (быстрые, но очень большие). Нулевой ничего не сохраняется (маленькие, но медленные). Частичный самые часто запрашиваемые кубоиды и ячейки айсберга сохраняются: это то, что выбирается на практике.</p></details>
-    <details class="qa"><summary>Что такое куб айсберга и как он представлен в SQL?</summary><p>Куб, в котором хранятся только те ячейки, которые удовлетворяют условию (например, COUNT ≥ min_sup). <code>COUNT HAVING ((*) (включает в себя &gt;= min_sup</code> будет добавлено.</p></details>
+    <details class="qa"><summary>Что такое куб айсберга и как он представлен в SQL?</summary><p>Куб, в котором хранятся только те ячейки, которые удовлетворяют условию (например, COUNT ≥ min_sup). <code>HAVING COUNT(*) &gt;= min_sup</code> будет добавлено.</p></details>
     <details class="qa"><summary>Как работает алгоритм BUC?</summary><p>Начиная с Apex, он разделяет данные по значениям первого измерения; если каждый кусок меньше min_sup, то он будет отброшен и более глубокие комбинации не будут учтены ячейка будет удалена, а кусок будет рекурсивно разбиваться по последующим измерениям.</p></details>
     <details class="qa"><summary>Почему средняя величина полученных вычислений ошибочна?</summary><p>Если кусочки не одинакового размера, каждый кусок будет иметь равный вес. принимает (SUM, COUNT) от каждого куска и в конечном итоге получает сумму SUM / total COUNT.</p></details>
     <details class="qa"><summary>Объясните шаги MapReduce на примере Grape.</summary><p>Map: пары из каждой заявки (область, сумма). Shuffle: пары из одной и той же области отправляются в один редуссер. Reduce: собираются суммы для каждой области. Шаги выполняются параллельно на нескольких серверах.</p></details>
@@ -1221,7 +1221,7 @@ print("Jami:", jami)
 
 <section class="sec" data-toc="Самостоятельная работа" data-sub="Задание">
   <h2>Самостоятельная работа</h2>
-  <p>Тема самостоятельного образования в программе предмета: <b>Большие данные и Data mining: проблемы и возможности. Реализация интеграции хранилищ данных и облачных вычислений.</b> (5 часов). По вашему выбору: (1) генерируйте искусственную таблицу в SQLite с не менее чем 100 000 строками; (2) материализуйте 23 свободных таблиц и <code>EXPLAIN QUERY PLAN (по умолчанию)</code> 3) вычислить куб айсберга в SQL или Python; 4) на 1 странице описать, как решение будет размещено в облачном хранилище (BigQuery, Snowflake, Yandex ClickHouse и т.д.) (складывание, расчет, цена).</p>
+  <p>Тема самостоятельного образования в программе предмета: <b>Большие данные и Data mining: проблемы и возможности. Реализация интеграции хранилищ данных и облачных вычислений.</b> (5 часов). По вашему выбору: (1) генерируйте искусственную таблицу в SQLite с не менее чем 100 000 строками; (2) материализуйте 23 свободных таблиц и <code>EXPLAIN QUERY PLAN</code> 3) вычислить куб айсберга в SQL или Python; 4) на 1 странице описать, как решение будет размещено в облачном хранилище (BigQuery, Snowflake, Yandex ClickHouse и т.д.) (складывание, расчет, цена).</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
   ["Uzum Market buyurtmalari: viloyat × toifa × oy; iceberg sharti COUNT ≥ 50.",
    "Korzinka chek pozitsiyalari: filial × mahsulot guruhi × hafta kuni; SUM(summa) ≥ 1 mln so‘m.",
@@ -1252,7 +1252,7 @@ print("Jami:", jami)
     <div><b>Материализация</b>Однократное подсчётное соотношение сотня быстрых запросов.</div>
     <div><b>Айсберг</b>HAVING COUNT(*) ≥ min_sup исключает ненужные маленькие ячейки.</div>
     <div><b>Разрез BUC</b>В антимонотонном состоянии, если общая клетка не проходит через неё, то все её потомки отсекаются.</div>
-    <div><b>ROLLUP / CUBE (по умолчанию)</b>В SQLite с UNION ALL; в других СУБД одна GROUP BY ROLLUP/CUBE.</div>
+    <div><b>ROLLUP / CUBE</b>В SQLite с UNION ALL; в других СУБД одна GROUP BY ROLLUP/CUBE.</div>
     <div><b>Разделить</b>Распределяемые и алгебраические агрегаты являются точными в частях; медиана отсутствует.</div>
     <div><b>Вектор и тип</b>numpy в десятки раз быстрее цикла; сохраняет память int32 и category в несколько раз.</div>
   </div>
@@ -1266,8 +1266,8 @@ print("Jami:", jami)
   <div class="notes-box"></div>
   <div class="row" style="margin-top:16px"><button class="btn sm" id="resetBtn" type="button">↻ Сбросить результаты</button></div>
 </section>
-<nav class="pager"><a class="prev" href="07_OLAP_kubini_yaratish_va_kop_olchovli_malumotlarni_tahlil_qili.html"><small>← Предыдущий урок</small><b>Занятие 7 . Создание кубика OLAP и анализ многомерных данных</b></a><a class="next" href="09_Malumotlar_oxshashligini_aniqlash_va_korrelyatsion_tahlilni_a.html"><small>Следующий урок →</small><b>Практическое занятие 9 . Определение сходства данных и проведение корреляционного анализа</b></a></nav>
-<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · Андижанский государственный университет на основе научной программы " Data warehousing and data mining " (DWDM2106) <a href="../index.html">Страница курса</a> · <a href="https://eduhakimov.github.io/?lang=ru" rel="author">Дом: Главная страница eduhakimov.github.io</a></footer>
+<nav class="pager"><a class="prev" href="07_OLAP_kubini_yaratish_va_kop_olchovli_malumotlarni_tahlil_qili.html"><small>← Предыдущее занятие</small><b>Практическое занятие 7. Создание OLAP-куба и анализ многомерных данных</b></a><a class="next" href="09_Malumotlar_oxshashligini_aniqlash_va_korrelyatsion_tahlilni_a.html"><small>Следующее занятие →</small><b>Практическое занятие 9. Определение сходства данных и проведение корреляционного анализа</b></a></nav>
+<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · По программе курса «Хранилища данных и интеллектуальный анализ данных» (DWDM2106) · Андижанский государственный университет · <a href="../index.html">Страница курса</a> · <a href="https://eduhakimov.github.io/?lang=ru" rel="author">:ik-uy: Главная · eduhakimov.github.io</a></footer>
 </main>
 </div>
 <button class="icon-btn to-top" type="button" aria-label="Наверх">↑</button>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Лекция 12. Потоки интеллектуального анализа и обработка в реальном времени — Хранилища данных и интеллектуальный анализ данных</title>
-<meta name="description" content="Через Payme или Click каждую секунду проходят сотни платежей. Мошенническую транзакцию нужно остановить за 100 миллисекунд, а не в утреннем отчёте. Такие данные — не таблица, которую «загрузили в хранилище и потом проанализировали», а непрерывно текущая река. На этом занятии вы изучите методы анализа потоковых данных за один проход при ограниченной памяти (окна, reservoir sampling, Count-Min sketch), процессы CRISP-DM и KDD, управляющие проектом интеллектуального анализа, а также технику наблюдения за работающей моделью в реальном времени и её автоматического обновления (обнаружение дрейфа, PSI, Page–Hinkley, онлайн-обучение).">
+<meta name="description" content="Через Payme или Click каждую секунду проходят сотни платежей. Мошенническую транзакцию нужно остановить не в завтрашнем утреннем отчёте, а за 100 миллисекунд. Такие данные — не таблица, которую «загрузят в хранилище и потом проанализируют», а река, текущая без остановки.">
 <meta name="author" content="Hakimov Bahtiyorjon Muzaffar o‘g‘li">
 <link rel="canonical" href="https://eduhakimov.github.io/data-mining/ru/1_Maruza_darslari/12_Intellektual_tahlil_oqimi_va_real_vaqtli_ishlovlar.html">
 <meta name="theme-color" content="#14110C">
@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/12_Intellektual_tahlil_oqimi_va_real_vaqtli_ishlovlar.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/1_Maruza_darslari/12_Intellektual_tahlil_oqimi_va_real_vaqtli_ishlovlar.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/1_Maruza_darslari/12_Intellektual_tahlil_oqimi_va_real_vaqtli_ishlovlar.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/1_Maruza_darslari/12_Intellektual_tahlil_oqimi_va_real_vaqtli_ishlovlar.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/12_Intellektual_tahlil_oqimi_va_real_vaqtli_ishlovlar.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "M12", "kind": "maruza", "num": 12, "prog": "dwdm", "title": "Потоки интеллектуального анализа и обработка в реальном времени", "lead": "Через Payme или Click каждую секунду проходят сотни платежей. Мошенническую транзакцию нужно остановить не в завтрашнем утреннем отчёте, а <b>за 100 миллисекунд</b>. Такие данные — не таблица, которую «загрузили в хранилище и потом проанализировали», а непрерывно текущая река. На этом занятии вы изучите методы анализа потоковых данных за один проход при ограниченной памяти (окна, reservoir sampling, Count-Min sketch), процессы CRISP-DM и KDD, управляющие проектом интеллектуального анализа, а также технику наблюдения за работающей моделью в реальном времени и её автоматического обновления (обнаружение дрейфа, PSI, Page–Hinkley, онлайн-обучение).", "duration": "2 академических часа (80 минут)", "goals": ["вы сможете различать потоковую (stream) и пакетную (batch) обработку и объяснять ограничения потоковой модели (один проход, ограниченная память, приблизительный ответ)", "вы сможете применять окна tumbling, sliding и session и вычислять оконную статистику в SQL и Python", "вы сможете написать алгоритмы reservoir sampling, Count-Min sketch и EWMA и оценить компромисс между точностью и памятью", "вы сможете объяснить этапы KDD и CRISP-DM, результаты каждого этапа и различия между ними на примере практического проекта", "вы сможете различать виды data drift и concept drift и обнаруживать дрейф с помощью PSI и Page–Hinkley", "вы сможете выбрать и обосновать стратегии обновления модели (периодическая, по триггеру, онлайн, champion–challenger)"], "plan": ["Анализ Data Stream и потоковые данные", "Процессы интеллектуального анализа: CRISP-DM, KDD", "Мониторинг в реальном времени и автоматическое обновление модели"], "file": "12_Intellektual_tahlil_oqimi_va_real_vaqtli_ishlovlar.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M12", "kind": "maruza", "num": 12, "prog": "dwdm", "title": "Потоки интеллектуального анализа и обработка в реальном времени", "lead": "Через Payme или Click каждую секунду проходят сотни платежей. Мошенническую транзакцию нужно остановить не в завтрашнем утреннем отчёте, а <b>за 100 миллисекунд</b>. Такие данные — не таблица, которую «загрузят в хранилище и потом проанализируют», а река, текущая без остановки. На этом занятии вы изучите методы анализа потоковых данных за один проход с ограниченной памятью (окна, reservoir sampling, Count-Min sketch), процессы CRISP-DM и KDD, управляющие проектом интеллектуального анализа, а также технику мониторинга и автоматического обновления работающей модели в реальном времени (обнаружение дрейфа, PSI, Page–Hinkley, онлайн-обучение).", "duration": "2 академических часа (80 минут)", "goals": ["вы сможете различать потоковую (stream) и пакетную (batch) обработку и объяснять ограничения потоковой модели (один проход, ограниченная память, приблизительный ответ)", "вы сможете применять окна tumbling, sliding и session и вычислять оконную статистику в SQL и Python", "вы сможете написать алгоритмы reservoir sampling, Count-Min sketch и EWMA и оценить компромисс между точностью и памятью", "вы сможете объяснить этапы KDD и CRISP-DM, результаты каждого этапа и различия между ними на примере практического проекта", "вы сможете различать виды data drift и concept drift и обнаруживать дрейф с помощью PSI и Page–Hinkley", "вы сможете выбрать и обосновать стратегии обновления модели (периодическая, по триггеру, онлайн, champion–challenger)"], "plan": ["Анализ Data Stream и потоковые данные", "Процессы интеллектуального анализа: CRISP-DM, KDD", "Мониторинг в реальном времени и автоматическое обновление модели"], "file": "12_Intellektual_tahlil_oqimi_va_real_vaqtli_ishlovlar.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Содержание"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>Хранилища данных и интеллектуальный анализ данных</span></a>
@@ -631,14 +631,14 @@ code{color:var(--accent)}
 </aside>
 <main>
 <header class="hero">
-  <span class="kicker">Лекция · Хранилища данных · Data mining</span>
+  <span class="kicker">Лекция · Хранилища данных · Интеллектуальный анализ данных</span>
   <h1>Потоки интеллектуального анализа и обработка в реальном времени</h1>
-  <p class="lead">Через Payme или Click каждую секунду проходят сотни платежей. Мошенническую транзакцию нужно остановить не в завтрашнем утреннем отчёте, а <b>за 100 миллисекунд</b>. Такие данные — не таблица, которую «загрузили в хранилище и потом проанализировали», а непрерывно текущая река. На этом занятии вы изучите методы анализа потоковых данных за один проход при ограниченной памяти (окна, reservoir sampling, Count-Min sketch), процессы CRISP-DM и KDD, управляющие проектом интеллектуального анализа, а также технику наблюдения за работающей моделью в реальном времени и её автоматического обновления (обнаружение дрейфа, PSI, Page–Hinkley, онлайн-обучение).</p>
+  <p class="lead">Через Payme или Click каждую секунду проходят сотни платежей. Мошенническую транзакцию нужно остановить не в завтрашнем утреннем отчёте, а <b>за 100 миллисекунд</b>. Такие данные — не таблица, которую «загрузят в хранилище и потом проанализируют», а река, текущая без остановки. На этом занятии вы изучите методы анализа потоковых данных за один проход с ограниченной памятью (окна, reservoir sampling, Count-Min sketch), процессы CRISP-DM и KDD, управляющие проектом интеллектуального анализа, а также технику мониторинга и автоматического обновления работающей модели в реальном времени (обнаружение дрейфа, PSI, Page–Hinkley, онлайн-обучение).</p>
   <div class="meta">
     <span class="chip">:ik-kitob: <b>Лекция 12</b></span>
     <span class="chip">⏱ <b>2 академических часа (80 минут)</b></span>
     <span class="chip">:ik-baza: <b>SQL и Python</b> · в браузере</span>
-    <span class="chip">⚡ Золото из реки</span>
+    <span class="chip">⚡ Моем золото в реке</span>
   </div>
   <div class="num">12</div>
 </header>
@@ -657,7 +657,7 @@ code{color:var(--accent)}
    {"t":"EWMA","d":"Eksponensial tortilgan sirpanuvchi o‘rtacha: <code>S<sub>t</sub> = α·x<sub>t</sub> + (1 − α)·S<sub>t−1</sub></code>. Xotirada faqat bitta son saqlanadi."},
    {"t":"KDD","d":"Knowledge Discovery in Databases — процесс получения знаний из данных: выбор → очистка → преобразование → data mining → интерпретация и оценка."},
    {"t":"CRISP-DM","d":"Cross-Industry Standard Process for Data Mining: итеративный цикл из понимания бизнеса, понимания данных, подготовки, моделирования, оценки и внедрения."},
-   {"t":"Data drift","d":"Kirish belgilari taqsimoti P(X) ning vaqt o‘tishi bilan o‘zgarishi: masalan, bayram oldidan o‘rtacha chek summasi oshishi."},
+   {"t":"Дрейф данных","d":"Kirish belgilari taqsimoti P(X) ning vaqt o‘tishi bilan o‘zgarishi: masalan, bayram oldidan o‘rtacha chek summasi oshishi."},
    {"t":"Concept drift","d":"Belgilar va javob orasidagi bog‘liqlik P(y | X) ning o‘zgarishi: firibgarlar yangi usulga o‘tdi — eski qoidalar endi ishlamaydi."},
    {"t":"PSI","d":"Population Stability Index: <code>Σ (a<sub>i</sub> − e<sub>i</sub>)·ln(a<sub>i</sub>/e<sub>i</sub>)</code>. 0.1 dan kichik — barqaror, 0.25 dan katta — kuchli siljish."}
   ]
@@ -675,7 +675,7 @@ code{color:var(--accent)}
     <tr><td>Данные</td><td>конечная, полностью сохранённая таблица</td><td>бесконечные, непрерывно поступающие записи</td></tr>
     <tr><td>Число проходов</td><td>любое (можно перечитывать)</td><td>один (вернуться назад нельзя)</td></tr>
     <tr><td>Задержка</td><td>минуты – часы (ночной ETL)</td><td>миллисекунды – секунды</td></tr>
-    <tr><td>Ответ</td><td>aniq</td><td>чаще приблизительный, с границей ошибки</td></tr>
+    <tr><td>Ответ</td><td>точный</td><td>чаще приблизительный, с границей ошибки</td></tr>
     <tr><td>Распределение</td><td>считается статичным</td><td>меняется со временем (дрейф)</td></tr>
     <tr><td>Инструменты</td><td>SQL-хранилище, Spark batch, Hadoop MapReduce</td><td>Apache Kafka, Flink, Spark Structured Streaming, Kafka Streams</td></tr>
     <tr><td>Пример из Узбекистана</td><td>ночной отчёт банка, анализ ежемесячной налоговой декларации</td><td>антифрод-фильтр Payme, нагрузка на турникеты метро, блок «сейчас смотрят» в Uzum</td></tr>
@@ -702,7 +702,7 @@ code{color:var(--accent)}
   </figure>
   <div class="table-wrap"><div class="cap">Таблица 12.2. Виды окон</div>
   <table><thead><tr><th>Окно</th><th>Определение</th><th>Когда используется</th></tr></thead><tbody>
-    <tr><td>Ketma-ket (tumbling)</td><td>длина L, непересекающиеся фрагменты: [0, L), [L, 2L), …</td><td>«число транзакций за каждые 5 минут» — дашборды и отчёты</td></tr>
+    <tr><td>Кувыркающееся (tumbling)</td><td>длина L, непересекающиеся фрагменты: [0, L), [L, 2L), …</td><td>«число транзакций за каждые 5 минут» — дашборды и отчёты</td></tr>
     <tr><td>Скользящее (sliding / hopping)</td><td>длина L, шаг s &lt; L; обновляется каждые s</td><td>«среднее за последние 10 минут, обновляется каждую минуту» — мониторинг</td></tr>
     <tr><td>Окно по счёту (count-based)</td><td>последние N элементов</td><td>«последние 20 платежей по карте» — признаки мошенничества</td></tr>
     <tr><td>Сессия (session)</td><td>закрывается, если пауза в активности превышает g</td><td>сессия пользователя в Uzum, анализ брошенных корзин</td></tr>
@@ -1005,7 +1005,7 @@ ORDER BY oyna_boshi;
       {n:'Ma’lumotni tayyorlash',e:'Data Preparation',m:'Построить итоговую таблицу (dataset) для моделирования.',v:'выбор, очистка, создание признаков (feature engineering), интеграция, форматирование.',r:'Готовая для моделирования таблица и её описание.',u:'Ombordagi fakt_buyurtma va dim_mijoz’dan RFM, qaytarishlar ulushi, oxirgi sessiyadan beri kunlar; maqsad ustuni — «keyingi 30 kunda xarid yo‘q».',b:'Ko‘pincha loyiha vaqtining eng katta qismi shu yerga ketadi; modellashdan tez-tez qaytiladi.'},
       {n:'Modellash',e:'Modeling',m:'Выбрать подходящие алгоритмы и настроить их параметры.',v:'выбор метода, составление плана тестирования (train/validation/test, разбиение по времени), построение модели, техническая оценка.',r:'Модели, параметры и их технические показатели.',u:'Logistik regressiya, gradient boosting; vaqt bo‘yicha bo‘lingan validatsiyada ROC-AUC, PR-AUC.',b:'Если алгоритму нужен другой формат данных — возврат к подготовке.'},
       {n:'Baholash',e:'Evaluation',m:'Проверить, достигает ли модель бизнес-цели.',v:'оценка результатов по бизнес-критериям, обзор процесса, определение следующих шагов.',r:'Отчёт об оценке, решение о внедрении.',u:'Снизил ли промокод, отправленный в пилоте по топ-10% списка, отток? Сравнить затраты на промокод и сохранённую выручку.',b:'Если результат неудовлетворителен — возврат к пониманию бизнеса (цикл замыкается).'},
-      {n:'Joriy etish',e:'Deployment',m:'Ввести результат в рабочий процесс организации.',v:'план внедрения, план мониторинга и технического обслуживания, итоговый отчёт, разбор опыта.',r:'Работающий сервис или отчёт, план мониторинга.',u:'Har kecha ombordan skor hisoblanib, CRM’ga yoziladi; PSI va haftalik aniqlik kuzatiladi (12.3-mavzu).',b:'Мониторинг порождает новые вопросы — начинается новый цикл CRISP-DM.'}];
+      {n:'Внедрение',e:'Deployment',m:'Ввести результат в рабочий процесс организации.',v:'план внедрения, план мониторинга и технического обслуживания, итоговый отчёт, разбор опыта.',r:'Работающий сервис или отчёт, план мониторинга.',u:'Har kecha ombordan skor hisoblanib, CRM’ga yoziladi; PSI va haftalik aniqlik kuzatiladi (12.3-mavzu).',b:'Мониторинг порождает новые вопросы — начинается новый цикл CRISP-DM.'}];
     var cx0=340,cy0=185,rx=225,ry=128,h='<svg viewBox="0 0 680 370" role="img" aria-label="CRISP-DM sikli"><defs><marker id="m12-ar2" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8C836F"/></marker></defs>';
     h+='<ellipse cx="'+cx0+'" cy="'+cy0+'" rx="'+rx+'" ry="'+ry+'" fill="none" stroke="#8C836F" stroke-dasharray="6 5"/>';
     for(var i=0;i<6;i++){var a=(-120+60*i+30)*Math.PI/180,x=cx0+rx*Math.cos(a),y=cy0+ry*Math.sin(a),dx=-rx*Math.sin(a),dy=ry*Math.cos(a),L=Math.hypot(dx,dy);
@@ -1025,7 +1025,7 @@ ORDER BY oyna_boshi;
   <table><thead><tr><th>Критерий</th><th>KDD (1996)</th><th>CRISP-DM (1996–2000)</th><th>SEMMA (SAS)</th></tr></thead><tbody>
     <tr><td>Этапы</td><td>выбор, очистка, преобразование, data mining, интерпретация</td><td>понимание бизнеса, понимание данных, подготовка, моделирование, оценка, внедрение</td><td>Sample, Explore, Modify, Model, Assess</td></tr>
     <tr><td>Отправная точка</td><td>имеющиеся данные</td><td>бизнес-проблема</td><td>выборка данных</td></tr>
-    <tr><td>Joriy etish</td><td>как отдельный этап отсутствует</td><td>отдельный этап</td><td>нет (технический процесс)</td></tr>
+    <tr><td>Внедрение</td><td>как отдельный этап отсутствует</td><td>отдельный этап</td><td>нет (технический процесс)</td></tr>
     <tr><td>Для кого предназначен</td><td>научно-методическая модель</td><td>отраслевые проекты, независимо от инструмента</td><td>пользователи SAS Enterprise Miner</td></tr>
     <tr><td>Итеративность</td><td>iterativ</td><td>чёткий цикл, возвраты между этапами</td><td>iterativ</td></tr>
   </tbody></table></div>
@@ -1051,7 +1051,7 @@ ORDER BY oyna_boshi;
   </div>
 
   <div class="w-match" data-title="Этап CRISP-DM и его результат"><script type="application/json">
-  [["Biznesni tushunish","критерий успеха и план проекта"],["Ma’lumotni tushunish","отчёт о качестве данных, EDA"],["Ma’lumotni tayyorlash","итоговая таблица для моделирования, новые признаки"],["Modellash","обученные модели и технические показатели"],["Baholash","решение о соответствии модели бизнес-цели"],["Joriy etish","работающий сервис и план мониторинга"]]
+  [["Biznesni tushunish","критерий успеха и план проекта"],["Ma’lumotni tushunish","отчёт о качестве данных, EDA"],["Ma’lumotni tayyorlash","итоговая таблица для моделирования, новые признаки"],["Modellash","обученные модели и технические показатели"],["Baholash","решение о соответствии модели бизнес-цели"],["Внедрение","работающий сервис и план мониторинга"]]
   </script></div>
 </section>
 
@@ -1063,8 +1063,8 @@ ORDER BY oyna_boshi;
   <div class="table-wrap"><div class="cap">Таблица 12.6. Уровни мониторинга работающей модели</div>
   <table><thead><tr><th>Уровень</th><th>Показатели</th><th>Пример</th></tr></thead><tbody>
     <tr><td>Система (сервис)</td><td>задержка (p50, p95, p99), пропускная способность, доля ошибок, ресурсы</td><td>p99 антифрод-скоринга должен быть &lt; 100 мс</td></tr>
-    <tr><td>Ma’lumot sifati</td><td>пустые значения, изменение схемы, значения вне диапазона</td><td>после обновления мобильного приложения столбец «qurilma_turi» стал приходить пустым</td></tr>
-    <tr><td>Data drift</td><td>Изменение P(X): PSI, Колмогоров–Смирнов, Йенсен–Шеннон</td><td>перед Навруз выросли средний чек и число платежей</td></tr>
+    <tr><td>Качество данных</td><td>пустые значения, изменение схемы, значения вне диапазона</td><td>после обновления мобильного приложения столбец «qurilma_turi» стал приходить пустым</td></tr>
+    <tr><td>Дрейф данных</td><td>Изменение P(X): PSI, Колмогоров–Смирнов, Йенсен–Шеннон</td><td>перед Навруз выросли средний чек и число платежей</td></tr>
     <tr><td>Дрейф предсказаний</td><td>распределение выходов модели, доля помеченных как «мошенник»</td><td>дневная доля блокировок подскочила с 0.3% до 2%</td></tr>
     <tr><td>Concept drift и качество</td><td>после поступления меток: точность, recall, ROC-AUC, калибровка</td><td>данные по chargeback приходят через недели — качество становится известно с опозданием</td></tr>
   </tbody></table></div>
@@ -1090,7 +1090,7 @@ ORDER BY oyna_boshi;
 
   <h3>Детекторы concept drift</h3>
   <div class="table-wrap"><div class="cap">Таблица 12.7. Детекторы дрейфа по потоку ошибок</div>
-  <table><thead><tr><th>Детектор</th><th>Идея</th><th>Signal</th></tr></thead><tbody>
+  <table><thead><tr><th>Детектор</th><th>Идея</th><th>Сигнал</th></tr></thead><tbody>
     <tr><td>DDM (Gama и др., 2004)</td><td>следит за долей ошибок <code>p</code> и <code>s = √(p(1 − p)/n)</code>; <code>p<sub>min</sub> + s<sub>min</sub></code> запоминает наименьшее значение</td><td><code>p + s ≥ p<sub>min</sub> + 2s<sub>min</sub></code> — предупреждение, <code>≥ p<sub>min</sub> + 3s<sub>min</sub></code> — дрейф</td></tr>
     <tr><td>Page–Hinkley (1954)</td><td>кумулятивное отклонение: <code>m<sub>t</sub> = Σ (x<sub>i</sub> − x̄<sub>i</sub> − δ)</code>, <code>M<sub>t</sub> = min m<sub>i</sub></code></td><td><code>m<sub>t</sub> − M<sub>t</sub> &gt; λ</code></td></tr>
     <tr><td>ADWIN (Bifet, Gavaldà, 2007)</td><td>адаптивное окно: если средние двух его частей статистически различаются, старая часть отбрасывается</td><td>сокращение окна = дрейф; длина окна выбирается автоматически</td></tr>
@@ -1163,7 +1163,7 @@ for t in range(1, 11):
   <div class="callout warn"><span class="ct">Внимание: метки запаздывают</span><p>При мошенничестве настоящая метка (chargeback) приходит через недели, а в кредитном скоринге — через месяцы. Поэтому мониторинг двухэтапный: сразу — data drift и дрейф предсказаний (без меток), с опозданием — реальные показатели качества. Переобучать только по дрейфу, не дожидаясь меток, тоже опасно: изменение распределения не означает, что модель ухудшилась.</p></div>
 
   <div class="w-quiz" data-title="Тема 12.3: оцените ситуацию"><script type="application/json">
-  [{"q":"После обновления мобильного приложения 40% столбца «qurilma_turi» стали приходить пустыми. К какому уровню мониторинга это относится?","o":["Ma’lumot sifati","Concept drift","Tizim kechikishi","Model kalibrlanishi"],"a":0,"e":"Нарушение схемы или качества значений — задача мониторинга качества данных."},
+  [{"q":"После обновления мобильного приложения 40% столбца «qurilma_turi» стали приходить пустыми. К какому уровню мониторинга это относится?","o":["Качество данных","Concept drift","Tizim kechikishi","Model kalibrlanishi"],"a":0,"e":"Нарушение схемы или качества значений — задача мониторинга качества данных."},
    {"q":"Belgining asos va joriy taqsimotlari uchun PSI = 0.31 chiqdi. Qaror qanday bo‘ladi?","o":["Сильный сдвиг: выяснить причину и пересмотреть модель","Стабильно, ничего не делать","Немедленно отключить модель","PSI важен, только если больше 1"],"a":0,"e":"PSI ≥ 0.25 — kuchli siljish; sabab (texnik xato yoki haqiqiy o‘zgarish) aniqlanib, qayta o‘qitish rejalashtiriladi."},
    {"q":"Одни и те же признаки теперь означают другой ответ (поведение мошенников изменилось). Что это?","o":["Concept drift — P(y|X) o‘zgarishi","Только data drift","Overfitting","Утечка данных (leakage)"],"a":0,"e":"Изменилась сама связь."}]
   </script></div>
@@ -1223,7 +1223,7 @@ natija = [sum(x[i:i + n]) for i in range(0, len(x), n)]
 print(*natija)
   </script></div>
 
-  <div class="w-py" id="py-6" data-title="2. Скользящее среднее" data-desc="В 1-й строке — длина окна N, во 2-й — числа. Выведите через пробел среднее каждого полного скользящего окна (шаг 1) с точностью до 2 знаков. Если чисел меньше N — «Ma’lumot yetarli emas» (данных недостаточно). Дополнительное условие: не пересуммируйте каждое окно заново — вычтите вышедший элемент из прежней суммы и прибавьте вошедший (обновление за O(1))." data-stdin="3\n5 1 4 2 8 3">
+  <div class="w-py" id="py-6" data-title="2. Скользящее среднее" data-desc="В 1-й строке длина окна N, во 2-й — числа. Выведите через пробел среднее каждого полного скользящего окна (шаг 1) с точностью до 2 знаков. Если чисел меньше N — «Ma’lumot yetarli emas». Дополнительное условие: не суммируйте каждое окно заново — вычитайте из предыдущей суммы вышедший элемент и прибавляйте вошедший (обновление за O(1))." data-stdin="3\n5 1 4 2 8 3">
   <script type="text/plain" class="kod">
 n = int(input())
 x = list(map(float, input().split()))
@@ -1278,7 +1278,7 @@ else:
   <h2>Итоговый тест</h2>
   <div class="w-quiz" data-title="Итоговый тест по лекции 12"><script type="application/json">
   [{"q":"Какое ограничение классическая потоковая модель накладывает на алгоритм?","o":["Каждый элемент просматривается один раз, а память очень мала по сравнению с длиной потока","Данные читаются только через SQL","Длина потока известна заранее","Ответ всегда должен быть точным"],"a":0,"e":"Bir o‘tish va cheklangan xotira — asosiy cheklovlar; evaziga taqribiy javoblar qabul qilinadi."},
-   {"q":"«Среднее за последние 10 минут, обновляется каждую минуту» — какое это окно?","o":["Sirpanuvchi (sliding)","Ketma-ket (tumbling)","Sessiya","Landmark"],"a":0,"e":"Длина 10, шаг 1 минута — окна пересекаются."},
+   {"q":"«Среднее за последние 10 минут, обновляется каждую минуту» — какое это окно?","o":["Sirpanuvchi (sliding)","Кувыркающееся (tumbling)","Sessiya","Landmark"],"a":0,"e":"Длина 10, шаг 1 минута — окна пересекаются."},
    {"q":"Reservoir sampling’da k = 5 va 1000-element kelganda u rezervuarga qanday ehtimol bilan kiradi?","o":["5/1000","1/1000","1/5","0.5"],"a":0,"e":"i-й элемент выбирается с вероятностью k/i."},
    {"q":"В Count-Min sketch при запросе частоты какая из d ячеек берётся?","o":["Minimum","Maksimum","O‘rtacha","Birinchisi"],"a":0,"e":"Коллизии только увеличивают значения, поэтому минимум — самая точная верхняя оценка."},
    {"q":"Где в процессе KDD находится data mining?","o":["После преобразования, перед интерпретацией и оценкой","Самый первый этап","После внедрения","Не входит в KDD"],"a":0,"e":"Выбор → очистка → преобразование → data mining → интерпретация/оценка."},
@@ -1350,7 +1350,7 @@ else:
   <div class="row" style="margin-top:16px"><button class="btn sm" id="resetBtn" type="button">↻ Сбросить результаты</button></div>
 </section>
 <nav class="pager"><a class="prev" href="11_Malumotlarni_intellektual_tahlil_qilishda_klasterlash_usullar.html"><small>← Предыдущее занятие</small><b>Лекция 11. Методы кластеризации и сегментация данных в интеллектуальном анализе данных</b></a><a class="next" href="13_Vaqt_qatorlari_va_dinamik_tahlil.html"><small>Следующее занятие →</small><b>Лекция 13. Временные ряды и динамический анализ</b></a></nav>
-<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · по программе дисциплины «Хранилища данных и интеллектуальный анализ данных» (DWDM2106) · Андижанский государственный университет · <a href="../index.html">Страница курса</a> · <a href="https://eduhakimov.github.io/?lang=ru" rel="author">:ik-uy: Главная · eduhakimov.github.io</a></footer>
+<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · По программе курса «Хранилища данных и интеллектуальный анализ данных» (DWDM2106) · Андижанский государственный университет · <a href="../index.html">Страница курса</a> · <a href="https://eduhakimov.github.io/?lang=ru" rel="author">:ik-uy: Главная · eduhakimov.github.io</a></footer>
 </main>
 </div>
 <button class="icon-btn to-top" type="button" aria-label="Наверх">↑</button>
