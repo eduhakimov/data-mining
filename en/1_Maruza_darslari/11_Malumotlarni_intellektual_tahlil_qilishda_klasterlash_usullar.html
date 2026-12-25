@@ -642,7 +642,7 @@ code{color:var(--accent)}
   </div>
   <div class="num">11</div>
 </header>
-<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>tell supervised from unsupervised learning and justify the practical advantages and limits of clustering</li><li>choose a distance measure (Euclidean, Manhattan, cosine) and show why feature scaling is necessary</li><li>run the K-means (Lloyd) algorithm by hand and in numpy and interpret the inertia (WCSS) objective function</li><li>read linkage types in hierarchical clustering and a dendrogram</li><li>choose DBSCAN’s eps and minPts parameters and tell core, border and noise points apart</li><li>justify the choice of the number of clusters with the elbow, silhouette and Davies–Bouldin measures</li><li>interpret clusters in business language using a profile table and a 2D projection</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Advantages of the Unsupervised Nature of Clustering</li><li>K-means, Hierarchical, DBSCAN Algorithms</li><li>Determining the Number of Clusters and Visual Analysis</li></ol></div></div><div class="pyto"><p>Clustering is walking through a mine without a map: nobody tells you where the veins of gold are, and you find them yourself by following density. In the simulators, deliberately “break” the parameters — seeing where the algorithm goes wrong is more useful than memorizing a formula.</p></div></section>
+<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will be able to…</h4><ul class="clean"><li>tell supervised from unsupervised learning and justify the practical advantages and limits of clustering</li><li>choose a distance measure (Euclidean, Manhattan, cosine) and show why feature scaling is necessary</li><li>run the K-means (Lloyd) algorithm by hand and in numpy and interpret the inertia (WCSS) objective function</li><li>read linkage types in hierarchical clustering and a dendrogram</li><li>choose DBSCAN’s eps and minPts parameters and tell core, border and noise points apart</li><li>justify the choice of the number of clusters with the elbow, silhouette and Davies–Bouldin measures</li><li>interpret clusters in business language using a profile table and a 2D projection</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Advantages of the Unsupervised Nature of Clustering</li><li>K-means, Hierarchical, DBSCAN Algorithms</li><li>Determining the Number of Clusters and Visual Analysis</li></ol></div></div><div class="pyto"><p>Clustering is walking through a mine without a map: nobody tells you where the veins of gold are, and you find them yourself by following density. In the simulators, deliberately “break” the parameters — seeing where the algorithm goes wrong is more useful than memorizing a formula.</p></div></section>
 <div class="hook"><b class="q">How can you group customers without knowing who buys what?</b><p>Tens of thousands of receipts pass through Korzinka checkouts in a single day. Each receipt has an amount, a time and products. No receipt has a column saying “this is a family shopper” or “this is an evening student”. Yet the groups <b>are there</b> in the data: they are like veins of gold inside the rock — invisible, but lying wherever density is. Clustering algorithms are exactly the “geologists” that find these veins. Today you will meet the three most popular geologists: K-means, hierarchical clustering and DBSCAN.</p></div>
 
 <section class="sec" data-toc="Key terms" data-sub="Glossary">
@@ -693,7 +693,7 @@ code{color:var(--accent)}
   <div class="callout warn"><span class="ct">Warning: there is no free lunch</span><p>Clustering always returns <b>some</b> groups — even when the data is completely random. As Kleinberg (2002) showed in his “impossibility theorem”, no clustering function satisfies three natural requirements at once: scale invariance, richness and consistency. So choosing an algorithm is always a compromise, and the result has no value without <b>expert interpretation</b>.</p></div>
 
   <h3>It all starts with distance</h3>
-  <p>In mathematics, the word “similar” is replaced by <b>distance</b> (or a similarity function). Which distance you choose directly determines the shape of the clusters.</p>
+  <p>In mathematics the word “similar” is replaced by <b>distance</b> (or a similarity function). The choice of distance directly determines the shape of the clusters.</p>
   <div class="table-wrap"><div class="cap">Table 11.2. Distances commonly used in clustering</div>
   <table><thead><tr><th>Distance</th><th>Formula</th><th>When suitable</th></tr></thead><tbody>
     <tr><td>Euclidean (L2)</td><td><code>√Σ(x<sub>i</sub> − y<sub>i</sub>)²</code></td><td>continuous numeric features on the same scale; the K-means standard</td></tr>
@@ -723,7 +723,7 @@ print("z-score bilan: A-B =", round(d(Z[0], Z[1]), 2), "  A-C =", round(d(Z[0], 
 M = (X - X.min(axis=0)) / (X.max(axis=0) - X.min(axis=0))   # min-max [0;1]
 print("min-max bilan: A-B =", round(d(M[0], M[1]), 2), "  A-C =", round(d(M[0], M[2]), 2))
   </script></div>
-  <p>Without scaling, A comes out closer to the “active B” (62 &lt; 200), because the difference in amount dominates. After standardization, A moves closer to C, which is similar to it in behavior. <b>Takeaway:</b> scale your features before any distance-based clustering (the normalization methods from Lecture 4) — otherwise the unit of measurement chooses the clusters, not you.</p>
+  <p>Without scaling, A comes out close to “active B” (62 &lt; 200) because the difference in amounts dominates. After standardisation, however, A moves closer to C, which resembles it in behaviour. <b>Conclusion:</b> before any distance-based clustering, scale the features (the normalisation methods from Lecture 4) — otherwise the unit of measurement chooses the clusters, not you.</p>
 
   <h3>The family of clustering methods</h3>
   <div class="table-wrap"><div class="cap">Table 11.3. Main types of clustering methods (based on the classification of Han, Kamber, Pei)</div>
@@ -778,14 +778,14 @@ ORDER BY mijoz_id;
 
   <h3>1. K-means: the dance of centroids</h3>
   <p>Imagine Uzum wants to open 3 new pickup points in Andijan region. The customers’ addresses are points on a map. The points must be placed so that the sum of squared distances from every customer to the nearest pickup point is as small as possible. This is exactly the K-means problem.</p>
-  <div class="callout def"><span class="ct">Objective function</span><p>K-means minimizes the following <b>inertia</b> (WCSS — within-cluster sum of squares):<br><code>J(C, μ) = Σ<sub>j=1..k</sub> Σ<sub>x∈C<sub>j</sub></sub> ‖x − μ<sub>j</sub>‖²</code><br>Finding the global minimum is an NP-hard problem (even in the plane), so in practice the <b>Lloyd algorithm</b> is used — it is guaranteed to converge to a local minimum.</p></div>
+  <div class="callout def"><span class="ct">Objective function</span><p>K-means minimises the following <b>inertia</b> (WCSS — within-cluster sum of squares):<br><code>J(C, μ) = Σ<sub>j=1..k</sub> Σ<sub>x∈C<sub>j</sub></sub> ‖x − μ<sub>j</sub>‖²</code><br>Finding the global minimum is an NP-hard problem (even in the plane), so in practice <b>Lloyd’s algorithm</b> is used — it is guaranteed to converge to a local minimum.</p></div>
   <ol class="steps">
     <li><span class="st-title">Initialization</span> choose k initial centroids (random points or k-means++).</li>
     <li><span class="st-title">Assignment</span> each point goes to the nearest centroid: <code>c(i) = argmin<sub>j</sub> ‖x<sub>i</sub> − μ<sub>j</sub>‖²</code>.</li>
     <li><span class="st-title">Update</span> each centroid moves to the mean of its points: <code>μ<sub>j</sub> = (1/|C<sub>j</sub>|) Σ<sub>x∈C<sub>j</sub></sub> x</code>.</li>
     <li><span class="st-title">Stopping</span> if the assignment does not change (or the centroid shift is smaller than ε) — done; otherwise go back to step 2.</li>
   </ol>
-  <p>Why does the algorithm always stop? Neither step <b>increases</b> <code>J</code>: assignment gives every point to its nearest centroid, and in the update the mean is the unique point that minimizes the sum of squared deviations. The number of partitions is finite, so J decreases monotonically and stops in a finite number of steps. The complexity of one iteration is <code>O(n·k·d)</code>.</p>
+  <p>Why does the algorithm necessarily stop? Neither of the two steps <b>increases</b> <code>J</code>: assignment gives each point to the nearest centre, and in the update the mean is the only point that minimises the sum of squared deviations. The number of partitions is finite, so J decreases monotonically and the algorithm stops after a finite number of steps. The complexity of one iteration is <code>O(n·k·d)</code>.</p>
 
   <h3>Simulator: move the centroids yourself</h3>
   <p>First click <b>“Drop centroids”</b>, then alternately click <b>“1) Assign”</b> and <b>“2) Update centroid”</b>. The background colors are each centroid’s “territory” (a Voronoi diagram). You can add a new point by clicking the canvas. Then see how K-means goes wrong on the “Two half-moons” and “Ring inside a ring” data.</p>
@@ -1161,7 +1161,7 @@ print("Shovqin nuqtalar soni:", int((db == -1).sum()))
     <tr><td>Cluster shape</td><td>convex, spherical</td><td>depends on linkage</td><td>arbitrary shape</td></tr>
     <tr><td>Noise / outliers</td><td>every point joins a cluster</td><td>remain as separate small branches</td><td>an explicit “noise” label</td></tr>
     <tr><td>Complexity</td><td><code>O(nkdt)</code> — very fast</td><td><code>O(n²)</code> memory, <code>O(n² log n)</code>…<code>O(n³)</code> time</td><td>with an index ≈ <code>O(n log n)</code></td></tr>
-    <tr><td>Different densities</td><td>bad</td><td>average</td><td>poor (a single eps) → HDBSCAN</td></tr>
+    <tr><td>Different densities</td><td>bad</td><td>medium</td><td>poor (a single eps) → HDBSCAN</td></tr>
     <tr><td>Stability of the result</td><td>depends on initialization</td><td>deterministik</td><td>almost deterministic (border points depend on order)</td></tr>
     <tr><td>Typical use</td><td>RFM segments, quantizing image colors</td><td>taxonomies of documents/genes, small data</td><td>GPS points, anomalies, spatial data</td></tr>
   </tbody></table></div>
@@ -1317,7 +1317,7 @@ for row in grid:
 print("+" + "-" * W + "+")
   </script></div>
 
-  <div class="callout info"><span class="ct">Clustering and the data warehouse</span><p>The segment you find is written as a new attribute — <code>segment</code> — in the warehouse’s <b>customer dimension table</b> (dim_mijoz). A segment changes over time, so it is convenient to store it as a slowly changing dimension (SCD type 2): “the customer was VIP in March and dormant in August”. After that, any OLAP report can be built by segment.</p></div>
+  <div class="callout info"><span class="ct">Clustering and the data warehouse</span><p>The segment found is written to the <b>customer dimension table</b> (dim_mijoz) in the warehouse as a new attribute, <code>segment</code>. A segment changes over time, so it is convenient to store it as a slowly changing dimension (SCD Type 2): “the customer was VIP in March and dormant in August”. After that any OLAP report can be built by segment.</p></div>
 
   <div class="w-match" data-title="Measure and its interpretation"><script type="application/json">
   [["Inertia (WCSS)","always decreases as k grows — it cannot choose k on its own"],["Silhouette = 0.71","the clusters are well separated and compact"],["Silhouette ≈ 0","the point is on the border of two clusters"],["Davies–Bouldin","the smaller, the better"],["Calinski–Harabasz","the ratio of between-cluster / within-cluster variance, larger is better"],["t-SNE proyeksiyasi","faqat vizual tekshiruv uchun; masofalarini so‘zma-so‘z talqin qilmang"]]
@@ -1350,7 +1350,7 @@ print("+" + "-" * W + "+")
   <div class="hayot">
     <div><span class="e">:ik-savat:</span><b>Retail</b>Segment Korzinka and Makro customers by RFM and offer each segment its own discount card.</div>
     <div><span class="e">:ik-karta:</span><b>Banking</b>Group Humo cardholders by spending structure; transactions that fit no group are fraud candidates.</div>
-    <div><span class="e">:ik-avtobus:</span><b>City transport</b>Cluster the entry and exit times of metro and bus passengers to separate “commuter”, “student” and “tourist” flows.</div>
+    <div><span class="e">:ik-avtobus:</span><b>City transport</b>Clustering the entry and exit times of metro and bus passengers to separate the “commuter”, “student” and “tourist” flows.</div>
   </div>
   <div class="w-tf" data-title="True or false?"><script type="application/json">
   [{"s":"In K-means, if k is increased, the best inertia never increases.","a":true,"e":"Ko‘proq markaz — har nuqtaga yaqinroq markaz. k = n bo‘lsa, inertia 0 ga teng. Shu sabab inertia yolg‘iz o‘zi k ni tanlay olmaydi."},
@@ -1361,8 +1361,8 @@ print("+" + "-" * W + "+")
   </script></div>
 </section>
 
-<section class="sec" data-toc="Code assignments" data-sub="Practice">
-  <h2>Code assignments</h2>
+<section class="sec" data-toc="Coding tasks" data-sub="Practice">
+  <h2>Coding tasks</h2>
   <p class="lead-p">You write the algorithm’s “insides” in pure Python — without a library. Write each task and click the <b>Check</b> button. The output format must match the sample exactly.</p>
   <div class="w-py" id="py-8" data-title="1. The nearest centroid (the assignment step)" data-desc="Line 1 has the point “x y”, line 2 has k, and the next k lines have the centroids. Print “Klaster: j” (cluster: j, counted from 0) and “Masofa: d” (distance: d, 2 decimals). If distances are equal, take the smaller index." data-stdin="1 1\n3\n0 0\n5 5\n1 2">
   <script type="text/plain" class="kod">

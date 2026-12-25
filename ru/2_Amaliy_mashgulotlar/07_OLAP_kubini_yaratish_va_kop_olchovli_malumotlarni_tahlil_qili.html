@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/07_OLAP_kubini_yaratish_va_kop_olchovli_malumotlarni_tahlil_qili.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/07_OLAP_kubini_yaratish_va_kop_olchovli_malumotlarni_tahlil_qili.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/07_OLAP_kubini_yaratish_va_kop_olchovli_malumotlarni_tahlil_qili.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/07_OLAP_kubini_yaratish_va_kop_olchovli_malumotlarni_tahlil_qili.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/07_OLAP_kubini_yaratish_va_kop_olchovli_malumotlarni_tahlil_qili.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A07", "kind": "amaliy", "num": 7, "prog": "dwdm", "title": "Создание OLAP-куба и анализ многомерных данных", "lead": "Золотые слитки лежат в хранилище — пора рассмотреть их со всех сторон. OLAP-куб — это возможность вращать, разрезать и суммировать продажи <b>сразу по нескольким измерениям</b> (регион × категория × время). Сегодня построим куб над звездой из практического занятия 6: почувствуем операции slice, dice, roll-up, drill-down и pivot в симуляторе, затем напишем их на SQL — отсутствующие в SQLite ROLLUP и CUBE соберём «вручную» через UNION ALL, а долю, рейтинг и темп роста вычислим оконными функциями.", "duration": "2 академических часа (80 минут)", "goals": ["объясните понятия кубика данных, кубоида и кубической сети на примере звездной схемы", "Вы можете перевести операции OLAP slice, dice, roll-up, drill-down и pivot в SQL запросы", "Вы можете эмулировать агрегаты ROLLUP и CUBE с GROUP BY + UNION ALL, чтобы получить промежуточные и общие суммы", "вы можете рассчитать долю, рейтинг и месячный рост с помощью функций окна (SUM OVER, RANK, LAG)", "вы можете материализовать часто запрашиваемый кубоид в виде агрегатной таблицы", "Вы можете создавать многомерные отчеты в Python с помощью pandas pivot_table"], "plan": ["Создание OLAP-куба и анализ многомерных данных"], "file": "07_OLAP_kubini_yaratish_va_kop_olchovli_malumotlarni_tahlil_qili.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A07", "kind": "amaliy", "num": 7, "prog": "dwdm", "title": "Создание OLAP-куба и анализ многомерных данных", "lead": "Золотые слитки лежат в хранилище — пора рассмотреть их со всех сторон. OLAP-куб — это возможность вращать, разрезать и суммировать продажи <b>сразу по нескольким измерениям</b> (регион × категория × время). Сегодня построим куб над звездой из практического занятия 6: почувствуем операции slice, dice, roll-up, drill-down и pivot в симуляторе, затем напишем их на SQL — отсутствующие в SQLite ROLLUP и CUBE соберём «вручную» через UNION ALL, а долю, рейтинг и темп роста вычислим оконными функциями.", "duration": "2 академических часа (80 минут)", "goals": ["объяснять понятия куба данных, кубоида и решётки куба на примере схемы «звезда»", "«переводить» OLAP-операции slice, dice, roll-up, drill-down и pivot на язык SQL-запросов", "эмулировать агрегаты ROLLUP и CUBE с помощью GROUP BY + UNION ALL и выводить промежуточные и общие итоги", "вычислять долю, рейтинг и помесячный рост с помощью оконных функций (SUM OVER, RANK, LAG)", "материализовывать часто запрашиваемый кубоид в виде агрегатной таблицы", "строить многомерный отчёт на Python с помощью pandas pivot_table"], "plan": ["Создание OLAP-куба и анализ многомерных данных"], "file": "07_OLAP_kubini_yaratish_va_kop_olchovli_malumotlarni_tahlil_qili.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Содержание"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>Хранилища данных и интеллектуальный анализ данных</span></a>
@@ -642,8 +642,8 @@ code{color:var(--accent)}
   </div>
   <div class="num">07</div>
 </header>
-<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы…</h4><ul class="clean"><li>объясните понятия кубика данных, кубоида и кубической сети на примере звездной схемы</li><li>Вы можете перевести операции OLAP slice, dice, roll-up, drill-down и pivot в SQL запросы</li><li>Вы можете эмулировать агрегаты ROLLUP и CUBE с GROUP BY + UNION ALL, чтобы получить промежуточные и общие суммы</li><li>вы можете рассчитать долю, рейтинг и месячный рост с помощью функций окна (SUM OVER, RANK, LAG)</li><li>вы можете материализовать часто запрашиваемый кубоид в виде агрегатной таблицы</li><li>Вы можете создавать многомерные отчеты в Python с помощью pandas pivot_table</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Создание OLAP-куба и анализ многомерных данных</li></ol></div></div><div class="pyto"><p>Описать каждую операцию OLAP в одном ключе SQL: <b>слайс</b> однозначный WHERE, <b>кости</b> несколько ИН, <b>свернуть</b> Высший уровень в GROUP BY (месяц → квартал), <b>свернуть</b> наоборот, <b>стержень</b> перемещение строк и столбцов (CASE WHEN).</p></div></section>
-<div class="hook"><b class="q">Директор задаёт вам пять вопросов каждые три минуты.</b><p>Какой город лучше во втором квартале? А что с напитками? Сопоставьте по долинам Теперь откройте по месяцам Сделайте ряд категорий, а столбец - городов. <b>dice, slice, roll-up, drill-down, pivot (нарежьте на квадрате),</b>Если хранилище в виде кубика, ответ на каждый из этих вопросов выйдет за несколько секунд. Power BI, Excel PivotTable и SSAS построены именно на этой идее.</p></div>
+<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы сможете…</h4><ul class="clean"><li>объяснять понятия куба данных, кубоида и решётки куба на примере схемы «звезда»</li><li>«переводить» OLAP-операции slice, dice, roll-up, drill-down и pivot на язык SQL-запросов</li><li>эмулировать агрегаты ROLLUP и CUBE с помощью GROUP BY + UNION ALL и выводить промежуточные и общие итоги</li><li>вычислять долю, рейтинг и помесячный рост с помощью оконных функций (SUM OVER, RANK, LAG)</li><li>материализовывать часто запрашиваемый кубоид в виде агрегатной таблицы</li><li>строить многомерный отчёт на Python с помощью pandas pivot_table</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Создание OLAP-куба и анализ многомерных данных</li></ol></div></div><div class="pyto"><p>Запоминайте каждую OLAP-операцию, привязав её к одной «ручке» в SQL: <b>slice</b> — WHERE с одним значением, <b>dice</b> — несколько IN, <b>roll-up</b> — более высокий уровень в GROUP BY (месяц → квартал), <b>drill-down</b> — обратное, <b>pivot</b> — обмен строк и столбцов местами (CASE WHEN).</p></div></section>
+<div class="hook"><b class="q">Директор за 3 минуты задаёт 5 разных вопросов. Вы будете заказывать новый отчёт на каждый?</b><p>«Какой город хорош во втором квартале?» — «А только напитки?» — «Покажите суммарно по Долине» — «Теперь раскройте по месяцам» — «Поставьте категории в строки, а города в столбцы». Эти пять вопросов — пять OLAP-операций: <b>dice, slice, roll-up, drill-down, pivot</b>. Если хранилище подготовлено в виде куба, ответ на каждый из них готов за несколько секунд. Power BI, Excel PivotTable и SSAS построены именно на этой идее.</p></div>
 
 <section class="sec" data-toc="Ключевые понятия" data-sub="Глоссарий">
   <h2>Ключевые понятия</h2>
@@ -663,36 +663,36 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Теоретическая справка" data-sub="Повторение">
   <h2>Теоретическая справка</h2>
-  <p>В лекции 7 мы рассмотрели операции OLAP и куб данных. Сегодняшний куб — трёхмерный: <b>регион</b> (магазин → город → макрорегион), <b>товар</b> (категория → отдел) и <b>время</b> (месяц → квартал → год). Показатель — выручка (млн сумов). У каждого измерения есть <b>иерархия</b> — roll-up и drill-down идут именно по этим иерархиям.</p>
-  <div class="table-wrap"><div class="cap">Таблица 7.1 . Операции OLAP и их эквиваленты в SQL</div>
+  <p>На 7-й лекции мы рассмотрели OLAP-операции и куб данных. Сегодняшний куб — трёхмерный: <b>регион</b> (магазин → город → макрорегион), <b>товар</b> (категория → отдел) и <b>время</b> (месяц → квартал → год). Показатель — выручка (млн сум). У каждого измерения есть <b>иерархия</b> — roll-up и drill-down движутся именно по этим иерархиям.</p>
+  <div class="table-wrap"><div class="cap">Таблица 7.1. OLAP-операции и их SQL-эквиваленты</div>
   <table><thead><tr><th>Операция</th><th>Значение</th><th>SQL</th></tr></thead><tbody>
-    <tr><td><b>Слиз</b></td><td>Привязать один размер к одному значению</td><td><code>WHERE oy = '2026-03'</code></td></tr>
-    <tr><td><b>Кости</b></td><td>Набор значений в нескольких измерениях</td><td><code>WHERE shahar IN (…) AND chorak = 'Q2'</code></td></tr>
-    <tr><td><b>Свернуть</b></td><td>Вверх по иерархии</td><td><code>GROUP BY chorak</code> (вместо месяца), ROLLUP</td></tr>
-    <tr><td><b>Свернуть</b></td><td>Вниз по иерархии</td><td><code>GROUP BY chorak, oy</code></td></tr>
-    <tr><td><b>Стержень</b></td><td>Заменить стрелки</td><td><code>SUM(CASE WHEN … THEN summa END)</code></td></tr>
+    <tr><td><b>Slice</b></td><td>Фиксация одного измерения на одном значении</td><td><code>WHERE oy = '2026-03'</code></td></tr>
+    <tr><td><b>Dice</b></td><td>Набор значений по нескольким измерениям</td><td><code>WHERE shahar IN (…) AND chorak = 'Q2'</code></td></tr>
+    <tr><td><b>Roll-up</b></td><td>Вверх по иерархии</td><td><code>GROUP BY chorak</code> (вместо месяца), ROLLUP</td></tr>
+    <tr><td><b>Drill-down</b></td><td>Вниз по иерархии</td><td><code>GROUP BY chorak, oy</code></td></tr>
+    <tr><td><b>Pivot</b></td><td>Обмен осей местами</td><td><code>SUM(CASE WHEN … THEN summa END)</code></td></tr>
   </tbody></table></div>
   <figure class="fig">
-    <svg viewBox="0 0 640 230" role="img" aria-label="Кубоидная сеть трехмерного куба">
+    <svg viewBox="0 0 640 230" role="img" aria-label="Решётка кубоидов трёхмерного куба">
       <g font-family="JetBrains Mono, monospace" font-size="12" text-anchor="middle">
         <g stroke="#8C836F" stroke-width="1.5">
           <line x1="320" y1="40" x2="140" y2="100"/><line x1="320" y1="40" x2="320" y2="100"/><line x1="320" y1="40" x2="500" y2="100"/>
           <line x1="140" y1="100" x2="140" y2="160"/><line x1="140" y1="100" x2="320" y2="160"/><line x1="320" y1="100" x2="140" y2="160"/><line x1="320" y1="100" x2="500" y2="160"/><line x1="500" y1="100" x2="320" y2="160"/><line x1="500" y1="100" x2="500" y2="160"/>
           <line x1="140" y1="160" x2="320" y2="210"/><line x1="320" y1="160" x2="320" y2="210"/><line x1="500" y1="160" x2="320" y2="210"/>
         </g>
-        <rect x="235" y="25" width="170" height="28" rx="8" fill="#241d10" stroke="#F5B83D"/><text x="320" y="44" fill="#F5B83D">(территория, продукция, время)</text>
-        <rect x="60" y="86" width="160" height="28" rx="8" fill="#10201f" stroke="#4FD1C5"/><text x="140" y="105" fill="#4FD1C5">(территория, продукция)</text>
+        <rect x="235" y="25" width="170" height="28" rx="8" fill="#241d10" stroke="#F5B83D"/><text x="320" y="44" fill="#F5B83D">(регион, товар, время)</text>
+        <rect x="60" y="86" width="160" height="28" rx="8" fill="#10201f" stroke="#4FD1C5"/><text x="140" y="105" fill="#4FD1C5">(регион, товар)</text>
         <rect x="245" y="86" width="150" height="28" rx="8" fill="#10201f" stroke="#4FD1C5"/><text x="320" y="105" fill="#4FD1C5">(регион, время)</text>
-        <rect x="420" y="86" width="160" height="28" rx="8" fill="#10201f" stroke="#4FD1C5"/><text x="500" y="105" fill="#4FD1C5">(продукция, время)</text>
-        <rect x="85" y="146" width="110" height="28" rx="8" fill="#10201f" stroke="#4FD1C5"/><text x="140" y="165" fill="#4FD1C5">(территория)</text>
-        <rect x="265" y="146" width="110" height="28" rx="8" fill="#10201f" stroke="#4FD1C5"/><text x="320" y="165" fill="#4FD1C5">(продукт)</text>
+        <rect x="420" y="86" width="160" height="28" rx="8" fill="#10201f" stroke="#4FD1C5"/><text x="500" y="105" fill="#4FD1C5">(товар, время)</text>
+        <rect x="85" y="146" width="110" height="28" rx="8" fill="#10201f" stroke="#4FD1C5"/><text x="140" y="165" fill="#4FD1C5">(регион)</text>
+        <rect x="265" y="146" width="110" height="28" rx="8" fill="#10201f" stroke="#4FD1C5"/><text x="320" y="165" fill="#4FD1C5">(товар)</text>
         <rect x="445" y="146" width="110" height="28" rx="8" fill="#10201f" stroke="#4FD1C5"/><text x="500" y="165" fill="#4FD1C5">(время)</text>
-        <rect x="265" y="198" width="110" height="26" rx="8" fill="#241d10" stroke="#F5B83D"/><text x="320" y="216" fill="#F5B83D">() apex</text>
+        <rect x="265" y="198" width="110" height="26" rx="8" fill="#241d10" stroke="#F5B83D"/><text x="320" y="216" fill="#F5B83D">() — apex</text>
       </g>
     </svg>
-    <figcaption>Рисунок 7.1.23 = 8 кубиков трехмерного куба: наиболее детальный (основной) кубик вверху, общая сумма (апексный) кубик внизу.</figcaption>
+    <figcaption>Рис. 7.1. 2³ = 8 кубоидов трёхмерного куба: вверху самый детальный (базовый кубоид), внизу — общий итог (apex-кубоид). Каждая линия — один roll-up.</figcaption>
   </figure>
-  <div class="callout info"><span class="ct">Знаете ли вы?</span><p>Если у каждой величины есть иерархия, то количество кубоидов не 2n, а Π(Li + 1) (Li i - число уровней измерения). У нас: область 3 уровня (магазин, город, регион), продукт 2, время 3 → (3+1) ((2+1) ((3+1) = 48 кубидов. Расчет всех заранее дорогостоящий выбор того, какие из них материализовать тема 8-й лекции (iceberg, BUC).</p></div>
+  <div class="callout info"><span class="ct">Знаете ли вы?</span><p>Если у каждого измерения есть иерархия, число кубоидов равно не 2ⁿ, а Π(Lᵢ + 1) (Lᵢ — число уровней i-го измерения). У нас: регион — 3 уровня (магазин, город, макрорегион), товар — 2, время — 3 → (3+1)(2+1)(3+1) = 48 кубоидов. Вычислять все заранее дорого — выбор того, какие материализовать, — тема 8-й лекции (iceberg, BUC).</p></div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
   [{"s":"В результате разрезки число размеров куба уменьшается на один.","a":true,"e":"Одно измерение привязывается к одному значению, которое больше не является мерой."},
    {"s":"Переключает значения данных Pivot.","a":false,"e":"Сдвиг только меняет вид (оси), но цифры остаются прежними."},
@@ -701,12 +701,12 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="Куб OLAP" data-sub="Практическое занятие 7">
+<section class="sec" data-toc="OLAP-куб" data-sub="Практическое занятие 7">
   <h2>Создание OLAP-куба и анализ многомерных данных</h2>
-  <p class="lead-p">Сначала выполните пять действий в кубическом симуляторе вручную, затем три типовых задания: (1) вид из звезды и кубоиды, (2) эмуляция ROLLUP, (3) функции окна.</p>
+  <p class="lead-p">Сначала выполните пять операций вручную в симуляторе куба. Затем — три образцовых задания: (1) представление куба (view) из «звезды» и кубоиды, (2) эмуляция ROLLUP, (3) оконные функции. В конце — эквивалент в pandas.</p>
 
-  <h3>Лаборатория: симулятор кубов OLAP</h3>
-  <p>Куб: 3 города × 3 категории × 6 месяцев (январь-июнь 2026), стоимость выручка, млн. сум. Нажмите на фишки и выберите значения (dice), выполните действия с помощью готовых кнопок. Слева выбранные ячейки в кубе (желтый), справа результативная таблица и соответствующий SQL.</p>
+  <h3>Лаборатория: симулятор OLAP-куба</h3>
+  <p>Куб: 3 города × 3 категории × 6 месяцев (январь–июнь 2026), значение — выручка, млн сум. Нажимая на чипы, выбирайте значения (dice), а операции выполняйте готовыми кнопками. Слева — выбранные в кубе ячейки (жёлтые), справа — итоговая таблица и соответствующий ей SQL.</p>
   <div class="card" id="a07-kub">
     <style>
       #a07-kub .a07-g{display:grid;grid-template-columns:260px 1fr;gap:16px;align-items:start}
@@ -730,21 +730,21 @@ code{color:var(--accent)}
     <h4 style="margin-top:0">:ik-kubik: OLAP-куб: регион × категория × время</h4>
     <div class="a07-ops">
       <button class="btn sm" type="button" data-op="slice">Slice: только март</button>
-      <button class="btn sm" type="button" data-op="dice">Dice: Долина × Продукты питания и напитки × К2</button>
-      <button class="btn sm" type="button" data-op="up">Время прокрутки</button>
-      <button class="btn sm" type="button" data-op="down">Время сверления</button>
-      <button class="btn sm" type="button" data-op="geo">Территория: город регион</button>
-      <button class="btn sm" type="button" data-op="pivot">Стержень</button>
-      <button class="btn sm" type="button" data-op="reset">Восстановить</button>
+      <button class="btn sm" type="button" data-op="dice">Dice: Долина × продукты и напитки × Q2</button>
+      <button class="btn sm" type="button" data-op="up">Roll-up по времени</button>
+      <button class="btn sm" type="button" data-op="down">Drill-down по времени</button>
+      <button class="btn sm" type="button" data-op="geo">Регион: город ↔ макрорегион</button>
+      <button class="btn sm" type="button" data-op="pivot">Pivot</button>
+      <button class="btn sm" type="button" data-op="reset">Сбросить</button>
     </div>
     <div class="a07-dims"></div>
     <div class="a07-ax">
       <label>Строки: <select class="a07-r"><option value="h">регион</option><option value="k">kategoriya</option><option value="v">время</option></select></label>
       <label>Столбцы: <select class="a07-cl"><option value="h">регион</option><option value="k" selected>kategoriya</option><option value="v">время</option></select></label>
-      <span>уровень времени: <b class="a07-lv" style="color:var(--accent)">месяцы</b></span>
+      <span>уровень времени: <b class="a07-lv" style="color:var(--accent)">месяц</b></span>
     </div>
     <div class="a07-g">
-      <div><svg class="a07-c" viewBox="0 0 240 250" aria-label="кубические ячейки"></svg><div style="font-size:.75rem;color:var(--muted);text-align:center">справа город, слева категория, вверх месяц</div></div>
+      <div><svg class="a07-c" viewBox="0 0 240 250" aria-label="ячейки куба"></svg><div style="font-size:.75rem;color:var(--muted);text-align:center">вправо — город, влево — категория, вверх — месяц</div></div>
       <div><div class="a07-tb"></div><pre class="code a07-sql"></pre><div class="a07-msg"></div></div>
     </div>
   </div>
@@ -823,11 +823,11 @@ code{color:var(--accent)}
     reset(); draw('Выберите одно из действий или нажмите фишки.');
   })();
   </script>
-  <div class="callout tip"><span class="ct">Понаблюдайте</span><p>Нажмите дважды на время прокрутки: месяц → квартал → год. Общее число в столбце ВСЕГО (11 265) никогда не меняется Прокрутка не уменьшает информацию, а только детализирует ее. А после Slice куб превращается в один слой и общая сумма также уменьшается потому что мы выбрали часть информации.</p></div>
+  <div class="callout tip"><span class="ct">Понаблюдайте</span><p>Дважды нажмите «Roll-up по времени»: месяц → квартал → год. Общая сумма в столбце JAMI (11 265) никогда не меняется — roll-up не теряет данные, а лишь уменьшает детализацию. А после «Slice» куб превращается в один слой и общий итог тоже уменьшается — ведь мы выбрали часть данных.</p></div>
 
-  <h3>Типовое задание 1 . Куб из звезды и кубоиды</h3>
-  <p>Для того чтобы аналитики не JOIN четырех таблиц каждый раз, создается VIEW с денормализацией семантического слоя. В следующей базе данных он уже существует: <code>kub_v(oy, chorak, shahar, mintaqa, kategoriya, bolim, summa)</code>Код сначала показывает, как VIEW построен, а затем рассчитывает один из основных кубоидов.</p>
-  <div class="w-sql" data-title="Образец 1: кубический вид и кубоид" data-rows="14">
+  <h3>Образцовое задание 1. Представление куба из «звезды» и кубоиды</h3>
+  <p>Чтобы аналитикам не приходилось каждый раз делать JOIN четырёх таблиц, создаётся «семантический слой» — денормализованный VIEW. В базе ниже он уже есть: <code>kub_v(oy, chorak, shahar, mintaqa, kategoriya, bolim, summa)</code>. Код сначала показывает, как построен VIEW, а затем вычисляет один из основных кубоидов.</p>
+  <div class="w-sql" data-title="Образец 1: представление куба и кубоид" data-rows="14">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_oy(oy_key INTEGER PRIMARY KEY, oy TEXT, chorak TEXT, yil INTEGER);
 INSERT INTO dim_oy VALUES (202601,'2026-01','2026-Q1',2026),(202602,'2026-02','2026-Q1',2026),(202603,'2026-03','2026-Q1',2026),(202604,'2026-04','2026-Q2',2026),(202605,'2026-05','2026-Q2',2026),(202606,'2026-06','2026-Q2',2026);
@@ -852,15 +852,15 @@ GROUP BY shahar, chorak
 ORDER BY shahar, chorak;
   </script></div>
 
-  <h3>Примерное задание 2 . Складывание РОЛЛА с UNION ALL</h3>
-  <p>В PostgreSQL, Oracle и SQL Server <code>GROUP BY ROLLUP(mintaqa, shahar)</code> в одном запросе дает три уровня: (регион, город), (район) и (). В SQLite нет ROLLUP объединяем три GROUP BY с UNION ALL. Пустые уровни можно заменить на <code>'JAMI'</code> , вспомогательная для порядка <code>daraja</code> используется столбец.</p>
+  <h3>Образцовое задание 2. Сборка ROLLUP через UNION ALL</h3>
+  <p>В PostgreSQL, Oracle и SQL Server <code>GROUP BY ROLLUP(mintaqa, shahar)</code> даёт одним запросом три уровня: (mintaqa, shahar), (mintaqa) и (). В SQLite нет ROLLUP — объединяем три GROUP BY через UNION ALL. Вместо пустых уровней пишется <code>'JAMI'</code>, а для порядка служит вспомогательный столбец <code>daraja</code>.</p>
   <ol class="steps">
-    <li><div class="st-title">Максимальный уровень детализации</div><p><code>GROUP BY mintaqa, shahar</code> уровень 0.</p></li>
-    <li><div class="st-title">Промежуточная сумма</div><p><code>GROUP BY mintaqa</code>, вместо города <code>'JAMI'</code> уровень 1.</p></li>
-    <li><div class="st-title">Общее суммарное</div><p>Без GROUP BY, оба <code>'JAMI'</code> уровень 2.</p></li>
-    <li><div class="st-title">Порядок</div><p><code>ORDER BY</code>: в конце общей суммы, промежуточная сумма каждого региона после его городов.</p></li>
+    <li><div class="st-title">Самый детальный уровень</div><p><code>GROUP BY mintaqa, shahar</code> уровень 0.</p></li>
+    <li><div class="st-title">Промежуточный итог</div><p><code>GROUP BY mintaqa</code>, вместо shahar — <code>'JAMI'</code>: уровень 1.</p></li>
+    <li><div class="st-title">Общий итог</div><p>Без GROUP BY, оба — <code>'JAMI'</code>: уровень 2.</p></li>
+    <li><div class="st-title">Порядок выполнения</div><p><code>ORDER BY</code>: общий итог в конце, промежуточный итог каждого макрорегиона — после его городов.</p></li>
   </ol>
-  <div class="w-sql" data-title="Образец 2: Эмуляция ROLLUP" data-rows="16">
+  <div class="w-sql" data-title="Образец 2: эмуляция ROLLUP" data-rows="16">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_oy(oy_key INTEGER PRIMARY KEY, oy TEXT, chorak TEXT, yil INTEGER);
 INSERT INTO dim_oy VALUES (202601,'2026-01','2026-Q1',2026),(202602,'2026-02','2026-Q1',2026),(202603,'2026-03','2026-Q1',2026),(202604,'2026-04','2026-Q2',2026),(202605,'2026-05','2026-Q2',2026),(202606,'2026-06','2026-Q2',2026);
@@ -884,8 +884,8 @@ ORDER BY daraja = 2, mintaqa, daraja, shahar;
 -- PostgreSQL’da xuddi shu: SELECT mintaqa, shahar, SUM(summa) FROM kub_v GROUP BY ROLLUP(mintaqa, shahar);
   </script></div>
 
-  <h3>Типовое задание 3.Функции окна: доля, рейтинг, рост</h3>
-  <p>В отчётах OLAP не хватает самих агрегатов: какой процент квартальной выручки этого города?, какая категория занимает последнее место среди городов?, с какой долей роста по сравнению с прошлым месяцем?. <b>функции окна</b> (window functions): группирует строки и подсчитывает значение по группе рядом с каждой строкой, не теряя .</p>
+  <h3>Образцовое задание 3. Оконные функции: доля, рейтинг, рост</h3>
+  <p>В OLAP-отчётах одних агрегатов мало: «сколько процентов квартальной выручки даёт этот город?», «на каком месте категория внутри города?», «каков рост к прошлому месяцу?». Для этого служат <b>оконные функции</b> (window functions): они вычисляют значение по группе рядом с каждой строкой, не «теряя» строки при группировке.</p>
   <div class="w-sql" data-title="Образец 3: SUM OVER, RANK, LAG" data-rows="16">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_oy(oy_key INTEGER PRIMARY KEY, oy TEXT, chorak TEXT, yil INTEGER);
@@ -912,9 +912,9 @@ FROM o
 ORDER BY oy;
   </script></div>
 
-  <h3>тот же куб у панды</h3>
-  <p><code>pivot_table(..., margins=True)</code> в одной строке будет автоматически добавлен двумерный эквивалент ROLLUP: сумма строк и столбцов.</p>
-  <div class="w-py" id="py-1" data-title="pandas: pivot_table + margins (включает в себя)" data-rows="22" data-desc="Подождите, пока панда загрузится впервые.">
+  <h3>Тот же куб в pandas</h3>
+  <p><code>pivot_table(..., margins=True)</code> — двумерный эквивалент ROLLUP в одну строку: итоги по строкам и столбцам добавляются автоматически.</p>
+  <div class="w-py" id="py-1" data-title="pandas: pivot_table + margins" data-rows="22" data-desc="При первой загрузке pandas немного подождите.">
   <script type="text/plain" class="kod">
 import pandas as pd
 
@@ -945,9 +945,9 @@ print(kub[(kub.chorak == "Q2") & (kub.kategoriya != "Maishiy kimyo")]
 
 <section class="sec" data-toc="Самостоятельные задания" data-sub="Практика">
   <h2>Самостоятельные задания</h2>
-  <p class="lead-p">9 заданий SQL Всего <code>kub_v</code> Посмотрите структуру с помощью кнопки Таблицы. Если вы хотите отсортировать, также проверяется порядок</p>
+  <p class="lead-p">9 SQL-заданий — все по представлению <code>kub_v</code> (oy, chorak, yil, shahar, mintaqa, kategoriya, bolim, summa). Структуру смотрите кнопкой «Таблицы». Если требуется сортировка, проверяется и порядок.</p>
 
-  <div class="w-sql" data-title="Слиц: март" data-desc="Slice: только за 2026-03 гг. Доход для каждого города в порядке убывания." data-rows="5">
+  <div class="w-sql" data-title="1. Slice: март" data-desc="Slice: только месяц 2026-03. Выручка по каждому городу, по убыванию." data-rows="5">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_oy(oy_key INTEGER PRIMARY KEY, oy TEXT, chorak TEXT, yil INTEGER);
 INSERT INTO dim_oy VALUES (202601,'2026-01','2026-Q1',2026),(202602,'2026-02','2026-Q1',2026),(202603,'2026-03','2026-Q1',2026),(202604,'2026-04','2026-Q2',2026),(202605,'2026-05','2026-Q2',2026),(202606,'2026-06','2026-Q2',2026);
@@ -971,7 +971,7 @@ GROUP BY shahar
 ORDER BY tushum DESC;
   </script></div>
 
-  <div class="w-sql" data-title="2. Dice: Долина, Q2, еда и напитки" data-desc="Dice: район = &quot;Долина&quot;, квартал = &quot;2026-Q2&quot;, раздел = &quot;Еда и напитки&quot;. Доход для каждого (города, категории); город, затем в алфавитном порядке по категории." data-rows="7">
+  <div class="w-sql" data-title="2. Dice: Долина, Q2, продукты и напитки" data-desc="Dice: mintaqa = 'Vodiy', chorak = '2026-Q2', bolim = 'Oziq-ovqat va ichimlik'. Выручка для каждой пары (город, категория); в алфавитном порядке по городу, затем по категории." data-rows="7">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_oy(oy_key INTEGER PRIMARY KEY, oy TEXT, chorak TEXT, yil INTEGER);
 INSERT INTO dim_oy VALUES (202601,'2026-01','2026-Q1',2026),(202602,'2026-02','2026-Q1',2026),(202603,'2026-03','2026-Q1',2026),(202604,'2026-04','2026-Q2',2026),(202605,'2026-05','2026-Q2',2026),(202606,'2026-06','2026-Q2',2026);
@@ -996,7 +996,7 @@ GROUP BY shahar, kategoriya
 ORDER BY shahar, kategoriya;
   </script></div>
 
-  <div class="w-sql" data-title="3 . Roll-up: регион × квартал" data-desc="Вывод по городу → региону, месяц → квартал по времени. выручка за каждый (регион, квартал); отсортируй по региону, затем по кварталу." data-rows="5">
+  <div class="w-sql" data-title="3. Roll-up: макрорегион × квартал" data-desc="Roll-up по региону город → макрорегион и по времени месяц → квартал. Выручка для каждой пары (макрорегион, квартал); отсортируйте по макрорегиону, затем по кварталу." data-rows="5">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_oy(oy_key INTEGER PRIMARY KEY, oy TEXT, chorak TEXT, yil INTEGER);
 INSERT INTO dim_oy VALUES (202601,'2026-01','2026-Q1',2026),(202602,'2026-02','2026-Q1',2026),(202603,'2026-03','2026-Q1',2026),(202604,'2026-04','2026-Q2',2026),(202605,'2026-05','2026-Q2',2026),(202606,'2026-06','2026-Q2',2026);
@@ -1019,7 +1019,7 @@ GROUP BY mintaqa, chorak
 ORDER BY mintaqa, chorak;
   </script></div>
 
-  <div class="w-sql" data-title="4. ROLLUP ((город, квартал)" data-desc="ROLLUP с UNION ALL: (город, квартал), промежуточная сумма для каждого города (квартал = 'СОМНИЦА') и общая сумма (город = 'СОМОТРЕНИЕ', квартал = 'СОМСТРЕНИЕ'). Три столбца: город, квартал, выручка. Порядок: в конце общей суммы; города по алфавиту; в каждом городе сначала кварталы, а затем его СОМНИЧЕСТВО. Совет: Образец метода на 2 уровне." data-rows="12">
+  <div class="w-sql" data-title="4. ROLLUP(shahar, chorak)" data-desc="ROLLUP через UNION ALL: (shahar, chorak), промежуточный итог по каждому городу (chorak = 'JAMI') и общий итог (shahar = 'JAMI', chorak = 'JAMI'). Три столбца: shahar, chorak, tushum. Порядок: общий итог в конце; города по алфавиту; в каждом городе сначала кварталы, затем его JAMI. Подсказка: способ с уровнями из Образца 2." data-rows="12">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_oy(oy_key INTEGER PRIMARY KEY, oy TEXT, chorak TEXT, yil INTEGER);
 INSERT INTO dim_oy VALUES (202601,'2026-01','2026-Q1',2026),(202602,'2026-02','2026-Q1',2026),(202603,'2026-03','2026-Q1',2026),(202604,'2026-04','2026-Q2',2026),(202605,'2026-05','2026-Q2',2026),(202606,'2026-06','2026-Q2',2026);
@@ -1049,7 +1049,7 @@ SELECT shahar, chorak, tushum FROM (
 ORDER BY daraja = 2, shahar, daraja, chorak;
   </script></div>
 
-  <div class="w-sql" data-title="5 . Пивота: категория × квартал" data-desc="Используйте категории в строках, q1, q2 (коэффициент квадратов) и сумму в столбцах. SUM(CASE WHEN ...) в порядке убывания по сумме." data-rows="8">
+  <div class="w-sql" data-title="5. Pivot: категория × квартал" data-desc="В строках — категория, в столбцах — q1, q2 (выручка по кварталам) и jami. Используйте SUM(CASE WHEN …). По убыванию jami." data-rows="8">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_oy(oy_key INTEGER PRIMARY KEY, oy TEXT, chorak TEXT, yil INTEGER);
 INSERT INTO dim_oy VALUES (202601,'2026-01','2026-Q1',2026),(202602,'2026-02','2026-Q1',2026),(202603,'2026-03','2026-Q1',2026),(202604,'2026-04','2026-Q2',2026),(202605,'2026-05','2026-Q2',2026),(202606,'2026-06','2026-Q2',2026);
@@ -1076,7 +1076,7 @@ GROUP BY kategoriya
 ORDER BY jami DESC;
   </script></div>
 
-  <div class="w-sql" data-title="6. доля в квартале" data-desc="Для каждого (квартала, города) выручка и ее доля в этой квартальной выручке в процентах (ROUND(..., 1)) окна функция SUM ((SUM ((sum)) OVER (PARTITION BY квартал)." data-rows="8">
+  <div class="w-sql" data-title="6. Доля внутри квартала" data-desc="Для каждой пары (квартал, город) — выручка и её доля в выручке этого квартала в процентах (ROUND(…, 1)): оконная функция SUM(SUM(summa)) OVER (PARTITION BY chorak). Отсортируйте по кварталу, затем по доле (по убыванию)." data-rows="8">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_oy(oy_key INTEGER PRIMARY KEY, oy TEXT, chorak TEXT, yil INTEGER);
 INSERT INTO dim_oy VALUES (202601,'2026-01','2026-Q1',2026),(202602,'2026-02','2026-Q1',2026),(202603,'2026-03','2026-Q1',2026),(202604,'2026-04','2026-Q2',2026),(202605,'2026-05','2026-Q2',2026),(202606,'2026-06','2026-Q2',2026);
@@ -1101,7 +1101,7 @@ GROUP BY chorak, shahar
 ORDER BY chorak, ulush DESC;
   </script></div>
 
-  <div class="w-sql" data-title="7 . Внутригородской рейтинг категорий" data-desc="По полугодовой выручке в каждом городе ранжируйте категории по RANK ((() (1 самый большой). исключите только 1-е место: город, категория, выручка. отсортируйте по городу." data-rows="10">
+  <div class="w-sql" data-title="7. Рейтинг категорий внутри города" data-desc="В каждом городе проранжируйте категории по полугодовой выручке с помощью RANK() (1 — самая большая). Выведите только занявших 1-е место: shahar, kategoriya, tushum. Отсортируйте по городу." data-rows="10">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_oy(oy_key INTEGER PRIMARY KEY, oy TEXT, chorak TEXT, yil INTEGER);
 INSERT INTO dim_oy VALUES (202601,'2026-01','2026-Q1',2026),(202602,'2026-02','2026-Q1',2026),(202603,'2026-03','2026-Q1',2026),(202604,'2026-04','2026-Q2',2026),(202605,'2026-05','2026-Q2',2026),(202606,'2026-06','2026-Q2',2026);
@@ -1134,7 +1134,7 @@ WHERE o_rin = 1
 ORDER BY shahar;
   </script></div>
 
-  <div class="w-sql" data-title="8 . Напитки: рост с каждым месяцем" data-desc="Только категория 'Ichimliklar' (slice). Для каждого месяца: oy, выручка и процент роста к предыдущему месяцу (ROUND(…, 1); для января NULL) — LAG. Отсортируйте по месяцу. Как растут напитки летом?" data-rows="10">
+  <div class="w-sql" data-title="8. Напитки: помесячный рост" data-desc="Только категория 'Ichimliklar' (slice). Для каждого месяца: oy, выручка и процент роста к предыдущему месяцу (ROUND(…, 1); для января NULL) — LAG. Отсортируйте по месяцу. Как растут напитки летом?" data-rows="10">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_oy(oy_key INTEGER PRIMARY KEY, oy TEXT, chorak TEXT, yil INTEGER);
 INSERT INTO dim_oy VALUES (202601,'2026-01','2026-Q1',2026),(202602,'2026-02','2026-Q1',2026),(202603,'2026-03','2026-Q1',2026),(202604,'2026-04','2026-Q2',2026),(202605,'2026-05','2026-Q2',2026),(202606,'2026-06','2026-Q2',2026);
@@ -1167,7 +1167,7 @@ FROM o
 ORDER BY oy;
   </script></div>
 
-  <div class="w-sql" data-title="9 . Материализация кубоида" data-desc="Директор запрашивает ежедневный вырез (регион, категория, месяц). Сохраните его в виде агрегированной таблицы: CREATE TABLE agg_mkt AS SELECT регион, категория, месяц, SUM(сумма) AS выручка, COUNT(*) AS источники_строчек FROM куб_v GROUP BY ...; затем просмотрите Agg_mkt по доходам за второй квартал по округу." data-tekshir="SELECT mintaqa, kategoriya, oy, tushum, manba_qatorlar FROM agg_mkt ORDER BY mintaqa, kategoriya, oy" data-rows="10">
+  <div class="w-sql" data-title="9. Материализация кубоида" data-desc="Директор каждый день запрашивает срез (mintaqa, kategoriya, oy). Сохраните его как агрегатную таблицу: CREATE TABLE agg_mkt AS SELECT mintaqa, kategoriya, oy, SUM(summa) AS tushum, COUNT(*) AS manba_qatorlar FROM kub_v GROUP BY …; затем посмотрите по agg_mkt выручку за месяцы второго квартала по Vodiy." data-tekshir="SELECT mintaqa, kategoriya, oy, tushum, manba_qatorlar FROM agg_mkt ORDER BY mintaqa, kategoriya, oy" data-rows="10">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_oy(oy_key INTEGER PRIMARY KEY, oy TEXT, chorak TEXT, yil INTEGER);
 INSERT INTO dim_oy VALUES (202601,'2026-01','2026-Q1',2026),(202602,'2026-02','2026-Q1',2026),(202603,'2026-03','2026-Q1',2026),(202604,'2026-04','2026-Q2',2026),(202605,'2026-05','2026-Q2',2026),(202606,'2026-06','2026-Q2',2026);
@@ -1194,20 +1194,20 @@ FROM kub_v
 GROUP BY mintaqa, kategoriya, oy;
 SELECT * FROM agg_mkt WHERE mintaqa = 'Vodiy' AND oy >= '2026-04';
   </script></div>
-  <div class="callout info"><span class="ct">Стоимость материализации</span><p>Агрегатная таблица ускоряет запрос (36 строк вместо 54 у нас небольшая разница, в реальном хранилище миллиарды строк вместо тысяч), но при каждой новой загрузке <b>обновление</b> Сохранение кубоидов - это компромисс между временем и памятью; продолжим в главе 8 (Apex cuboid, BUC, iceberg) и процедуре 8.</p></div>
+  <div class="callout info"><span class="ct">Цена материализации</span><p>Агрегатная таблица ускоряет запрос (36 строк вместо 54 — у нас разница мала, а в реальном хранилище это тысячи строк вместо миллиардов), но после каждой новой загрузки её нужно <b>обновлять</b>. Какие кубоиды хранить — компромисс между временем и памятью; продолжим на 8-й лекции (Apex cuboid, BUC, iceberg) и 8-м практическом занятии.</p></div>
 </section>
 
 <section class="sec" data-toc="Частые ошибки" data-sub="Предупреждение">
   <h2>Частые ошибки</h2>
   <div class="table-wrap"><table><thead><tr><th>Ошибка</th><th>Последствие</th><th>Правильный ответ</th></tr></thead><tbody>
-    <tr><td>Роль-ап неотрицательного показателя (средний, уникальные клиенты)</td><td>Неверное значение квадрата</td><td>Перерасчет из аддитивных компонентов (SUM/COUNT), COUNT(DISTINCT) повторяется на каждом уровне</td></tr>
-    <tr><td>Количество/тип столбцов в эмуляции ROLLUP различно</td><td>Ошибка UNION или смешанные типы</td><td>На пустой уровень <code>'JAMI'</code> или NULL</td></tr>
-    <tr><td>Сбор промежуточных совокупностей с основными строками</td><td>Считать два-три раза</td><td>Сохранить окончательный расчет только из строк уровня 0; столбец уровня</td></tr>
-    <tr><td>Использование оконной функции в WHERE</td><td>Ошибка: функция окна не доступна в WHERE</td><td>CTE / внутренний запрос, затем внешний WHERE</td></tr>
-    <tr><td>Использовать LAG без ORDER BY</td><td>Предыдущий ряд случайный</td><td><code>LAG(x) OVER (ORDER BY oy)</code></td></tr>
-    <tr><td>Вычислить общую долю после вырезки</td><td>Доля выходит относительно отфильтрованной суммы</td><td>Рассчитывать или записывать величину отдельно (без фильтра)</td></tr>
+    <tr><td>Roll-up неаддитивного показателя (среднее, уникальные клиенты)</td><td>Квартальное значение неверно</td><td>Пересчитывать из аддитивных компонентов (SUM/COUNT), COUNT(DISTINCT) — заново на каждом уровне</td></tr>
+    <tr><td>Разное число или типы столбцов при эмуляции ROLLUP</td><td>Ошибка UNION или смешанные типы</td><td>В пустом уровне — <code>'JAMI'</code> или NULL</td></tr>
+    <tr><td>Промежуточные итоги суммируются вместе с основными строками</td><td>Двойной-тройной счёт</td><td>Итог считать только по строкам уровня 0; хранить столбец уровня</td></tr>
+    <tr><td>Использование оконной функции в WHERE</td><td>Ошибка: оконная функция недопустима в WHERE</td><td>CTE / подзапрос, затем внешний WHERE</td></tr>
+    <tr><td>Использование LAG без ORDER BY</td><td>«Предыдущая строка» случайна</td><td><code>LAG(x) OVER (ORDER BY oy)</code></td></tr>
+    <tr><td>Расчёт «доли от общего» после slice</td><td>Доля получается относительно отфильтрованного итога</td><td>Считать знаменатель отдельно (без фильтра) или явно его указать</td></tr>
   </tbody></table></div>
-  <div class="w-sql" data-bug data-title="Буг хант: городской рейтинг и доля" data-desc="Опрос должен вывести доход каждого города за второй квартал, его долю в общем (все города Q2) доходе и рейтинге (1 комната ROUND), отсортированный по рейтингу." data-rows="9">
+  <div class="w-sql" data-bug data-title="Bug hunt: рейтинг и доля городов" data-desc="Запрос должен вывести выручку каждого города за второй квартал, его долю в общей выручке (все города, Q2; ROUND до 1 знака) и место в рейтинге, отсортировав по рейтингу. В нём 3 ошибки." data-rows="9">
   <script type="text/plain" class="baza">
 CREATE TABLE kub(oy TEXT, chorak TEXT, shahar TEXT, kategoriya TEXT, summa INTEGER);
 INSERT INTO kub VALUES ('2026-04','2026-Q2','Toshkent','Oziq-ovqat',418),('2026-04','2026-Q2','Andijon','Oziq-ovqat',311),('2026-04','2026-Q2','Namangan','Oziq-ovqat',224),
@@ -1237,13 +1237,13 @@ ORDER BY reyting;
 <section class="sec" data-toc="Boss level" data-sub="Проект">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>Уровень босса: ручная сборка CUBE <span class="xp">+120 XP</span></h3>
-    <p>Подготовить для директора отчет Общие вырезы в одной таблице <code>GROUP BY CUBE(mintaqa, bolim, chorak)</code> эквивалент в SQLite:</p>
+    <h3>Boss level: «Собираем CUBE вручную» <span class="xp">+120 XP</span></h3>
+    <p>Подготовьте для директора отчёт «все срезы в одной таблице» — эквивалент <code>GROUP BY CUBE(mintaqa, bolim, chorak)</code> в SQLite:</p>
     <ul class="checklist">
-      <li data-pts="1">набор всех 23 = 8 группировок: (регион, подраздел, квартал), (регион, подраздель), (регион, квартал), (подраздел, квартал) (регион), (подраздель), (квартал), ();</li>
-      <li data-pts="1">вместо измерения , не участвовавшего в группировке <code>'JAMI'</code>; столбцы: район, отделение, квартал, выручка, гид;</li>
-      <li data-pts="1"><code>gid</code> Аналог GROUPING_ID: сумма битов для не участвующих измерений (область 4, раздел 2, квартал 1); например , кубид (области) → гид = 3, () → 7;</li>
-      <li data-pts="1">в результате сумма должна быть 2·2·2 + 2·2 + 2 ·2 + 2 + 2 + 2 + 1 = 27 строк проверьте!</li>
+      <li data-pts="1">все 2³ = 8 наборов группировки: (mintaqa, bolim, chorak), (mintaqa, bolim), (mintaqa, chorak), (bolim, chorak), (mintaqa), (bolim), (chorak), ();</li>
+      <li data-pts="1">вместо измерения, не участвующего в группировке, — <code>'JAMI'</code>; столбцы: mintaqa, bolim, chorak, tushum, gid;</li>
+      <li data-pts="1"><code>gid</code> — аналог GROUPING_ID: сумма битов для неучаствующих измерений (mintaqa — 4, bolim — 2, chorak — 1); например, кубоид (mintaqa) → gid = 3, () → 7;</li>
+      <li data-pts="1">всего в результате должно быть 2·2·2 + 2·2 + 2·2 + 2·2 + 2 + 2 + 2 + 1 = 27 строк — проверьте!</li>
     </ul>
     <div class="w-sql" data-title="Эмуляция CUBE" data-rows="20">
     <script type="text/plain" class="baza">
@@ -1282,18 +1282,18 @@ UNION ALL
 SELECT 'JAMI', 'JAMI', 'JAMI', SUM(summa), 7 FROM kub_v
 ORDER BY gid, mintaqa, bolim, chorak;
     </script></div>
-    <p><b>Примечание:</b> восемь запросов считывают данные восемь раз. Настоящие OLAP-двигатели вычисляют меньшие кубоиды из больших (например, (область) из (область, отделение)) эта идея лежит в основе кубической сетки из презентации 8 и алгоритма BUC.</p>
+    <p><b>Для размышления:</b> восемь запросов читают данные восемь раз. Настоящие OLAP-движки вычисляют меньшие кубоиды из больших (например, (mintaqa) из (mintaqa, bolim)) — эта идея лежит в основе решётки куба и алгоритма BUC из 8-й лекции.</p>
   </div>
 </section>
 
 <section class="sec" data-toc="Закрепление" data-sub="Упражнения">
   <h2>Закрепление</h2>
   <div class="minut"><h4>// ЗАПОМНИТЕ ЗА 1 МИНУТУ</h4><ol>
-    <li>Куб = все кубоиды; n размера → 2n кубоида (в иерархии Π(Li + 1)).</li>
-    <li>Slice одно значение; dice наборы; roll-up/drill-down по иерархии; pivot стрелки.</li>
-    <li>Если ROLLUP/CUBE отсутствует: GROUP BY + UNION ALL + 'JAMI' + колонка уровня (гид).</li>
-    <li>Функции окна: SUM() OVER (PARTITION BY) доля; RANK() рейтинг; LAG() рост.</li>
-    <li>Часто запрашиваемый кубоид агрегатная таблица (материализация) + план ее обновления.</li>
+    <li>Куб = все кубоиды; n измерений → 2ⁿ кубоидов (с иерархиями Π(Lᵢ + 1)).</li>
+    <li>Slice — одно значение; dice — наборы; roll-up/drill-down — по иерархии; pivot — оси.</li>
+    <li>Если нет ROLLUP/CUBE: GROUP BY + UNION ALL + 'JAMI' + столбец уровня (gid).</li>
+    <li>Оконные функции: SUM() OVER (PARTITION BY) — доля; RANK() — рейтинг; LAG() — рост.</li>
+    <li>Часто запрашиваемый кубоид — агрегатная таблица (материализация) + план её обновления.</li>
   </ol></div>
   <div class="hayot">
     <div><span class="e">:ik-grafik:</span><b>Power BI / Excel</b>Каждое перетаскивание в PivotTable — это slice, dice, roll-up или pivot; за ним стоят точно такие же запросы GROUP BY.</div>
@@ -1312,20 +1312,20 @@ ORDER BY gid, mintaqa, bolim, chorak;
 <section class="sec" data-toc="Контрольные вопросы" data-sub="Вопросы и ответы">
   <h2>Контрольные вопросы</h2>
   <div class="qa-list">
-    <details class="qa"><summary>Что такое куб данных, кубоид и кубическая сеть?</summary><p>Куб - совокупность агрегатов показателей по комбинациям измерений. Кубоид - группировка по единому подмножеству измерений. Клетка представляет собой график кубидов, расположенный в порядке от деталей к общему: от основного до вершины кубида.</p></details>
-    <details class="qa"><summary>Объясните пять основных операций OLAP с примерами SQL.</summary><p>Слиз <code>WHERE oy = '2026-03'</code>; dice <code>WHERE shahar IN (…) AND chorak = 'Q2'</code>; рол-ап <code>GROUP BY chorak</code> (вместо месяца) или ROLLUP; drill-down <code>GROUP BY chorak, oy</code>; сдвиг <code>SUM(CASE WHEN … THEN summa END)</code>.</p></details>
-    <details class="qa"><summary>В чем разница между ROLLUP, CUBE и GROUPING SETS?</summary><p>ROLLUP ((a, b, c) иерархические префиксы: (a,b,c), (a,b), (a), (); CUBE все 2n комбинации; GROUPING SETS четко перечисленные наборы.</p></details>
-    <details class="qa"><summary>Зачем нужен GROUPING_ID?</summary><p>Отображает, из какого кубоида пришел результат строки (которые измерения суммируются). Настоящее значение NULL и общее NULL используется для различения, сортировки и фильтрации.</p></details>
-    <details class="qa"><summary>Какова проблема с прокруткой не-адитивных показателей?</summary><p>Нельзя складывать средние или уникальные числа. SUM и COUNT для среднего сохраняются отдельно, разделяясь на каждый уровень; а COUNT ((DISTINCT) пересчитывается на каждом уровне (или приблизительные алгоритмы HyperLogLog).</p></details>
-    <details class="qa"><summary>Чем функции окна отличаются от функций GROUP BY?</summary><p>GROUP BY соединяет строки в единое целое, а функция окна хранит каждую строку и выставляет рядом с ней значение, рассчитанное по группе (окна): доля, рейтинг, суммарная сумма, предыдущее значение.</p></details>
-    <details class="qa"><summary>Как решить, какие кубоиды следует материализовать?</summary><p>В зависимости от частоты запросов, объема кубоида и выгоды от расчета других кубоидов (жадный выбор), с учетом условий айсберга (только агрегаты выше пределов) и ограничения памяти.</p></details>
-    <details class="qa"><summary>В чем разница между MOLAP, ROLAP и HOLAP?</summary><p>MOLAP агрегаты в специальных многомерных массивах (быстрые, но с ограниченным объёмом); ROLAP реляционные таблицы и SQL (то, что мы делаем сегодня; совместимость большого размера); HOLAP гибрид: агрегаты в MOLAP, детали в ROLAP.</p></details>
+    <details class="qa"><summary>Что такое куб данных, кубоид и решётка куба?</summary><p>Куб — набор агрегатов показателей по комбинациям измерений. Кубоид — группировка по одному подмножеству измерений. Решётка — граф кубоидов, упорядоченных «от детального к общему»: от базового кубоида до apex-кубоида.</p></details>
+    <details class="qa"><summary>Объясните пять основных OLAP-операций на примерах SQL.</summary><p>Slice — <code>WHERE oy = '2026-03'</code>; dice — <code>WHERE shahar IN (…) AND chorak = 'Q2'</code>; roll-up — <code>GROUP BY chorak</code> (вместо месяца) или ROLLUP; drill-down — <code>GROUP BY chorak, oy</code>; pivot — <code>SUM(CASE WHEN … THEN summa END)</code>.</p></details>
+    <details class="qa"><summary>В чём разница между ROLLUP, CUBE и GROUPING SETS?</summary><p>ROLLUP(a, b, c) — иерархические префиксы: (a,b,c), (a,b), (a), (); CUBE — все 2ⁿ комбинаций; GROUPING SETS — явно перечисленные наборы. Все их можно эмулировать через UNION ALL.</p></details>
+    <details class="qa"><summary>Зачем нужен GROUPING_ID?</summary><p>Он показывает, из какого кубоида пришла строка результата (какие измерения просуммированы). Используется, чтобы отличать настоящий NULL от «итогового» NULL, а также для сортировки и фильтрации.</p></details>
+    <details class="qa"><summary>Какая проблема возникает при roll-up неаддитивных показателей?</summary><p>Средние и числа уникальных складывать нельзя. Для среднего SUM и COUNT хранятся отдельно и делятся заново на каждом уровне; COUNT(DISTINCT) пересчитывается на каждом уровне (или приближённые алгоритмы — HyperLogLog).</p></details>
+    <details class="qa"><summary>Чем оконные функции отличаются от GROUP BY?</summary><p>GROUP BY «сжимает» строки в одну, а оконная функция сохраняет каждую строку и ставит рядом значение, вычисленное по группе (окну): долю, рейтинг, нарастающую сумму, предыдущее значение.</p></details>
+    <details class="qa"><summary>Как решают, какие кубоиды материализовать?</summary><p>По частоте запросов, размеру кубоида и пользе от него для вычисления других (жадный выбор), с учётом iceberg-условия (только агрегаты выше порога) и ограничения по памяти.</p></details>
+    <details class="qa"><summary>В чём разница между MOLAP, ROLAP и HOLAP?</summary><p>MOLAP — агрегаты в специальных многомерных массивах (быстро, но объём ограничен); ROLAP — реляционные таблицы и SQL (то, что мы делали сегодня; подходит для больших объёмов); HOLAP — гибрид: агрегаты в MOLAP, детали в ROLAP.</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Самостоятельная работа" data-sub="Задание">
   <h2>Самостоятельная работа</h2>
-  <p>Тема самостоятельного образования в программе предмета: <b>ОЛАП-кубы и многомерный анализ через них.</b> (5 часов). На основе вашей звездной схемы (или информации из вашего варианта), созданной в процедуре 6: (1) опишите куб с минимум 3 измерениями и иерархию каждого измерения, подсчитайте количество кубоидов; (2) напишите бизнес-вопрос и запрос SQL для каждой из пяти операций OLAP. (3) Используйте эмуляцию ROLLUP или CUBE и отчет с не менее двух оконных функций; (4) воспроизведите результаты в Excel PivotTable или Power BI и добавьте скриншот.</p>
+  <p>Тема самостоятельной работы по программе дисциплины: <b>«OLAP-кубы и многомерный анализ с их помощью.»</b> (5 часов). На основе схемы «звезда», построенной на 6-м практическом занятии (или данных вашего варианта): (1) опишите куб не менее чем с 3 измерениями и иерархию каждого, вычислите число кубоидов; (2) для каждой из пяти OLAP-операций напишите бизнес-вопрос и SQL-запрос; (3) выполните эмуляцию ROLLUP или CUBE и не менее двух отчётов с оконными функциями; (4) повторите результаты в Excel PivotTable или Power BI и приложите скриншот.</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
   ["Корзинка: магазин (город → область) × продукт (категория → раздел) × время (день → месяц → квартал).",
    "Uzum Market: sotuvchi hududi × kategoriya × hafta; ko‘rsatkichlar — tushum va buyurtmalar soni.",
@@ -1342,10 +1342,10 @@ ORDER BY gid, mintaqa, bolim, chorak;
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
-    <tr><td>Количество кубов, иерархий и кубоидов правильно описано</td><td>1</td></tr>
-    <tr><td>5 операций OLAP: бизнес-вопрос + правильный SQL</td><td>2</td></tr>
-    <tr><td>Эмуляция ROLLUP/CUBE и отчетность с 2 окнами</td><td>1</td></tr>
-    <tr><td>Повторенный результат в инструменте BI (Excel/Power BI)</td><td>1</td></tr>
+    <tr><td>Куб, иерархии и число кубоидов описаны верно</td><td>1</td></tr>
+    <tr><td>5 OLAP-операций: бизнес-вопрос + верный SQL</td><td>2</td></tr>
+    <tr><td>Эмуляция ROLLUP/CUBE и 2 отчёта с оконными функциями</td><td>1</td></tr>
+    <tr><td>Результат, повторённый в BI-инструменте (Excel/Power BI)</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
@@ -1353,12 +1353,12 @@ ORDER BY gid, mintaqa, bolim, chorak;
   <h2>Итоги</h2>
   <div class="takeaways">
     <div><b>Куб</b>Все кубоиды над звездой; n измерений → 2ⁿ, с иерархиями Π(Lᵢ + 1).</div>
-    <div><b>Пять действий</b>Slice, dice, roll-up, drill-down, pivot каждый имеет в SQL определённый "ручка".</div>
-    <div><b>Семантический слой</b>Денормированный VIEW упрощает работу аналитиков.</div>
-    <div><b>ROLLUP/CUBE</b>Эмуляция в SQLite с помощью UNION ALL + 'JAMI' + gid</div>
-    <div><b>Функции окна</b>Доля, рейтинг, совокупность и рост без потери строк.</div>
-    <div><b>Аддитивность</b>Роль-ап работает непосредственно только в аддитивных показателях.</div>
-    <div><b>Материализация</b>Часто требуется кубоид агрегатная таблица; выбор и обновление последующие темы.</div>
+    <div><b>Пять операций</b>Slice, dice, roll-up, drill-down, pivot — у каждой в SQL есть чёткая «ручка».</div>
+    <div><b>Семантический слой</b>Денормализованный VIEW упрощает работу аналитиков.</div>
+    <div><b>ROLLUP/CUBE</b>В SQLite эмулируются через UNION ALL + 'JAMI' + gid.</div>
+    <div><b>Оконные функции</b>Доля, рейтинг, нарастающий итог и рост — без потери строк.</div>
+    <div><b>Аддитивность</b>Roll-up напрямую работает только с аддитивными показателями.</div>
+    <div><b>Материализация</b>Часто нужный кубоид — агрегатная таблица; выбор и обновление — следующие темы.</div>
   </div>
 </section>
 <section class="final" id="natija">

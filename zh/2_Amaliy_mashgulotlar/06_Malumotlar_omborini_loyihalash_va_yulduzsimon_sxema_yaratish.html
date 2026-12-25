@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A06", "kind": "amaliy", "num": 6, "prog": "dwdm", "title": "设计数据仓库并创建星型模式（Star Schema）", "lead": "没有矿井地图，矿工就会迷路。数据仓库的“地图”就是它的模式。今天我们用 Korzinka、Makro 和 Havas 的小票构建一个完整的<b>星型模式</b>（star schema）：中心是销售事实表，周围是日期、门店、商品和客户维度。代理键、“粒度”（grain）、用 SQL 生成日期维度，以及在客户搬迁时保留历史的 <b>SCD 类型 2</b>——全部在浏览器中的 SQLite 里完成。", "duration": "2 个学时（80 分钟）", "goals": ["您可以使用Kimball的四步量化设计方法 （业务流程 → 谷物 → 数据 → 事实）", "您可以将平面边表中的属性正确地分为事实和量表", "您可以创建代理密钥尺寸表和完整日期尺寸 （使用递归 CTE）", "您可以从staging表中查找并加载事实表", "可以在星座图表上编写 JOIN + GROUP BY 分析查询", "您可以在 SQL 中实现 SCD 的第 1 和 2 种类型."], "plan": ["设计数据仓库并创建星型模式（Star Schema）"], "file": "06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A06", "kind": "amaliy", "num": 6, "prog": "dwdm", "title": "设计数据仓库并创建星型模式（Star Schema）", "lead": "没有矿井地图，矿工就会迷路。数据仓库的“地图”就是它的模式。今天我们用 Korzinka、Makro 和 Havas 的小票构建一个完整的<b>星型模式</b>（star schema）：中心是销售事实表，周围是日期、门店、商品和客户维度。代理键、“粒度”（grain）、用 SQL 生成日期维度，以及在客户搬迁时保留历史的 <b>SCD 类型 2</b>——全部在浏览器中的 SQLite 里完成。", "duration": "2 个学时（80 分钟）", "goals": ["运用 Kimball 的四步维度建模法（业务过程 → 粒度 → 维度 → 事实）", "把扁平小票表中的属性正确划分到事实表和维度表", "创建带代理键的维度表和完整的日期维度（用递归 CTE）", "通过在维度中查找键（lookup），从 staging 表加载事实表", "在星型模式上编写 JOIN + GROUP BY 分析查询", "区分缓慢变化维（SCD）的类型 1 和类型 2，并用 SQL 实现类型 2"], "plan": ["设计数据仓库并创建星型模式（Star Schema）"], "file": "06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
@@ -642,12 +642,12 @@ code{color:var(--accent)}
   </div>
   <div class="num">06</div>
 </header>
-<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将…</h4><ul class="clean"><li>您可以使用Kimball的四步量化设计方法 （业务流程 → 谷物 → 数据 → 事实）</li><li>您可以将平面边表中的属性正确地分为事实和量表</li><li>您可以创建代理密钥尺寸表和完整日期尺寸 （使用递归 CTE）</li><li>您可以从staging表中查找并加载事实表</li><li>可以在星座图表上编写 JOIN + GROUP BY 分析查询</li><li>您可以在 SQL 中实现 SCD 的第 1 和 2 种类型.</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>设计数据仓库并创建星型模式（Star Schema）</li></ol></div></div><div class="pyto"><p>永远不要从图表开始设计.首先写下一个句子： <b>事实表的一行 是 ...</b>例如：在某个边缘，一个单一的产品位置.直到这个句子 （粒） 得到了确定，其余的一切都是建立在沙子上的房子.</p></div></section>
-<div class="hook"><b class="q">为什么要有5个表，而不是一个50列的表？</b><p>所有的支票都可以存储在一个大表中，包含商店地址，产品描述和客户信息.但是如果"塔什干特的Korzinka"字样重复成数百万行，当商店格式发生变化时，需要更新数百万行，而分析器则会在50个列之间迷失.星座图形解决了这个问题： <b>数字表示</b> 在中央事实表中， <b>语境 （时间）</b> 结果就是一个快速，易于理解的存储库 - - 一个人工智能工具所喜欢的存储库.</p></div>
+<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将能够…</h4><ul class="clean"><li>运用 Kimball 的四步维度建模法（业务过程 → 粒度 → 维度 → 事实）</li><li>把扁平小票表中的属性正确划分到事实表和维度表</li><li>创建带代理键的维度表和完整的日期维度（用递归 CTE）</li><li>通过在维度中查找键（lookup），从 staging 表加载事实表</li><li>在星型模式上编写 JOIN + GROUP BY 分析查询</li><li>区分缓慢变化维（SCD）的类型 1 和类型 2，并用 SQL 实现类型 2</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>设计数据仓库并创建星型模式（Star Schema）</li></ol></div></div><div class="pyto"><p>永远不要从表开始做设计。先写下一句话：<b>“事实表中的一行是……”</b>。例如：“一张小票中的一个商品明细”。在这句话（粒度）明确之前，其余的一切都是建在沙子上的房子。</p></div></section>
+<div class="hook"><b class="q">为什么用 5 张表，而不是一张 50 列的表？</b><p>可以把所有小票连同门店地址、商品描述和客户信息都存进一张大表。但那样的话，“塔什干的 Korzinka”这条信息会在数百万行中重复出现，门店业态一变就要更新数百万行，分析师也会在 50 个列中迷失。星型模式优雅地解决了这个问题：<b>数值</b>（数量、金额）放在中心的事实表里，<b>上下文</b>（何时、何地、什么、谁）放在周围的维度表里。结果是一个快速、易懂、BI 工具“喜欢”的数据仓库。</p></div>
 
 <section class="sec" data-toc="关键术语" data-sub="术语表">
   <h2>关键术语</h2>
-  <div class="w-flip" data-title="8个术语"><script type="application/json">
+  <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
    {"t":"星座图 （明星图）","d":"在中心，有一个事实表和与之直接关联的非正常化测量表. 查询很简单：事实 + 一层 JOIN."},
    {"t":"Fakt jadvali","d":"业务流程的可测量事件：数，和，减. 列是外部键对尺度和数字指标 （measures）. 最大的表格."},
@@ -663,31 +663,31 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="理论提示" data-sub="复习">
   <h2>理论提示</h2>
-  <p>在R. Kimball和M. Ross的"数据仓库工具包"中，他们把扩展性设计分为四个阶段，今天我们将从这些阶段开始：</p>
-  <div class="table-wrap"><div class="cap">表6.1. 基姆巴尔的四个步骤</div>
-  <table><thead><tr><th>步骤</th><th>问题</th><th>我们的回应</th></tr></thead><tbody>
-    <tr><td>1. 商业流程</td><td>我们要衡量什么？</td><td>商店零售 （收银支票）</td></tr>
-    <tr><td>2 . 粮价 （谷物）</td><td>什么是事实数？</td><td>一个产品在一个检查中的位置</td></tr>
-    <tr><td>3 ， 测量</td><td>什么时候，在哪里，什么，谁？</td><td>时间，产品，客户</td></tr>
-    <tr><td>4. 事实</td><td>我们要测量什么？</td><td>数量，和 （加值）; chek_id  退化尺寸</td></tr>
+  <p>R. Kimball 和 M. Ross 在《The Data Warehouse Toolkit》一书中把维度建模分为四步。今天我们就按这些步骤进行：</p>
+  <div class="table-wrap"><div class="cap">表 6.1 Kimball 四步法——以 Korzinka 为例</div>
+  <table><thead><tr><th>单步</th><th>问题</th><th>我们的回答</th></tr></thead><tbody>
+    <tr><td>1. 业务过程</td><td>我们要度量哪项活动？</td><td>门店零售销售（收银小票）</td></tr>
+    <tr><td>2. 粒度（grain）</td><td>事实表的一行代表什么？</td><td>一张小票中的一个商品明细</td></tr>
+    <tr><td>3. 维度</td><td>何时、何地、什么、谁？</td><td>dim_sana, dim_dokon, dim_mahsulot, dim_mijoz</td></tr>
+    <tr><td>4. 事实</td><td>我们度量什么？</td><td>soni、summa（可加型）；chek_id——退化维度</td></tr>
   </tbody></table></div>
   <figure class="fig">
-    <svg viewBox="0 0 680 300" role="img" aria-label="库金交易的星座图">
+    <svg viewBox="0 0 680 300" role="img" aria-label="Korzinka 销售的星型模式">
       <g font-family="JetBrains Mono, monospace" font-size="11">
         <g stroke="#8C836F" stroke-width="2"><line x1="340" y1="150" x2="120" y2="60"/><line x1="340" y1="150" x2="560" y2="60"/><line x1="340" y1="150" x2="120" y2="245"/><line x1="340" y1="150" x2="560" y2="245"/></g>
         <rect x="250" y="88" width="180" height="128" rx="10" fill="#241d10" stroke="#F5B83D" stroke-width="2"/>
         <text x="340" y="106" fill="#F5B83D" text-anchor="middle" font-weight="700">fakt_savdo</text>
-        <text x="262" y="126" fill="#C8BEA8">日期_ 键 （FK）</text><text x="262" y="141" fill="#C8BEA8">完成_key （FK）</text><text x="262" y="156" fill="#C8BEA8">产品_key （FK）</text><text x="262" y="171" fill="#C8BEA8">客户_key （FK）</text>
-        <text x="262" y="187" fill="#8C836F">检查号码 （degen.）</text><text x="262" y="204" fill="#4FD1C5">soni, summa</text>
-        <rect x="20" y="20" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="120" y="38" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_sana</text><text x="32" y="56" fill="#C8BEA8">日期_key （PK） 20260403</text><text x="32" y="72" fill="#C8BEA8">月，季度，年</text><text x="32" y="88" fill="#C8BEA8">周日，休息时间</text>
-        <rect x="460" y="20" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="560" y="38" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_dokon</text><text x="472" y="56" fill="#C8BEA8">完成_key （PK）</text><text x="472" y="72" fill="#C8BEA8">名称，城市</text><text x="472" y="88" fill="#C8BEA8">格式</text>
-        <rect x="20" y="205" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="120" y="223" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_mahsulot</text><text x="32" y="241" fill="#C8BEA8">产品_key （PK）</text><text x="32" y="257" fill="#C8BEA8">名称，类别</text><text x="32" y="273" fill="#C8BEA8">brend</text>
-        <rect x="460" y="205" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="560" y="223" fill="#4FD1C5" text-anchor="middle" font-weight="700">在SCD2中</text><text x="472" y="241" fill="#C8BEA8">客户_key （PK），卡片</text><text x="472" y="257" fill="#C8BEA8">姓名、城市</text><text x="472" y="273" fill="#C8BEA8">valid_from/to，目前的</text>
+        <text x="262" y="126" fill="#C8BEA8">sana_key  (FK)</text><text x="262" y="141" fill="#C8BEA8">dokon_key (FK)</text><text x="262" y="156" fill="#C8BEA8">mahsulot_key (FK)</text><text x="262" y="171" fill="#C8BEA8">mijoz_key (FK)</text>
+        <text x="262" y="187" fill="#8C836F">chek_id（退化）</text><text x="262" y="204" fill="#4FD1C5">soni, summa</text>
+        <rect x="20" y="20" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="120" y="38" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_sana</text><text x="32" y="56" fill="#C8BEA8">sana_key (PK) 20260403</text><text x="32" y="72" fill="#C8BEA8">oy, chorak, yil</text><text x="32" y="88" fill="#C8BEA8">hafta_kuni, dam_olish</text>
+        <rect x="460" y="20" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="560" y="38" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_dokon</text><text x="472" y="56" fill="#C8BEA8">dokon_key (PK)</text><text x="472" y="72" fill="#C8BEA8">nom, shahar</text><text x="472" y="88" fill="#C8BEA8">格式</text>
+        <rect x="20" y="205" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="120" y="223" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_mahsulot</text><text x="32" y="241" fill="#C8BEA8">mahsulot_key (PK)</text><text x="32" y="257" fill="#C8BEA8">nom, kategoriya</text><text x="32" y="273" fill="#C8BEA8">brend</text>
+        <rect x="460" y="205" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="560" y="223" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_mijoz (SCD2)</text><text x="472" y="241" fill="#C8BEA8">mijoz_key (PK), karta</text><text x="472" y="257" fill="#C8BEA8">姓名、城市</text><text x="472" y="273" fill="#C8BEA8">valid_from/to, joriy</text>
       </g>
     </svg>
-    <figcaption>图6.1. 零售业的星座图：事实在中心，四个尺寸线.</figcaption>
+    <figcaption>图 6.1 零售销售的星型模式：事实表居中，四个维度位于“星芒”上。</figcaption>
   </figure>
-  <div class="callout info"><span class="ct">你知道吗？</span><p>几乎每个仓库都有日期尺寸 <b>预先生成</b> 它还可以存储重要的商业符号，如节日 （纳乌鲁兹，独立日），财年，圣诞节等. SQL 不能从日期计算它们.</p></div>
+  <div class="callout info"><span class="ct">你知道吗？</span><p>日期维度几乎存在于每个数据仓库中，并且是<b>预先生成</b>的（例如 2000–2040 年约 15 000 行）。其中还保存对业务重要的标记，如节日（纳吾鲁孜节、独立日）、财政年度、斋月日期——这些在 SQL 中无法从日期推算出来。</p></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
   [{"s":"事实表通常有更多的行，而不是尺度表.","a":true,"e":"数百万张支票，但只有几百家商店和数万种产品."},
    {"s":"产品价格 （单位价格） 是一个完全的附加值.","a":false,"e":"Narxlarni qo‘shish ma’nosiz (noadditiv). Additiv — summa = soni × narx."},
@@ -696,12 +696,12 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="星座图" data-sub="实践课 6">
+<section class="sec" data-toc="星型模式" data-sub="实践课 6">
   <h2>设计数据仓库并创建星型模式（Star Schema）</h2>
-  <p class="lead-p">工作计划： （1） 在图表构建器中分离属性， （2） 创建表格， （3） 从实时上传测量和事实， （4） 分析查询， （5） SCD 2. 每一步都是单独的小程序.</p>
+  <p class="lead-p">工作计划：(1) 在模式构建器中划分属性，(2) 建表，(3) 从 staging 加载维度和事实，(4) 分析查询，(5) SCD 2。每一步是一个单独的组件。</p>
 
-  <h3>实验室：图形设计师</h3>
-  <p>下面是收银边缘的15个属性.请将每个属性放在事实或四个维度中的一个上. 点击"检查"，您的图表会被绘制出来. 错误位置在红色中. 提示：属性"数和加起来"？ "事实"; "描述和分组？" "维度".</p>
+  <h3>实验室：模式构建器</h3>
+  <p>下面是从收银小票中提取的 15 个属性。把每个属性放入事实表或四个维度之一。点击“检查”后会画出你的模式图——放错的标为红色。提示：属性“是数值且可相加吗？”——事实；“是我们按它分组的描述吗？”——维度。</p>
   <div class="card" id="a06-sx">
     <style>
       #a06-sx .a06-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px}
@@ -717,7 +717,7 @@ code{color:var(--accent)}
     <div class="row" style="margin-top:10px"><button class="btn sm primary a06-chk" type="button">:ik-tekshir: 检查并绘制</button> <button class="btn sm a06-ans" type="button">:ik-yechim: 正确的模式</button></div>
     <div class="a06-res"></div>
     <div class="a06-hint"></div>
-    <svg viewBox="0 0 700 330" aria-label="您构建的图表"></svg>
+    <svg viewBox="0 0 700 330" aria-label="你构建的模式"></svg>
   </div>
   <script>
   (function(){
@@ -760,15 +760,15 @@ code{color:var(--accent)}
   })();
   </script>
 
-  <h3>样本任务 1 ，创建和从实习中加载表</h3>
-  <p><b>情况：</b> 来自开支箱的年金 <code>stg_chek</code> 我们有一个表，我们从中加载了测量 （具有唯一值的替代密钥） 和实例 （通过查找测量密钥）.</p>
+  <h3>示例任务 1：建表并从 staging 加载</h3>
+  <p><b>情境：</b>有一张来自收银台的扁平表 <code>stg_chek</code>。我们从中加载维度（唯一值，带代理键）和事实（通过“查找”维度键）。</p>
   <ol class="steps">
-    <li><div class="st-title">尺寸之前</div><p>事实指的是尺度的关键，所以顺序是：尺寸 → 事实. <code>INTEGER PRIMARY KEY</code> 在 SQLite 中，它会自动生成一个替代密钥.</p></li>
-    <li><div class="st-title">唯一的值</div><p><code>SELECT DISTINCT dokon, shahar FROM stg_chek</code> 每个商店一次.</p></li>
-    <li><div class="st-title">未知行</div><p>对于无卡购物 <code>mijoz_key = 0</code> 未知客户端行. 事实上，NULL 不应该是外部密钥，否则会从INNER JOIN的报表中丢失行.</p></li>
-    <li><div class="st-title">搜索关键</div><p>在实例加载中，将实例中的自然值 （商店名称，卡片） 与尺寸 JOIN 并替换为代码.</p></li>
+    <li><div class="st-title">先加载维度</div><p>事实表引用维度键，因此顺序是：维度 → 事实。在 SQLite 中，<code>INTEGER PRIMARY KEY</code> 提供自动递增的代理键。</p></li>
+    <li><div class="st-title">唯一值</div><p><code>SELECT DISTINCT dokon, shahar FROM stg_chek</code>——每家门店只出现一次。</p></li>
+    <li><div class="st-title">“未知”行</div><p>对无卡购物，添加一行“未知客户”，<code>mijoz_key = 0</code>。事实表中不要出现 NULL 外键——否则使用 INNER JOIN 的报表会丢行。</p></li>
+    <li><div class="st-title">键查找（lookup）</div><p>加载事实表时，把 staging 中的自然值（门店名称、卡号）与维度表 JOIN，替换为代理键。</p></li>
   </ol>
-  <div class="w-sql" data-title="样本 1： 构建和加载恒星" data-rows="30">
+  <div class="w-sql" data-title="示例 1：构建并加载星型模式" data-rows="30">
   <script type="text/plain" class="baza">
 CREATE TABLE stg_chek(chek_id INTEGER, sana TEXT, dokon TEXT, shahar TEXT, mahsulot TEXT, kategoriya TEXT, brend TEXT, karta TEXT, soni INTEGER, narx INTEGER);
 INSERT INTO stg_chek VALUES
@@ -810,9 +810,9 @@ SELECT (SELECT SUM(soni * narx) FROM stg_chek) AS staging, (SELECT SUM(summa) FR
        (SELECT COUNT(*) FROM fakt_savdo) AS qatorlar;
   </script></div>
 
-  <h3>样本任务2 . 对恒星进行分析查询</h3>
-  <p>现在是商业问题： <b>在哪个城市，哪种类型的周末销量最多？</b> 三个维度的单个查询. 在事实中心，通过 JOIN 来对维度进行过和分类. 所有星座查询都用这个样式写成.</p>
-  <div class="w-sql" data-title="样本 2： 星座查询模板" data-rows="12">
+  <h3>示例任务 2：在星型模式上做分析查询</h3>
+  <p>现在来看一个业务问题：<b>“休息日哪个类别在哪个城市卖得更多？”</b>——一个涉及三个维度的查询。事实表居中，维度通过 JOIN 连接，筛选和分组按维度属性进行。所有星型查询都按这个“模板”编写。</p>
+  <div class="w-sql" data-title="示例 2：星型查询模板" data-rows="12">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_sana(sana_key INTEGER PRIMARY KEY, sana TEXT, oy INTEGER, chorak INTEGER, yil INTEGER, hafta_kuni TEXT, dam_olish INTEGER);
 INSERT INTO dim_sana VALUES (20260403,'2026-04-03',4,2,2026,'Juma',0),(20260404,'2026-04-04',4,2,2026,'Shanba',1),(20260405,'2026-04-05',4,2,2026,'Yakshanba',1),(20260406,'2026-04-06',4,2,2026,'Dushanba',0),(20260407,'2026-04-07',4,2,2026,'Seshanba',0);
@@ -834,14 +834,14 @@ GROUP BY d.shahar, m.kategoriya
 ORDER BY tushum DESC;
   </script></div>
 
-  <h3>样本任务 3. SCD类型 2： 客户搬到了另一个城市</h3>
-  <p><b>情况：</b> K-002卡塔尔的马利卡在4月5日从安迪搬到塔什干.如果我们简单地UPDATE这个城市 （SCD 1），那么她4月3日在安迪的购买也将是"塔什干". 历史被打破了. 在SCD 2中，旧版本会被关闭并加入新版本;事实指向销售时的版本.</p>
+  <h3>示例任务 3：SCD 类型 2——客户搬到了另一个城市</h3>
+  <p><b>情境：</b>持 K-002 卡的 Malika 于 4 月 5 日从安集延搬到塔什干。如果直接 UPDATE 城市（SCD 1），她 4 月 3 日在安集延的消费也会变成“塔什干的”——历史就被破坏了。在 SCD 2 中，关闭旧版本并添加一行新版本；事实记录指向销售发生时的版本。</p>
   <ol class="steps">
     <li><div class="st-title">关闭旧版本</div><p><code>UPDATE dim_mijoz SET valid_to = '2026-04-04', joriy = 0 WHERE karta = 'K-002' AND joriy = 1</code>.</p></li>
-    <li><div class="st-title">最新版本</div><p>使用新的替代密钥： <code>valid_from = '2026-04-05'</code>, <code>valid_to = '9999-12-31'</code>, <code>joriy = 1</code>.</p></li>
-    <li><div class="st-title">新的事实</div><p>在下载时按出售日期搜索： <code>s.sana BETWEEN valid_from AND valid_to</code>.</p></li>
+    <li><div class="st-title">新版本</div><p>使用新的代理键：<code>valid_from = '2026-04-05'</code>、<code>valid_to = '9999-12-31'</code>、<code>joriy = 1</code>。</p></li>
+    <li><div class="st-title">新的事实记录</div><p>加载时按销售日期查找键：<code>s.sana BETWEEN valid_from AND valid_to</code>。</p></li>
   </ol>
-  <div class="w-sql" data-title="模型 3： SCD 2 的版本" data-rows="12">
+  <div class="w-sql" data-title="示例 3：SCD 2 版本" data-rows="12">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_mijoz(mijoz_key INTEGER PRIMARY KEY, karta TEXT, ism TEXT, shahar TEXT, valid_from TEXT, valid_to TEXT, joriy INTEGER);
 INSERT INTO dim_mijoz VALUES (0,'—','Noma’lum','—','1900-01-01','9999-12-31',1),(1,'K-001','Aziz','Toshkent','2025-01-10','9999-12-31',1),(2,'K-002','Malika','Andijon','2025-03-02','9999-12-31',1);
@@ -858,7 +858,7 @@ SELECT mijoz_key, karta, shahar, valid_from, valid_to, joriy,
        CASE WHEN '2026-04-03' BETWEEN valid_from AND valid_to THEN '← 3-aprel' ELSE '' END AS izoh
 FROM dim_mijoz WHERE karta = 'K-002';
   </script></div>
-  <div class="callout tip"><span class="ct">简要介绍SCD类型</span><p><b>0 种类</b> 永远不变 （出生日期）. <b>第1种</b> 重写 （修复错误，电话）. <b>第二种</b> 新的行 （城市，价格，职位） 历史在分析中很重要. <b>第3类</b> 上一个_城市 （只有一个上一个值）.实际上，在同一尺寸中，不同类型的列都会被应用.</p></div>
+  <div class="callout tip"><span class="ct">SCD 类型简介</span><p><b>类型 0</b>——从不改变（出生日期）。<b>类型 1</b>——直接覆盖（纠错、电话号码）。<b>类型 2</b>——新增一行（城市、资费、职位——分析时历史很重要）。<b>类型 3</b>——增加“oldingi_shahar”列（只保留一个旧值）。实践中，同一维度的不同列会采用不同类型。</p></div>
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
@@ -871,9 +871,9 @@ FROM dim_mijoz WHERE karta = 'K-002';
 
 <section class="sec" data-toc="自主任务" data-sub="实践">
   <h2>自主任务</h2>
-  <p class="lead-p">8个任务：创建尺寸 → 提取事实 → 星座请求 → SCD 2 → Python日期尺寸生成器</p>
+  <p class="lead-p">8 个任务：创建维度 → 加载事实 → 星型查询 → SCD 2 → 用 Python 编写日期维度生成器。</p>
 
-  <div class="w-sql" data-title="1 ，生成日期尺寸" data-desc="创建并填写 （WITH RECURSIVE） 2026年4月所有日的dim_date{detail， key， date， day， month， quarter， week_day_n， rest_day}表.dat_key = YYYMMDD （INTEGER），week_day_n = strftime{'%w'） （0 星期天），rest_day=1对于周六和周日，否则0;季度= （月 + 2） / 3." data-tekshir="SELECT COUNT(*), SUM(dam_olish), MIN(sana_key), MAX(sana_key), SUM(chorak), SUM(hafta_kuni_n), SUM(kun) FROM dim_sana" data-rows="14">
+  <div class="w-sql" data-title="1. 生成日期维度" data-desc="为 2026 年 4 月的所有日期创建并填充表 dim_sana(sana_key, sana, kun, oy, chorak, hafta_kuni_n, dam_olish)（用 WITH RECURSIVE）。sana_key = YYYYMMDD（INTEGER），hafta_kuni_n = strftime('%w')（0 表示星期日），星期六和星期日 dam_olish = 1，否则为 0；chorak = (oy + 2) / 3。" data-tekshir="SELECT COUNT(*), SUM(dam_olish), MIN(sana_key), MAX(sana_key), SUM(chorak), SUM(hafta_kuni_n), SUM(kun) FROM dim_sana" data-rows="14">
   <script type="text/plain" class="baza">
 -- bo‘sh baza: hamma narsani o‘zingiz yaratasiz
   </script>
@@ -908,7 +908,7 @@ FROM k;
 SELECT * FROM dim_sana;
   </script></div>
 
-  <div class="w-sql" data-title="2 ， 装载产品尺寸" data-desc="从stg_check到dim_product{product_key INTEGER PRIMARY KEY，名称，类别，品牌） 填写：每一个产品一次，替代密钥按字母顺序按照产品名称从1 （INSERT ... SELECT DISTINCT ... ORDER BY）." data-tekshir="SELECT mahsulot_key, nom, kategoriya, brend FROM dim_mahsulot ORDER BY mahsulot_key" data-rows="8">
+  <div class="w-sql" data-title="2. 加载商品维度" data-desc="从 stg_chek 填充 dim_mahsulot(mahsulot_key INTEGER PRIMARY KEY, nom, kategoriya, brend)：每种商品一次，代理键按商品名称字母顺序从 1 开始分配（INSERT … SELECT DISTINCT … ORDER BY）。" data-tekshir="SELECT mahsulot_key, nom, kategoriya, brend FROM dim_mahsulot ORDER BY mahsulot_key" data-rows="8">
   <script type="text/plain" class="baza">
 CREATE TABLE stg_chek(chek_id INTEGER, sana TEXT, dokon TEXT, shahar TEXT, mahsulot TEXT, kategoriya TEXT, brend TEXT, karta TEXT, soni INTEGER, narx INTEGER);
 INSERT INTO stg_chek VALUES
@@ -932,7 +932,7 @@ SELECT DISTINCT mahsulot, kategoriya, brend FROM stg_chek ORDER BY mahsulot;
 SELECT * FROM dim_mahsulot;
   </script></div>
 
-  <div class="w-sql" data-title="3 ， 上传事实表 （查找关键）" data-desc="尺寸已经完成. 从stg_check上加载fact_sales{cheque_id，date_key，don_key，product_key，client_key数量，sum}： date_key = YYYMMDD整数，按键从尺寸名称/卡片，在没有卡的购物中client_key = 0，sum=数 ×价格." data-tekshir="SELECT chek_id, sana_key, dokon_key, mahsulot_key, mijoz_key, soni, summa FROM fakt_savdo ORDER BY chek_id, mahsulot_key" data-rows="12">
+  <div class="w-sql" data-title="3. 加载事实表（键查找）" data-desc="维度已就绪。从 stg_chek 加载 fakt_savdo(chek_id, sana_key, dokon_key, mahsulot_key, mijoz_key, soni, summa)：sana_key = YYYYMMDD 整数，各键按名称/卡号从维度表取得，无卡购物 mijoz_key = 0，summa = soni × narx。" data-tekshir="SELECT chek_id, sana_key, dokon_key, mahsulot_key, mijoz_key, soni, summa FROM fakt_savdo ORDER BY chek_id, mahsulot_key" data-rows="12">
   <script type="text/plain" class="baza">
 CREATE TABLE stg_chek(chek_id INTEGER, sana TEXT, dokon TEXT, shahar TEXT, mahsulot TEXT, kategoriya TEXT, brend TEXT, karta TEXT, soni INTEGER, narx INTEGER);
 INSERT INTO stg_chek VALUES
@@ -967,7 +967,7 @@ LEFT JOIN dim_mijoz mj ON mj.karta = s.karta;
 SELECT * FROM fakt_savdo;
   </script></div>
 
-  <div class="w-sql" data-title="4 ， 城市 × 分类" data-desc="在星座上：每个 （城市，类别） 双的收入和销售额.按收入排序各个城市，然后按照收入排序 （减少）." data-rows="8">
+  <div class="w-sql" data-title="4. 城市 × 类别" data-desc="在星型模式上：给出每个（城市，类别）组合的收入和销售数量。先按城市、再按收入（降序）排序。" data-rows="8">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_sana(sana_key INTEGER PRIMARY KEY, sana TEXT, oy INTEGER, chorak INTEGER, yil INTEGER, hafta_kuni TEXT, dam_olish INTEGER);
 INSERT INTO dim_sana VALUES (20260403,'2026-04-03',4,2,2026,'Juma',0),(20260404,'2026-04-04',4,2,2026,'Shanba',1),(20260405,'2026-04-05',4,2,2026,'Yakshanba',1),(20260406,'2026-04-06',4,2,2026,'Dushanba',0),(20260407,'2026-04-07',4,2,2026,'Seshanba',0);
@@ -991,7 +991,7 @@ GROUP BY d.shahar, m.kategoriya
 ORDER BY d.shahar, tushum DESC;
   </script></div>
 
-  <div class="w-sql" data-title="5. 平均检查：工作日和休息时间" data-desc="按休息时间 （0/1）：支票数 （COUNT（DISTINCT check_id）），收益和平均支票=收益 / 支票数 （整数，CAST（...AS INTEGER））. 根据休息时间排序. 注意：平均支票不是 AVG （（summa）） （它是支票行中位）！" data-rows="8">
+  <div class="w-sql" data-title="5. 平均客单价：工作日与休息日" data-desc="按 dam_olish（0/1）给出：小票数（COUNT(DISTINCT chek_id)）、收入以及平均客单价 = 收入 / 小票数（整数，CAST(… AS INTEGER)）。按 dam_olish 排序。注意：平均客单价不是 AVG(summa)（那是小票明细行的平均值）！" data-rows="8">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_sana(sana_key INTEGER PRIMARY KEY, sana TEXT, oy INTEGER, chorak INTEGER, yil INTEGER, hafta_kuni TEXT, dam_olish INTEGER);
 INSERT INTO dim_sana VALUES (20260403,'2026-04-03',4,2,2026,'Juma',0),(20260404,'2026-04-04',4,2,2026,'Shanba',1),(20260405,'2026-04-05',4,2,2026,'Yakshanba',1),(20260406,'2026-04-06',4,2,2026,'Dushanba',0),(20260407,'2026-04-07',4,2,2026,'Seshanba',0);
@@ -1015,7 +1015,7 @@ GROUP BY s.dam_olish
 ORDER BY s.dam_olish;
   </script></div>
 
-  <div class="w-sql" data-title="6. SCD 2： 更新关税" data-desc="Click 订户C-77的定义从 2026-04-10 更改为Premium. 在 dim_abonent 表中，执行 SCD 2：关闭当前版本以 2026-04-09 的日期 （当前=0） 并添加新版本 （新的替代密码， valid_from = '2026-04-10'， valid_to = '9999-12-31'， current = 1）. 请勿触摸其他订户." data-tekshir="SELECT abonent_key, kod, tarif, valid_from, valid_to, joriy FROM dim_abonent ORDER BY kod, valid_from" data-rows="10">
+  <div class="w-sql" data-title="6. SCD 2：更新资费" data-desc="Click 用户 C-77 的资费从 2026-04-10 起改为“Premium”。在 dim_abonent 表上执行 SCD 2：把当前版本以日期 2026-04-09 关闭（joriy = 0），并添加新版本（新代理键、valid_from = '2026-04-10'、valid_to = '9999-12-31'、joriy = 1）。不要改动其他用户。" data-tekshir="SELECT abonent_key, kod, tarif, valid_from, valid_to, joriy FROM dim_abonent ORDER BY kod, valid_from" data-rows="10">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_abonent(abonent_key INTEGER PRIMARY KEY, kod TEXT, tarif TEXT, valid_from TEXT, valid_to TEXT, joriy INTEGER);
 INSERT INTO dim_abonent VALUES (1,'C-77','Standart','2025-06-01','2025-12-31',0),(2,'C-77','Biznes','2026-01-01','9999-12-31',1),(3,'C-90','Standart','2025-09-15','9999-12-31',1);
@@ -1037,7 +1037,7 @@ VALUES ('C-77', 'Premium', '2026-04-10', '9999-12-31', 1);
 SELECT * FROM dim_abonent ORDER BY kod, valid_from;
   </script></div>
 
-  <div class="w-sql" data-title="7 . 历史报告与SCD 2" data-desc="事实上有交易日期和订户代码 （简化）.将每笔交易与当天有效的价格联系起来 （BETWEEN valid_from AND valid_to） 并根据价格计算出交易数量和总额，并按价格名称排序." data-rows="10">
+  <div class="w-sql" data-title="7. 基于 SCD 2 的历史报表" data-desc="事实记录中有交易日期和用户代码（简化版）。把每笔交易与其交易日期当时生效的资费关联起来（sana BETWEEN valid_from AND valid_to），按资费输出交易笔数和金额，按资费名称排序。" data-rows="10">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_abonent(abonent_key INTEGER PRIMARY KEY, kod TEXT, tarif TEXT, valid_from TEXT, valid_to TEXT, joriy INTEGER);
 INSERT INTO dim_abonent VALUES (1,'C-77','Standart','2025-06-01','2025-12-31',0),(2,'C-77','Biznes','2026-01-01','2026-04-09',0),(3,'C-90','Standart','2025-09-15','9999-12-31',1),(4,'C-77','Premium','2026-04-10','9999-12-31',1);
@@ -1057,7 +1057,7 @@ GROUP BY a.tarif
 ORDER BY a.tarif;
   </script></div>
 
-  <div class="w-py" id="py-1" data-title="8. 日期尺寸生成器 （Python）" data-desc="在两行中，选择开始日期和结束日期 （YYYY-MM-DD）. 列出每一天的key_date;day;week_day;quarter;holiday. week_day 英文名称 （星期二...周日）， holidays  1 （周六/周日） 或 0. 最后是Days： n， holidays： k" data-stdin="2026-04-03\n2026-04-06">
+  <div class="w-py" id="py-1" data-title="8. 日期维度生成器（Python）" data-desc="两行分别是开始日期和结束日期（YYYY-MM-DD，均包含）。为每一天输出一行“sana_key;sana;hafta_kuni;chorak;dam_olish”。hafta_kuni 用乌兹别克语名称（Dushanba … Yakshanba），dam_olish 为 1（星期六/星期日）或 0。最后输出“Kunlar: n, dam olish: k”。" data-stdin="2026-04-03\n2026-04-06">
   <script type="text/plain" class="kod">
 from datetime import date, timedelta
 KUNLAR = ["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba", "Yakshanba"]
@@ -1085,14 +1085,14 @@ print(f"Kunlar: {n}, dam olish: {k}")
 <section class="sec" data-toc="常见错误" data-sub="注意">
   <h2>常见错误</h2>
   <div class="table-wrap"><table><thead><tr><th>错误</th><th>后果</th><th>正确答案</th></tr></thead><tbody>
-    <tr><td>不确定或混合的粒度</td><td>计数两次，错误的总和</td><td>一个事实表 一粒; 最低水平</td></tr>
-    <tr><td>事实上是NULL 外部密钥</td><td>从INNER JOIN报表中删除行</td><td>未知行 （密钥为0或-1）</td></tr>
-    <tr><td>作为 PK 的自然密钥 （SKU，卡）</td><td>不支持 SCD 2; 如果更改了源，存储器将会崩</td><td>替代密钥 + 自然密钥在单独的列中</td></tr>
-    <tr><td>求非正数 （价格，百分比）</td><td>没有意义的数字</td><td>存储 （总和，数） 的附加元件并在查询中计算比例</td></tr>
-    <tr><td>平均支票 = AVG （总额）</td><td>取出检查行中位</td><td>SUM （总额） / COUNT （不同支票_id）</td></tr>
-    <tr><td>历史值为关键属性SCD 1</td><td>将旧事实转换为新值</td><td>SCD 2 （valid_from， valid_to，当前） 没有一个值</td></tr>
+    <tr><td>粒度未定义或混杂</td><td>重复计算、聚合结果错误</td><td>一张事实表一种粒度；取最细层级</td></tr>
+    <tr><td>事实表中的 NULL 外键</td><td>使用 INNER JOIN 的报表丢行</td><td>“未知”行（键为 0 或 −1）</td></tr>
+    <tr><td>用自然键（SKU、卡号）作主键</td><td>无法做 SCD 2；数据源一变，仓库就出问题</td><td>代理键 + 自然键单独成列</td></tr>
+    <tr><td>对不可加指标求和（价格、百分比）</td><td>得出毫无意义的数字</td><td>存储可加的组成部分（金额、数量），在查询中计算比率</td></tr>
+    <tr><td>平均客单价 = AVG(summa)</td><td>得到的是小票明细行的平均值</td><td>SUM(summa) / COUNT(DISTINCT chek_id)</td></tr>
+    <tr><td>对历史重要的属性用了 SCD 1</td><td>旧事实“搬”到了新值上</td><td>SCD 2（valid_from、valid_to、joriy）</td></tr>
   </tbody></table></div>
-  <div class="w-sql" data-bug data-title="汽车猎人：品牌排名" data-desc="调查应该根据每个品牌的收入 （包括所有购物，没有卡） 并以下降顺序排列.它有3个错误." data-rows="8">
+  <div class="w-sql" data-bug data-title="Bug hunt：品牌排名" data-desc="该查询应输出每个品牌的收入（所有购买，包括无卡的），按降序排序。其中有 3 个错误。" data-rows="8">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_mahsulot(mahsulot_key INTEGER PRIMARY KEY, nom TEXT, kategoriya TEXT, brend TEXT);
 INSERT INTO dim_mahsulot VALUES (1,'Guruch 5kg','Bakaleya','Lazer'),(2,'Yog‘ 1L','Bakaleya','Oltin'),(3,'Choy 100g','Ichimliklar','Ahmad'),(4,'Sharbat 1L','Ichimliklar','Bliss'),(5,'Sovun','Maishiy','Duru');
@@ -1121,16 +1121,16 @@ ORDER BY tushum DESC;
 <section class="sec" data-toc="Boss level" data-sub="项目">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>主人级别： Uzum Market 的明星 <span class="xp">+120 XP 时间</span></h3>
-    <p>乌祖姆市场订单平面 <code>stg_uzum</code> 在表中. 谷物： <b>在订单中的一个产品</b>在一个脚本中执行以下操作：</p>
+    <h3>Boss level：“为 Uzum Market 建一个星型模式” <span class="xp">+120 XP</span></h3>
+    <p>Uzum Market 的订单在扁平表 <code>stg_uzum</code> 中。粒度：<b>订单中的一个商品明细</b>。用一个脚本完成以下工作：</p>
     <ul class="checklist">
-      <li data-pts="1"><code>dim_sotuvchi(sotuvchi_key INTEGER PRIMARY KEY, nom, viloyat)</code> 按字母顺序按照卖方名称进行下载;</li>
+      <li data-pts="1"><code>dim_sotuvchi(sotuvchi_key INTEGER PRIMARY KEY, nom, viloyat)</code>——按卖家名称字母顺序加载；</li>
       <li data-pts="1"><code>dim_kategoriya(kategoriya_key INTEGER PRIMARY KEY, nom)</code> 在字母顺序;</li>
-      <li data-pts="1"><code>dim_sana(sana_key INTEGER PRIMARY KEY, sana, oy)</code> 在演播中的独特日期 （date_key = YYYMMDD ，月 = ' YYYY-MM'）;</li>
-      <li data-pts="1"><code>fakt_buyurtma(buyurtma_id, sana_key, sotuvchi_key, kategoriya_key, soni, summa)</code> 金额 = 数量 × 价格，仅情况 = "已实现" （不包括返回）;</li>
-      <li data-pts="1">检查请求 （自动）：按月，卖方地区和类别的收入.</li>
+      <li data-pts="1"><code>dim_sana(sana_key INTEGER PRIMARY KEY, sana, oy)</code>——staging 中的唯一日期（sana_key = YYYYMMDD，oy = 'YYYY-MM'）；</li>
+      <li data-pts="1"><code>fakt_buyurtma(buyurtma_id, sana_key, sotuvchi_key, kategoriya_key, soni, summa)</code>——summa = soni × narx，只取 holat = 'yetkazildi' 的记录（退货订单不进入事实表）；</li>
+      <li data-pts="1">检查查询（自动）：按月份、卖家所在州和类别统计收入。</li>
     </ul>
-    <div class="w-sql" data-title="葡萄的星座" data-tekshir="SELECT s.oy, d.viloyat, k.nom, SUM(f.summa), COUNT(*) FROM fakt_buyurtma f JOIN dim_sana s ON s.sana_key = f.sana_key JOIN dim_sotuvchi d ON d.sotuvchi_key = f.sotuvchi_key JOIN dim_kategoriya k ON k.kategoriya_key = f.kategoriya_key GROUP BY s.oy, d.viloyat, k.nom ORDER BY s.oy, d.viloyat, k.nom" data-rows="24">
+    <div class="w-sql" data-title="Uzum 星型模式" data-tekshir="SELECT s.oy, d.viloyat, k.nom, SUM(f.summa), COUNT(*) FROM fakt_buyurtma f JOIN dim_sana s ON s.sana_key = f.sana_key JOIN dim_sotuvchi d ON d.sotuvchi_key = f.sotuvchi_key JOIN dim_kategoriya k ON k.kategoriya_key = f.kategoriya_key GROUP BY s.oy, d.viloyat, k.nom ORDER BY s.oy, d.viloyat, k.nom" data-rows="24">
     <script type="text/plain" class="baza">
 CREATE TABLE stg_uzum(buyurtma_id INTEGER, sana TEXT, sotuvchi TEXT, viloyat TEXT, kategoriya TEXT, soni INTEGER, narx INTEGER, holat TEXT);
 INSERT INTO stg_uzum VALUES
@@ -1174,25 +1174,25 @@ JOIN dim_kategoriya k ON k.kategoriya_key = f.kategoriya_key
 GROUP BY s.oy, d.viloyat, k.nom
 ORDER BY s.oy, d.viloyat, k.nom;
     </script></div>
-    <p><b>注意：</b> 没有完全排除返回的订单，而是经常将它们分开 <code>fakt_qaytarish</code> 回报率也是一个重要的业务指标.</p>
+    <p><b>思考：</b>与其把退货订单从事实中彻底剔除，通常更常见的做法是单独维护一张 <code>fakt_qaytarish</code> 表（星系模式）——“退货率”也是重要的业务指标。</p>
   </div>
 </section>
 
 <section class="sec" data-toc="巩固" data-sub="练习">
   <h2>巩固</h2>
   <div class="minut"><h4>// 1 分钟记住</h4><ol>
-    <li>Kimball： 进程 → <b>谷物</b> → 测量 → 事实</li>
-    <li>事实：FKs + 添加值;尺寸：替代PK + 描述属性 （变异）.</li>
-    <li>上传顺序： 测量 → 事实 （关键查找）; NULL 的位置是行未知.</li>
-    <li>预先生成日期尺度 （WITH RECURSIVE或Python）.</li>
-    <li>在SCD 1 上重写;在SCD 2 新版本，事实与当时的版本相结合.</li>
+    <li>Kimball：业务过程 → <b>粒度</b> → 维度 → 事实。</li>
+    <li>事实表：外键 + 可加指标；维度表：代理主键 + 描述性属性（反规范化）。</li>
+    <li>加载顺序：维度 → 事实（键查找）；用“未知”行代替 NULL。</li>
+    <li>日期维度预先生成（WITH RECURSIVE 或 Python）。</li>
+    <li>SCD 1——覆盖；SCD 2——新增版本行，事实记录关联到其所在时期的版本。</li>
   </ol></div>
   <div class="hayot">
     <div><span class="e">:ik-savat:</span><b>零售</b>Korzinka、Makro 等连锁店的数据仓库正是围绕粒度为“小票明细行”的星型模型构建的。</div>
     <div><span class="e">:ik-telefon:</span><b>电信</b>用户资费是典型的 SCD 2：每通电话都按当时的资费进行分析。</div>
     <div><span class="e">:ik-grafik:</span><b>Power BI / Tableau</b>BI 工具能自动“理解”星型模型：维度是筛选器，事实是图表。</div>
   </div>
-  <div class="w-quiz" data-title="5个问题"><script type="application/json">
+  <div class="w-quiz" data-title="5 个问题"><script type="application/json">
   [{"q":"什么是最适合卖子的谷物？","o":["在支票中的单个产品位置","每日店面总额","Oylik hisobot","Mahsulot kategoriyasi"],"a":0,"e":"最低的 （原子） 级是可以得到任何聚合物，反之亦然."},
    {"q":"什么是存储量？","o":["半增值 （不按时间添加）","To‘liq additiv","Noadditiv","O‘lchov atributi"],"a":0,"e":"我们可以按商店计算，但是没有意义在周一和周二的余额上加."},
    {"q":"在事实表中check_id的作用是什么？","o":["Degenerativ o‘lchov","Additiv fakt","Surrogat kalit","SCD atributi"],"a":0,"e":"O‘z o‘lchov jadvali yo‘q identifikator; chek bo‘yicha guruhlash uchun faktda qoladi."},
@@ -1204,20 +1204,20 @@ ORDER BY s.oy, d.viloyat, k.nom;
 <section class="sec" data-toc="复习题" data-sub="问答">
   <h2>复习题</h2>
   <div class="qa-list">
-    <details class="qa"><summary>什么是星座图表，它有哪些优点？</summary><p>优点：简单易懂的查询，较少的JOIN，快速聚合，与BI工具很好的兼容性.</p></details>
-    <details class="qa"><summary>描述一下我们要做的四件事.</summary><p>1） 选择一个业务流程; 2） 公布数据; 3） 确定尺度 （何时，在哪里，什么，谁，如何）; 4） 确定事实 （可衡量的指标）.</p></details>
-    <details class="qa"><summary>为什么粮食是最重要的选择？</summary><p>它定义了事实数列的意义，它决定了哪些数据和测量是可以实现的. 混杂的数据会导致你计算两次，而过高的数据则可能导致你无法回答详细的问题.</p></details>
-    <details class="qa"><summary>什么是代理密钥，为什么自然密钥不够？</summary><p>存储中的无意义的整数.自然密钥可以被更改，重复使用，在不同的来源中有所不同; 在 SCD 2 中，单个自然密钥的多个版本只能由代码键区分开来;整数 JOIN 更快.</p></details>
-    <details class="qa"><summary>给出一个附加式，半附加式和非附加式的事实.</summary><p>附加值是总和，数量;半附加值是存储余额，账户平衡;非附加值是价格，百分比，比例 （这些都是从附加元件中计算的）.</p></details>
-    <details class="qa"><summary>数字尺度是如何构建的，它有哪些属性？</summary><p>预先生成 （每天一行）.属性：日期_key （YYYYMMDD），日期，日期，周日，星期号，月份，月名，季度，年期，假日/节日标志，财务周期.</p></details>
-    <details class="qa"><summary>比较一，二和三种SCD.</summary><p>1 重写，没有历史记录; 2 每次更改新行 （valid_from/valid_to/current），有完整的历史记录; 3 前值列，只有一个步骤的历史记录.</p></details>
-    <details class="qa"><summary>星，雪花和银河系的图形有什么不同？</summary><p>星是变态的尺寸;雪花分为等级表，其尺寸被规范化;银河系 （事实上是一系列恒星） 共享了多个事实的表.</p></details>
+    <details class="qa"><summary>什么是星型模式？它有哪些优点？</summary><p>一张中心事实表和直接与之相连的反规范化维度表。优点：查询简单易懂、JOIN 少、聚合快、与 BI 工具兼容性好。</p></details>
+    <details class="qa"><summary>说明 Kimball 的四个步骤。</summary><p>1）选择业务过程；2）声明粒度；3）确定维度（何时、何地、什么、谁、如何）；4）确定事实（可度量的指标）。</p></details>
+    <details class="qa"><summary>为什么说粒度是最重要的决策？</summary><p>它决定了事实行的含义，以及可以有哪些维度和事实。混合粒度会导致重复计算，而粒度过粗则无法回答细节问题。</p></details>
+    <details class="qa"><summary>什么是代理键？为什么只用自然键不够？</summary><p>它是数据仓库内部使用的无业务含义的整数。自然键可能变化、被重复使用、在不同来源中不一致；在 SCD 2 中，只有代理键能区分同一自然键的多个版本；整数 JOIN 也更快。</p></details>
+    <details class="qa"><summary>举例说明可加、半可加和不可加事实。</summary><p>可加——金额、数量；半可加——库存量、账户余额；不可加——价格、百分比、比率（它们在查询中由可加的组成部分计算得出）。</p></details>
+    <details class="qa"><summary>日期维度是怎样构建的？包含哪些属性？</summary><p>预先生成（每天一行）。属性包括：sana_key（YYYYMMDD）、日期、日、星期几、周数、月、月份名称、季度、年、休息日/节假日标记、财政期间。</p></details>
+    <details class="qa"><summary>比较 SCD 类型 1、2 和 3。</summary><p>1——直接覆盖，无历史；2——每次变化新增一行（valid_from/valid_to/joriy），完整历史；3——增加“旧值”列，只保留一步历史。</p></details>
+    <details class="qa"><summary>星型、雪花和星系模式有什么区别？</summary><p>星型——维度反规范化；雪花——维度拆分为规范化的层次表；星系（事实星座）——多张事实表共享一致性（conformed）维度。</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="自主学习" data-sub="任务">
   <h2>自主学习</h2>
-  <p>科目课程中的独立教育主题： <b>开发数据库设计的明星模式.</b> （5小时）. 根据您的选择： （1） 将Kimball的4个步骤 （流程，谷物，测量，事实） 写成文本; （2） 绘制星座图表 （至少有4个维度，每个维度至少有3个属性）; （3） 在SQLite中创建表格，从staging table上加载尺寸和事实 （至少有20行）; （4） 编写至少4个分析查询，其中一个使用SCD2.</p>
+  <p>课程大纲中的自主学习题目：<b>“开发用于数据仓库设计的星型（Star schema）模型。”</b>（5 学时）。按照你的选题：(1) 书面完成 Kimball 的 4 个步骤（业务过程、粒度、维度、事实）；(2) 画出星型模式图（至少 4 个维度，每个至少 3 个属性）；(3) 在 SQLite 中建表，并从 staging 表（至少 20 行）加载维度和事实；(4) 编写至少 4 个分析查询，其中一个要用到 SCD 2。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
   ["货币：零售 （支票位置） 日期，商店，产品，客户，股票.",
    "葡萄市场：订单的日期，卖方，类别，客户地区，交付方式.",
@@ -1233,24 +1233,24 @@ ORDER BY s.oy, d.viloyat, k.nom;
    "酒店：预订入住日期，房间类型，客户的国家，频道 （Booking，网站），价格."]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
-  <table><thead><tr><th>标准</th><th>分数</th></tr></thead><tbody>
-    <tr><td>基姆巴尔4步和谷物确切地宣布</td><td>1</td></tr>
-    <tr><td>图表：事实/尺度，密钥，正确的加法</td><td>1</td></tr>
-    <tr><td>SQL：表格，分期加载，未知行，日期大小</td><td>2</td></tr>
-    <tr><td>4个分析查询，包括SCD 2</td><td>1</td></tr>
+  <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
+    <tr><td>完成 Kimball 四步并明确声明粒度</td><td>1</td></tr>
+    <tr><td>模式图：事实/维度、键和可加性正确</td><td>1</td></tr>
+    <tr><td>SQL：建表、从 staging 加载、“未知”行、日期维度</td><td>2</td></tr>
+    <tr><td>4 个分析查询，其中包括 SCD 2</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="小结" data-sub="总结">
   <h2>小结</h2>
   <div class="takeaways">
-    <div><b>一个星</b>事实在中心，变态测量周围 简单而快速的查询.</div>
-    <div><b>谷物</b>这项工作的关键决定是：一个事实一个谷物.</div>
-    <div><b>关键字</b>替代PK，作为自然密钥属性; 未知行代替NULL.</div>
-    <div><b>上传时间</b>测量 → 事实;通过JOIN查找密钥;比较总和阶段.</div>
-    <div><b>日期尺寸</b>预先生成：使用递归或Python.</div>
-    <div><b>在 SCD 2</b>valid_from / valid_to / 保存当前日期，并将事实链接到其时代.</div>
-    <div><b>下一步：</b>恒星已经完成了 ，现在我们可以用它来构建OLAP立方体 （第7实践）.</div>
+    <div><b>星型模式</b>事实表居中，反规范化的维度环绕——查询简单快速。</div>
+    <div><b>粒度</b>项目中最重要的决策；一张事实表一种粒度。</div>
+    <div><b>键</b>代理主键，自然键作为属性；用“未知”行代替 NULL。</div>
+    <div><b>加载</b>维度 → 事实；通过 JOIN 查找键；与 staging 核对金额。</div>
+    <div><b>日期维度</b>预先生成：WITH RECURSIVE 或 Python。</div>
+    <div><b>SCD 2</b>valid_from / valid_to / joriy——保留历史，事实记录关联到其所在时期。</div>
+    <div><b>下一步</b>星型模式已就绪——现在用它构建 OLAP 立方体（实践课 7）。</div>
   </div>
 </section>
 <section class="final" id="natija">

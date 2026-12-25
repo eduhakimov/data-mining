@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/15_Real_vaqt_rejimida_malumotlarni_yigish_va_intellektual_tahlil.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/15_Real_vaqt_rejimida_malumotlarni_yigish_va_intellektual_tahlil.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/15_Real_vaqt_rejimida_malumotlarni_yigish_va_intellektual_tahlil.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/15_Real_vaqt_rejimida_malumotlarni_yigish_va_intellektual_tahlil.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/15_Real_vaqt_rejimida_malumotlarni_yigish_va_intellektual_tahlil.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A15", "kind": "amaliy", "num": 15, "prog": "dwdm", "title": "Collecting and Intelligently Analyzing Data in Real-Time Mode", "lead": "Thousands of payments pass through Payme every second, and Tashkent metro turnstiles send a new record every minute. “Collect first, analyse later” is too late for such data: fraud happens in 3 seconds. Today we work with a <b>data stream</b>: windows (tumbling, sliding, session), one-pass online algorithms (EWMA, Welford), windowed aggregation in SQL, and you build a real-time anomaly detector yourself.", "duration": "2 academic hours (80 minutes)", "goals": ["You can distinguish between batch and stream modes, event time and processing time.", "You can implement tumbling, sliding and session windows in Python (generator, deque)", "With the EWMA and Welford algorithms , you can calculate the mean and dispersion in one pass", "You can use the z-score to identify anomalies in flow and evaluate the effect of boundary k.", "With SQL window functions (LAG, AVG OVER ROWS), you can extract minute and floating aggregates", "Concept drift and the need for automatic model updates", "you can write a real-time fraud detector with multiple rules"], "plan": ["Collecting and Intelligently Analyzing Data in Real-Time Mode"], "file": "15_Real_vaqt_rejimida_malumotlarni_yigish_va_intellektual_tahlil.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A15", "kind": "amaliy", "num": 15, "prog": "dwdm", "title": "Collecting and Intelligently Analyzing Data in Real-Time Mode", "lead": "Thousands of payments pass through Payme every second, and Tashkent metro turnstiles send a new record every minute. “Collect first, analyse later” is too late for such data: fraud happens in 3 seconds. Today we work with a <b>data stream</b>: windows (tumbling, sliding, session), one-pass online algorithms (EWMA, Welford), windowed aggregation in SQL, and you build a real-time anomaly detector yourself.", "duration": "2 academic hours (80 minutes)", "goals": ["distinguish batch and stream modes, event time and processing time", "implement tumbling, sliding and session windows in Python (generator, deque)", "compute the mean and variance in one pass with the EWMA and Welford algorithms", "detect anomalies in a stream by z-score and assess the effect of the threshold k", "build per-minute and sliding aggregates with SQL window functions (LAG, AVG OVER ROWS)", "explain concept drift and the need to update the model automatically", "write a real-time fraud detector with several rules"], "plan": ["Collecting and Intelligently Analyzing Data in Real-Time Mode"], "file": "15_Real_vaqt_rejimida_malumotlarni_yigish_va_intellektual_tahlil.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Contents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>Data Warehousing and Data Mining</span></a>
@@ -642,8 +642,8 @@ code{color:var(--accent)}
   </div>
   <div class="num">15</div>
 </header>
-<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>You can distinguish between batch and stream modes, event time and processing time.</li><li>You can implement tumbling, sliding and session windows in Python (generator, deque)</li><li>With the EWMA and Welford algorithms , you can calculate the mean and dispersion in one pass</li><li>You can use the z-score to identify anomalies in flow and evaluate the effect of boundary k.</li><li>With SQL window functions (LAG, AVG OVER ROWS), you can extract minute and floating aggregates</li><li>Concept drift and the need for automatic model updates</li><li>you can write a real-time fraud detector with multiple rules</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Collecting and Intelligently Analyzing Data in Real-Time Mode</li></ol></div></div><div class="pyto"><p>The golden rule of working with flow is: <b>you only see each event once , and you can ' t remember everything</b>. Therefore , after collecting the list <code>mean()</code> Instead of calling, update the state (n, mean, M2) at each new value.</p></div></section>
-<div class="hook"><b class="q">If your credit card has been debited four times in two minutes overnight, how does the bank know that in one second?</b><p>If a bank collects all the transactions at night and reports them in the morning, that means there's no money left. <b>flow</b> In this lesson, you'll write the same detector from scratch -- first a pop-up window, then online statistics, and finally a few rules of thumb for a fraud hunter.</p></div>
+<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will be able to…</h4><ul class="clean"><li>distinguish batch and stream modes, event time and processing time</li><li>implement tumbling, sliding and session windows in Python (generator, deque)</li><li>compute the mean and variance in one pass with the EWMA and Welford algorithms</li><li>detect anomalies in a stream by z-score and assess the effect of the threshold k</li><li>build per-minute and sliding aggregates with SQL window functions (LAG, AVG OVER ROWS)</li><li>explain concept drift and the need to update the model automatically</li><li>write a real-time fraud detector with several rules</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Collecting and Intelligently Analyzing Data in Real-Time Mode</li></ol></div></div><div class="pyto"><p>The golden rule of working with a stream: <b>you see each event once and cannot keep everything in memory</b>. So instead of collecting into a list and then calling <code>mean()</code>, update the state (n, mean, M2) with every new value.</p></div></section>
+<div class="hook"><b class="q">Money was withdrawn from your card 4 times in 2 minutes at night. How does the bank notice this within 1 second?</b><p>If the bank collected all transactions overnight and made a report in the morning, the money would already be gone. That is why the Humo and Uzcard processing centres and payment systems such as Payme and Click process data as a <b>stream</b>: as soon as each payment arrives, its amount, time and place are compared with the card’s “usual behaviour”. In this lesson you will write exactly such a detector from scratch — first a sliding window, then online statistics, and finally a “fraud hunter” with several rules.</p></div>
 
 <section class="sec" data-toc="Key terms" data-sub="Glossary">
   <h2>Key terms</h2>
@@ -663,33 +663,33 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Theory notes" data-sub="Review">
   <h2>Theory notes</h2>
-  <p>We've seen the flow-analytic architecture in talk 12. <b>from source</b> (application, POS-terminal or IoT device) <b>to the message broker</b> So I'm going to write this in the form of <b>flow processor</b> Apache Flink, Spark Structured Streaming, Kafka Streams -- it's going to divide them into windows, and you get <b>to the receiver</b> goes into a dashboard, alert service or data store.</p>
+  <p>In lecture 12 we saw the architecture of stream analytics. In brief: events are written from the <b>source</b> (an app, a POS terminal, an IoT sensor) to a <b>message broker</b> (Apache Kafka, RabbitMQ), a <b>stream processor</b> (Apache Flink, Spark Structured Streaming, Kafka Streams) splits them into windows and computes, and the result goes to a <b>sink</b> — a dashboard, an alerting service or a data warehouse.</p>
   <figure class="fig">
-    <svg viewBox="0 0 760 170" role="img" aria-label="Conveyor for fluidized-bed">
+    <svg viewBox="0 0 760 170" role="img" aria-label="Stream processing pipeline">
       <defs><marker id="a15ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F5B83D"/></marker></defs>
       <g font-family="JetBrains Mono, monospace" font-size="13" text-anchor="middle">
         <rect x="10" y="45" width="130" height="80" rx="12" fill="rgba(79,209,197,.12)" stroke="#4FD1C5"/>
-        <text x="75" y="78" fill="#4FD1C5">Sources and references</text><text x="75" y="98" fill="#C8BEA8" font-size="11">POS, attachment and tourniquet</text>
+        <text x="75" y="78" fill="#4FD1C5">Sources</text><text x="75" y="98" fill="#C8BEA8" font-size="11">POS, app, turnstile</text>
         <rect x="190" y="45" width="130" height="80" rx="12" fill="rgba(245,184,61,.12)" stroke="#F5B83D"/>
-        <text x="255" y="78" fill="#F5B83D">The Broker</text><text x="255" y="98" fill="#C8BEA8" font-size="11">Kafka topic</text>
+        <text x="255" y="78" fill="#F5B83D">Broker</text><text x="255" y="98" fill="#C8BEA8" font-size="11">Kafka topic</text>
         <rect x="370" y="30" width="170" height="110" rx="12" fill="rgba(245,184,61,.18)" stroke="#F5B83D" stroke-width="2"/>
-        <text x="455" y="62" fill="#F5B83D">Flow processor</text><text x="455" y="84" fill="#C8BEA8" font-size="11">windows, the state</text><text x="455" y="100" fill="#C8BEA8" font-size="11">model, rules</text><text x="455" y="122" fill="#C8BEA8" font-size="11">Flink or Spark</text>
+        <text x="455" y="62" fill="#F5B83D">Stream processor</text><text x="455" y="84" fill="#C8BEA8" font-size="11">windows, state,</text><text x="455" y="100" fill="#C8BEA8" font-size="11">model, rules</text><text x="455" y="122" fill="#C8BEA8" font-size="11">Flink / Spark</text>
         <rect x="590" y="15" width="160" height="56" rx="12" fill="rgba(251,113,133,.12)" stroke="#FB7185"/>
         <text x="670" y="48" fill="#FB7185">Warning</text>
         <rect x="590" y="99" width="160" height="56" rx="12" fill="rgba(52,211,153,.12)" stroke="#34D399"/>
-        <text x="670" y="124" fill="#34D399">Dashboard or DWH</text><text x="670" y="142" fill="#C8BEA8" font-size="11">ClickHouse, Spanish</text>
+        <text x="670" y="124" fill="#34D399">Dashboard / DWH</text><text x="670" y="142" fill="#C8BEA8" font-size="11">ClickHouse, BI</text>
         <path d="M140 85H186M320 85H366M540 70L586 46M540 100L586 124" stroke="#F5B83D" stroke-width="2" fill="none" marker-end="url(#a15ar)"/>
       </g>
     </svg>
-    <figcaption><b>This is the figure 15.1 .</b> Real-time conveyor: event moves from source to alert in milliseconds</figcaption>
+    <figcaption><b>Figure 15.1.</b> Real-time pipeline: an event travels from the source to the alert in milliseconds</figcaption>
   </figure>
-  <div class="table-wrap"><div class="cap">Table 15.1 Batch and stream modes</div>
-  <table><thead><tr><th>Criterion</th><th>Batch (Packed)</th><th>Stream (flow)</th></tr></thead><tbody>
-    <tr><td>Data</td><td>edged, fully folded</td><td>It's going to be endless, it's going to be continuous</td></tr>
-    <tr><td>Latency</td><td>hours, days (night ETL)</td><td>millisecond second</td></tr>
-    <tr><td>Calculation</td><td>multiple passes, any sort</td><td>one pass, limited memory</td></tr>
-    <tr><td>Result</td><td>clear, final</td><td>approximate, constantly updated</td></tr>
-    <tr><td>Example</td><td>monthly sales report, loading of DWH</td><td>detection of fraud, monitoring of metro load</td></tr>
+  <div class="table-wrap"><div class="cap">Table 15.1. Batch and stream modes</div>
+  <table><thead><tr><th>Criterion</th><th>Batch</th><th>Stream</th></tr></thead><tbody>
+    <tr><td>Data</td><td>finite, fully collected</td><td>unbounded, arrives continuously</td></tr>
+    <tr><td>Latency</td><td>hours, days (nightly ETL)</td><td>millisecond – second</td></tr>
+    <tr><td>Calculation</td><td>several passes, any sorting</td><td>one pass, limited memory</td></tr>
+    <tr><td>Result</td><td>exact, final</td><td>approximate, constantly updated</td></tr>
+    <tr><td>Example</td><td>monthly sales report, DWH loading</td><td>fraud detection, metro load monitoring</td></tr>
   </tbody></table></div>
   <div class="callout def"><span class="ct">Formulas</span><p><b>EWMA</b> (exponentially weighted moving average): <code>s<sub>t</sub> = α·x<sub>t</sub> + (1 − α)·s<sub>t−1</sub></code>, 0 &lt; α ≤ 1. A large α adapts quickly to new values; a small α is smoother.<br>
   <b>Welford</b> (online mean and variance): <code>n ← n+1; δ = x − μ; μ ← μ + δ/n; M2 ← M2 + δ·(x − μ)</code>, variance <code>σ² = M2/n</code>.<br>
@@ -702,19 +702,19 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="Flow analysis" data-sub="Practical 15">
+<section class="sec" data-toc="Stream analytics" data-sub="Practical 15">
   <h2>Collecting and Intelligently Analyzing Data in Real-Time Mode</h2>
-  <p class="lead-p">Let's do four typical tasks step by step: a flow generator and tumbling window, an anomaly with online statistics, SQL window aggregation, and a drift-compatible model. In each case, first the idea, then code, and finally experimentation.</p>
+  <p class="lead-p">We will work through four sample tasks step by step: a stream generator and a tumbling window, anomaly detection with online statistics, windowed aggregation in SQL, and a model that adapts to drift. In each one: the idea first, then the code, and finally an experiment.</p>
 
-  <h3>Sample assignment 1.Collect flow: generator and tumbling window</h3>
-  <p><b>Condition:</b> A turnstile at one station of the Tashkent metro will be equipped with <code>(soniya, karta_turi)</code> Calculate the number of passes in each 60-second window and the proportion of ATTO cards. <b>the generator</b> It's like reading Kafka, the whole list is not pre-existing.</p>
+  <h3>Sample task 1. Collecting a stream: a generator and a tumbling window</h3>
+  <p><b>Task:</b> A turnstile at one Tashkent metro station sends each pass as <code>(soniya, karta_turi)</code>. Compute the number of passes and the share of ATTO cards in each 60-second window. The data arrives through a <b>generator</b> — as if read from Kafka, the whole list does not exist in advance.</p>
   <ol class="steps">
-    <li><div class="st-title">Generate the source</div><p><code>yield</code> This saves memory and models the actual flow.</p></li>
-    <li><div class="st-title">Key of window</div><p>Tumbling window number: <code>t // W</code>For example, if W = 60, 125 seconds → 2nd round (120179).</p></li>
-    <li><div class="st-title">Close the window</div><p>If the window number of the new event is greater than zero current window <b>will be closed</b> We assume that the flow is ordered (no delaying events).</p></li>
-    <li><div class="st-title">Status counters only</div><p>Only two numbers are stored inside the window: total transitions and ATTO transitions.</p></li>
+    <li><div class="st-title">Make the source a generator</div><p>A function written with <code>yield</code> returns one event each time it is called. This saves memory and models a real stream.</p></li>
+    <li><div class="st-title">Window key</div><p>The tumbling window number: <code>t // W</code>. For example, with W = 60, second 125 → window 2 (120–179).</p></li>
+    <li><div class="st-title">Closing the window</div><p>If a new event’s window number is greater than the current one, the current window is <b>closed</b> and its result is emitted. We assume the stream is ordered (no late events).</p></li>
+    <li><div class="st-title">State — only counters</div><p>Only two numbers are kept inside a window: total passes and ATTO passes. The events themselves are not stored.</p></li>
   </ol>
-  <div class="w-py" id="py-1" data-title="Sample 1: turnip flow" data-desc="Change the W to 30 or 90 because it's random.seed, and you get the same result every time.">
+  <div class="w-py" id="py-1" data-title="Example 1: turnstile stream" data-desc="Try changing W to 30 or 90. Thanks to random.seed the result is the same every time.">
   <script type="text/plain" class="kod">
 import random
 random.seed(7)
@@ -741,14 +741,14 @@ print(f"[{joriy*W:4d}-{joriy*W+W:4d}) o'tish={jami:3d}  ATTO={atto/jami:.0%}  (o
   </script></div>
   <div class="callout tip"><span class="ct">In practice</span><p>In Apache Flink the same logic is a single line: <code>stream.keyBy(bekat).window(TumblingEventTimeWindows.of(Time.minutes(1))).aggregate(...)</code>. In Spark it is <code>groupBy(window(col("ts"), "1 minute"))</code>. We write it by hand to see what happens inside.</p></div>
 
-  <h3>Sample assignment 2 . Online statistics and the anomaly of z-score</h3>
-  <p><b>Condition:</b> the amount of payment (thousand soums) from one Humo card will flow. <b>previous</b> Compare the mean and standard deviation of payments. &gt; 3 is warning.</p>
+  <h3>Sample task 2. Online statistics and z-score anomalies</h3>
+  <p><b>Task:</b> the payment amounts of one Humo card (thousand soum) arrive as a stream. Compare each new payment with the mean and standard deviation of the <b>previous</b> payments; if |z| &gt; 3, raise an alert.</p>
   <ol class="steps">
-    <li><div class="st-title">Evaluate first, then update</div><p>Adding new x to statistics <b>before</b> Otherwise, the anomalous value will hide itself by subtracting its mean.</p></li>
-    <li><div class="st-title">Heating cycle</div><p>The first 5 values of σ are unreliable Do not issue a warning during this period (cold start problem).</p></li>
-    <li><div class="st-title">Welford numerically stable</div><p><code>Σx²/n − μ²</code> Wellford's formula gives a rounding error for large numbers, while Welford's method works in one pass and is stable.</p></li>
+    <li><div class="st-title">Evaluate first, then update</div><p>Compute z <b>before</b> adding the new x to the statistics. Otherwise the anomalous value “drags” the mean towards itself and hides.</p></li>
+    <li><div class="st-title">Warm-up period</div><p>On the first 5 values σ is unreliable — do not raise alerts during this period (the cold start problem).</p></li>
+    <li><div class="st-title">Welford — numerically stable</div><p>The formula <code>Σx²/n − μ²</code> gives rounding errors with large numbers; Welford’s method works in one pass and stably.</p></li>
   </ol>
-  <div class="w-py" id="py-2" data-title="Example 2: Welford + z-score" data-trace data-desc="Observe how n, mu, m2 change in stepwise mode.">
+  <div class="w-py" id="py-2" data-title="Example 2: Welford + z-score" data-trace data-desc="In step-by-step mode watch how n, mu and m2 change.">
   <script type="text/plain" class="kod">
 summalar = [120, 95, 130, 110, 105, 125, 115, 980, 100, 118]
 n, mu, m2 = 0, 0.0, 0.0
@@ -764,13 +764,13 @@ for x in summalar:
     m2 += d * (x - mu)
 print("Yakuniy o'rtacha:", round(mu, 1))
   </script></div>
-  <p>But notice that after this, σ becomes so large that the next few real anomalies are no longer visible. There are two ways to counteract this: either by not including the anomalous value in the statistics or just using the last W-value (which is a negative number) as an estimate of how many times we're going to see it.<b>pop-up window</b>In the simulator below, we're going to try the latter.</p>
+  <p>The payment of 980 thousand soum stands out sharply (z ≈ 78). But note: after it σ grows so much that the next few genuine anomalies become “invisible”. There are two remedies: do not add the anomalous value to the statistics, or compute only over the last W values (a <b>sliding window</b>). In the simulator below we try the second.</p>
 
-  <h3>Laboratory: Anomaly detector in the feed stream</h3>
-  <p>The simulator plots the incoming payments as a flow. yellow line is the mean over the last W event, shadow <code>μ ± kσ</code> normal corridor. The point that exits the corridor is red. Adding flexibility adds 3 large payments to the flow (defined by a circle), while Concept drift dramatically increases the average amount (e.g., pre- Navruz shopping).</p>
+  <h3>Lab: an anomaly detector on the Payme stream</h3>
+  <p>The simulator draws the payments arriving as a stream. The yellow line is the mean over the last W events, the shading is the <code>μ ± kσ</code> “normal corridor”. A point outside the corridor turns red. “Add fraud” adds 3 large payments to the stream (marked with a circle), and “Concept drift” sharply raises the average amount (for example, shopping before Navro‘z). Find out by experiment:</p>
   <ul>
-    <li>What is the difference in number of false positives after drift at W = 10 and W = 70?</li>
-    <li>How does the fraction of fraud and false signals caught change at k = 2 and k = 4? (the trade-off between precision and recall)</li>
+    <li>How does the number of false alarms after a drift differ between W = 10 and W = 70?</li>
+    <li>How do the share of caught fraud and the false alarms change at k = 2 and k = 4? (the precision–recall trade-off)</li>
   </ul>
   <div class="card" id="a15-sim">
     <style>
@@ -785,21 +785,21 @@ print("Yakuniy o'rtacha:", round(mu, 1))
       #a15-sim .row{display:flex;flex-wrap:wrap;gap:8px}
     </style>
     <h4 style="margin-top:0">:ik-tez: Payme stream: sliding window and z-score detector</h4>
-    <canvas width="900" height="280" aria-label="Flow chart"></canvas>
+    <canvas width="900" height="280" aria-label="Stream chart"></canvas>
     <div class="a15-ctl">
-      <div><label>Window length W = <b class="a15-wv">30</b> event</label><input type="range" class="a15-w" min="6" max="80" value="30" aria-label="Length of window"></div>
-      <div><label>Boundary k = <b class="a15-kv">3.0</b> σ</label><input type="range" class="a15-k" min="15" max="50" value="30" aria-label="Threshold"></div>
-      <div><label>The speed: <b class="a15-sv">6</b> event / second</label><input type="range" class="a15-s" min="1" max="30" value="6" aria-label="Speed"></div>
+      <div><label>Window length W = <b class="a15-wv">30</b> events</label><input type="range" class="a15-w" min="6" max="80" value="30" aria-label="Window length"></div>
+      <div><label>Threshold k = <b class="a15-kv">3.0</b> σ</label><input type="range" class="a15-k" min="15" max="50" value="30" aria-label="Threshold"></div>
+      <div><label>Speed: <b class="a15-sv">6</b> events/second</label><input type="range" class="a15-s" min="1" max="30" value="6" aria-label="Speed"></div>
     </div>
-    <div class="row"><button class="btn sm primary a15-play" type="button">▶ Start</button><button class="btn sm a15-fr" type="button">Adding a scam</button><button class="btn sm a15-dr" type="button">Concept drive</button><button class="btn sm a15-rs" type="button">↺ Again</button></div>
+    <div class="row"><button class="btn sm primary a15-play" type="button">▶ Start</button><button class="btn sm a15-fr" type="button">Add fraud</button><button class="btn sm a15-dr" type="button">Concept drift</button><button class="btn sm a15-rs" type="button">↺ Again</button></div>
     <div class="a15-st">
-      <div>Events and events<b class="a15-n">0</b></div>
-      <div>Warnings and notifications<b class="a15-a">0</b></div>
-      <div>Fraud detected<b class="a15-tp">0 / 0</b></div>
-      <div>False signal<b class="a15-fp">0</b></div>
-      <div>Precision is<b class="a15-pr">–</b></div>
+      <div>Events<b class="a15-n">0</b></div>
+      <div>Alerts<b class="a15-a">0</b></div>
+      <div>Fraud caught<b class="a15-tp">0 / 0</b></div>
+      <div>False alarms<b class="a15-fp">0</b></div>
+      <div>Precision<b class="a15-pr">–</b></div>
     </div>
-    <div class="a15-log">Click the start button...</div>
+    <div class="a15-log">Press the Start button…</div>
   </div>
   <script>
   (function(){
@@ -858,23 +858,23 @@ print("Yakuniy o'rtacha:", round(mu, 1))
     q('.a15-play').addEventListener('click',function(){ tim?stop():run(); });
     q('.a15-fr').addEventListener('click',function(){ pend+=3; if(!tim) run(); });
     q('.a15-dr').addEventListener('click',function(){ base=base<200?base*1.9:120; log('--- Drift: the mean is now '+Math.round(base)+' thousand soums ---'); if(!tim) run(); });
-    q('.a15-rs').addEventListener('click',function(){ stop(); D=[];t=0;base=120;pend=0;nF=0;tp=0;fp=0;nA=0; q('.a15-log').textContent='Click the start button...'; q('.a15-play').textContent='▶ Start'; stat(); draw(); });
+    q('.a15-rs').addEventListener('click',function(){ stop(); D=[];t=0;base=120;pend=0;nF=0;tp=0;fp=0;nA=0; q('.a15-log').textContent='Press the Start button…'; q('.a15-play').textContent='▶ Start'; stat(); draw(); });
     q('.a15-w').addEventListener('input',function(){q('.a15-wv').textContent=W();});
     q('.a15-k').addEventListener('input',function(){q('.a15-kv').textContent=K().toFixed(1); draw();});
     q('.a15-s').addEventListener('input',function(){q('.a15-sv').textContent=this.value; if(tim) run();});
     draw();
   })();
   </script>
-  <div class="callout note"><span class="ct">Watching</span><p>The smaller W adapts quickly to the drive, but because σ is noisy, false signals are multiplied. The larger W is stable, but for a long time after the drive it thinks everything is an anomaly. In industry this compromise is solved by adaptive windows (ADWIN algorithm) or EWMA.</p></div>
+  <div class="callout note"><span class="ct">Observation</span><p>A small W adapts to drift quickly, but since σ is “noisy” false alarms increase. A large W is stable, but after a drift it treats everything as an “anomaly” for a long time. In industry this trade-off is resolved with adaptive windows (the ADWIN algorithm) or EWMA.</p></div>
 
-  <h3>Example task 3 . Aggregation with a window in SQL</h3>
-  <p><b>Condition:</b> Cost of clicks <code>tolov</code> The number of bills per minute, the amount and type of bills that are being paid. <b>Moving average over the last 3 payments</b>Stream processors often write the output to tables like this one (ClickHouse, PostgreSQL) and read it using analytic SQL.</p>
+  <h3>Sample task 3. Windowed aggregation in SQL</h3>
+  <p><b>Task:</b> Click payments are being written to the <code>tolov</code> table. For each minute print the number of payments, their sum and the <b>sliding mean over the last 3 payments</b>. Stream processors often write results into exactly such tables (ClickHouse, PostgreSQL), where they are read with analytical SQL.</p>
   <ol class="steps">
-    <li><div class="st-title">Minutes key</div><p><code>substr(vaqt, 1, 16)</code> A tumbling window key in the form of 2026-03-20 14:05. <code>sekund / 60</code> (being whole).</p></li>
-    <li><div class="st-title">Moving average</div><p><code>AVG(summa) OVER (ORDER BY vaqt ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)</code> for each row itself and the two rows before it.</p></li>
-    <li><div class="st-title">View the delay</div><p><code>LAG(vaqt) OVER (...)</code> This gives you the time of the previous event, and this is how you find the interval between events.</p></li>
+    <li><div class="st-title">Minute key</div><p><code>substr(vaqt, 1, 16)</code> is a tumbling window key of the form “2026-03-20 14:05”. The general method: <code>sekund / 60</code> (integer division).</p></li>
+    <li><div class="st-title">Moving average</div><p><code>AVG(summa) OVER (ORDER BY vaqt ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)</code> — for each row, itself and the two preceding rows.</p></li>
+    <li><div class="st-title">Seeing the delay</div><p><code>LAG(vaqt) OVER (...)</code> gives the time of the previous event — this is how the interval between events is found.</p></li>
   </ol>
-  <div class="w-sql" data-title="Sample 3: minute and sipping aggregate">
+  <div class="w-sql" data-title="Example 3: per-minute and sliding aggregate">
   <script type="text/plain" class="baza">
 CREATE TABLE tolov(id INTEGER PRIMARY KEY, karta TEXT, summa INTEGER, vaqt TEXT);
 INSERT INTO tolov(karta, summa, vaqt) VALUES
@@ -895,11 +895,11 @@ SELECT vaqt, karta, summa,
        CAST(strftime('%s', vaqt) - strftime('%s', LAG(vaqt) OVER (ORDER BY vaqt)) AS INTEGER) AS interval_s
 FROM tolov ORDER BY vaqt;
   </script></div>
-  <p>As a result <code>9860-27</code> You can see that the card has paid out 3 near-millions at 14:0614:07 The surfer jumps moderately sharply.</p>
+  <p>In the result you will see that card <code>9860-27</code> made 3 payments of almost a million each at 14:06–14:07 — the sliding mean jumps sharply. To see the result of query 1, delete query 2 and run again.</p>
 
-  <h3>Model assignment 4 . Automatically update the concept drive and model</h3>
-  <p><b>Condition:</b> A linear model that predicts the delivery time (minutes) of a grape market based on order distance <code>time ≈ a·km + b</code> So we're going to compare these two strategies: the first is that you have to go through a period of time, and then there's a period of time where you have to go through this process. <b>statically</b> model (trained once) and <b>on line</b> model (updated with stochastic gradient descent SGD after each order).</p>
-  <div class="w-py" id="py-3" data-title="Model 4: static and online model" data-desc="Change lr (reading rate) to 0.001 and 0.05 to see how quickly the online model adapts to the drift.">
+  <h3>Sample task 4. Concept drift and automatic model updating</h3>
+  <p><b>Task:</b> Uzum Market has a linear model <code>vaqt ≈ a·km + b</code> that predicts delivery time (minutes) from the order distance. After order 200 winter begins and the roads become slower (drift). We compare two strategies: a <b>static</b> model (trained once) and an <b>online</b> model (updated after every order with stochastic gradient descent — SGD).</p>
+  <div class="w-py" id="py-3" data-title="Example 4: static and online models" data-desc="Change lr (the learning rate) to 0.001 and 0.05 and watch how fast the online model adapts to the drift.">
   <script type="text/plain" class="kod">
 import random
 random.seed(3)
@@ -927,7 +927,7 @@ for i, km, y in oqim(400):
               f"   onlayn model: {a_on:.2f}*km + {b_on:.2f}")
         xato_on = xato_st = 0
   </script></div>
-  <div class="callout info"><span class="ct">Did you know?</span><p>This approach is called prequential (predict-then-update) assessment: each event is used first for testing, then for training. <code>SGDRegressor.partial_fit()</code>, and the River Library <code>learn_one()</code> / <code>predict_one()</code> And that's exactly how it works.</p></div>
+  <div class="callout info"><span class="ct">Did you know?</span><p>This approach is called “prequential” (predict-then-update) evaluation: each event is used first for testing, then for training. In scikit-learn <code>SGDRegressor.partial_fit()</code>, and in the River library <code>learn_one()</code> / <code>predict_one()</code> work on exactly this principle.</p></div>
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
@@ -940,9 +940,9 @@ for i, km, y in oqim(400):
 
 <section class="sec" data-toc="Independent tasks" data-sub="Practice">
   <h2>Independent tasks</h2>
-  <p class="lead-p">7 tasks in easy → difficult order. <code>input()</code> type without the query text; SQL queries will automatically match the result table. <b>Checking out</b> It has a button.</p>
+  <p class="lead-p">7 tasks in order from easy to hard. In Python tasks call <code>input()</code> without prompt text; in SQL tasks the result table is compared automatically. Each has a <b>Check</b> button.</p>
 
-  <div class="w-py" id="py-4" data-title="1 . Tumbling window counter" data-desc="In row 1, the window length is W (seconds), in row 2, the event times are in ascending order (whole numbers, with a probel). For each non-empty window, subtract the number from start to finish:, such as 0-60:3" data-stdin="60\n3 15 59 60 61 130">
+  <div class="w-py" id="py-4" data-title="1. Tumbling window counter" data-desc="Line 1 is the window length W (seconds), line 2 the event times in ascending order (integers, space-separated). For each non-empty window print “boshi-oxiri: soni”, for example 0-60: 3." data-stdin="60\n3 15 59 60 61 130">
   <script type="text/plain" class="kod">
 W = int(input())
 vaqtlar = list(map(int, input().split()))
@@ -960,7 +960,7 @@ for k in sorted(sanoq):
     print(f"{k*W}-{k*W+W}: {sanoq[k]}")
   </script></div>
 
-  <div class="w-py" id="py-5" data-title="2. moving average (deque)" data-desc="In row 1, the length of the window is k, in row 2, it's values. Starting from when the window is full, subtract the average of the last k value for each new value at 1 space accuracy, one line with a probel. If the window is at least Not filled. use collections.deque (maxlen=k)." data-stdin="3\n10 20 30 40">
+  <div class="w-py" id="py-5" data-title="2. Sliding mean (deque)" data-desc="Line 1 is the window length k, line 2 the values. From the moment the window is full, for each new value print the mean of the last k values with 1 decimal place, all on one line separated by spaces. If the window never fills, print “Oyna to‘lmadi”. Use collections.deque(maxlen=k)." data-stdin="3\n10 20 30 40">
   <script type="text/plain" class="kod">
 from collections import deque
 k = int(input())
@@ -980,7 +980,7 @@ for x in xs:
 print(" ".join(natija) if natija else "Oyna to‘lmadi")
   </script></div>
 
-  <div class="w-py" id="py-6" data-title="3 . Smoothing of the EWMA" data-desc="in row 1 , α (0 &lt; α ≤ 1), the values in row 2. s1 = x1, then s = α·x + (1−α) ·s. Subtract all of the values of s with a probability of accuracy of 2" data-stdin="0.5\n10 20 30">
+  <div class="w-py" id="py-6" data-title="3. EWMA smoothing" data-desc="Line 1 is α (0 &lt; α ≤ 1), line 2 the values. s₁ = x₁, then s = α·x + (1−α)·s. Print all values of s with 2 decimal places, separated by spaces." data-stdin="0.5\n10 20 30">
   <script type="text/plain" class="kod">
 alfa = float(input())
 xs = list(map(float, input().split()))
@@ -997,7 +997,7 @@ for x in xs[1:]:
 print(" ".join(f"{v:.2f}" for v in natija))
   </script></div>
 
-  <div class="w-py" id="py-7" data-title="4 . detector of Welford + z-score" data-desc="Line 1 is the limit of k, line 2 is the flow of sums. If there are at least 5 previous values and σ &gt; If x is 0, then x minus μ is equal to 0. &gt; In the k condition, subtract Anomaly #i: x (where i is a sequence number starting with 1, in the format of x :g). μ and σ (σ2 = M2/n) are only for OLD values; each value will be added to the statistics after testing. If there is no anomaly, then Anomaly does not exist" data-stdin="3\n100 102 98 101 99 100 400 101 97">
+  <div class="w-py" id="py-7" data-title="4. Welford + z-score detector" data-desc="Line 1 is the threshold k, line 2 the stream of amounts. If there are at least 5 previous values and σ &gt; 0, then when |x − μ|/σ &gt; k print “Anomaliya #i: x” (i is the ordinal number starting from 1, x in :g format). μ and σ (σ² = M2/n) use only the PREVIOUS values; each value is added to the statistics after being checked. If there are no anomalies, print “Anomaliya yo‘q”." data-stdin="3\n100 102 98 101 99 100 400 101 97">
   <script type="text/plain" class="kod">
 k = float(input())
 xs = list(map(float, input().split()))
@@ -1023,7 +1023,7 @@ if not topildi:
     print("Anomaliya yo‘q")
   </script></div>
 
-  <div class="w-sql" data-title="5 . Minutes report (tumbling window)" data-desc="The subway schedule shows the number of turns per stop and minute (the first 16 digits of time) in each train. Columns: stop, minute, number. Sequence: stop, minute.">
+  <div class="w-sql" data-title="5. Per-minute report (tumbling window)" data-desc="The metro table records every turnstile pass. For each station and minute (the first 16 characters of vaqt) print the number of passes. Columns: bekat, daqiqa, soni. Order: bekat, daqiqa.">
   <script type="text/plain" class="baza">
 CREATE TABLE metro(id INTEGER PRIMARY KEY, bekat TEXT, vaqt TEXT, karta TEXT);
 INSERT INTO metro(bekat, vaqt, karta) VALUES
@@ -1043,7 +1043,7 @@ GROUP BY bekat, daqiqa
 ORDER BY bekat, daqiqa;
   </script></div>
 
-  <div class="w-sql" data-title="6 . Speed rule: 3 charges in 60 seconds" data-desc="in the trans table, sec is the number of seconds since day one. In 60 seconds (difference between last payment and two previous payments ≤ 60), draw at least 3 cards that have paid out. Column: card; do not duplicate; sort by card. Advice: LAG ((seconds); 2) OVER (PARTITION BY card ORDER BY second).">
+  <div class="w-sql" data-title="6. Velocity rule: 3 payments in 60 seconds" data-desc="In the tranz table, sek is the number of seconds since the start of the day. Print the cards that made at least 3 payments within 60 seconds (the difference between the latest payment and the one two before it is ≤ 60). Column: karta; no repeats; order by card. Tip: LAG(sek, 2) OVER (PARTITION BY karta ORDER BY sek).">
   <script type="text/plain" class="baza">
 CREATE TABLE tranz(id INTEGER PRIMARY KEY, karta TEXT, summa INTEGER, sek INTEGER);
 INSERT INTO tranz(karta, summa, sek) VALUES
@@ -1066,7 +1066,7 @@ WHERE sek - ikki_oldingi <= 60
 ORDER BY karta;
   </script></div>
 
-  <div class="w-py" id="py-8" data-title="7 . Session window: Sessions in the grape app" data-desc="In row 1, the pause limit is G (minutes), in row 2, the number of records is n, then in row n user minutes (can be random). If the difference between two consecutive activities is greater than G, a new session will start. For each user (in alphabetical order), extract ism: sessions_number" data-stdin="30\n6\naziz 0\nmalika 5\naziz 20\naziz 60\nmalika 200\naziz 91">
+  <div class="w-py" id="py-8" data-title="7. Session window: sessions in the Uzum app" data-desc="Line 1 is the gap threshold G (minutes), line 2 the number of records n, then n lines of “foydalanuvchi daqiqa” (may be unordered). A new session starts if the difference between two consecutive activities is greater than G. For each user (in alphabetical order) print “ism: sessiyalar_soni”." data-stdin="30\n6\naziz 0\nmalika 5\naziz 20\naziz 60\nmalika 200\naziz 91">
   <script type="text/plain" class="kod">
 G = int(input())
 n = int(input())
@@ -1092,14 +1092,14 @@ for u in sorted(vaqtlar):
 <section class="sec" data-toc="Common mistakes" data-sub="Warning">
   <h2>Common mistakes</h2>
   <div class="table-wrap"><table><thead><tr><th>Error</th><th>Consequence</th><th>Correct answer</th></tr></thead><tbody>
-    <tr><td>Flow <code>list(oqim)</code> load to full memory with</td><td>In an infinite stream, the memory runs out, the latency decreases.</td><td>generator + state (calculator, deque, and Welford)</td></tr>
-    <tr><td>Add x to the statistic, then calculate z.</td><td>the anomaly hides itself</td><td>evaluate first, then update</td></tr>
-    <tr><td>z-score without heating period</td><td>division by zero or false signal at initial 23 value σ ≈ 0 →</td><td>n ≥ 5 (or more) and σ &gt; Checking 0</td></tr>
-    <tr><td>Window by restart time</td><td>the delayed event will be placed in the wrong window</td><td>time of event + watermark</td></tr>
-    <tr><td><code>ROWS BETWEEN 2 PRECEDING</code> instead of <code>RANGE</code> use without thinking</td><td>same time series taken together, the window is larger than expected</td><td>the last N rows ROWS, the last N unit values RANGE</td></tr>
-    <tr><td>Use a model that was trained once for many years</td><td>the accuracy decreases gradually due to drift</td><td>monitoring + online updating or regular retraining</td></tr>
+    <tr><td>Loading the stream entirely into memory with <code>list(oqim)</code></td><td>with an unbounded stream memory runs out and latency grows</td><td>generator + state (counter, deque, Welford)</td></tr>
+    <tr><td>Adding x to the statistics and then computing z</td><td>the anomaly hides itself</td><td>evaluate first, then update</td></tr>
+    <tr><td>z-score without a warm-up period</td><td>on the first 2–3 values σ ≈ 0 → division by zero or a false alarm</td><td>check n ≥ 5 (or more) and σ &gt; 0</td></tr>
+    <tr><td>Windowing by processing time</td><td>a late event falls into the wrong window</td><td>event time + watermark</td></tr>
+    <tr><td>Using <code>RANGE</code> instead of <code>ROWS BETWEEN 2 PRECEDING</code> without thinking</td><td>rows with the same time are taken together, the window is larger than expected</td><td>“the last N rows” — ROWS, “the last N units of value” — RANGE</td></tr>
+    <tr><td>Using a once-trained model for years</td><td>accuracy gradually drops because of drift</td><td>monitoring + online updating or regular retraining</td></tr>
   </tbody></table></div>
-  <div class="w-py" id="py-9" data-bug data-title="Steam Hunt: maximum leakage" data-desc="The program should run the maximum of the last k values after each value (starting from when the window is full) with a probability." data-stdin="3\n4 1 7 3 2 9">
+  <div class="w-py" id="py-9" data-bug data-title="Bug hunt: sliding maximum" data-desc="After each value the program must print the maximum of the last k values (starting once the window is full), separated by spaces. There are 3 errors in the code." data-stdin="3\n4 1 7 3 2 9">
   <script type="text/plain" class="kod">
 from collections import deque
 k = int(input())
@@ -1130,15 +1130,15 @@ print(" ".join(natija))
 <section class="sec" data-toc="Boss level" data-sub="Project">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>Boss level: real-time fraud detector with three rules</h3>
-    <p>Number of occurrences in row 1, n, then row n <code>card sum eight cities</code> (second in ascending order). As each event occurs , the three rules <b>in the same order</b> check (always use only the <b>previous</b> by occurrence) <span class="xp">+ 60 XP</span></p>
+    <h3>Boss level: a three-rule real-time fraud detector</h3>
+    <p>Line 1 is the number of events n, then n lines of <code>karta summa sek shahar</code> (sek in ascending order). As each event arrives, check three rules <b>in this order</b> (always only against the <b>previous</b> events of this card) <span class="xp">+60 XP</span></p>
     <ul>
-      <li><code>TEZLIK</code> in the last 60 seconds (<code>sek − t ≤ 60</code>) there are at least 2 previous payments from this card (i.e. 3 with current payment);</li>
-      <li><code>SUMMA</code> the card has at least 3 previous payments and the current amount is more than three times their average;</li>
-      <li><code>GEO</code> The previous payment was in another city and less than 600 seconds have passed since then ( Impossible trip).</li>
+      <li><code>TEZLIK</code> — in the last 60 seconds (<code>sek − t ≤ 60</code>) there are at least 2 previous payments from this card (that is, 3 including the current one);</li>
+      <li><code>SUMMA</code> — the card has at least 3 previous payments and the current amount is more than 3 times their average;</li>
+      <li><code>GEO</code> — the previous payment was in another city and less than 600 seconds have passed since (“impossible travel”).</li>
     </ul>
-    <p>For a major event <code>#i karta: BAYROQ1,BAYROQ2</code> subtract (i is a sequence number starting with 1). If nothing is found , <code>Shubhali tranzaksiya yo‘q</code>.</p>
-    <p><b>Suggestion:</b> <code>tarix = {}</code> for each card in the dictionary <code>(summa, sek, shahar)</code> save the list; check out <b>then</b> Add the current event.</p>
+    <p>For a flagged event print <code>#i karta: BAYROQ1,BAYROQ2</code> (i is the ordinal number starting from 1). If nothing is found — <code>Shubhali tranzaksiya yo‘q</code>.</p>
+    <p><b>Tip:</b> in a <code>tarix = {}</code> dictionary keep a list of <code>(summa, sek, shahar)</code> for each card; add the current event <b>after</b> the check.</p>
     <div class="w-py" id="py-10" data-title="Fraud detector" data-stdin="7\nA 50 0 Andijon\nA 60 100 Andijon\nA 55 200 Andijon\nA 400 230 Andijon\nB 20 0 Toshkent\nA 50 250 Andijon\nB 25 300 Samarqand" data-rows="16">
     <script type="text/plain" class="kod">
 n = int(input())
@@ -1171,17 +1171,17 @@ for i in range(1, n + 1):
 if not bor:
     print("Shubhali tranzaksiya yo‘q")
     </script></div>
-    <p class="muted" style="margin-bottom:0">Optional: Limit memory Save only the last 20 events for each card (<code>deque(maxlen=20)</code>This is a small model of the state size problem in real systems.</p>
+    <p class="muted" style="margin-bottom:0">Additional (optional): limit the memory — keep only the last 20 events for each card (<code>deque(maxlen=20)</code>). This is a small model of the “state size” problem in real systems.</p>
   </div>
 </section>
 
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="minut"><h4>// REMEMBER IN 1 MINUTE</h4><ol>
-    <li>The flow is infinite and transient; save the state (calculator, deque, μ, M2), not events.</li>
-    <li>Tumbling <code>t // W</code>; sliding <code>deque(maxlen=W)</code>; session pause &gt; G. and M .</li>
-    <li>The EMA: <code>s = αx + (1−α)s</code>and Welford: <code>δ = x−μ; μ += δ/n; M2 += δ(x−μ)</code>.</li>
-    <li>Anomaly: first z = (x−μ) /σ, then refresh; a warm-up period is required.</li>
+    <li>A stream is unbounded and single-pass; keep the state (counter, deque, μ, M2), not the events.</li>
+    <li>Tumbling — <code>t // W</code>; sliding — <code>deque(maxlen=W)</code>; session — gap &gt; G.</li>
+    <li>EWMA: <code>s = αx + (1−α)s</code>; Welford: <code>δ = x−μ; μ += δ/n; M2 += δ(x−μ)</code>.</li>
+    <li>Anomaly: first z = (x−μ)/σ, then update; a warm-up period is needed.</li>
     <li>SQL: <code>LAG()</code>, <code>AVG() OVER (ROWS BETWEEN … PRECEDING AND CURRENT ROW)</code>.</li>
   </ol></div>
   <div class="hayot">
@@ -1201,22 +1201,22 @@ if not bor:
 <section class="sec" data-toc="Review questions" data-sub="Q&A">
   <h2>Review questions</h2>
   <div class="qa-list">
-    <details class="qa"><summary>What are the main differences between batch and stream processing?</summary><p>Batch finite, fully accumulated data, few transitions, delay hours. Stream infinite stream, one transition, limited memory, millisecond delay, result is constantly updated.</p></details>
-    <details class="qa"><summary>Give examples of tumbling, sliding and session windows.</summary><p>Tumbling minute-by-minute report (does not close); sliding the average of the last 5 minutes, deleted on a case-by-case basis; session closes when user activity exceeds pause G (single entry in an app).</p></details>
-    <details class="qa"><summary>Why is the occurrence time and processing time different?</summary><p>Network latency, offline mode, buffering causes events to arrive late. Watermark is the system's estimate of events up to T; it determines when to close a window.</p></details>
-    <details class="qa"><summary>Write the formula for EWMA. How does the value of α affect the result?</summary><p><code>s = αx + (1−α)s</code>The larger α is, the louder it is to adapt quickly to new values; the smaller α is smoother but slower to respond.</p></details>
-    <details class="qa"><summary>How does the Welford algorithm work, and why is it needed?</summary><p>For each new x: n += 1; δ = x − μ; μ += δ/n; M2 += δ(x − μ). The variance is M2/n. It does not store history and is numerically stable.</p></details>
-    <details class="qa"><summary>What are the pitfalls of using a z-score to detect anomalies in flow?</summary><p>Adding the anomaly to statistics before (hiding itself), absence of a warm-up period, σ = 0 state, increase in false signals after drift, ambiguity of k = 3 rule when data is not normally distributed.</p></details>
-    <details class="qa"><summary>What is concept drift, and what are some of the things we can do about it?</summary><p>How the distribution of data changes over time. Features: quality monitoring (MAE, AUC in a stream), retraining by surging window, online training (partial_fit, SGD), drift detectors (ADWIN, DDM, PageHinkley).</p></details>
-    <details class="qa"><summary>How do you write a moving average in SQL?</summary><p><code>AVG(x) OVER (ORDER BY vaqt ROWS BETWEEN k−1 PRECEDING AND CURRENT ROW)</code>for separate calculation by groups; <code>PARTITION BY</code> is added.</p></details>
-    <details class="qa"><summary>Describe the basic components of a real-time system architecture.</summary><p>Sources (app, POS, IoT) → message broker (Kafka) → stream processor (Flink, Spark Structured Streaming) → receivers (alert service, dashboard, DWH/ClickHouse), which is the source of all messages.</p></details>
+    <details class="qa"><summary>What are the main differences between batch and stream processing?</summary><p>Batch — finite, fully collected data, several passes, latency of hours. Stream — an unbounded stream, one pass, limited memory, latency of milliseconds to seconds, a constantly updated result.</p></details>
+    <details class="qa"><summary>Explain tumbling, sliding and session windows with examples.</summary><p>Tumbling — a report for every minute (no overlap); sliding — “the average over the last 5 minutes”, moving with each event; session — closes when user inactivity exceeds the gap G (one visit to an app).</p></details>
+    <details class="qa"><summary>Why are event time and processing time distinguished? What is a watermark?</summary><p>Because of network delay, offline mode or buffering, an event reaches the system later. A watermark is the system’s assumption that “events up to T have arrived”; it determines when to close a window.</p></details>
+    <details class="qa"><summary>Write the EWMA formula. How does the value of α affect the result?</summary><p><code>s = αx + (1−α)s</code>. A larger α adapts quickly to new values and is noisier; a smaller one is smoother but responds late to changes.</p></details>
+    <details class="qa"><summary>How does Welford’s algorithm work and why is it needed?</summary><p>For each new x: n += 1; δ = x − μ; μ += δ/n; M2 += δ(x − μ). The variance is M2/n. It does not store history and is numerically stable.</p></details>
+    <details class="qa"><summary>What pitfalls are there in detecting stream anomalies with z-score?</summary><p>Adding the anomaly to the statistics first (it hides itself), no warm-up period, the σ = 0 case, more false alarms after drift, and the inaccuracy of the k = 3 rule when data is not normally distributed.</p></details>
+    <details class="qa"><summary>What is concept drift? What measures counter it?</summary><p>A change in the data distribution over time. Measures: quality monitoring (tracking MAE, AUC on the stream), retraining over a sliding window, online learning (partial_fit, SGD), drift detectors (ADWIN, DDM, Page–Hinkley).</p></details>
+    <details class="qa"><summary>How is a sliding average written in SQL?</summary><p><code>AVG(x) OVER (ORDER BY vaqt ROWS BETWEEN k−1 PRECEDING AND CURRENT ROW)</code>; to compute it separately per group, <code>PARTITION BY</code> is added.</p></details>
+    <details class="qa"><summary>Name the main parts of a real-time system architecture.</summary><p>Sources (app, POS, IoT) → message broker (Kafka) → stream processor (Flink, Spark Structured Streaming) → sinks (alerting service, dashboard, DWH/ClickHouse).</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Independent work" data-sub="Assignment">
   <h2>Independent work</h2>
-  <p>The subject of independent education in the science program is: <b>Learn the basic steps of data mining (KDD) and create practical examples.</b> (5 hours)</p>
-  <p>The current task in your option <b>Stages of CDD</b> specify: (1) selection which events and fields are retrieved; (2) initial processing delayed/repeated events, blank values; (3) transformation window type and length; (4) data mining rule, z-score or online model; (5) evaluation false signals, precision/recall. Write a synthetic flow generator and detector in Python, and give the results with tables and graphs.</p>
+  <p>Independent study topic from the course syllabus: <b>“Studying the main stages of the data mining process (KDD – Knowledge Discovery in Databases) and preparing practical examples.”</b> (5 hours).</p>
+  <p>Formalize the streaming task of your variant by the <b>KDD stages</b>: (1) selection — which events and fields are taken; (2) preprocessing — late/duplicate events, missing values; (3) transformation — window type and length; (4) data mining — a rule, z-score or online model; (5) evaluation — false alarms, precision/recall. Write a synthetic stream generator and a detector in Python and present the results in a table and a chart.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
   ["Payme: bitta karta to‘lovlari oqimida sirpanuvchi oyna (W = 20) va z-score bilan anomaliya detektori; k = 2, 3, 4 uchun precision/recall jadvali.",
    "Toshkent metrosi: 5 ta bekat turniket oqimi; har 5 daqiqalik tumbling oynada yuklama va «tirbandlik» ogohlantirishi (o‘rtachadan 2 baravar ko‘p).",
@@ -1233,24 +1233,24 @@ if not bor:
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
-    <tr><td>The stages of the KDD are fully and accurately described in the variant example</td><td>1</td></tr>
-    <tr><td>Stream generator and window logic are correct, memory is limited (generator, deque, online statistics)</td><td>2</td></tr>
-    <tr><td>Detector or model results evaluated (precision, recall or MAE), impact of parameters analyzed</td><td>1</td></tr>
-    <tr><td>Graph, table and summary; code annotated</td><td>1</td></tr>
+    <tr><td>The KDD stages are fully and clearly set out on the variant’s example</td><td>1</td></tr>
+    <tr><td>The stream generator and window logic are correct, memory is bounded (generator, deque, online statistics)</td><td>2</td></tr>
+    <tr><td>The detector or model results are evaluated (precision, recall or MAE), the effect of parameters is analysed</td><td>1</td></tr>
+    <tr><td>Chart, table and conclusions; the code is commented</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Summary" data-sub="Wrap-up">
   <h2>Summary</h2>
   <div class="takeaways">
-    <div><b>Nature of the stream</b>Infinite, transient, finite memory is stored by states, not events.</div>
-    <div><b>The windows</b>Tumbling (t // W), sliding (deque), session (pause) is used &gt; G) is selected according to the task.</div>
-    <div><b>The time</b>Event time ≠ processing time; delays are controlled by watermark.</div>
-    <div><b>Statistics on the Internet</b>EWMA and Welford give the mean and the dispersion in a single pass.</div>
-    <div><b>The anomaly</b>z = (x − μ) /σ; first estimate, then update; warming period and k compromise.</div>
-    <div><b>SQL flow analyzer</b>GROUP BY the minute, LAG(), AVG() OVER (ROWS ...) in the flow results table.</div>
-    <div><b>Drifting</b>The model is obsolete: monitoring and predict-then-update are required.</div>
-    <div><b>Rules + model</b>Real detectors combine simple rules (frequency, geo) and a statistical model.</div>
+    <div><b>Nature of a stream</b>Unbounded, single-pass, limited memory — state is kept, not events.</div>
+    <div><b>Windows</b>Tumbling (t // W), sliding (deque), session (gap &gt; G) — chosen according to the task.</div>
+    <div><b>Time</b>Event time ≠ processing time; delays are handled with a watermark.</div>
+    <div><b>Online statistics</b>EWMA and Welford give the mean and variance in one pass.</div>
+    <div><b>Anomaly</b>z = (x − μ)/σ; evaluate first, then update; warm-up period and the k trade-off.</div>
+    <div><b>SQL stream analysis</b>GROUP BY minute, LAG(), AVG() OVER (ROWS …) — on the table of stream results.</div>
+    <div><b>Drift</b>A model grows stale: monitoring and online updating (predict-then-update) are required.</div>
+    <div><b>Rules + model</b>Real detectors combine simple rules (velocity, geo) with a statistical model.</div>
   </div>
 </section>
 <section class="final" id="natija">

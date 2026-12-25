@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/07_Malumotlarni_intellektual_tahlil_qilishda_OLAP_texnologiyasin.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/1_Maruza_darslari/07_Malumotlarni_intellektual_tahlil_qilishda_OLAP_texnologiyasin.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/1_Maruza_darslari/07_Malumotlarni_intellektual_tahlil_qilishda_OLAP_texnologiyasin.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/1_Maruza_darslari/07_Malumotlarni_intellektual_tahlil_qilishda_OLAP_texnologiyasin.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/07_Malumotlarni_intellektual_tahlil_qilishda_OLAP_texnologiyasin.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "M07", "kind": "maruza", "num": 7, "prog": "dwdm", "title": "在智能数据分析中应用OLAP技术与多维分析", "lead": "Korzinka 连锁的总监在屏幕上看到一个数字：“2026 年销售额”。然后他把这个数字<b>按季度展开</b>，只保留<b>电子产品</b>，选出<b>安集延和费尔干纳</b>，再把表格<b>旋转</b>——这一切只需几秒。这就是 OLAP 立方体的工作。今天你将在模拟器中手工执行立方体操作（slice、dice、roll-up、drill-down、pivot），写出它们的 SQL 等价语句，并学习设计立方体——维度、层次结构、星型和雪花模式。", "duration": "2 个学时（80 分钟）", "goals": ["你能够定义OLAP操作（roll-up/drill-up、drill-down、slice、dice、pivot），并为每种操作写出等价的SQL", "你能够把数据立方体想象为立方体块（cuboid）格，并计算n个维度下的cuboid数量", "你能够运用维度、度量（measure）、层次结构和粒度（grain）等概念，设计星型、雪花和星系模式", "你能够把度量分为可加 / 半可加 / 不可加，以及分布式 / 代数式 / 整体式", "你能够用SQL实现缓慢变化维度（SCD 1、2、3型）", "你能够解释ROLAP、MOLAP、HOLAP的区别，以及OLAP与BI工具的集成"], "plan": ["OLAP操作：drill-up、slice、dice、roll-up", "数据立方体（data cube）与维度建模", "OLAP与BI系统的集成"], "file": "07_Malumotlarni_intellektual_tahlil_qilishda_OLAP_texnologiyasin.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M07", "kind": "maruza", "num": 7, "prog": "dwdm", "title": "在智能数据分析中应用OLAP技术与多维分析", "lead": "Korzinka 连锁超市的总经理在屏幕上看到一个数字：“2026 年销售额”。随后他把这个数字<b>按季度展开</b>，只保留<b>电子产品</b>，选择<b>安集延和费尔干纳</b>，再把表格<b>旋转</b>——这一切只需几秒钟。这就是 OLAP 立方体的工作。今天你将在模拟器中亲手执行立方体操作（slice、dice、roll-up、drill-down、pivot），写出它们的 SQL 等价语句，并学习设计立方体：维度、层次结构、星型模式和雪花模式。", "duration": "2 个学时（80 分钟）", "goals": ["定义OLAP操作（roll-up/drill-up、drill-down、slice、dice、pivot），并为每种操作写出等价的SQL", "把数据立方体想象为立方体块（cuboid）格，并计算n个维度下的cuboid数量", "运用维度、度量（measure）、层次结构和粒度（grain）等概念，设计星型、雪花和星系模式", "把度量分为可加 / 半可加 / 不可加，以及分布式 / 代数式 / 整体式", "用SQL实现缓慢变化维度（SCD 1、2、3型）", "解释ROLAP、MOLAP、HOLAP的区别，以及OLAP与BI工具的集成"], "plan": ["OLAP操作：drill-up、slice、dice、roll-up", "数据立方体（data cube）与维度建模", "OLAP与BI系统的集成"], "file": "07_Malumotlarni_intellektual_tahlil_qilishda_OLAP_texnologiyasin.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
@@ -633,22 +633,22 @@ code{color:var(--accent)}
 <header class="hero">
   <span class="kicker">讲座 · 数据仓库 · 数据挖掘</span>
   <h1 class="uzun">在智能数据分析中应用OLAP技术与多维分析</h1>
-  <p class="lead">Korzinka 连锁的总监在屏幕上看到一个数字：“2026 年销售额”。然后他把这个数字<b>按季度展开</b>，只保留<b>电子产品</b>，选出<b>安集延和费尔干纳</b>，再把表格<b>旋转</b>——这一切只需几秒。这就是 OLAP 立方体的工作。今天你将在模拟器中手工执行立方体操作（slice、dice、roll-up、drill-down、pivot），写出它们的 SQL 等价语句，并学习设计立方体——维度、层次结构、星型和雪花模式。</p>
+  <p class="lead">Korzinka 连锁超市的总经理在屏幕上看到一个数字：“2026 年销售额”。随后他把这个数字<b>按季度展开</b>，只保留<b>电子产品</b>，选择<b>安集延和费尔干纳</b>，再把表格<b>旋转</b>——这一切只需几秒钟。这就是 OLAP 立方体的工作。今天你将在模拟器中亲手执行立方体操作（slice、dice、roll-up、drill-down、pivot），写出它们的 SQL 等价语句，并学习设计立方体：维度、层次结构、星型模式和雪花模式。</p>
   <div class="meta">
     <span class="chip">:ik-kitob: <b>讲座 7</b></span>
     <span class="chip">⏱ <b>2 学时（80 分钟）</b></span>
-    <span class="chip">:ik-baza: <b>SQL 与 Python</b> · 在浏览器中</span>
-    <span class="chip">⚡ 切分、展开、旋转立方体</span>
+    <span class="chip">:ik-baza: <b>SQL 和 Python</b> · 在浏览器中</span>
+    <span class="chip">⚡ 切片、展开、旋转立方体</span>
   </div>
   <div class="num">07</div>
 </header>
-<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将…</h4><ul class="clean"><li>你能够定义OLAP操作（roll-up/drill-up、drill-down、slice、dice、pivot），并为每种操作写出等价的SQL</li><li>你能够把数据立方体想象为立方体块（cuboid）格，并计算n个维度下的cuboid数量</li><li>你能够运用维度、度量（measure）、层次结构和粒度（grain）等概念，设计星型、雪花和星系模式</li><li>你能够把度量分为可加 / 半可加 / 不可加，以及分布式 / 代数式 / 整体式</li><li>你能够用SQL实现缓慢变化维度（SCD 1、2、3型）</li><li>你能够解释ROLAP、MOLAP、HOLAP的区别，以及OLAP与BI工具的集成</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>OLAP操作：drill-up、slice、dice、roll-up</li><li>数据立方体（data cube）与维度建模</li><li>OLAP与BI系统的集成</li></ol></div></div><div class="pyto"><p>把立方体想象成魔方：每个面是一个维度（时间、地区、类别），每个小方块里是一个数字（销售额）。Slice——切出一层；dice——切出一个更小的立方体；roll-up——把小方块合并成更大的块。</p></div></section>
+<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将能够…</h4><ul class="clean"><li>定义OLAP操作（roll-up/drill-up、drill-down、slice、dice、pivot），并为每种操作写出等价的SQL</li><li>把数据立方体想象为立方体块（cuboid）格，并计算n个维度下的cuboid数量</li><li>运用维度、度量（measure）、层次结构和粒度（grain）等概念，设计星型、雪花和星系模式</li><li>把度量分为可加 / 半可加 / 不可加，以及分布式 / 代数式 / 整体式</li><li>用SQL实现缓慢变化维度（SCD 1、2、3型）</li><li>解释ROLAP、MOLAP、HOLAP的区别，以及OLAP与BI工具的集成</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>OLAP操作：drill-up、slice、dice、roll-up</li><li>数据立方体（data cube）与维度建模</li><li>OLAP与BI系统的集成</li></ol></div></div><div class="pyto"><p>把立方体想象成魔方：每个面是一个维度（时间、地区、类别），每个小方块里是一个数字（销售额）。Slice——切出一层；dice——切出一个更小的立方体；roll-up——把小方块合并成更大的块。</p></div></section>
 <div class="hook"><b class="q">从一个数字到144个数字——只需点3下</b><p>在Excel里手工汇总12个月 × 4个州 × 3个类别的销售表，需要几个小时和几十个公式。而在BI工具里只需动动鼠标：点击“年”——季度展开（<b>drill-down</b>），选择“Elektronika”（电子产品）（<b>slice</b>），选中两个州（<b>dice</b>），互换行和列（<b>pivot</b>）。幕后运行的模型就是<b>多维数据立方体</b>。它的奥秘就在这一课。</p></div>
 
 <section class="sec" data-toc="关键术语" data-sub="术语表">
   <h2>关键术语</h2>
   <p class="lead-p">先自己回忆一下术语的含义，再点击卡片核对。</p>
-  <div class="w-flip" data-title="10个基本术语"><script type="application/json">
+  <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
    {"t":"数据立方体（data cube）","d":"按多个维度查看数据的模型。每个单元格是一组维度取值组合对应的度量（例如 Q2 × Andijon × 电子产品 → 3.4亿苏姆）。"},
    {"t":"O‘lchov (dimension)","d":"分析的视角：时间、地区、产品、客户。维度表中保存它的属性。"},
@@ -670,15 +670,15 @@ code{color:var(--accent)}
 
   <div class="table-wrap"><div class="cap">表7.1. 主要OLAP操作及其SQL等价形式</div>
   <table><thead><tr><th>操作</th><th>作用</th><th>示例</th><th>SQL中的含义</th></tr></thead><tbody>
-    <tr><td><b>Roll-up</b>（drill-up）</td><td>沿层次结构向上或去掉一个维度进行汇总</td><td>月 → 季度；市 → 地区</td><td><code>GROUP BY</code>中使用更粗的列（季度）或更少的列</td></tr>
-    <tr><td><b>Drill-down</b></td><td>下钻到更详细的层级</td><td>季度 → 月</td><td>向<code>GROUP BY</code>中加入更细的列（月）</td></tr>
+    <tr><td><b>Roll-up</b>（drill-up）</td><td>沿层次结构向上或去掉一个维度进行汇总</td><td>月 → 季度；市 → 地区</td><td>在 <code>GROUP BY</code> 中使用更粗的列（季度）或更少的列</td></tr>
+    <tr><td><b>Drill-down</b></td><td>下钻到更详细的层级</td><td>季度 → 月</td><td>向 <code>GROUP BY</code> 中添加更细的列（月份）</td></tr>
     <tr><td><b>Slice</b></td><td>把一个维度固定为一个值</td><td>类别 = 电子产品</td><td><code>WHERE kategoriya = 'Elektronika'</code></td></tr>
     <tr><td><b>Dice</b></td><td>在多个维度上选取子集</td><td>Q1–Q2 × {Toshkent, Andijon} × {电子产品, 服装}</td><td><code>WHERE chorak IN (…) AND viloyat IN (…) AND …</code></td></tr>
     <tr><td><b>Pivot</b></td><td>互换坐标轴</td><td>行中的州 ↔ 列中的季度</td><td>条件聚合：<code>SUM(CASE WHEN …)</code></td></tr>
   </tbody></table></div>
 
   <h3>模拟器：手动操作OLAP立方体</h3>
-  <p>立方体：<b>时间</b>（月 → 季度 → 年）× <b>地区</b>（州 → 经济区）× <b>类别</b>；单元格中的值是2026年的销售额（百万苏姆，教学数据）。点击筹码选择或取消取值（dice），用↑/↓做roll-up / drill-down，用“Slice”切出一层，用“Pivot”互换坐标轴。下方会写出每一步对应的SQL。</p>
+  <p>立方体：<b>时间</b>（月 → 季度 → 年）× <b>地区</b>（州 → 经济区）× <b>类别</b>；单元格中的值是 2026 年的销售额（百万苏姆，教学数据）。点击标签选择或移除值（dice），用 ↑/↓ 做 roll-up / drill-down，用“Slice”切出一层，用“Pivot”交换坐标轴。下方会给出每一步的 SQL 等价语句。</p>
   <div class="card" id="m07-cube">
     <style>
       #m07-cube{border:1px solid rgba(245,184,61,.4);background:linear-gradient(160deg,rgba(245,184,61,.07),rgba(79,209,197,.05))}
@@ -927,9 +927,9 @@ GROUP BY h.viloyat, k.kategoriya;
           <line x1="120" y1="185" x2="320" y2="215"/><line x1="320" y1="185" x2="320" y2="215"/><line x1="520" y1="185" x2="320" y2="215"/>
         </g>
         <rect x="270" y="18" width="100" height="26" rx="8" fill="#F5B83D" fill-opacity=".3" stroke="#F5B83D"/><text x="320" y="36">()  apex</text>
-        <rect x="120" y="93" width="100" height="24" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="170" y="110">(时间)</text>
+        <rect x="120" y="93" width="100" height="24" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="170" y="110">（时间）</text>
         <rect x="270" y="93" width="100" height="24" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="320" y="110">(地区)</text>
-        <rect x="420" y="93" width="100" height="24" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="470" y="110">(产品)</text>
+        <rect x="420" y="93" width="100" height="24" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="470" y="110">（产品）</text>
         <rect x="50" y="163" width="140" height="24" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="120" y="180">(时间, 地区)</text>
         <rect x="245" y="163" width="150" height="24" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="320" y="180">(时间, 产品)</text>
         <rect x="440" y="163" width="160" height="24" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="520" y="180">(地区, 产品)</text>
@@ -949,7 +949,7 @@ GROUP BY h.viloyat, k.kategoriya;
       <li><b>整体式</b>：没有大小有限的中间结果——<code>MEDIAN</code>、众数、排名。对立方体来说代价最高。</li>
     </ul></div>
     <div class="card"><h4 style="margin-top:0;color:var(--accent-2)">按可加性（Kimball）</h4><ul>
-      <li><b>可加</b>：可在所有维度上求和——销售额、销售件数。</li>
+      <li><b>可加型</b>：可沿所有维度求和——销售额、销售件数。</li>
       <li><b>半可加</b>：在某些维度上不能求和——银行卡余额、仓库库存（不能按时间相加，取平均值或最后一个值）。</li>
       <li><b>不可加</b>：完全不能求和——百分比、比率、价格。必须根据总和与数量重新计算。</li>
     </ul></div>
@@ -1000,7 +1000,7 @@ GROUP BY h.viloyat, k.kategoriya;
   <div class="table-wrap"><div class="cap">表7.3. SCD类型</div>
   <table><thead><tr><th>类型</th><th>方法</th><th>结果</th></tr></thead><tbody>
     <tr><td>0型</td><td>属性永不改变</td><td>出生日期这类“固定”的值</td></tr>
-    <tr><td>1型</td><td>覆盖旧值（UPDATE）</td><td>历史丢失：3月的购买也变成“Toshkent”</td></tr>
+    <tr><td>类型 1</td><td>覆盖旧值（UPDATE）</td><td>历史丢失：3月的购买也变成“Toshkent”</td></tr>
     <tr><td>2型</td><td>新增一行（新的代理键）+ 有效期</td><td>完整历史：3月——Andijon，4月——Toshkent</td></tr>
     <tr><td>3型</td><td>附加列：<code>oldingi_viloyat</code></td><td>只保留前一个值</td></tr>
   </tbody></table></div>
@@ -1072,7 +1072,7 @@ WHERE   ( [Vaqt].[2026].[Q2], [Kategoriya].[Elektronika] )   <span class="tc">--
 O‘sish %   = DIVIDE( [Savdo] - [Savdo o‘tgan yil], [Savdo o‘tgan yil] )</pre>
 
   <h3>用SQL窗口函数做BI计算</h3>
-  <p>仪表板上的“累计总和”“较上月增长”“各州排名”等指标，是用SQL的<b>窗口函数</b>（window functions）计算的。试着修改计算。</p>
+  <p>仪表板上的“累计总额”“环比上月增长”“各州排名”等指标，是用 SQL 的<b>窗口函数</b>（window functions）计算的。试着改一改计算方式。</p>
   <div class="w-sql" data-title="Running total、LAG和RANK" data-rows="14">
   <script type="text/plain" class="baza">
 CREATE TABLE oylik(oy TEXT, viloyat TEXT, savdo INTEGER);
@@ -1214,7 +1214,7 @@ print(df.groupby("chorak")["summa"].agg(["sum", "mean", "count"]))
   ["Uzum Market订单：时间 × 卖家 × 类别 × 州","Korzinka收银小票：日期 × 门店 × 商品 × 促销","Payme支付：时间 × 服务商 × 地区 × 渠道","Humo银行卡交易：时间 × 银行 × MCC类别 × 地区","Toshkent地铁客流：小时 × 站点 × 线路 × 支付方式","hh.uz vakansiyalari: oy × soha × shahar × tajriba darajasi","大学成绩：学期 × 院系 × 课程 × 教师","my.gov.uz arizalari: kun × xizmat × hudud × holat","门诊就诊：日期 × 医生 × 科室 × 诊断组","移动运营商流量：小时 × 资费 × 地区 × 服务类型","Makro供应商：周 × 供应商 × 仓库 × 类别","出租车行程：小时 × 区 × 费率 × 支付方式"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
-  <table><thead><tr><th>标准</th><th>分数</th></tr></thead><tbody>
+  <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
     <tr><td>粒度、维度和事实确定正确，并标明了可加性</td><td>1</td></tr>
     <tr><td>星型、雪花和星系模式绘制正确</td><td>1</td></tr>
     <tr><td>已创建模式并录入测试数据</td><td>1</td></tr>
@@ -1230,7 +1230,7 @@ print(df.groupby("chorak")["summa"].agg(["sum", "mean", "count"]))
     <div><b>立方体 = 格</b>cuboid数量为2ⁿ或∏(L<sub>i</sub> + 1)；apex是总计，基础cuboid最详细。</div>
     <div><b>ROLLUP / CUBE</b>小计；在SQLite中用UNION ALL模拟。</div>
     <div><b>度量类型</b>分布式 / 代数式 / 整体式，以及可加 / 半可加 / 不可加。</div>
-    <div><b>设计</b>过程 → 粒度 → 维度 → 事实。</div>
+    <div><b>设计步骤</b>业务过程 → 粒度 → 维度 → 事实。</div>
     <div><b>模式</b>星型——简单且快；雪花——规范化；星系——多个事实表。</div>
     <div><b>SCD</b>历史重要时——2型：新增一行 + 有效期。</div>
     <div><b>BI</b>ROLAP/MOLAP/HOLAP、语义层、MDX/DAX、窗口函数和仪表板。</div>

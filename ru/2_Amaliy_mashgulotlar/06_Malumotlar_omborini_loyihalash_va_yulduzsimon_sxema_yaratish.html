@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A06", "kind": "amaliy", "num": 6, "prog": "dwdm", "title": "Проектирование хранилища данных и создание звездообразной схемы (Star Schema)", "lead": "Без карты шахты шахтёры заблудятся. «Карта» хранилища данных — его схема. Сегодня из чеков Korzinka, Makro и Havas построим полноценную <b>схему «звезда»</b> (star schema): в центре факт продаж, вокруг измерения даты, магазина, товара и клиента. Суррогатные ключи, «зернистость» (grain), генерация измерения даты с помощью SQL и <b>SCD типа 2</b>, сохраняющий историю при переезде клиента, — всё в SQLite прямо в браузере.", "duration": "2 академических часа (80 минут)", "goals": ["Вы можете использовать четырехступенчатый метод проектирования Kimball (бизнес-процесс → зерна → измерения → факты)", "Вы можете правильно выделить атрибуты в плоской граничной таблице на фактологическую и метрическую", "вы можете создавать таблицы измерений с суррогатным ключом и полное число измерений (с рекурсивным CTE)", "Вы можете загрузить таблицу фактов из staging-таблицы с помощью поиска ключей по размеру", "Вы можете писать аналитические запросы JOIN + GROUP BY на звездной схеме", "Вы можете различать типы 1 и 2 медленно изменяющихся измерений (SCD), а также выполнить тип 2 в SQL"], "plan": ["Проектирование хранилища данных и создание звездообразной схемы (Star Schema)"], "file": "06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A06", "kind": "amaliy", "num": 6, "prog": "dwdm", "title": "Проектирование хранилища данных и создание звездообразной схемы (Star Schema)", "lead": "Без карты шахты шахтёры заблудятся. «Карта» хранилища данных — его схема. Сегодня из чеков Korzinka, Makro и Havas построим полноценную <b>схему «звезда»</b> (star schema): в центре факт продаж, вокруг измерения даты, магазина, товара и клиента. Суррогатные ключи, «зернистость» (grain), генерация измерения даты с помощью SQL и <b>SCD типа 2</b>, сохраняющий историю при переезде клиента, — всё в SQLite прямо в браузере.", "duration": "2 академических часа (80 минут)", "goals": ["применять четырёхшаговый метод размерного проектирования Кимболла (бизнес-процесс → grain → измерения → факты)", "правильно распределять атрибуты плоской таблицы чеков по таблицам фактов и измерений", "создавать таблицы измерений с суррогатными ключами и полное измерение даты (с помощью рекурсивного CTE)", "загружать таблицу фактов из staging-таблицы, подбирая ключи в измерениях (lookup)", "писать аналитические запросы JOIN + GROUP BY по схеме «звезда»", "различать 1-й и 2-й типы медленно меняющихся измерений (SCD) и реализовывать 2-й тип на SQL"], "plan": ["Проектирование хранилища данных и создание звездообразной схемы (Star Schema)"], "file": "06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Содержание"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>Хранилища данных и интеллектуальный анализ данных</span></a>
@@ -642,8 +642,8 @@ code{color:var(--accent)}
   </div>
   <div class="num">06</div>
 </header>
-<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы…</h4><ul class="clean"><li>Вы можете использовать четырехступенчатый метод проектирования Kimball (бизнес-процесс → зерна → измерения → факты)</li><li>Вы можете правильно выделить атрибуты в плоской граничной таблице на фактологическую и метрическую</li><li>вы можете создавать таблицы измерений с суррогатным ключом и полное число измерений (с рекурсивным CTE)</li><li>Вы можете загрузить таблицу фактов из staging-таблицы с помощью поиска ключей по размеру</li><li>Вы можете писать аналитические запросы JOIN + GROUP BY на звездной схеме</li><li>Вы можете различать типы 1 и 2 медленно изменяющихся измерений (SCD), а также выполнить тип 2 в SQL</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Проектирование хранилища данных и создание звездообразной схемы (Star Schema)</li></ol></div></div><div class="pyto"><p>Никогда не начинайте свой проект с таблицы. <b>Одна строка таблицы фактов это ...</b>Например: "Позиция одного продукта в одном конце". До тех пор, пока мы не получим данное выражение (зерно), все остальное - дом на песке.</p></div></section>
-<div class="hook"><b class="q">Почему вместо одной таблицы с 50 столбцами мы получили 5?</b><p>Все чеки можно хранить в одной большой таблице с адресом магазина, описанием товара и данными о клиентах. Но тогда надпись "Корзинка" в Ташкенте будет повторяться на миллионах строк, если изменится формат магазина - придется обновлять миллионы строк, а аналитик потеряется среди 50 столбцов. <b>цифры</b> (количество, сумма) в центральной таблице фактов <b>контекст</b> В результате получается хранилище, которое быстро и легко запоминается инструментами интеллектуального анализа.</p></div>
+<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы сможете…</h4><ul class="clean"><li>применять четырёхшаговый метод размерного проектирования Кимболла (бизнес-процесс → grain → измерения → факты)</li><li>правильно распределять атрибуты плоской таблицы чеков по таблицам фактов и измерений</li><li>создавать таблицы измерений с суррогатными ключами и полное измерение даты (с помощью рекурсивного CTE)</li><li>загружать таблицу фактов из staging-таблицы, подбирая ключи в измерениях (lookup)</li><li>писать аналитические запросы JOIN + GROUP BY по схеме «звезда»</li><li>различать 1-й и 2-й типы медленно меняющихся измерений (SCD) и реализовывать 2-й тип на SQL</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Проектирование хранилища данных и создание звездообразной схемы (Star Schema)</li></ol></div></div><div class="pyto"><p>Никогда не начинайте проектирование с таблиц. Сначала напишите одно предложение: <b>«Одна строка таблицы фактов — это …»</b>. Например: «одна товарная позиция в одном чеке». Пока это предложение (grain) не ясно, всё остальное — дом на песке.</p></div></section>
+<div class="hook"><b class="q">Почему 5 таблиц вместо одной с 50 столбцами?</b><p>Все чеки можно хранить в одной большой таблице вместе с адресом магазина, описанием товара и данными клиента. Но тогда запись «Korzinka в Ташкенте» повторяется в миллионах строк, при смене формата магазина нужно обновлять миллионы строк, а аналитик путается в 50 столбцах. Схема «звезда» изящно решает эту проблему: <b>числа</b> (количество, сумма) — в центральной таблице фактов, а <b>контекст</b> (когда, где, что, кто) — в окружающих её таблицах измерений. В итоге получается быстрое, понятное и «любимое» BI-инструментами хранилище.</p></div>
 
 <section class="sec" data-toc="Ключевые понятия" data-sub="Глоссарий">
   <h2>Ключевые понятия</h2>
@@ -663,31 +663,31 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Теоретическая справка" data-sub="Повторение">
   <h2>Теоретическая справка</h2>
-  <p>В своей книге "The Data Warehouse Toolkit" Р. Кимбалл и М. Росс разделили масштабируемое проектирование на четыре этапа, которые мы сегодня рассмотрим:</p>
-  <div class="table-wrap"><div class="cap">Таблица 6.1 Четыре шага Кимбалла на примере Корзинки</div>
+  <p>Р. Кимболл и М. Росс в книге «The Data Warehouse Toolkit» делят размерное проектирование на четыре шага. Сегодня мы работаем именно по этим шагам:</p>
+  <div class="table-wrap"><div class="cap">Таблица 6.1. 4 шага Кимболла на примере Korzinka</div>
   <table><thead><tr><th>Шаг</th><th>Вопрос</th><th>Наш ответ</th></tr></thead><tbody>
-    <tr><td>1 . Бизнес-процесс</td><td>Какую активность мы измеряем?</td><td>Розничная торговля в магазинах (кассовые чеки)</td></tr>
-    <tr><td>2 . Зерноватость (зерно)</td><td>Что такое ряд фактов?</td><td>Позиция одного продукта в одном чеке</td></tr>
-    <tr><td>3 . Измерения</td><td>Когда, где, что и кто?</td><td>dim_data, dim_dokon, dim_product, dim_mijoz (продукт или клиент)</td></tr>
-    <tr><td>4 . Факты</td><td>Что мы измеряем?</td><td>число, сумма (аддитивная); chek_id деградационный размер</td></tr>
+    <tr><td>1. Бизнес-процесс</td><td>Какую деятельность измеряем?</td><td>Розничные продажи в магазинах (кассовые чеки)</td></tr>
+    <tr><td>2. Гранулярность (grain)</td><td>Что такое строка факта?</td><td>Одна товарная позиция в одном чеке</td></tr>
+    <tr><td>3. Измерения</td><td>Когда, где, что, кто?</td><td>dim_sana, dim_dokon, dim_mahsulot, dim_mijoz</td></tr>
+    <tr><td>4. Факты</td><td>Что измеряем?</td><td>soni, summa (аддитивные); chek_id — вырожденное измерение</td></tr>
   </tbody></table></div>
   <figure class="fig">
-    <svg viewBox="0 0 680 300" role="img" aria-label="Схема звездочкой для торговли корзинками">
+    <svg viewBox="0 0 680 300" role="img" aria-label="Схема «звезда» для продаж Korzinka">
       <g font-family="JetBrains Mono, monospace" font-size="11">
         <g stroke="#8C836F" stroke-width="2"><line x1="340" y1="150" x2="120" y2="60"/><line x1="340" y1="150" x2="560" y2="60"/><line x1="340" y1="150" x2="120" y2="245"/><line x1="340" y1="150" x2="560" y2="245"/></g>
         <rect x="250" y="88" width="180" height="128" rx="10" fill="#241d10" stroke="#F5B83D" stroke-width="2"/>
         <text x="340" y="106" fill="#F5B83D" text-anchor="middle" font-weight="700">fakt_savdo</text>
-        <text x="262" y="126" fill="#C8BEA8">date_key (ФК)</text><text x="262" y="141" fill="#C8BEA8">dokon_key (FK)</text><text x="262" y="156" fill="#C8BEA8">product_key (FK)</text><text x="262" y="171" fill="#C8BEA8">client_key (FK)</text>
-        <text x="262" y="187" fill="#8C836F">чек_id (деген.)</text><text x="262" y="204" fill="#4FD1C5">soni, summa</text>
-        <rect x="20" y="20" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="120" y="38" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_sana</text><text x="32" y="56" fill="#C8BEA8">date_key (PK) 20260403</text><text x="32" y="72" fill="#C8BEA8">месяц, квартал, год</text><text x="32" y="88" fill="#C8BEA8">выходный день недели</text>
-        <rect x="460" y="20" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="560" y="38" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_dokon</text><text x="472" y="56" fill="#C8BEA8">dokon_key (PK)</text><text x="472" y="72" fill="#C8BEA8">наименование города</text><text x="472" y="88" fill="#C8BEA8">формат</text>
-        <rect x="20" y="205" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="120" y="223" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_mahsulot</text><text x="32" y="241" fill="#C8BEA8">product_key (PK)</text><text x="32" y="257" fill="#C8BEA8">наименование , категория</text><text x="32" y="273" fill="#C8BEA8">brend</text>
-        <rect x="460" y="205" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="560" y="223" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_mijoz (SCD2)</text><text x="472" y="241" fill="#C8BEA8">client_key (PK), карта</text><text x="472" y="257" fill="#C8BEA8">имя, город</text><text x="472" y="273" fill="#C8BEA8">valid_from/to, текущий</text>
+        <text x="262" y="126" fill="#C8BEA8">sana_key  (FK)</text><text x="262" y="141" fill="#C8BEA8">dokon_key (FK)</text><text x="262" y="156" fill="#C8BEA8">mahsulot_key (FK)</text><text x="262" y="171" fill="#C8BEA8">mijoz_key (FK)</text>
+        <text x="262" y="187" fill="#8C836F">chek_id (вырожд.)</text><text x="262" y="204" fill="#4FD1C5">soni, summa</text>
+        <rect x="20" y="20" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="120" y="38" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_sana</text><text x="32" y="56" fill="#C8BEA8">sana_key (PK) 20260403</text><text x="32" y="72" fill="#C8BEA8">oy, chorak, yil</text><text x="32" y="88" fill="#C8BEA8">hafta_kuni, dam_olish</text>
+        <rect x="460" y="20" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="560" y="38" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_dokon</text><text x="472" y="56" fill="#C8BEA8">dokon_key (PK)</text><text x="472" y="72" fill="#C8BEA8">nom, shahar</text><text x="472" y="88" fill="#C8BEA8">формат</text>
+        <rect x="20" y="205" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="120" y="223" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_mahsulot</text><text x="32" y="241" fill="#C8BEA8">mahsulot_key (PK)</text><text x="32" y="257" fill="#C8BEA8">nom, kategoriya</text><text x="32" y="273" fill="#C8BEA8">brend</text>
+        <rect x="460" y="205" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="560" y="223" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_mijoz (SCD2)</text><text x="472" y="241" fill="#C8BEA8">mijoz_key (PK), karta</text><text x="472" y="257" fill="#C8BEA8">имя, город</text><text x="472" y="273" fill="#C8BEA8">valid_from/to, joriy</text>
       </g>
     </svg>
-    <figcaption>Рисунок 6.1. Звездная схема для розничной торговли: факт в центре, четыре измерения на лунах.</figcaption>
+    <figcaption>Рис. 6.1. Схема «звезда» для розничных продаж: факт в центре, четыре измерения на «лучах».</figcaption>
   </figure>
-  <div class="callout info"><span class="ct">Знаете ли вы?</span><p>Данные имеются практически в каждом хранилище , и они <b>предварительно генерируется</b> (например, ~ 15 000 строк на 20002040 год). Он также сохраняет знаки, важные для бизнеса, такие как праздники (Навруз, День независимости), финансовый год, дни Рамадана В SQL их не подсчитать с даты.</p></div>
+  <div class="callout info"><span class="ct">Знаете ли вы?</span><p>Измерение даты есть почти в каждом хранилище, и оно <b>генерируется заранее</b> (например, ~15 000 строк на 2000–2040 годы). В нём хранятся и важные для бизнеса признаки — праздники (Навруз, День независимости), финансовый год, дни Рамадана: вычислить их из даты в SQL нельзя.</p></div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
   [{"s":"В таблице фактов обычно больше строк, чем в таблице измерений.","a":true,"e":"Миллионы чеков, но всего несколько сотен магазинов и десятки тысяч товаров."},
    {"s":"Цена продукта (стоимость единицы) является полностью аддитивным показателем.","a":false,"e":"Narxlarni qo‘shish ma’nosiz (noadditiv). Additiv — summa = soni × narx."},
@@ -696,12 +696,12 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="Схема звезды" data-sub="Практическое занятие 6">
+<section class="sec" data-toc="Схема «звезда»" data-sub="Практическое занятие 6">
   <h2>Проектирование хранилища данных и создание звездообразной схемы (Star Schema)</h2>
-  <p class="lead-p">Рабочий план: (1) выделение атрибутов в конструкторе схемы, (2) создание таблиц, (3) загрузка измерений и факта из стажировки, (4) аналитические запросы, (5) SCD 2.</p>
+  <p class="lead-p">План работы: (1) распределить атрибуты в конструкторе схемы, (2) создать таблицы, (3) загрузить измерения и факт из staging, (4) аналитические запросы, (5) SCD 2. Каждый шаг — отдельный виджет.</p>
 
-  <h3>Лаборатория: конструктор схем</h3>
-  <p>Ниже представлены 15 атрибутов, взятых с кассовой границы. Определите каждый из них по факту или одному из четырех измерений. При нажатии Проверка ваша схема будет вычеркнута неправильно расположенные - красным. Совет: Атрибут Число и сложение? Факт; Описание и группировка? Масштаб</p>
+  <h3>Лаборатория: конструктор схемы</h3>
+  <p>Ниже 15 атрибутов из кассового чека. Поместите каждый в факт или в одно из четырёх измерений. По нажатию «Проверить» будет нарисована ваша схема — неверно размещённые выделены красным. Подсказка: атрибут «число и складывается?» — факт; «описание, по которому группируем?» — измерение.</p>
   <div class="card" id="a06-sx">
     <style>
       #a06-sx .a06-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px}
@@ -717,7 +717,7 @@ code{color:var(--accent)}
     <div class="row" style="margin-top:10px"><button class="btn sm primary a06-chk" type="button">:ik-tekshir: Проверить и нарисовать</button> <button class="btn sm a06-ans" type="button">:ik-yechim: Правильная схема</button></div>
     <div class="a06-res"></div>
     <div class="a06-hint"></div>
-    <svg viewBox="0 0 700 330" aria-label="выстроенная вами схема"></svg>
+    <svg viewBox="0 0 700 330" aria-label="построенная вами схема"></svg>
   </div>
   <script>
   (function(){
@@ -760,15 +760,15 @@ code{color:var(--accent)}
   })();
   </script>
 
-  <h3>Типовое задание 1 . Создание и загрузка таблиц со стажировки</h3>
-  <p><b>Ситуация:</b> платы , поступившие из касс <code>stg_chek</code> У нас есть таблица, в которой мы загружаем измерения (с уникальными значениями и суррогатным ключом) и факты (поиск ключей измерений).</p>
+  <h3>Образцовое задание 1. Создание таблиц и загрузка из staging</h3>
+  <p><b>Ситуация:</b> есть плоская таблица <code>stg_chek</code>, поступившая с касс. Из неё загружаем измерения (уникальные значения с суррогатным ключом) и факт («подбирая» ключи измерений).</p>
   <ol class="steps">
-    <li><div class="st-title">Размеры ранее</div><p>Факт обращается к ключу измерения, поэтому порядок: измерение → факт. <code>INTEGER PRIMARY KEY</code> В SQLite предоставляет ключ-заместитель, который автоматически вырастает.</p></li>
-    <li><div class="st-title">Уникальные значения</div><p><code>SELECT DISTINCT dokon, shahar FROM stg_chek</code> каждый магазин один раз.</p></li>
-    <li><div class="st-title">Неизвестная строка</div><p>Для покупок без карты <code>mijoz_key = 0</code> Строка неизвестного клиента. Фактически NULL не должен быть внешним ключом, иначе строки будут утеряны из INNER JOIN отчетов.</p></li>
-    <li><div class="st-title">Поиск ключей</div><p>При загрузке факта натуральные значения в стажировке (наименование магазина, карта) объединяются с измерениями и заменяются на суррогатные ключи.</p></li>
+    <li><div class="st-title">Сначала измерения</div><p>Факт ссылается на ключи измерений, поэтому порядок такой: измерения → факт. <code>INTEGER PRIMARY KEY</code> в SQLite даёт автоматически растущий суррогатный ключ.</p></li>
+    <li><div class="st-title">Уникальные значения</div><p><code>SELECT DISTINCT dokon, shahar FROM stg_chek</code> — каждый магазин один раз.</p></li>
+    <li><div class="st-title">Строка «Неизвестный»</div><p>Для покупок без карты — строка «Неизвестный клиент» с <code>mijoz_key = 0</code>. В факте не должно быть внешнего ключа NULL — иначе строки пропадут из отчётов с INNER JOIN.</p></li>
+    <li><div class="st-title">Поиск ключей (lookup)</div><p>При загрузке факта натуральные значения из staging (название магазина, карта) соединяются JOIN с измерениями и заменяются суррогатными ключами.</p></li>
   </ol>
-  <div class="w-sql" data-title="Образец 1: построение и загрузка звезды" data-rows="30">
+  <div class="w-sql" data-title="Образец 1: построение и загрузка «звезды»" data-rows="30">
   <script type="text/plain" class="baza">
 CREATE TABLE stg_chek(chek_id INTEGER, sana TEXT, dokon TEXT, shahar TEXT, mahsulot TEXT, kategoriya TEXT, brend TEXT, karta TEXT, soni INTEGER, narx INTEGER);
 INSERT INTO stg_chek VALUES
@@ -810,9 +810,9 @@ SELECT (SELECT SUM(soni * narx) FROM stg_chek) AS staging, (SELECT SUM(summa) FR
        (SELECT COUNT(*) FROM fakt_savdo) AS qatorlar;
   </script></div>
 
-  <h3>Типовое задание 2 . Аналитический опрос над звездой</h3>
-  <p>А теперь деловой вопрос: <b>Какая категория в выходные дни продается больше всего в каком городе?</b> один запрос с тремя измерениями. Факт в центре, измерения через JOIN, фильтрация и группировка по атрибутам измерений . Все астрологические запросы записываются под этим знаком .</p>
-  <div class="w-sql" data-title="Образец 2: шаблон зодиакального запроса" data-rows="12">
+  <h3>Образцовое задание 2. Аналитический запрос по «звезде»</h3>
+  <p>Теперь бизнес-вопрос: <b>«Какая категория в каком городе лучше продаётся по выходным?»</b> — один запрос с тремя измерениями. Факт в центре, измерения подключаются через JOIN, фильтр и группировка — по атрибутам измерений. Все запросы к «звезде» пишутся по этому «шаблону».</p>
+  <div class="w-sql" data-title="Образец 2: шаблон запроса к «звезде»" data-rows="12">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_sana(sana_key INTEGER PRIMARY KEY, sana TEXT, oy INTEGER, chorak INTEGER, yil INTEGER, hafta_kuni TEXT, dam_olish INTEGER);
 INSERT INTO dim_sana VALUES (20260403,'2026-04-03',4,2,2026,'Juma',0),(20260404,'2026-04-04',4,2,2026,'Shanba',1),(20260405,'2026-04-05',4,2,2026,'Yakshanba',1),(20260406,'2026-04-06',4,2,2026,'Dushanba',0),(20260407,'2026-04-07',4,2,2026,'Seshanba',0);
@@ -834,14 +834,14 @@ GROUP BY d.shahar, m.kategoriya
 ORDER BY tushum DESC;
   </script></div>
 
-  <h3>Типовое задание 3 . СКД 2 тип: клиент переехал в другой город</h3>
-  <p><b>Ситуация:</b> Малика из карты K-002 переехала 5 апреля из Андижана в Ташкент. Если сделать простой UPDATE города (SCD 1), то ее покупка 3 апреля в Андижане также будет Ташкентной, что нарушит историю. В SCD 2 старая версия закрывается и добавляется к новой; факты указывают на версию во время продажи.</p>
+  <h3>Образцовое задание 3. SCD типа 2: клиент переехал в другой город</h3>
+  <p><b>Ситуация:</b> Малика с картой K-002 5 апреля переехала из Андижана в Ташкент. Если просто сделать UPDATE города (SCD 1), её покупка 3 апреля в Андижане тоже станет «ташкентской» — история исказится. В SCD 2 старая версия закрывается и добавляется строка новой версии; факты ссылаются на версию, действовавшую в момент продажи.</p>
   <ol class="steps">
-    <li><div class="st-title">Закрыть старую версию</div><p><code>UPDATE dim_mijoz SET valid_to = '2026-04-04', joriy = 0 WHERE karta = 'K-002' AND joriy = 1</code>.</p></li>
-    <li><div class="st-title">Новая версия</div><p>С новым ключом- суррогатом: <code>valid_from = '2026-04-05'</code>, <code>valid_to = '9999-12-31'</code>, <code>joriy = 1</code>.</p></li>
-    <li><div class="st-title">Новые факты</div><p>Поиск ключей при загрузке по дате продажи: <code>s.sana BETWEEN valid_from AND valid_to</code>.</p></li>
+    <li><div class="st-title">Закрытие старой версии</div><p><code>UPDATE dim_mijoz SET valid_to = '2026-04-04', joriy = 0 WHERE karta = 'K-002' AND joriy = 1</code>.</p></li>
+    <li><div class="st-title">Новая версия</div><p>С новым суррогатным ключом: <code>valid_from = '2026-04-05'</code>, <code>valid_to = '9999-12-31'</code>, <code>joriy = 1</code>.</p></li>
+    <li><div class="st-title">Новые факты</div><p>При загрузке ключ подбирается по дате продажи: <code>s.sana BETWEEN valid_from AND valid_to</code>.</p></li>
   </ol>
-  <div class="w-sql" data-title="Образец 3: Версии SCD 2" data-rows="12">
+  <div class="w-sql" data-title="Образец 3: версии SCD 2" data-rows="12">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_mijoz(mijoz_key INTEGER PRIMARY KEY, karta TEXT, ism TEXT, shahar TEXT, valid_from TEXT, valid_to TEXT, joriy INTEGER);
 INSERT INTO dim_mijoz VALUES (0,'—','Noma’lum','—','1900-01-01','9999-12-31',1),(1,'K-001','Aziz','Toshkent','2025-01-10','9999-12-31',1),(2,'K-002','Malika','Andijon','2025-03-02','9999-12-31',1);
@@ -858,7 +858,7 @@ SELECT mijoz_key, karta, shahar, valid_from, valid_to, joriy,
        CASE WHEN '2026-04-03' BETWEEN valid_from AND valid_to THEN '← 3-aprel' ELSE '' END AS izoh
 FROM dim_mijoz WHERE karta = 'K-002';
   </script></div>
-  <div class="callout tip"><span class="ct">Виды SCD вкратце</span><p><b>Тип 0</b> никогда не меняется (дата рождения). <b>Тип 1</b> перезаписывать (исправление ошибок, телефон). <b>Тип 2</b> новая строка (город, тариф, должность важная дата в анализе). <b>Тип 3</b> предыдущий_город (только одно предыдущее значение). На практике в одном масштабе для разных столбцов применяются различные типы.</p></div>
+  <div class="callout tip"><span class="ct">Коротко о типах SCD</span><p><b>Тип 0</b> — никогда не меняется (дата рождения). <b>Тип 1</b> — перезапись (исправление ошибки, телефон). <b>Тип 2</b> — новая строка (город, тариф, должность — для анализа важна история). <b>Тип 3</b> — столбец «oldingi_shahar» (только одно предыдущее значение). На практике в одном измерении к разным столбцам применяют разные типы.</p></div>
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
@@ -871,9 +871,9 @@ FROM dim_mijoz WHERE karta = 'K-002';
 
 <section class="sec" data-toc="Самостоятельные задания" data-sub="Практика">
   <h2>Самостоятельные задания</h2>
-  <p class="lead-p">8 заданий: создание измерений → загрузка факта → запросы звезды → SCD 2 → генератор мер даты в Python.</p>
+  <p class="lead-p">8 заданий: создание измерений → загрузка факта → запросы к «звезде» → SCD 2 → генератор измерения даты на Python.</p>
 
-  <div class="w-sql" data-title="1 . Создание масштаба даты" data-desc="Создайте и заполните таблицу (WITH RECURSIVE) для всех дней апреля 2026 года: dim_date{}, date_key, date, day, month, quarter, week_day_n, rest_time. date_key = YYYYMMDD (INTEGER), week_day_n = strftime{'%w') (0 Sunday), rest_time = 1 для субботы и воскресенья, в противном случае 0; квартал = (месяц + 2) / 3." data-tekshir="SELECT COUNT(*), SUM(dam_olish), MIN(sana_key), MAX(sana_key), SUM(chorak), SUM(hafta_kuni_n), SUM(kun) FROM dim_sana" data-rows="14">
+  <div class="w-sql" data-title="1. Генерация измерения даты" data-desc="Создайте и заполните таблицу dim_sana(sana_key, sana, kun, oy, chorak, hafta_kuni_n, dam_olish) для всех дней апреля 2026 года (WITH RECURSIVE). sana_key = YYYYMMDD (INTEGER), hafta_kuni_n = strftime('%w') (0 — воскресенье), dam_olish = 1 для субботы и воскресенья, иначе 0; chorak = (oy + 2) / 3." data-tekshir="SELECT COUNT(*), SUM(dam_olish), MIN(sana_key), MAX(sana_key), SUM(chorak), SUM(hafta_kuni_n), SUM(kun) FROM dim_sana" data-rows="14">
   <script type="text/plain" class="baza">
 -- bo‘sh baza: hamma narsani o‘zingiz yaratasiz
   </script>
@@ -908,7 +908,7 @@ FROM k;
 SELECT * FROM dim_sana;
   </script></div>
 
-  <div class="w-sql" data-title="2 . Загрузка размера продукта" data-desc="С stg_limit заполните dim_product ((product_key INTEGER PRIMARY KEY, name, category, brand): для каждого продукта один раз, с прописной клавишей по названию продукта в алфавитном порядке от 1 (INSERT ... SELECT DISTINCT ... ORDER BY)." data-tekshir="SELECT mahsulot_key, nom, kategoriya, brend FROM dim_mahsulot ORDER BY mahsulot_key" data-rows="8">
+  <div class="w-sql" data-title="2. Загрузка измерения товара" data-desc="Заполните из stg_chek таблицу dim_mahsulot(mahsulot_key INTEGER PRIMARY KEY, nom, kategoriya, brend): каждый товар один раз, суррогатные ключи выдаются с 1 в алфавитном порядке названий товаров (INSERT … SELECT DISTINCT … ORDER BY)." data-tekshir="SELECT mahsulot_key, nom, kategoriya, brend FROM dim_mahsulot ORDER BY mahsulot_key" data-rows="8">
   <script type="text/plain" class="baza">
 CREATE TABLE stg_chek(chek_id INTEGER, sana TEXT, dokon TEXT, shahar TEXT, mahsulot TEXT, kategoriya TEXT, brend TEXT, karta TEXT, soni INTEGER, narx INTEGER);
 INSERT INTO stg_chek VALUES
@@ -932,7 +932,7 @@ SELECT DISTINCT mahsulot, kategoriya, brend FROM stg_chek ORDER BY mahsulot;
 SELECT * FROM dim_mahsulot;
   </script></div>
 
-  <div class="w-sql" data-title="3 . Загрузка таблицы фактов (поиск ключа)" data-desc="Размеры готовы. Загрузить fact_trading из stg_chek ((check_id, date_key, don_key, product_key, customer_key, number, sum): date_key = YYYYMMDD целое число, ключи от размеров по имени/карте, в покупках без карты customer_key = 0, сумма = количество × цена." data-tekshir="SELECT chek_id, sana_key, dokon_key, mahsulot_key, mijoz_key, soni, summa FROM fakt_savdo ORDER BY chek_id, mahsulot_key" data-rows="12">
+  <div class="w-sql" data-title="3. Загрузка таблицы фактов (поиск ключей)" data-desc="Измерения готовы. Загрузите из stg_chek таблицу fakt_savdo(chek_id, sana_key, dokon_key, mahsulot_key, mijoz_key, soni, summa): sana_key = целое число YYYYMMDD, ключи — из измерений по названию/карте, для покупок без карты mijoz_key = 0, summa = soni × narx." data-tekshir="SELECT chek_id, sana_key, dokon_key, mahsulot_key, mijoz_key, soni, summa FROM fakt_savdo ORDER BY chek_id, mahsulot_key" data-rows="12">
   <script type="text/plain" class="baza">
 CREATE TABLE stg_chek(chek_id INTEGER, sana TEXT, dokon TEXT, shahar TEXT, mahsulot TEXT, kategoriya TEXT, brend TEXT, karta TEXT, soni INTEGER, narx INTEGER);
 INSERT INTO stg_chek VALUES
@@ -967,7 +967,7 @@ LEFT JOIN dim_mijoz mj ON mj.karta = s.karta;
 SELECT * FROM fakt_savdo;
   </script></div>
 
-  <div class="w-sql" data-title="4 . Город × категория" data-desc="На звезде: выручка и продажи для каждой пары (города, категории)." data-rows="8">
+  <div class="w-sql" data-title="4. Город × категория" data-desc="По «звезде»: выручка и количество проданного для каждой пары (город, категория). Отсортируйте по городу, затем по выручке (по убыванию)." data-rows="8">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_sana(sana_key INTEGER PRIMARY KEY, sana TEXT, oy INTEGER, chorak INTEGER, yil INTEGER, hafta_kuni TEXT, dam_olish INTEGER);
 INSERT INTO dim_sana VALUES (20260403,'2026-04-03',4,2,2026,'Juma',0),(20260404,'2026-04-04',4,2,2026,'Shanba',1),(20260405,'2026-04-05',4,2,2026,'Yakshanba',1),(20260406,'2026-04-06',4,2,2026,'Dushanba',0),(20260407,'2026-04-07',4,2,2026,'Seshanba',0);
@@ -991,7 +991,7 @@ GROUP BY d.shahar, m.kategoriya
 ORDER BY d.shahar, tushum DESC;
   </script></div>
 
-  <div class="w-sql" data-title="5 . Средний чек: рабочий день и отдых" data-desc="по времени отдыха (0/1): количество чеков (COUNT(DISTINCT check_id)), выручка и средний чек = количество выручки / чеков (целое число, CAST(...AS INTEGER)). сортируйте по времени отдыха. Обратите внимание: средний чек AVG ((sum) не (это середина строки чеков)!" data-rows="8">
+  <div class="w-sql" data-title="5. Средний чек: будни и выходные" data-desc="По dam_olish (0/1): число чеков (COUNT(DISTINCT chek_id)), выручка и средний чек = выручка / число чеков (целое, CAST(… AS INTEGER)). Отсортируйте по dam_olish. Внимание: средний чек — это не AVG(summa) (это среднее по строке чека)!" data-rows="8">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_sana(sana_key INTEGER PRIMARY KEY, sana TEXT, oy INTEGER, chorak INTEGER, yil INTEGER, hafta_kuni TEXT, dam_olish INTEGER);
 INSERT INTO dim_sana VALUES (20260403,'2026-04-03',4,2,2026,'Juma',0),(20260404,'2026-04-04',4,2,2026,'Shanba',1),(20260405,'2026-04-05',4,2,2026,'Yakshanba',1),(20260406,'2026-04-06',4,2,2026,'Dushanba',0),(20260407,'2026-04-07',4,2,2026,'Seshanba',0);
@@ -1015,7 +1015,7 @@ GROUP BY s.dam_olish
 ORDER BY s.dam_olish;
   </script></div>
 
-  <div class="w-sql" data-title="6.СКД 2: Обновление тарифа" data-desc="В таблице dim_abonent выполните SCD 2: закрыть текущую версию с датой 2026-04-09 (текущая = 0) и добавить новую версию (новый суррогатный ключ, valid_from = '2026-04-10', valid_to = '9999-12-31', текущая = 1). Не трогайте других абонентов." data-tekshir="SELECT abonent_key, kod, tarif, valid_from, valid_to, joriy FROM dim_abonent ORDER BY kod, valid_from" data-rows="10">
+  <div class="w-sql" data-title="6. SCD 2: обновление тарифа" data-desc="Тариф абонента Click C-77 с 2026-04-10 изменился на «Premium». Выполните SCD 2 в таблице dim_abonent: закройте текущую версию датой 2026-04-09 (joriy = 0) и добавьте новую версию (новый суррогатный ключ, valid_from = '2026-04-10', valid_to = '9999-12-31', joriy = 1). Других абонентов не трогайте." data-tekshir="SELECT abonent_key, kod, tarif, valid_from, valid_to, joriy FROM dim_abonent ORDER BY kod, valid_from" data-rows="10">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_abonent(abonent_key INTEGER PRIMARY KEY, kod TEXT, tarif TEXT, valid_from TEXT, valid_to TEXT, joriy INTEGER);
 INSERT INTO dim_abonent VALUES (1,'C-77','Standart','2025-06-01','2025-12-31',0),(2,'C-77','Biznes','2026-01-01','9999-12-31',1),(3,'C-90','Standart','2025-09-15','9999-12-31',1);
@@ -1037,7 +1037,7 @@ VALUES ('C-77', 'Premium', '2026-04-10', '9999-12-31', 1);
 SELECT * FROM dim_abonent ORDER BY kod, valid_from;
   </script></div>
 
-  <div class="w-sql" data-title="7 . Историческая отчетность по СКД 2" data-desc="Факты содержат дату транзакции и абонентский код (упрощенный). Свяжите каждую транзакцию с тарифом, действующим на ее дату (дата BETWEEN valid_from AND valid_to) и вычислите количество и сумму транзакций по тарифу, отсортируйте по названию тарифа." data-rows="10">
+  <div class="w-sql" data-title="7. Исторический отчёт с SCD 2" data-desc="В фактах есть дата транзакции и код абонента (упрощённо). Свяжите каждую транзакцию с тарифом, действовавшим на ЕЁ дату (sana BETWEEN valid_from AND valid_to), и выведите число и сумму транзакций по тарифам, отсортировав по названию тарифа." data-rows="10">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_abonent(abonent_key INTEGER PRIMARY KEY, kod TEXT, tarif TEXT, valid_from TEXT, valid_to TEXT, joriy INTEGER);
 INSERT INTO dim_abonent VALUES (1,'C-77','Standart','2025-06-01','2025-12-31',0),(2,'C-77','Biznes','2026-01-01','2026-04-09',0),(3,'C-90','Standart','2025-09-15','9999-12-31',1),(4,'C-77','Premium','2026-04-10','9999-12-31',1);
@@ -1057,7 +1057,7 @@ GROUP BY a.tarif
 ORDER BY a.tarif;
   </script></div>
 
-  <div class="w-py" id="py-1" data-title="8. Генератор масштабов даты (Python)" data-desc="В двух строках укажите дату начала и окончания (YYYY-MM-DD, включает в себя обе). Выберите для каждого дня строку key_date;date;day_of_the_week;quarter;holidays. week_day название на узбекском языке (понедельник ... воскресенье), holidays 1 (суббота/воскресенье) или 0." data-stdin="2026-04-03\n2026-04-06">
+  <div class="w-py" id="py-1" data-title="8. Генератор измерения даты (Python)" data-desc="В двух строках — начальная и конечная даты (YYYY-MM-DD, обе включительно). Для каждого дня выведите строку «sana_key;sana;hafta_kuni;chorak;dam_olish». hafta_kuni — узбекское название (Dushanba … Yakshanba), dam_olish — 1 (суббота/воскресенье) или 0. В конце «Kunlar: n, dam olish: k»." data-stdin="2026-04-03\n2026-04-06">
   <script type="text/plain" class="kod">
 from datetime import date, timedelta
 KUNLAR = ["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba", "Yakshanba"]
@@ -1085,14 +1085,14 @@ print(f"Kunlar: {n}, dam olish: {k}")
 <section class="sec" data-toc="Частые ошибки" data-sub="Предупреждение">
   <h2>Частые ошибки</h2>
   <div class="table-wrap"><table><thead><tr><th>Ошибка</th><th>Последствие</th><th>Правильный ответ</th></tr></thead><tbody>
-    <tr><td>Неопределенное зерно или смешение</td><td>Двойной подсчет, неправильные агрегаты</td><td>Одна таблица фактов одно зерно; минимальный уровень</td></tr>
-    <tr><td>Фактический внешний ключ NULL</td><td>Удалить строки из INNER JOIN отчетов</td><td>Неизвестная строка (ключ 0 или −1)</td></tr>
-    <tr><td>Природный ключ (SKU, карта) как PK</td><td>SCD 2 не поддерживается; если изменить источник , хранилище будет повреждено</td><td>Ключ-суррогат + естественный ключ в отдельном столбце</td></tr>
-    <tr><td>Собирание неотрицательного показателя (цена, процент)</td><td>Незначимые числа</td><td>Сохранение (сумма, количество) аддитивных компонентов и расчет соотношения в запросе</td></tr>
-    <tr><td>Средний чек = AVG ((сумма))</td><td>Выводит середину строки отметки</td><td>SUM (сумма) / COUNT (отличный чек_id)</td></tr>
-    <tr><td>SCD 1 на важный атрибут</td><td>Старые факты переносятся на новое значение</td><td>SCD 2 (valid_from, valid_to, текущий)</td></tr>
+    <tr><td>Grain не определён или смешанный</td><td>Двойной счёт, неверные агрегаты</td><td>Одна таблица фактов — один grain; самый низкий уровень</td></tr>
+    <tr><td>NULL во внешнем ключе факта</td><td>Строки пропадают из отчётов с INNER JOIN</td><td>Строка «Неизвестный» (ключ 0 или −1)</td></tr>
+    <tr><td>Натуральный ключ (SKU, карта) в качестве PK</td><td>SCD 2 невозможен; изменится источник — хранилище сломается</td><td>Суррогатный ключ + натуральный ключ в отдельном столбце</td></tr>
+    <tr><td>Суммирование неаддитивного показателя (цена, процент)</td><td>Бессмысленные числа</td><td>Хранить аддитивные компоненты (сумма, количество), а отношение считать в запросе</td></tr>
+    <tr><td>Средний чек = AVG(summa)</td><td>Получается среднее по строке чека</td><td>SUM(summa) / COUNT(DISTINCT chek_id)</td></tr>
+    <tr><td>SCD 1 для атрибута, где важна история</td><td>Старые факты «переезжают» на новое значение</td><td>SCD 2 (valid_from, valid_to, joriy)</td></tr>
   </tbody></table></div>
-  <div class="w-sql" data-bug data-title="Bug hunt: рейтинг брендов" data-desc="Опрос должен вычислить доходы по каждому бренду (все покупки, включая те, которые не связаны с картой) и сортировать их в порядке убывания." data-rows="8">
+  <div class="w-sql" data-bug data-title="Bug hunt: рейтинг брендов" data-desc="Запрос должен вывести выручку по каждому бренду (все покупки, в том числе без карты), отсортировав по убыванию. В нём 3 ошибки." data-rows="8">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_mahsulot(mahsulot_key INTEGER PRIMARY KEY, nom TEXT, kategoriya TEXT, brend TEXT);
 INSERT INTO dim_mahsulot VALUES (1,'Guruch 5kg','Bakaleya','Lazer'),(2,'Yog‘ 1L','Bakaleya','Oltin'),(3,'Choy 100g','Ichimliklar','Ahmad'),(4,'Sharbat 1L','Ichimliklar','Bliss'),(5,'Sovun','Maishiy','Duru');
@@ -1121,16 +1121,16 @@ ORDER BY tushum DESC;
 <section class="sec" data-toc="Boss level" data-sub="Проект">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>Уровень босса: Звезда для Uzum Market <span class="xp">+120 XP</span></h3>
-    <p>Площадь заказов Uzum Market <code>stg_uzum</code> Гранулы: <b>позиции одного продукта в заказе</b>Выполните следующее в одном скрипте:</p>
+    <h3>Boss level: «Звезда для Uzum Market» <span class="xp">+120 XP</span></h3>
+    <p>Заказы Uzum Market лежат в плоской таблице <code>stg_uzum</code>. Grain: <b>одна товарная позиция в заказе</b>. Выполните одним скриптом следующее:</p>
     <ul class="checklist">
-      <li data-pts="1"><code>dim_sotuvchi(sotuvchi_key INTEGER PRIMARY KEY, nom, viloyat)</code> загрузить в алфавитном порядке по наименованию продавца;</li>
+      <li data-pts="1"><code>dim_sotuvchi(sotuvchi_key INTEGER PRIMARY KEY, nom, viloyat)</code> — загрузите в алфавитном порядке названий продавцов;</li>
       <li data-pts="1"><code>dim_kategoriya(kategoriya_key INTEGER PRIMARY KEY, nom)</code> в алфавитном порядке;</li>
-      <li data-pts="1"><code>dim_sana(sana_key INTEGER PRIMARY KEY, sana, oy)</code> уникальные даты в стажировке (дата_key = ГГГД , месяц = " ГГГ-МГ ");</li>
-      <li data-pts="1"><code>fakt_buyurtma(buyurtma_id, sana_key, sotuvchi_key, kategoriya_key, soni, summa)</code> сумма = количество × цена, только состояние = 'доставленные' (возвращенные не входят в факт);</li>
-      <li data-pts="1">запрос проверки (автоматический): выручка по месяцам, области продавца и категории.</li>
+      <li data-pts="1"><code>dim_sana(sana_key INTEGER PRIMARY KEY, sana, oy)</code> — уникальные даты из staging (sana_key = YYYYMMDD, oy = 'YYYY-MM');</li>
+      <li data-pts="1"><code>fakt_buyurtma(buyurtma_id, sana_key, sotuvchi_key, kategoriya_key, soni, summa)</code> — summa = soni × narx, только с holat = 'yetkazildi' (возвраты в факт не попадают);</li>
+      <li data-pts="1">проверочный запрос (автоматический): выручка по месяцу, области продавца и категории.</li>
     </ul>
-    <div class="w-sql" data-title="Звезда винограда" data-tekshir="SELECT s.oy, d.viloyat, k.nom, SUM(f.summa), COUNT(*) FROM fakt_buyurtma f JOIN dim_sana s ON s.sana_key = f.sana_key JOIN dim_sotuvchi d ON d.sotuvchi_key = f.sotuvchi_key JOIN dim_kategoriya k ON k.kategoriya_key = f.kategoriya_key GROUP BY s.oy, d.viloyat, k.nom ORDER BY s.oy, d.viloyat, k.nom" data-rows="24">
+    <div class="w-sql" data-title="«Звезда» Uzum" data-tekshir="SELECT s.oy, d.viloyat, k.nom, SUM(f.summa), COUNT(*) FROM fakt_buyurtma f JOIN dim_sana s ON s.sana_key = f.sana_key JOIN dim_sotuvchi d ON d.sotuvchi_key = f.sotuvchi_key JOIN dim_kategoriya k ON k.kategoriya_key = f.kategoriya_key GROUP BY s.oy, d.viloyat, k.nom ORDER BY s.oy, d.viloyat, k.nom" data-rows="24">
     <script type="text/plain" class="baza">
 CREATE TABLE stg_uzum(buyurtma_id INTEGER, sana TEXT, sotuvchi TEXT, viloyat TEXT, kategoriya TEXT, soni INTEGER, narx INTEGER, holat TEXT);
 INSERT INTO stg_uzum VALUES
@@ -1174,18 +1174,18 @@ JOIN dim_kategoriya k ON k.kategoriya_key = f.kategoriya_key
 GROUP BY s.oy, d.viloyat, k.nom
 ORDER BY s.oy, d.viloyat, k.nom;
     </script></div>
-    <p><b>Примечание:</b> Вместо того, чтобы полностью исключить возвращенные заказы из факта, зачастую <code>fakt_qaytarish</code> Доля доходов также является важным бизнес-показателем.</p>
+    <p><b>Для размышления:</b> вместо того чтобы совсем исключать возвращённые заказы из факта, часто ведут отдельную таблицу <code>fakt_qaytarish</code> (схема «галактика») — «доля возвратов» тоже важный бизнес-показатель.</p>
   </div>
 </section>
 
 <section class="sec" data-toc="Закрепление" data-sub="Упражнения">
   <h2>Закрепление</h2>
   <div class="minut"><h4>// ЗАПОМНИТЕ ЗА 1 МИНУТУ</h4><ol>
-    <li>Kimball: процесс → <b>grain (зерно)</b> → измерения → факты.</li>
-    <li>Факт: ФК + аддитивные показатели; размер: суррогат ПК + характеризующие атрибуты (денормализованный).</li>
-    <li>Порядок загрузки: измерения → факт (поиск ключа); вместо NULL строка Неизвестный.</li>
-    <li>Предварительно сгенерировать масштаб даты (WITH RECURSIVE или Python).</li>
-    <li>SCD 1 переписывается; SCD 2 сопровождается новой версией, факты связываются с современной версией.</li>
+    <li>Кимболл: процесс → <b>grain</b> → измерения → факты.</li>
+    <li>Факт: FK + аддитивные показатели; измерение: суррогатный PK + описательные атрибуты (денормализованное).</li>
+    <li>Порядок загрузки: измерения → факт (поиск ключей); вместо NULL — строка «Неизвестный».</li>
+    <li>Измерение даты генерируется заранее (WITH RECURSIVE или Python).</li>
+    <li>SCD 1 — перезапись; SCD 2 — строка новой версии, факты привязываются к версии своего периода.</li>
   </ol></div>
   <div class="hayot">
     <div><span class="e">:ik-savat:</span><b>Розничная торговля</b>Хранилища сетей вроде Korzinka и Makro строятся именно вокруг звезды с зерном «позиция чека».</div>
@@ -1204,20 +1204,20 @@ ORDER BY s.oy, d.viloyat, k.nom;
 <section class="sec" data-toc="Контрольные вопросы" data-sub="Вопросы и ответы">
   <h2>Контрольные вопросы</h2>
   <div class="qa-list">
-    <details class="qa"><summary>Что такое зодиакальная схема и каковы ее преимущества?</summary><p>Преимущества: простые и понятные запросы, меньшее количество JOINs, быстрая агрегация, хорошая совместимость с инструментами BI.</p></details>
-    <details class="qa"><summary>Опишите четыре шага, которые необходимо предпринять для достижения цели.</summary><p>1) выбор бизнес-процесса; 2) объявление грана; 3) определение измерений (когда, где, что, кто, как); 4) установление фактов (показатели, которые следует измерить).</p></details>
-    <details class="qa"><summary>Почему зерно является самым важным решением?</summary><p>Он определяет, что означает ряд фактов, какие измерения и факты возможны. смешанное зерно приводит к двукратному подсчету, а слишком высокое зерно - к невозможности ответить на детализированные вопросы.</p></details>
-    <details class="qa"><summary>Что такое суррогатный ключ, и почему естественного ключа недостаточно?</summary><p>В хранилище есть несуществующее целое число. Естественные ключи могут изменяться, перерабатываться и различаться в разных источниках; в SCD 2 существует несколько версий одного естественного ключа, отличающихся только суррогатным ключом; целые числа JOIN быстрее.</p></details>
-    <details class="qa"><summary>Приведите примеры аддитивных, полуаддитивных и неаддитивных фактов.</summary><p>Аддитивный сумма, количество; полуаддитивный остаток запасов, баланс счетов; неадитивный цена, процент, соотношение (они рассчитываются по запросу от аддитивных компонентов).</p></details>
-    <details class="qa"><summary>Как создается числовая величина и какие атрибуты она имеет?</summary><p>Атрибуты: date_key (YYYYMMDD), дата, день, день недели, номер недели, месяц, название месяца, квартал, год, праздничный знак/праздник, финансовый период.</p></details>
-    <details class="qa"><summary>Сравните типы SCD 1, 2 и 3.</summary><p>1 Перезаписывание, без истории; 2 Новая строка (valid_from/valid_to/current) с каждым изменением, полная история; 3 Предыдущая величина столбца, только один этап истории.</p></details>
-    <details class="qa"><summary>В чем разница между звездой, снежинкой и галактической схемой?</summary><p>Звезда денормализованные размеры; снежинка разделённая на иерархические таблицы, где размеры нормализованы; галактика (серия фактических звёзд) несколько фактографических таблиц, разделяющих конформированные размеры.</p></details>
+    <details class="qa"><summary>Что такое схема «звезда» и каковы её преимущества?</summary><p>Центральная таблица фактов и напрямую связанные с ней денормализованные таблицы измерений. Преимущества: простые и понятные запросы, мало JOIN, быстрая агрегация, хорошая совместимость с BI-инструментами.</p></details>
+    <details class="qa"><summary>Объясните четыре шага Кимболла.</summary><p>1) выбрать бизнес-процесс; 2) объявить grain; 3) определить измерения (когда, где, что, кто, как); 4) определить факты (измеряемые показатели).</p></details>
+    <details class="qa"><summary>Почему grain считается самым важным решением?</summary><p>Он определяет смысл строки факта и то, какие измерения и факты возможны. Смешанный grain ведёт к двойному счёту, а слишком высокий — к невозможности отвечать на детальные вопросы.</p></details>
+    <details class="qa"><summary>Что такое суррогатный ключ и почему натурального недостаточно?</summary><p>Это бессмысленное целое число внутри хранилища. Натуральные ключи могут меняться, переиспользоваться, различаться в разных источниках; в SCD 2 только суррогатный ключ различает несколько версий одного натурального; JOIN по целым числам быстрее.</p></details>
+    <details class="qa"><summary>Приведите примеры аддитивных, полуаддитивных и неаддитивных фактов.</summary><p>Аддитивные — сумма, количество; полуаддитивные — складской остаток, баланс счёта; неаддитивные — цена, процент, отношение (их вычисляют в запросе из аддитивных компонентов).</p></details>
+    <details class="qa"><summary>Как строится измерение даты и какие в нём атрибуты?</summary><p>Генерируется заранее (одна строка на день). Атрибуты: sana_key (YYYYMMDD), дата, день, день недели, номер недели, месяц, название месяца, квартал, год, признак выходного/праздника, финансовый период.</p></details>
+    <details class="qa"><summary>Сравните SCD типов 1, 2 и 3.</summary><p>1 — перезапись, истории нет; 2 — новая строка при каждом изменении (valid_from/valid_to/joriy), полная история; 3 — столбец «предыдущее значение», история лишь на один шаг.</p></details>
+    <details class="qa"><summary>В чём разница между схемами «звезда», «снежинка» и «галактика»?</summary><p>Звезда — денормализованные измерения; снежинка — измерения разбиты на нормализованные иерархические таблицы; галактика (созвездие фактов) — несколько таблиц фактов разделяют общие (conformed) измерения.</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Самостоятельная работа" data-sub="Задание">
   <h2>Самостоятельная работа</h2>
-  <p>Тема самостоятельного образования в программе предмета: <b>Разработка звездной модели (Star schema) проектирования хранилища данных.</b> (5 часов). По вашему выбору: (1) выполните 4 шага Кимбалла в письменном виде (процесс, зерно, измерения, факты); (2) нарисуйте схему звездного плана (не менее 4 измерений, по не менее 3 атрибутов в каждом); (3) создайте таблицы в SQLite, загружая измерения и факты со стажировочной таблицы (не менее 20 строк); (4) Напишите не менее 4 аналитических запросов, один из которых должен работать с SCD 2.</p>
+  <p>Тема самостоятельной работы по программе дисциплины: <b>«Разработка модели «звезда» (Star schema) для проектирования хранилища данных.»</b> (5 часов). По своему варианту: (1) письменно выполните 4 шага Кимболла (процесс, grain, измерения, факты); (2) нарисуйте диаграмму схемы «звезда» (не менее 4 измерений, в каждом не менее 3 атрибутов); (3) создайте таблицы в SQLite и загрузите измерения и факты из staging-таблицы (не менее 20 строк); (4) напишите не менее 4 аналитических запросов, один из них — с SCD 2.</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
   ["Корзинка: розничная торговля (чековая позиция) дата, магазин, продукт, клиент, акция.",
    "Grape Market: дата заказов (позиция заказа), продавец, категория, клиентская зона, способ доставки.",
@@ -1234,9 +1234,9 @@ ORDER BY s.oy, d.viloyat, k.nom;
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
-    <tr><td>Шаг 4 Кимбалла и объявленное зерно точно</td><td>1</td></tr>
-    <tr><td>Схема: факты/измерения, ключи, аддитивность правильная</td><td>1</td></tr>
-    <tr><td>SQL: таблицы, загрузка из стажировки, Неизвестный ряд, размер даты</td><td>2</td></tr>
+    <tr><td>Выполнены 4 шага Кимболла и чётко объявлен grain</td><td>1</td></tr>
+    <tr><td>Диаграмма схемы: факты/измерения, ключи и аддитивность верны</td><td>1</td></tr>
+    <tr><td>SQL: таблицы, загрузка из staging, строка «Неизвестный», измерение даты</td><td>2</td></tr>
     <tr><td>4 аналитических запроса, включая SCD 2</td><td>1</td></tr>
   </tbody></table></div>
 </section>
@@ -1244,13 +1244,13 @@ ORDER BY s.oy, d.viloyat, k.nom;
 <section class="sec" data-toc="Итоги" data-sub="Завершение">
   <h2>Итоги</h2>
   <div class="takeaways">
-    <div><b>Звезда</b>Факт в центре, деформация измерений вокруг простые и быстрые запросы.</div>
-    <div><b>Зерно</b>Самое важное решение в проекте - один факт одно зерно.</div>
-    <div><b>Ключи</b>Суррогат PK, как атрибут естественного ключа; строка Неизвестный вместо NULL.</div>
-    <div><b>Загрузить</b>Измерения → факт; поиск ключа через JOIN; сравнение сумм со стажировкой.</div>
-    <div><b>Размер даты</b>Предварительная генерация: WITH RECURSIVE или Python.</div>
-    <div><b>СКД 2</b>valid_from / valid_to / текущая дата сохраняется, факты связаны с их периодом.</div>
-    <div><b>Следующий шаг</b>Звезда готова Теперь мы построим из нее куб OLAP (практика 7).</div>
+    <div><b>Звезда</b>Факт в центре, денормализованные измерения вокруг — простые и быстрые запросы.</div>
+    <div><b>Grain</b>Самое важное решение проекта; один факт — один grain.</div>
+    <div><b>Ключи</b>Суррогатный PK, натуральный ключ как атрибут; строка «Неизвестный» вместо NULL.</div>
+    <div><b>Загрузка</b>Измерения → факт; поиск ключей через JOIN; сверка сумм со staging.</div>
+    <div><b>Измерение даты</b>Генерируется заранее: WITH RECURSIVE или Python.</div>
+    <div><b>SCD 2</b>valid_from / valid_to / joriy — история сохраняется, факты привязываются к своему периоду.</div>
+    <div><b>Следующий шаг</b>«Звезда» готова — теперь строим из неё OLAP-куб (7-е практическое занятие).</div>
   </div>
 </section>
 <section class="final" id="natija">

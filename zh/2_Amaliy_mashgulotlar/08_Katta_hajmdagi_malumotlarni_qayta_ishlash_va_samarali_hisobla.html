@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/08_Katta_hajmdagi_malumotlarni_qayta_ishlash_va_samarali_hisobla.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/08_Katta_hajmdagi_malumotlarni_qayta_ishlash_va_samarali_hisobla.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/08_Katta_hajmdagi_malumotlarni_qayta_ishlash_va_samarali_hisobla.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/08_Katta_hajmdagi_malumotlarni_qayta_ishlash_va_samarali_hisobla.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/08_Katta_hajmdagi_malumotlarni_qayta_ishlash_va_samarali_hisobla.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A08", "kind": "amaliy", "num": 8, "prog": "dwdm", "title": "处理大规模数据与高效计算", "lead": "在第 8 讲中，你从理论上了解了缩小立方体、顶点方体、BUC 和冰山立方体的思想。今天我们动手把它们“挖”出来：在浏览器的 SQLite 中创建一个有 <b>200 000 行</b>的订单表，检验预先计算的汇总表（物化）和索引到底有多大作用，然后用 Python 亲手编写<b>分块计算</b>、<b>MapReduce</b> 和<b>冰山立方体</b>。", "duration": "2 个学时（80 分钟）", "goals": ["没有ROLLUP/CUBE 可以使用UNION ALL在SQLite中构建完整的立方体和部分集", "能够应用 iceberg 条件（HAVING COUNT(*) ≥ min_sup）大幅缩小立方体规模", "你可以通过EXPLAIN QUERY PLAN证明预计表的存储 （实物化） 和索引效益", "您可以在MapReduce中将一个大阵列分成块并对其进行正确的聚合", "能够计算方体数量（2ⁿ 和 Π(Lᵢ+1)），并解释 BUC 算法的剪枝（pruning）逻辑", "通过numpy向量化和紧的数据类型 ，您可以节省内存和时间"], "plan": ["处理大规模数据与高效计算"], "file": "08_Katta_hajmdagi_malumotlarni_qayta_ishlash_va_samarali_hisobla.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A08", "kind": "amaliy", "num": 8, "prog": "dwdm", "title": "处理大规模数据与高效计算", "lead": "在第 8 讲中，你从理论上了解了缩小立方体、顶点方体、BUC 和冰山立方体的思想。今天我们动手把它们“挖”出来：在浏览器的 SQLite 中创建一个有 <b>200 000 行</b>的订单表，检验预先计算的汇总表（物化）和索引到底有多大作用，然后用 Python 亲手编写<b>分块计算</b>、<b>MapReduce</b> 和<b>冰山立方体</b>。", "duration": "2 个学时（80 分钟）", "goals": ["在没有 ROLLUP/CUBE 的 SQLite 中用 UNION ALL 构建完整立方体和小计", "应用 iceberg 条件（HAVING COUNT(*) ≥ min_sup）大幅缩小立方体规模", "预先计算并保存汇总表（物化），并用 EXPLAIN QUERY PLAN 证明索引的效果", "用分块（chunk）和 MapReduce 模式正确地聚合大型数组", "计算方体数量（2ⁿ 和 Π(Lᵢ+1)），并解释 BUC 算法的剪枝（pruning）逻辑", "用 numpy 向量化和紧凑数据类型节省内存和时间"], "plan": ["处理大规模数据与高效计算"], "file": "08_Katta_hajmdagi_malumotlarni_qayta_ishlash_va_samarali_hisobla.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
@@ -642,12 +642,12 @@ code{color:var(--accent)}
   </div>
   <div class="num">08</div>
 </header>
-<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将…</h4><ul class="clean"><li>没有ROLLUP/CUBE 可以使用UNION ALL在SQLite中构建完整的立方体和部分集</li><li>能够应用 iceberg 条件（HAVING COUNT(*) ≥ min_sup）大幅缩小立方体规模</li><li>你可以通过EXPLAIN QUERY PLAN证明预计表的存储 （实物化） 和索引效益</li><li>您可以在MapReduce中将一个大阵列分成块并对其进行正确的聚合</li><li>能够计算方体数量（2ⁿ 和 Π(Lᵢ+1)），并解释 BUC 算法的剪枝（pruning）逻辑</li><li>通过numpy向量化和紧的数据类型 ，您可以节省内存和时间</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>处理大规模数据与高效计算</li></ol></div></div><div class="pyto"><p>大数据的黄金规则是： <b>计算一次  数次阅读</b>. 在每次报告中，重新挖掘一个原始表就像每天都在重新挖矿.</p></div></section>
-<div class="hook"><b class="q">为什么今天的"葡萄酒销售板"会在一秒钟内打开，而你的20万行数据表中的问题却被忽略了？</b><p>因为它不需要每次重组数十亿个订单. 预先计算必要的总和，只保留"关键"单元格，将数据分成零件并进行并行处理. 今天，这三种技巧是： <b>实物化</b>, <b>冰山</b> 和第 <b>分散计算</b> 是我们手动使用的.</p></div>
+<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将能够…</h4><ul class="clean"><li>在没有 ROLLUP/CUBE 的 SQLite 中用 UNION ALL 构建完整立方体和小计</li><li>应用 iceberg 条件（HAVING COUNT(*) ≥ min_sup）大幅缩小立方体规模</li><li>预先计算并保存汇总表（物化），并用 EXPLAIN QUERY PLAN 证明索引的效果</li><li>用分块（chunk）和 MapReduce 模式正确地聚合大型数组</li><li>计算方体数量（2ⁿ 和 Π(Lᵢ+1)），并解释 BUC 算法的剪枝（pruning）逻辑</li><li>用 numpy 向量化和紧凑数据类型节省内存和时间</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>处理大规模数据与高效计算</li></ol></div></div><div class="pyto"><p>大数据的黄金法则：<b>计算一次，读取多次</b>。每份报表都从头“挖掘”原始表，就像每天重新挖一遍矿井。</p></div></section>
+<div class="hook"><b class="q">为什么 Uzum 的“今日销售”面板一秒就能打开，而你那张 20 万行表上的查询却要“想很久”？</b><p>因为那个面板并不是每次都把几十亿订单重新加一遍。所需的合计值已提前算好，只保存“重要”的单元格，数据分块并行处理。今天我们亲手实践这三招——<b>物化</b>、<b>iceberg</b> 和<b>分块计算</b>。</p></div>
 
 <section class="sec" data-toc="关键术语" data-sub="术语表">
   <h2>关键术语</h2>
-  <div class="w-flip" data-title="8个术语"><script type="application/json">
+  <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
    {"t":"Kuboid (cuboid)","d":"Kubning bitta «guruhlash darajasi»: o‘lchovlar to‘plamining bitta qism-to‘plami bo‘yicha GROUP BY. 3 o‘lchovda 2³ = 8 ta kuboid bor."},
    {"t":"Apex kuboid","d":"Eng yuqori, umuman guruhlanmagan kuboid — butun jadval bitta katakka yig‘iladi (ALL, ALL, ALL). SQL’da: GROUP BY’siz SELECT SUM(...)."},
@@ -663,23 +663,23 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="理论提示" data-sub="复习">
   <h2>理论提示</h2>
-  <p>当我们处理数据立方体时 ，所有这些都归结为一个问题： <b>什么是预测，什么是询问？</b> 下面的公式显示了这个决定的"成本".</p>
+  <p>处理数据立方体时，一切都归结为一个问题：<b>哪些提前计算，哪些在查询时计算？</b>下面的公式展示了这一决策的“代价”。</p>
   <div class="grid c3">
-    <div class="feature"><div class="ic">2ⁿ</div><h4>立方体数</h4><p>在 n 个尺寸，没有等级： <code>T = 2ⁿ</code>. 10个尺寸1024个GROUP BY.</p></div>
-    <div class="feature"><div class="ic">Π</div><h4>按照层次结构</h4><p>尺度 i 的 Li 级 （日 → 月 → 年）： <code>T = Π (Lᵢ + 1)</code>. +1 ALL 的水平.</p></div>
-    <div class="feature"><div class="ic">≥</div><h4>冰山的情况</h4><p>如果单元格保存 <code>COUNT(*) ≥ min_sup</code> （或SUM ≥边界值）. 其他都会被丢弃.</p></div>
+    <div class="feature"><div class="ic">2ⁿ</div><h4>cuboid 的数量</h4><p>n 个维度、无层次结构：<code>T = 2ⁿ</code>。10 个维度就是 1024 个 GROUP BY。</p></div>
+    <div class="feature"><div class="ic">Π</div><h4>带层次结构</h4><p>第 i 个维度有 Lᵢ 个层级（日 → 月 → 年）：<code>T = Π (Lᵢ + 1)</code>。“+1” 是 ALL 层级。</p></div>
+    <div class="feature"><div class="ic">≥</div><h4>iceberg 条件</h4><p>当 <code>COUNT(*) ≥ min_sup</code>（或 SUM ≥ 阈值）时保留该单元格，其余丢弃。</p></div>
   </div>
-  <div class="table-wrap"><div class="cap">表8.1. 大数据加速方法 哪一个节省了多少</div>
-  <table><thead><tr><th>方法</th><th>思路</th><th>节省了什么？</th><th>价格</th></tr></thead><tbody>
-    <tr><td>材料化 （抽象表）</td><td>预先保存 GROUP BY 的结果</td><td>查询时间</td><td>磁盘 + 更新时间</td></tr>
-    <tr><td>Iceberg kub</td><td>不保存罕见的单元格</td><td>记忆，计算</td><td>删除小组信息</td></tr>
-    <tr><td>索引</td><td>将搜索从SCAN转换为SEARCH</td><td>过器/ JOIN 的时间</td><td>写作速度慢，占用空间</td></tr>
-    <tr><td>分割 （小区）</td><td>读取部分数据</td><td>内存</td><td>需要正确组合</td></tr>
-    <tr><td>在 MapReduce / parallel</td><td>在多台机器上计算分数</td><td>总时间</td><td>网络的费用是shuffle</td></tr>
-    <tr><td>矢量化 （数值）</td><td>C 级操作而不是 Python 循环</td><td>CPU 时间</td><td>整个数组必须在内存中</td></tr>
-    <tr><td>密集的类型，类别</td><td>int64 → int32，文本 → 分类</td><td>存储 （210次）</td><td>关注值范围</td></tr>
+  <div class="table-wrap"><div class="cap">表 8.1 大数据加速方法——各自节省什么</div>
+  <table><thead><tr><th>方法</th><th>思路</th><th>节省什么</th><th>价格</th></tr></thead><tbody>
+    <tr><td>物化（汇总表）</td><td>预先保存 GROUP BY 的结果</td><td>查询时间</td><td>磁盘 + 刷新（refresh）开销</td></tr>
+    <tr><td>Iceberg kub</td><td>不保存很少出现的单元格</td><td>内存、计算量</td><td>丢失小分组的信息</td></tr>
+    <tr><td>索引</td><td>把查找从 SCAN 变为 SEARCH</td><td>过滤/JOIN 时间</td><td>写入变慢、占用空间</td></tr>
+    <tr><td>分块（chunking）</td><td>分部分读取数据</td><td>内存</td><td>必须正确合并聚合结果</td></tr>
+    <tr><td>MapReduce / 并行</td><td>在多台机器上处理各个分块</td><td>总耗时</td><td>网络和“shuffle”开销</td></tr>
+    <tr><td>向量化（numpy）</td><td>用 C 级运算代替 Python 循环</td><td>CPU 时间</td><td>整个数组必须放在内存中</td></tr>
+    <tr><td>紧凑类型、category</td><td>int64 → int32，文本 → category</td><td>内存（2–10 倍）</td><td>注意取值范围</td></tr>
   </tbody></table></div>
-  <div class="callout def"><span class="ct">定义</span><p><strong>分布式聚合物</strong> 可以直接从零件结果中得到总的结果： <code>SUM</code>, <code>COUNT</code>, <code>MIN</code>, <code>MAX</code>. <strong>代数式</strong> 是由几个可分配的聚合物计算： <code>AVG = SUM / COUNT</code>. <strong>整体的</strong> 不能精确地从零件计算： <code>MEDIAN</code>, <code>MODE</code>立方体计算和分割是基于这种分类的.</p></div>
+  <div class="callout def"><span class="ct">定义</span><p><strong>分布式</strong>（distributive）聚合是指可以直接由各分块结果得到总结果的函数：<code>SUM</code>、<code>COUNT</code>、<code>MIN</code>、<code>MAX</code>。<strong>代数型</strong>聚合由若干分布式聚合计算得出：<code>AVG = SUM / COUNT</code>。<strong>整体型</strong>（holistic）无法由分块精确算出：<code>MEDIAN</code>、<code>MODE</code>。立方体计算和分块处理依据的正是这一分类。</p></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
   [{"s":"一个四维的立方体 （没有等级） 有16个立方体.","a":true,"e":"2⁴ = 16, apex va bazaviy kuboid ham shu songa kiradi."},
    {"s":"总是可以准确地计算出平均值，即分数中位数的平均值.","a":false,"e":"只有这些块是相同的. 正确方法是从每一个块中取出SUM，COUNT的对数，最后得到SUM/COUNT."},
@@ -688,19 +688,19 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="使用大容量" data-sub="主题 8.1">
+<section class="sec" data-toc="处理大数据量" data-sub="主题 8.1">
   <h2>处理大规模数据与高效计算</h2>
-  <p class="lead-p">四个示例任务： （1） 生成20万行表，测试实物化和索引; （2） 用UNION ALL构建ROLLUP/CUBE并使用冰山过器; （3） 在BUC模拟器中观察切割的运作方式; （4） 使用Python进行分割计算，MapReduce和数值矢量化.</p>
+  <p class="lead-p">四个示例任务：(1) 生成一张 20 万行的表，试验物化和索引；(2) 用 UNION ALL 构建 ROLLUP/CUBE 并应用 iceberg 过滤；(3) 在 BUC 模拟器中观察剪枝（pruning）如何工作；(4) 用 Python 做分块计算、MapReduce 和 numpy 向量化。</p>
 
-  <h3>样本任务 1. 200 000个订单：原始表格 vs 代价表格</h3>
-  <p><b>条件：</b> 通过使用递归CTE来人工生成葡萄市场的简化订单表 （地区，类别，月份，总额）.然后从 （a） 每次原始表中取出"区域×月份"，以及 （b） 一次计算并存储的表格中取出"地区×月份"，并比较需求计划.</p>
+  <h3>示例任务 1：20 万订单——原始表 vs 汇总表</h3>
+  <p><b>题目：</b>用递归 CTE 人工生成一张简化的 Uzum Market 订单表（viloyat、toifa、oy、summa）。然后分别 (a) 每次从原始表、(b) 从一次计算并保存的表中获取“viloyat × oy”汇总，并比较查询计划。</p>
   <ol class="steps">
-    <li><div class="st-title">生成数据</div><p><code>WITH RECURSIVE g(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM g WHERE i &lt; 200000)</code> 每个数字在1到20万之间. <code>i</code> 从剩余和整数 （<code>%</code>, <code>/</code>） 区，类别，月份和总数是不随机的，但有足够的.</p></li>
-    <li><div class="st-title">实现一个svod表</div><p><code>CREATE TABLE svod_vil_oy AS SELECT viloyat, oy, SUM(summa) AS jami, COUNT(*) AS soni FROM buyurtma GROUP BY viloyat, oy;</code> 将200，000行缩减为14×12=168行.</p></li>
-    <li><div class="st-title">添加索引</div><p>在Svod <code>(viloyat, oy)</code> 如果加上索引，搜索一个省 <b>SCAN</b> （完全阅读） 没有 <b>SEARCH</b> 这就是指数跳转.</p></li>
-    <li><div class="st-title">验证计划</div><p><code>EXPLAIN QUERY PLAN</code> 不会执行查询，而是 SQLite 需要 <b>如何</b> 修改最后一行，并将原始图表与代价图进行比较.</p></li>
+    <li><div class="st-title">生成数据</div><p><code>WITH RECURSIVE g(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM g WHERE i &lt; 200000)</code> “生产”出 1 到 200 000 的数。对每个 <code>i</code> 用取余和整除（<code>%</code>、<code>/</code>）生成 viloyat、toifa、oy 和 summa——虽非随机，但足够“混杂”。</p></li>
+    <li><div class="st-title">物化汇总表</div><p><code>CREATE TABLE svod_vil_oy AS SELECT viloyat, oy, SUM(summa) AS jami, COUNT(*) AS soni FROM buyurtma GROUP BY viloyat, oy;</code> 将200，000行缩减为14×12=168行.</p></li>
+    <li><div class="st-title">添加索引</div><p>如果给汇总表加上 <code>(viloyat, oy)</code> 索引，查找某个州就不再是 <b>SCAN</b>（全表读取），而是 <b>SEARCH</b>（按索引跳转）。</p></li>
+    <li><div class="st-title">用执行计划证明</div><p><code>EXPLAIN QUERY PLAN</code> 并不执行查询，而是显示 SQLite 将<b>如何</b>执行它。修改最后一行，比较原始表和汇总表的计划。</p></li>
   </ol>
-  <div class="w-sql" data-title="样本1： 200，000 行，字母和索引" data-desc="执行 （第一次13秒）. 然后尝试将最后一个查询替换为其他未经说明的选项." data-rows="24">
+  <div class="w-sql" data-title="示例 1：20 万行、汇总表与索引" data-desc="运行（首次需 1–3 秒）。然后试着把最后一个查询换成其他被注释掉的写法。" data-rows="24">
   <script type="text/plain" class="kod">
 CREATE TABLE buyurtma (id INTEGER PRIMARY KEY, viloyat INTEGER, toifa INTEGER, oy INTEGER, summa INTEGER);
 WITH RECURSIVE g(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM g WHERE i < 200000)
@@ -722,16 +722,16 @@ SELECT oy, jami, soni FROM svod_vil_oy WHERE viloyat = 3 ORDER BY oy;
 -- EXPLAIN QUERY PLAN SELECT jami FROM svod_vil_oy WHERE viloyat = 3;
 -- EXPLAIN QUERY PLAN SELECT SUM(summa) FROM buyurtma WHERE viloyat = 3 GROUP BY oy;
   </script></div>
-  <div class="callout info"><span class="ct">现在看起来怎么样？</span><p>第1和第2次调查 <b>一样的</b> 结果是证明奖金正确计算.在第3项中，为奖金的计划 <code>SEARCH svod_vil_oy USING INDEX ix_svod (viloyat=?)</code>对于原料表 <code>SCAN buyurtma</code> 和第 <code>USE TEMP B-TREE FOR GROUP BY</code> 结果是：阅读20万行+暂时排序. 在实体存储库 （ClickHouse，BigQuery，Snowflake） 中，这个概念被称为"物质化视图"和"聚合投影".</p></div>
+  <div class="callout info"><span class="ct">能看到什么？</span><p>查询 1 和查询 2 给出<b>相同的</b>结果——证明汇总计算正确。第 3 项中，汇总表的计划是 <code>SEARCH svod_vil_oy USING INDEX ix_svod (viloyat=?)</code>，而原始表是 <code>SCAN buyurtma</code> 和 <code>USE TEMP B-TREE FOR GROUP BY</code>：读取 20 万行 + 临时排序。在真实的数据仓库（ClickHouse、BigQuery、Snowflake）中，同样的思想叫作“materialized view”和“aggregate projection”。</p></div>
 
-  <h3>样本任务2 . 手工构建ROLLUP和CUBE + 冰山</h3>
-  <p><b>条件：</b> 在科尔津卡的三个分支机构 （奇隆扎尔，尤努萨巴德和安迪扬） 发出了17个销售记录. <code>GROUP BY ROLLUP(filial, toifa)</code> 在 SQLite 中生成结果 （SQLite 没有 ROLLUP！），然后使用冰山条件.</p>
+  <h3>示例任务 2：手工构建 ROLLUP 和 CUBE + iceberg</h3>
+  <p><b>题目：</b>给出 Korzinka 三个分店（Chilonzor、Yunusobod、Andijon）的 17 条销售记录。在 SQLite 中得到 <code>GROUP BY ROLLUP(filial, toifa)</code> 的结果（SQLite 没有 ROLLUP！），然后应用 iceberg 条件。</p>
   <ol class="steps">
-    <li><div class="st-title">ROLLUP = 3个GROUP BY</div><p><code>ROLLUP(filial, toifa)</code> （分支，类别）， （分支） 和 （） 的组合.我们可以单独选择每一个 <code>UNION ALL</code> 现在我们可以把这个未分组的列替换为 <code>'JAMI'</code> 这样就好了.</p></li>
-    <li><div class="st-title">CUBE = 2n个GROUP BY</div><p><code>CUBE(filial, toifa)</code> 这就是为什么当尺寸增加时，立方体会爆炸.</p></li>
-    <li><div class="st-title">冰山过器</div><p>在每个 SELECT 中 <code>HAVING COUNT(*) &gt;= 3</code> 这就是最简单的冰山圆 SQL 形式.</p></li>
+    <li><div class="st-title">ROLLUP = 3 个 GROUP BY</div><p><code>ROLLUP(filial, toifa)</code> 即分组 (filial, toifa)、(filial)、()。每个分组单独写一个 SELECT，再用 <code>UNION ALL</code> 连接。未参与分组的列写 <code>'JAMI'</code>。</p></li>
+    <li><div class="st-title">CUBE = 2ⁿ 个 GROUP BY</div><p><code>CUBE(filial, toifa)</code> 还要加上 (toifa)：共 4 个 SELECT。3 个维度时是 8 个。所以维度一多，立方体就会“爆炸”。</p></li>
+    <li><div class="st-title">iceberg 过滤</div><p>如果给每个 SELECT 加上 <code>HAVING COUNT(*) &gt;= 3</code>，就只保留至少有 3 笔销售的单元格。这是 iceberg 立方体最简单的 SQL 写法。</p></li>
   </ol>
-  <div class="w-sql" data-title="样本 2： 使用ROLLUP UNION ALL" data-desc="执行. 然后在每个 SELECT 末端加上 HAVING COUNT （（*） &gt;= 3 增加，然后观察哪些单元落在水面上." data-rows="16">
+  <div class="w-sql" data-title="示例 2：用 UNION ALL 实现 ROLLUP" data-desc="运行。然后在每个 SELECT 末尾加上 HAVING COUNT(*) &gt;= 3，观察哪些单元格“沉到水下”。" data-rows="16">
   <script type="text/plain" class="baza">
 CREATE TABLE sotuvlar (id INTEGER PRIMARY KEY, filial TEXT, toifa TEXT, oy INTEGER, summa INTEGER);
 INSERT INTO sotuvlar VALUES
@@ -752,10 +752,10 @@ SELECT 'JAMI', 'JAMI', COUNT(*), SUM(summa)
 FROM sotuvlar
 ORDER BY 1, 2;
   </script></div>
-  <div class="callout tip"><span class="ct">提示</span><p>在PostgreSQL，SQL Server，Oracle和ClickHouse中，这是一行： <code>GROUP BY ROLLUP(filial, toifa)</code> 或根据 <code>GROUP BY CUBE(filial, toifa)</code>， JAMI表示 <code>NULL</code> 这样可以 <code>GROUPING(filial)</code> UNION ALL 方法可以在任何 SQL 引擎中运行，并且可以公开显示立方体.</p></div>
+  <div class="callout tip"><span class="ct">提示</span><p>在 PostgreSQL、SQL Server、Oracle 和 ClickHouse 中只需一行：<code>GROUP BY ROLLUP(filial, toifa)</code> 或 <code>GROUP BY CUBE(filial, toifa)</code>，“JAMI”的位置输出 <code>NULL</code>，可以用 <code>GROUPING(filial)</code> 函数加以区分。UNION ALL 方法在任何 SQL 引擎上都能用，并直观地展示立方体的本质。</p></div>
 
-  <h3>范例任务3 . BUC模拟器：冰山的水面部分</h3>
-  <p>下面的模拟器将通过以上17个销售 <b>网格 （lattice） 的</b> 他画了一张照片. <code>min_sup</code> 改变：每立方体有多少个单元经历了冰山条件，简单的方法是计算多个单元，然后考虑在 BUC 中剩下的数. <b>切断的时间</b> 让我们看一下.</p>
+  <h3>示例任务 3：BUC 模拟器——冰山露出水面的部分</h3>
+  <p>下面的模拟器根据上述 17 笔销售绘制三维立方体的<b>格（lattice）</b>。改变 <code>min_sup</code>：观察每个 cuboid 中有多少单元格通过 iceberg 条件、朴素方法计算了多少单元格，以及 BUC 检查了多少个、又<b>剪掉</b>了哪些。</p>
   <div class="card" id="a08-buc">
     <style>
       #a08-buc .a08-top{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
@@ -771,10 +771,10 @@ ORDER BY 1, 2;
       @media (max-width:640px){#a08-buc .a08-st{grid-template-columns:1fr}}
     </style>
     <h4 style="margin-top:0">:ik-kubik: 冰山立方体与 BUC 剪枝</h4>
-    <div class="a08-top"><span>时间 min_sup =</span><span class="a08-ms">2</span><input type="range" min="1" max="7" value="2" aria-label="min_sup">
-      <label><input type="checkbox" class="a08-sum"> SUM（sum） ≥ min_sup × 100 ，而不是 COUNT</label></div>
-    <svg viewBox="0 0 640 300" role="img" aria-label="3 维立方网"></svg>
-    <div class="a08-st"><div><b class="a08-nv">0</b><small>纯粹计算方法的单元格</small></div><div><b class="a08-bv">0</b><small>BUC 查看的片段</small></div><div><b class="a08-ic">0</b><small>冰山细胞 （存储）</small></div></div>
+    <div class="a08-top"><span>min_sup =</span><span class="a08-ms">2</span><input type="range" min="1" max="7" value="2" aria-label="min_sup">
+      <label><input type="checkbox" class="a08-sum"> 用 SUM(summa) ≥ min_sup × 100 代替 COUNT</label></div>
+    <svg viewBox="0 0 640 300" role="img" aria-label="三维立方体格"></svg>
+    <div class="a08-st"><div><b class="a08-nv">0</b><small>朴素方法计算的单元格</small></div><div><b class="a08-bv">0</b><small>BUC 检查过的分区</small></div><div><b class="a08-ic">0</b><small>iceberg 单元格（保存）</small></div></div>
     <div class="a08-log"></div>
   </div>
   <script>
@@ -819,7 +819,7 @@ ORDER BY 1, 2;
     sl.addEventListener('input',calc); cb.addEventListener('change',calc); calc();
   })();
   </script>
-  <div class="callout note"><span class="ct">请观察</span><p>min_sup = 1 的 BUC 和 naive 两种方法都能查看所有单元格，没有切断. 在 min_sup = 45 中，BUC 只会查看一个小部分，例如： filial=Andijon，并将其所有的后代 （Andijon ×类别， Andijon ×月，...） <b>根本没有计算</b>. 这就是 <b>一级的属性</b>这里是Apriori的立方形：如果最常见的单元没有经过条件，那么最精确的单元也不能 （COUNT减小）. 在第10个运算中，你会看到这个特征在阿普利奥尔算法.</p></div>
+  <div class="callout note"><span class="ct">请观察</span><p>当 min_sup = 1 时，BUC 和朴素方法都会查看所有单元格——没有剪枝。当 min_sup = 4–5 时，BUC 对“filial=Andijon”这样的小分区只看一次，它的所有后代（Andijon × toifa、Andijon × oy……）<b>根本不计算</b>。这就是 <b>apriori 性质</b>在立方体中的体现：如果更一般的单元格不满足条件，更具体的单元格也不会满足（COUNT 只会减少）。在实践课 10 中，你会在 Apriori 算法里看到同样的性质。</p></div>
   <div class="card" id="a08-calc">
     <style>
       #a08-calc .a08-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0}
@@ -827,9 +827,9 @@ ORDER BY 1, 2;
       #a08-calc .a08-out{font:600 .95rem/1.7 var(--f-mono);background:var(--surface-2);border-radius:12px;padding:10px 14px;margin-top:8px}
     </style>
     <h4 style="margin-top:0">:ik-kalkulyator: 立方体“爆炸”计算器</h4>
-    <p style="margin:.2rem 0">每个尺寸： <b>红衣主教</b> （不同值的数量） 和 <b>层次结构</b> 没有.</p>
+    <p style="margin:.2rem 0">每个维度：<b>基数</b>（不同取值个数）和<b>层次级数</b>。</p>
     <div class="a08-dims"></div>
-    <div class="a08-row"><button class="btn sm a08-add" type="button">+ 尺寸</button><button class="btn sm a08-del" type="button">- 尺寸</button></div>
+    <div class="a08-row"><button class="btn sm a08-add" type="button">+ 维度</button><button class="btn sm a08-del" type="button">− 维度</button></div>
     <div class="a08-out"></div>
   </div>
   <script>
@@ -853,15 +853,15 @@ ORDER BY 1, 2;
   })();
   </script>
 
-  <h3>范例任务 4. Python：微分计算， MapReduce 和矢量化</h3>
-  <p><b>条件：</b> 假设支付交易文件容量超出了操作内存的空间，那么计算平均支付分数，然后将相同的工作向量化为numpy并比较时间和内存.</p>
+  <h3>示例任务 4：Python——分块计算、MapReduce 与向量化</h3>
+  <p><b>题目：</b>假设 Payme 交易文件无法装入内存。分块计算平均支付额，然后用 numpy 把同样的工作向量化，比较时间和内存。</p>
   <ol class="steps">
-    <li><div class="st-title">使用生成器读取</div><p>没有创建完整的列表， <code>yield</code> 只有一个会存储在内.</p></li>
-    <li><div class="st-title">部分结果 （SUM，COUNT）</div><p>每个部分都取出两个数字，平均值是. <b>代数式</b> 聚合： 在末尾 <code>umumiy_sum / umumiy_son</code>.</p></li>
-    <li><div class="st-title">矢量化方式</div><p><code>np.sum(massiv)</code> 运行在C语言的循环中，并且使用Python <code>for</code> 它们的速度是地球上最快的一十倍.</p></li>
-    <li><div class="st-title">密集类型</div><p>如果总额低于20亿美元， <code>int64</code> （8字节） 的位置 <code>int32</code> 节省了两倍的内存.</p></li>
+    <li><div class="st-title">用生成器读取</div><p>不创建整个列表，而是用 <code>yield</code> 逐块产出——内存中始终只有一块。</p></li>
+    <li><div class="st-title">部分结果——(SUM, COUNT)</div><p>从每个分块取两个数。平均值是<b>代数型</b>聚合：最后计算 <code>umumiy_sum / umumiy_son</code>。</p></li>
+    <li><div class="st-title">向量化</div><p><code>np.sum(massiv)</code> 在用 C 编写的循环中执行，比 Python 的 <code>for</code> 循环快几十倍。</p></li>
+    <li><div class="st-title">紧凑类型</div><p>如果金额小于 20 亿，用 <code>int32</code>（4 字节）代替 <code>int64</code>（8 字节）就够了——内存节省一半。</p></li>
   </ol>
-  <div class="w-py" id="py-1" data-title="样本4a： 分散平均" data-desc="改变小数点的大小 （1000， 7， 333 333） 应该不会改变结果.">
+  <div class="w-py" id="py-1" data-title="示例 4a：分块求平均" data-desc="改变分块大小（1000、7、333 333）——结果应保持不变。">
   <script type="text/plain" class="kod">
 def tranzaksiyalar(n):
     # "fayl"dan qator-qator o‘qishning o‘rnini bosuvchi generator
@@ -885,7 +885,7 @@ print("Bo‘laklar soni:", k)
 print("Tranzaksiyalar:", N)
 print("O‘rtacha to‘lov:", round(S / N, 2), "so‘m")
   </script></div>
-  <div class="w-py" id="py-2" data-tez data-title="样本4b： numpy 时间和内存" data-desc="在第一个启动时，numpy被加载. 比较 Python 循环和 numpy 的时间.">
+  <div class="w-py" id="py-2" data-tez data-title="示例 4b：numpy——时间与内存" data-desc="首次运行时会加载 numpy。比较 Python 循环与 numpy 的耗时。">
   <script type="text/plain" class="kod">
 import numpy as np, time
 rng = np.random.default_rng(42)
@@ -907,7 +907,7 @@ print("dtype:", summa.dtype, "| xotira:", summa.nbytes // 1024, "KB")
 kichik = summa.astype(np.int32)
 print("int32 ga o‘tkazilgach:", kichik.nbytes // 1024, "KB, yig‘indi o‘zgardimi:", int(kichik.sum(dtype=np.int64)) != s2)
   </script></div>
-  <div class="w-py" id="py-3" data-title="4c 样本： MapReduce 的图表" data-desc="my.gov.uz 的搜索记录. 请单独查看 Map，Shuffle 和 Reduce 步骤." data-trace>
+  <div class="w-py" id="py-3" data-title="示例 4c：MapReduce 模式" data-desc="my.gov.uz 的搜索查询日志。分别查看 Map、Shuffle、Reduce 三个阶段。" data-trace>
   <script type="text/plain" class="kod">
 log = ["pasport", "soliq", "pasport", "nikoh", "soliq", "pasport", "pensiya"]
 # MAP: har bir yozuv -> (kalit, 1)
@@ -921,7 +921,7 @@ natija = {k: sum(v) for k, v in savat.items()}
 for k in sorted(natija, key=lambda x: (-natija[x], x)):
     print(k, natija[k])
   </script></div>
-  <div class="w-py" id="py-4" data-title="4d 样本： pandas 类型" data-desc="熊猫第一次加载时速度很慢. 如果将列转换为类别，会减少多少内存？">
+  <div class="w-py" id="py-4" data-title="示例 4d：pandas——category 类型" data-desc="pandas 首次加载较慢。把文本列转换为 category 后，内存减少到原来的几分之一？">
   <script type="text/plain" class="kod">
 import numpy as np
 import pandas as pd
@@ -950,9 +950,9 @@ print(df.groupby("viloyat", observed=True)["summa"].agg(["count", "sum"]).head(3
 
 <section class="sec" data-toc="自主任务" data-sub="实践">
   <h2>自主任务</h2>
-  <p class="lead-p">8 个任务： 4 个 SQL （17 在 Korzinka Sales Database）， 4 在 Python 中. 将字符串的列名写成正确的条件. <code>input()</code> 没有邀请.</p>
+  <p class="lead-p">8 个任务：4 个用 SQL（基于含 17 笔 Korzinka 销售的数据库），4 个用 Python。列名要与题目中完全一致。Python 任务中 <code>input()</code> 不带提示文字。</p>
 
-  <div class="w-sql" data-title="1 ，分支机构的评级" data-desc="对于每个分支机构：分支机构，总和 （SUM（sum）），数量 （COUNT（*））.按照减少的总和进行排序." data-rows="5">
+  <div class="w-sql" data-title="1. 分店排名" data-desc="对每个分店给出：filial、jami（SUM(summa)）、soni（COUNT(*)）。按 jami 降序排列。" data-rows="5">
   <script type="text/plain" class="baza">
 CREATE TABLE sotuvlar (id INTEGER PRIMARY KEY, filial TEXT, toifa TEXT, oy INTEGER, summa INTEGER);
 INSERT INTO sotuvlar VALUES
@@ -973,7 +973,7 @@ GROUP BY filial
 ORDER BY jami DESC;
   </script></div>
 
-  <div class="w-sql" data-title="2. ROLLUP （月份，类别）" data-desc="在 UNION ALL 中，以 ROLLUP （（月份，类别） 为结果：列为月份，类别和总数. 按月份的部分集合，类型='SUM'，总和中的月份='SUM'，类别='SUM'. 顺序不重要." data-rows="9">
+  <div class="w-sql" data-title="2. ROLLUP(oy, toifa)" data-desc="用 UNION ALL 得到 ROLLUP(oy, toifa) 的结果：列为 oy、toifa、jami。按月小计中 toifa = 'JAMI'，总计中 oy = 'JAMI' 且 toifa = 'JAMI'。顺序不限。" data-rows="9">
   <script type="text/plain" class="baza">
 CREATE TABLE sotuvlar (id INTEGER PRIMARY KEY, filial TEXT, toifa TEXT, oy INTEGER, summa INTEGER);
 INSERT INTO sotuvlar VALUES
@@ -999,7 +999,7 @@ SELECT 'JAMI', 'JAMI', SUM(summa)
 FROM sotuvlar;
   </script></div>
 
-  <div class="w-sql" data-title="3 ， 冰山细胞" data-desc="按 （分支机构，类别） 分组，只留下至少有2个销售的单元格 （min_sup = 2）. 列：分支机构，类型，n （数量），总和. 顺序不重要" data-rows="6">
+  <div class="w-sql" data-title="3. iceberg 单元格" data-desc="按 (filial, toifa) 分组，只保留至少有 2 笔销售的单元格（min_sup = 2）。列：filial、toifa、n（笔数）、jami。顺序不限。" data-rows="6">
   <script type="text/plain" class="baza">
 CREATE TABLE sotuvlar (id INTEGER PRIMARY KEY, filial TEXT, toifa TEXT, oy INTEGER, summa INTEGER);
 INSERT INTO sotuvlar VALUES
@@ -1021,7 +1021,7 @@ GROUP BY filial, toifa
 HAVING COUNT(*) >= 2;
   </script></div>
 
-  <div class="w-sql" data-title="4 ， 实行Svod表的实现" data-desc="创建一个月份_svod表：每个 （月，类别） 对的月份，类别，总和 （SUM（sum），数量 （COUNT（*）） 一行. 然后添加到每个 （月，类型） 的月度索引." data-rows="7" data-tekshir="SELECT oy, toifa, jami, soni, (SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = 'ix_oylik') AS indeks FROM oylik_svod ORDER BY oy, toifa">
+  <div class="w-sql" data-title="4. 物化汇总表" data-desc="创建表 oylik_svod：oy、toifa、jami（SUM(summa)）、soni（COUNT(*)）——每个 (oy, toifa) 组合一行。然后在 (oy, toifa) 上为它添加索引 ix_oylik。" data-rows="7" data-tekshir="SELECT oy, toifa, jami, soni, (SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = 'ix_oylik') AS indeks FROM oylik_svod ORDER BY oy, toifa">
   <script type="text/plain" class="baza">
 CREATE TABLE sotuvlar (id INTEGER PRIMARY KEY, filial TEXT, toifa TEXT, oy INTEGER, summa INTEGER);
 INSERT INTO sotuvlar VALUES
@@ -1043,7 +1043,7 @@ GROUP BY oy, toifa;
 CREATE INDEX ix_oylik ON oylik_svod (oy, toifa);
   </script></div>
 
-  <div class="w-sql" data-title="5 ， 分支机构的份额 （镜头功能）" data-desc="对于每个分支机构：分支机构，总和份额分支机构总销售的百分比，圆为1个房间 （ROUND（...， 1））.提示：SUM（SUM（summa）） OVER().按比例减少排序." data-rows="6">
+  <div class="w-sql" data-title="5. 分店占比（窗口函数）" data-desc="对每个分店给出：filial、jami 和 ulush——该分店合计占全部销售额的百分比，保留 1 位小数（ROUND(..., 1)）。提示：SUM(SUM(summa)) OVER ()。按 ulush 降序排列。" data-rows="6">
   <script type="text/plain" class="baza">
 CREATE TABLE sotuvlar (id INTEGER PRIMARY KEY, filial TEXT, toifa TEXT, oy INTEGER, summa INTEGER);
 INSERT INTO sotuvlar VALUES
@@ -1066,7 +1066,7 @@ GROUP BY filial
 ORDER BY ulush DESC;
   </script></div>
 
-  <div class="w-py" id="py-5" data-title="6. 分量平均" data-desc="在第1行是整数 （含空格），在第2行是零件大小k. 将列表分成k个零件，从每个零件中取出只有 （总和，数量）. 输出： 零件： B 和 平均值： X （（round...，2））." data-stdin="10 20 30 40 50\n2">
+  <div class="w-py" id="py-5" data-title="6. 分块求平均" data-desc="第 1 行是若干整数（空格分隔），第 2 行是分块大小 k。把列表按每 k 个分块，每块只取（和，个数）。输出“Bo‘laklar: B”和“O‘rtacha: X”（round(..., 2)）。" data-stdin="10 20 30 40 50\n2">
   <script type="text/plain" class="kod">
 sonlar = list(map(int, input().split()))
 k = int(input())
@@ -1085,7 +1085,7 @@ print("Bo‘laklar:", B)
 print("O‘rtacha:", round(S / N, 2))
   </script></div>
 
-  <div class="w-py" id="py-6" data-title="7. MapReduce： 顶级-3 的查询" data-desc="一行小字词 （搜索请求）. Map → Shuffle → Reduce 排列，并以&quot;word：number&quot;的形式排列出3个最常见的单词：如果数量减少，则按字母顺序排列." data-stdin="non sut non meva sut non choy">
+  <div class="w-py" id="py-6" data-title="7. MapReduce：前 3 个查询词" data-desc="一行中是若干小写单词（搜索词）。按 Map → Shuffle → Reduce 模式计数，以“so‘z: soni”的格式输出出现最多的 3 个：按次数降序，次数相同按字母顺序。" data-stdin="non sut non meva sut non choy">
   <script type="text/plain" class="kod">
 sozlar = input().split()
   </script>
@@ -1101,7 +1101,7 @@ for k in sorted(natija, key=lambda x: (-natija[x], x))[:3]:
     print(f"{k}: {natija[k]}")
   </script></div>
 
-  <div class="w-py" id="py-7" data-title="8. 体数" data-desc="在一行中，每个尺寸的等级数为Li （例如2 3 1）. 输出： 无等级： 2n值和有等级： Π（Li+1） 值." data-stdin="2 3 1">
+  <div class="w-py" id="py-7" data-title="8. cuboid 数量" data-desc="一行给出每个维度的层次级数 Lᵢ（例如“2 3 1”）。输出“Ierarxiyasiz: 2ⁿ qiymati”和“Ierarxiya bilan: Π(Lᵢ+1) qiymati”。" data-stdin="2 3 1">
   <script type="text/plain" class="kod">
 L = list(map(int, input().split()))
   </script>
@@ -1119,15 +1119,15 @@ print("Ierarxiya bilan:", T)
 <section class="sec" data-toc="常见错误" data-sub="注意">
   <h2>常见错误</h2>
   <div class="table-wrap"><table><thead><tr><th>错误</th><th>后果</th><th>正确答案</th></tr></thead><tbody>
-    <tr><td>分数平均值的中位数</td><td>最后 （最小） 块的重量是错误的</td><td>连接 （SUM，COUNT） 的对</td></tr>
-    <tr><td>遗忘最后一个不完整的片段</td><td>部分数据将被丢失</td><td>循环结束 <code>if bolak: yield bolak</code></td></tr>
-    <tr><td>从分数中位数取出中位数</td><td>预期 （不正确） 的结果</td><td>中位数 整体总量;精确计算的排序或预测算法 （t-digest）</td></tr>
-    <tr><td>UNION ALL部分的列数/顺序不同</td><td>错误的或已删除的</td><td>每个 SELECT 中的相同列，而不是未分组的 <code>'JAMI'</code></td></tr>
-    <tr><td><code>WHERE COUNT(*) &gt;= 3</code></td><td>错误： misuse of aggregate</td><td>总的条件是 <code>HAVING</code> 在</td></tr>
-    <tr><td>不创建或更新svod表</td><td>报表中的过时数字</td><td>在 ETL 结束时进行 refresh （或增量更新）</td></tr>
-    <tr><td>在 AVG ≥ 边界条件下使用 BUC 切断</td><td>丢失了一些正确的单元格</td><td>只有切断 <b>抗单调的</b> 在条件下 （COUNT ≥，SUM ≥在正值中）</td></tr>
+    <tr><td>对各分块平均值再取平均</td><td>最后一个（较小的）分块权重出错</td><td>合并 (SUM, COUNT) 对</td></tr>
+    <tr><td>忘记最后一个不完整的分块</td><td>部分数据“丢失”</td><td>在循环之后写 <code>if bolak: yield bolak</code></td></tr>
+    <tr><td>对各分块中位数再取中位数</td><td>近似（错误）的结果</td><td>中位数是整体型聚合；要精确计算需排序，或使用近似算法（t-digest）</td></tr>
+    <tr><td>UNION ALL 各部分的列数或顺序不一致</td><td>报错或列“错位”</td><td>每个 SELECT 使用相同的列，未分组处填 <code>'JAMI'</code></td></tr>
+    <tr><td><code>WHERE COUNT(*) &gt;= 3</code></td><td>“misuse of aggregate”错误</td><td>聚合条件应写在 <code>HAVING</code> 中</td></tr>
+    <tr><td>建了汇总表却不刷新</td><td>报表中出现过时的数字</td><td>在 ETL 结束时刷新（或增量更新）</td></tr>
+    <tr><td>对 AVG ≥ 阈值的条件使用 BUC 剪枝</td><td>一些本应保留的单元格丢失</td><td>只有<b>反单调</b>条件才能剪枝（COUNT ≥；正值上的 SUM ≥）</td></tr>
   </tbody></table></div>
-  <div class="w-py" id="py-8" data-bug data-title="搜索： 点击费用的平均值" data-desc="第1行是总和，第2行是分数的大小. 程序应该以圆的平均值 （（...， 2） 来生成. 这个代码有两个逻辑错误." data-stdin="10 20 30\n2">
+  <div class="w-py" id="py-8" data-bug data-title="Bug hunt：Click 支付的平均值" data-desc="第 1 行是各笔金额，第 2 行是分块大小。程序应以 round(..., 2) 输出总平均值。代码中有 2 个逻辑错误。" data-stdin="10 20 30\n2">
   <script type="text/plain" class="kod">
 sonlar = list(map(int, input().split()))
 k = int(input())
@@ -1153,9 +1153,9 @@ print(round(S / N, 2))
 <section class="sec" data-toc="Boss level" data-sub="项目">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>主人级别： 自己的冰山圆</h3>
-    <p>17个销售 （分支机构，类别和月份） 代码. <code>min_sup</code>. 对于3维立方体的8个立方体 ，按照下列顺序： <code>ALL</code>, <code>filial</code>, <code>toifa</code>, <code>oy</code>, <code>filial,toifa</code>, <code>filial,oy</code>, <code>toifa,oy</code>, <code>filial,toifa,oy</code> 每个 COUNT ≥ min_sup 的单元格数，格式： <code>分公司，类别：7</code>. 最后 <code>Jami: N</code>. <span class="xp">+ 60 XP 的时间</span></p>
-    <p><b>建议：</b> <code>itertools.combinations(range(3), r)</code> 给出 r = 0，1，2，3 的立方体的顺序. 在字典中，每个立方体的密钥是测量值的对角. 附加 （可选）：添加 BUC 切断并计算检查了多少个片段.</p>
+    <h3>Boss level：你自己的 iceberg 立方体</h3>
+    <p>代码中给出 17 笔销售（filial、toifa、oy）。输入 <code>min_sup</code>。对三维立方体的 8 个 cuboid 按以下顺序输出：<code>ALL</code>、<code>filial</code>、<code>toifa</code>、<code>oy</code>、<code>filial,toifa</code>、<code>filial,oy</code>、<code>toifa,oy</code>、<code>filial,toifa,oy</code>——每个给出 COUNT ≥ min_sup 的单元格数，格式为 <code>filial,toifa: 7</code>。最后输出 <code>Jami: N</code>。<span class="xp">+60 XP</span></p>
+    <p><b>提示：</b><code>itertools.combinations(range(3), r)</code> 取 r = 0、1、2、3，恰好按所需顺序给出各 cuboid。每个 cuboid 用字典，键是维度值组成的元组。附加（选做）：加入 BUC 剪枝，并统计检查了多少个分区。</p>
     <div class="w-py" id="py-9" data-title="Iceberg kub" data-stdin="3" data-rows="16">
     <script type="text/plain" class="kod">
 from itertools import combinations
@@ -1196,7 +1196,7 @@ print("Jami:", jami)
 
 <section class="sec" data-toc="巩固" data-sub="练习">
   <h2>巩固</h2>
-  <div class="w-quiz" data-title="5个问题"><script type="application/json">
+  <div class="w-quiz" data-title="5 个问题"><script type="application/json">
   [{"q":"3个尺度：日期 （日 → 月 → 年），产品 （产品 → 类别），分支机构 （无序）.","o":["(3+1)(2+1)(1+1) = 24","2³ = 8","3 × 2 × 1 = 6","3 + 2 + 1 = 6"],"a":0,"e":"Har o‘lchov uchun Lᵢ daraja + ALL: 4 · 3 · 2 = 24."},
    {"q":"下面哪一个是分布式的？","o":["SUM","AVG","MEDIAN","MODE"],"a":0,"e":"总的部分是直接从SUM得到的. AVG代数，MEDIAN/MODE整体."},
    {"q":"SQLite’da <code>GROUP BY ROLLUP(a, b)</code> o‘rniga nima yoziladi?","o":["(a,b), (a), () guruhlashlarining UNION ALL i","只有GROUP BY a，b","GROUP BY a UNION GROUP BY b","使用 WINDOW 函数的 PARTITION BY"],"a":0,"e":"ROLLUP 等级的集合：n+1个组."},
@@ -1208,20 +1208,20 @@ print("Jami:", jami)
 <section class="sec" data-toc="复习题" data-sub="问答">
   <h2>复习题</h2>
   <div class="qa-list">
-    <details class="qa"><summary>在一个n尺寸的立方体中，有多少个？</summary><p>没有等级 2n. 如果每个尺度的李值是 Π（Li + 1），那么+1就是ALL （未分类） 的水平.</p></details>
-    <details class="qa"><summary>什么是顶点和基本的立方体？</summary><p>是最常见的立方体，所有数据都在一个单元格中 （不包含GROUP BY）. 基本的是对所有维度进行分组的最准确的立方体.</p></details>
-    <details class="qa"><summary>完全，部分和零物质化的区别？</summary><p>完整的预先计算了所有立方体 （快速，但非常大）.零没有保存 （小，但缓慢）.部分的保留了最常被请求的立方体和冰山细胞：在实践中是这样选择的.</p></details>
-    <details class="qa"><summary>什么是冰山立方体，它在SQL中表达如何？</summary><p>只有满足条件 （例如 COUNT ≥ min_sup） 的单元格才能存储. 在 SQL 中，每个 GROUP BY <code>HAVING COUNT(*) &gt;= min_sup</code> 现在，我们将加上</p></details>
-    <details class="qa"><summary>如何使用 BUC？</summary><p>从Apex开始，根据第一个维度的值将数据分割;如果每个块小于min_sup，它会被丢弃并且不会计算更深的组合;否则，该单元格会被删除，并按照下一个维度进行递归分割.</p></details>
-    <details class="qa"><summary>为什么分数平均值会有误差？</summary><p>如果每块没有相同的尺寸，那么每个块都会得到同样的重量. 换句话说，我们从每块中取出 （SUM，COUNT），最后总和 SUM /总计 COUNT.</p></details>
-    <details class="qa"><summary>用葡萄的例子解释 MapReduce 的步骤.</summary><p>Map：从每个命令 （区域，总和） 获得一对. Shuffle：将相同的区域配对发送到一个减少器. Reduce：为每个区域收集总和. 在多个服务器上并行执行步骤.</p></details>
-    <details class="qa"><summary>在EXPLAIN QUERY PLAN中，SCAN和SEARCH的区别是什么？</summary><p>SCAN 连续阅读表中的所有行. SEARCH 使用索引仅跳转到所需的行. COVERING INDEX 对查询的所有必要列都在索引中，无需访问表.</p></details>
+    <details class="qa"><summary>n 维立方体有多少个 cuboid？如果有层次结构呢？</summary><p>无层次结构时为 2ⁿ。若每个维度有 Lᵢ 个层级，则为 Π(Lᵢ + 1)，其中“+1”是 ALL（不分组）层级。</p></details>
+    <details class="qa"><summary>什么是 apex cuboid 和基本 cuboid？</summary><p>Apex 是最概括的 cuboid，全部数据在一个单元格中（不带 GROUP BY 的聚合）。基本 cuboid 是按全部维度分组的最细 cuboid。</p></details>
+    <details class="qa"><summary>完全物化、部分物化和不物化有什么区别？</summary><p>完全物化——预先计算所有 cuboid（快，但体积巨大）。不物化——什么都不保存（小，但慢）。部分物化——保存最常查询的 cuboid 和 iceberg 单元格：实践中采用的就是这种。</p></details>
+    <details class="qa"><summary>什么是 iceberg 立方体？在 SQL 中如何表达？</summary><p>只保存满足条件（例如 COUNT ≥ min_sup）的单元格的立方体。在 SQL 中，给每个 GROUP BY 加上 <code>HAVING COUNT(*) &gt;= min_sup</code>。</p></details>
+    <details class="qa"><summary>BUC 算法是怎样工作的？</summary><p>从 apex 开始，按第一个维度的取值划分数据；如果某分区小于 min_sup，就丢弃它，更深层的组合也不再计算；否则输出该单元格，并按后续维度递归划分该分区。</p></details>
+    <details class="qa"><summary>为什么对各分块平均值再取平均会出错？</summary><p>如果各分块大小不同，每块却被赋予同样的权重。正确做法是从每块取 (SUM, COUNT)，最后用总 SUM / 总 COUNT。</p></details>
+    <details class="qa"><summary>以 Uzum 为例说明 MapReduce 的各个阶段。</summary><p>Map：从每个订单生成 (viloyat, summa) 键值对。Shuffle：相同州的键值对发送到同一个 reducer。Reduce：对每个州的金额求和。各阶段在多台服务器上并行执行。</p></details>
+    <details class="qa"><summary>EXPLAIN QUERY PLAN 中的 SCAN 和 SEARCH 有什么区别？</summary><p>SCAN 是顺序读取表中所有行。SEARCH 是借助索引直接跳到所需的行。COVERING INDEX 表示查询所需的列全部在索引中，连表都不必访问。</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="自主学习" data-sub="任务">
   <h2>自主学习</h2>
-  <p>科目课程中的独立教育主题： <b>大数据和数据挖掘：挑战与机遇.实现数据仓库和云计算的整合.</b> （5小时）. 根据您的选择： （1） 在SQLite中生成至少100，000行的人造表; （2） 将23个文档表实现并使用 <code>EXPLAIN QUERY PLAN</code> （3） 用SQL或Python计算冰山圆; （4） 在云存储中 （BigQuery，Snowflake，Yandex ClickHouse等） 描述解决方案的位置 （1页） （保存，计算，定价）.</p>
+  <p>课程大纲中的自主学习题目：<b>“Big Data 与数据挖掘：问题与机遇。实现数据仓库与云计算的集成。”</b>（5 学时）。按照你的选题：(1) 在 SQLite 中生成一张至少 10 万行的人造表；(2) 物化 2–3 张汇总表，并用 <code>EXPLAIN QUERY PLAN</code> 展示其效果；(3) 用 SQL 或 Python 计算 iceberg 立方体；(4) 用 1 页篇幅描述该方案在云数据仓库（BigQuery、Snowflake、Yandex ClickHouse 等）中如何部署（存储、计算、价格）。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
   ["Uzum Market buyurtmalari: viloyat × toifa × oy; iceberg sharti COUNT ≥ 50.",
    "Korzinka chek pozitsiyalari: filial × mahsulot guruhi × hafta kuni; SUM(summa) ≥ 1 mln so‘m.",
@@ -1237,24 +1237,24 @@ print("Jami:", jami)
    "Elektr energiyasi hisoblagichlari (smart meter): tuman × soat × iste’molchi turi; int64 → int32 xotira tejamkorligi tahlili."]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
-  <table><thead><tr><th>标准</th><th>分数</th></tr></thead><tbody>
-    <tr><td>100000+ 行表生成和 23 个直方位表</td><td>2</td></tr>
-    <tr><td>在EXPLAIN QUERY PLAN中证明索引/套利</td><td>1</td></tr>
-    <tr><td>冰山立方体 （SQL或Python） 正确计算，解释的立方体数</td><td>1</td></tr>
-    <tr><td>云存储集成的描述 （存储，计算，成本，安全性）</td><td>1</td></tr>
+  <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
+    <tr><td>生成 10 万行以上的表和 2–3 张正确的汇总表</td><td>2</td></tr>
+    <tr><td>用 EXPLAIN QUERY PLAN 证明索引/汇总表的效果</td><td>1</td></tr>
+    <tr><td>iceberg 立方体（SQL 或 Python）计算正确，并说明 cuboid 数量</td><td>1</td></tr>
+    <tr><td>云数据仓库集成说明（存储、计算、价格、安全）</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="小结" data-sub="总结">
   <h2>小结</h2>
   <div class="takeaways">
-    <div><b>立方体爆炸</b>2n或 π （（Li+1）） 的数量是两个以上.</div>
-    <div><b>实物化</b>一次计算的成本是数百个快速查询. 费用：空间和更新.</div>
-    <div><b>这是一个冰山</b>HAVING COUNT（*） ≥ min_sup 将所有不必要的小单元格删除</div>
-    <div><b>BUC 切割</b>在反单元的条件下，如果没有一个共同的细胞，那么它将会被切断.</div>
-    <div><b>卷 / 圆形</b>在SQLite中使用UNION ALL;在其他DBMS中，使用GROUP BY ROLLUP/CUBE.</div>
-    <div><b>分隔时间</b>可分割的和代数积分在块上是精确的;没有中位数.</div>
-    <div><b>矢量和类型</b>比numpy循环快几十倍; 节省了int32和category的内存.</div>
+    <div><b>立方体爆炸</b>cuboid 数量为 2ⁿ 或 Π(Lᵢ+1)——每增加一个维度，就翻一倍甚至更多。</div>
+    <div><b>物化</b>汇总结果计算一次并保存——换来上百次快速查询。代价：空间和刷新。</div>
+    <div><b>Iceberg</b>HAVING COUNT(*) ≥ min_sup——丢弃不需要的小单元格。</div>
+    <div><b>BUC 剪枝</b>在反单调条件下，若一般单元格不满足，其所有后代都被剪掉。</div>
+    <div><b>ROLLUP / CUBE</b>SQLite 中用 UNION ALL；其他 DBMS 中一条 GROUP BY ROLLUP/CUBE 即可。</div>
+    <div><b>分块</b>分布式和代数型聚合可由分块精确计算；中位数不行。</div>
+    <div><b>向量与类型</b>numpy 比循环快几十倍；int32 和 category 能节省数倍内存。</div>
   </div>
 </section>
 <section class="final" id="natija">

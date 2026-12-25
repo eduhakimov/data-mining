@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/17_Vaqt_qatorlari_asosida_prognozlash_modelini_yaratish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/17_Vaqt_qatorlari_asosida_prognozlash_modelini_yaratish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/17_Vaqt_qatorlari_asosida_prognozlash_modelini_yaratish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/17_Vaqt_qatorlari_asosida_prognozlash_modelini_yaratish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/17_Vaqt_qatorlari_asosida_prognozlash_modelini_yaratish.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A17", "kind": "amaliy", "num": 17, "prog": "dwdm", "title": "Creating a Forecasting Model Based on Time Series", "lead": "Last time we built a clean time series. Now we use it to look into the future: how much will a Korzinka branch sell in the next 2 weeks, how many people will come to a metro station tomorrow? Today you will build a forecasting model through the <b>full cycle</b>: a train/test split by time, simple baseline models (naive, seasonal naive, drift), exponential smoothing (SES, Holt, Holt–Winters), regression with lag features, MAE/RMSE/MAPE metrics and walk-forward validation.", "duration": "2 academic hours (80 minutes)", "goals": ["You can divide the timeline into train/test and set a prediction horizon without confusing it", "You can build and compare naive, seasonal naïve, drift and mean baseline forecasts.", "You can program the SES, Holt and HoltWinters methods by their formulas", "You can construct a linear regression (LR) model using least squares based on the lag properties", "You can calculate the MAE, RMSE, MAPE metrics and explain their differences.", "Walk-forward (rolling origin) validation allows you to evaluate the model honestly", "ARIMA, Prophet and LSTM are available when you need them."], "plan": ["Creating a Forecasting Model Based on Time Series"], "file": "17_Vaqt_qatorlari_asosida_prognozlash_modelini_yaratish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A17", "kind": "amaliy", "num": 17, "prog": "dwdm", "title": "Building a forecasting model based on time series", "lead": "Last time we built a clean time series. Now we use it to look into the future: how much will a Korzinka branch sell in the next 2 weeks, how many people will come to a metro station tomorrow? Today you will build a forecasting model through the <b>full cycle</b>: a train/test split by time, simple baseline models (naive, seasonal naive, drift), exponential smoothing (SES, Holt, Holt–Winters), regression with lag features, MAE/RMSE/MAPE metrics and walk-forward validation.", "duration": "2 academic hours (80 minutes)", "goals": ["split a time series into train/test without shuffling and set the forecast horizon", "build and compare naive, seasonal naive, drift and mean baseline forecasts", "program the SES, Holt and Holt–Winters methods from their formulas", "build a linear regression (AR) model on lag features by least squares", "calculate the MAE, RMSE and MAPE metrics and explain how they differ", "evaluate a model honestly with walk-forward (rolling origin) validation", "justify when ARIMA, Prophet and LSTM are needed"], "plan": ["Building a forecasting model based on time series"], "file": "17_Vaqt_qatorlari_asosida_prognozlash_modelini_yaratish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Contents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>Data Warehousing and Data Mining</span></a>
@@ -632,18 +632,18 @@ code{color:var(--accent)}
 <main>
 <header class="hero">
   <span class="kicker">Practical class · Data warehousing · Data mining</span>
-  <h1>Creating a Forecasting Model Based on Time Series</h1>
+  <h1>Building a forecasting model based on time series</h1>
   <p class="lead">Last time we built a clean time series. Now we use it to look into the future: how much will a Korzinka branch sell in the next 2 weeks, how many people will come to a metro station tomorrow? Today you will build a forecasting model through the <b>full cycle</b>: a train/test split by time, simple baseline models (naive, seasonal naive, drift), exponential smoothing (SES, Holt, Holt–Winters), regression with lag features, MAE/RMSE/MAPE metrics and walk-forward validation.</p>
   <div class="meta">
     <span class="chip">:ik-kitob: <b>Practical class 17</b></span>
     <span class="chip">⏱ <b>2 academic hours (80 minutes)</b></span>
     <span class="chip">:ik-baza: <b>SQL and Python</b> · in the browser</span>
-    <span class="chip">⚡ First the baseline, then the complex</span>
+    <span class="chip">⚡ Baseline first, complexity later</span>
   </div>
   <div class="num">17</div>
 </header>
-<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>You can divide the timeline into train/test and set a prediction horizon without confusing it</li><li>You can build and compare naive, seasonal naïve, drift and mean baseline forecasts.</li><li>You can program the SES, Holt and HoltWinters methods by their formulas</li><li>You can construct a linear regression (LR) model using least squares based on the lag properties</li><li>You can calculate the MAE, RMSE, MAPE metrics and explain their differences.</li><li>Walk-forward (rolling origin) validation allows you to evaluate the model honestly</li><li>ARIMA, Prophet and LSTM are available when you need them.</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Creating a Forecasting Model Based on Time Series</li></ol></div></div><div class="pyto"><p>The first rule of forecasting is that any intelligent model <b>seasonal naive</b> If the LSTM is not better than repeating this same day last week, then it has learned nothing.</p></div></section>
-<div class="hook"><b class="q">Could a complex neural network fail because of the simple rule "the same day last week"?</b><p>Yes, and it happens all the time. In international M-prediction competitions, simple statistical methods and their combinations have for many years competed on equal terms with complex models; machine learning techniques prevailed only when carefully tuned and trained together in multiple rows. <b>basic model</b> and <b>validation is allowed</b>And that's what we're going to do today, and you're going to have a hand-crafted "model tournament".</p></div>
+<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will be able to…</h4><ul class="clean"><li>split a time series into train/test without shuffling and set the forecast horizon</li><li>build and compare naive, seasonal naive, drift and mean baseline forecasts</li><li>program the SES, Holt and Holt–Winters methods from their formulas</li><li>build a linear regression (AR) model on lag features by least squares</li><li>calculate the MAE, RMSE and MAPE metrics and explain how they differ</li><li>evaluate a model honestly with walk-forward (rolling origin) validation</li><li>justify when ARIMA, Prophet and LSTM are needed</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Building a forecasting model based on time series</li></ol></div></div><div class="pyto"><p>The first rule of forecasting: compare any “smart” model with <b>seasonal naive</b>. If an LSTM is no better than repeating the same day of last week, it has learned nothing.</p></div></section>
+<div class="hook"><b class="q">Can a complex neural network lose to the simple rule “the same day as last week”?</b><p>Yes, and it happens often. In the international M forecasting competitions, simple statistical methods and their combinations competed on equal terms with complex models for many years; machine learning methods gained an advantage only when carefully tuned and trained jointly on many series. The lesson is simple: first a <b>baseline model</b> and <b>honest validation</b>, only then complexity. Today we work in exactly this order — and you will run a “model tournament” yourself.</p></div>
 
 <section class="sec" data-toc="Key terms" data-sub="Glossary">
   <h2>Key terms</h2>
@@ -663,24 +663,24 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Theory notes" data-sub="Review">
   <h2>Theory notes</h2>
-  <p>In the 13th lecture, we talked about ARIMA and Prophet and LSTM, all of which answer the same question: <b>How should the law of the past be extended into the future?</b> The difference is how the law is expressed.</p>
-  <div class="table-wrap"><div class="cap">Table 17.1 - Map of forecasting methods</div>
-  <table><thead><tr><th>Method</th><th>What counts</th><th>When it is good</th><th>Drawback</th></tr></thead><tbody>
-    <tr><td>Naive / Seasonal naive</td><td>last value / previous season</td><td>baseline, short horizon</td><td>does not see trend</td></tr>
-    <tr><td>SES</td><td>degree</td><td>trend and non-season series</td><td>flat forecast</td></tr>
-    <tr><td>Holt is</td><td>level and trend</td><td>steady increase/decrease</td><td>overshoots the trend over a longer horizon</td></tr>
-    <tr><td>HoltWinters is</td><td>level + trend + season</td><td>trade, transport and energy</td><td>one seasonality, selection of parameters</td></tr>
-    <tr><td>ARIMA ((p, d, q) is the</td><td>autocorrelation and differentiation</td><td>rows to be stationarized</td><td>identification (p, d, q) of the worker</td></tr>
-    <tr><td>The Prophet</td><td>trend + several seasons + holidays</td><td>daily business lines, holiday effects</td><td>overmatching in short strings</td></tr>
-    <tr><td>Regression / gradient boosting (lag properties)</td><td>Lags, calendar, and external factors</td><td>multiple rows, external factors (price, weather)</td><td>features engineering needed</td></tr>
-    <tr><td>LSTMs / neural networks</td><td>complex nonlinearity</td><td>too many rows, long history</td><td>It requires a lot of data and calculation, it's hard to interpret.</td></tr>
+  <p>In lecture 13 we talked about ARIMA, Prophet and LSTM. All of them answer one question: <b>how to extend a past pattern into the future?</b> The difference is in how the pattern is expressed.</p>
+  <div class="table-wrap"><div class="cap">Table 17.1. A map of forecasting methods</div>
+  <table><thead><tr><th>Method</th><th>What it takes into account</th><th>When it is good</th><th>Drawback</th></tr></thead><tbody>
+    <tr><td>Naive / Seasonal naive</td><td>the last value / the previous season</td><td>a baseline, short horizon</td><td>does not see the trend</td></tr>
+    <tr><td>SES</td><td>degree</td><td>a series without trend and seasonality</td><td>a flat forecast</td></tr>
+    <tr><td>Holt</td><td>level + trend</td><td>steady growth/decline</td><td>overshoots the trend over a long horizon</td></tr>
+    <tr><td>Holt–Winters</td><td>level + trend + seasonality</td><td>sales, transport, energy</td><td>only one seasonality, parameter selection</td></tr>
+    <tr><td>ARIMA(p, d, q)</td><td>autocorrelation, differencing</td><td>series that can be made stationary</td><td>identifying (p, d, q) is laborious</td></tr>
+    <tr><td>Prophet</td><td>trend + multiple seasonalities + holidays</td><td>daily business series, holiday effects</td><td>overfitting on short series</td></tr>
+    <tr><td>Regression / gradient boosting (lag features)</td><td>lags, calendar, external factors</td><td>many series, external factors (price, weather)</td><td>requires feature engineering</td></tr>
+    <tr><td>LSTM / neural networks</td><td>complex nonlinear dependence</td><td>very many series, long history</td><td>needs lots of data and computation, hard to interpret</td></tr>
   </tbody></table></div>
-  <div class="callout def"><span class="ct">The HoltWinters (additive) formulas</span><p>
+  <div class="callout def"><span class="ct">Holt–Winters (additive) formulas</span><p>
   <code>l<sub>t</sub> = α(y<sub>t</sub> − s<sub>t−m</sub>) + (1−α)(l<sub>t−1</sub> + b<sub>t−1</sub>)</code><br>
   <code>b<sub>t</sub> = β(l<sub>t</sub> − l<sub>t−1</sub>) + (1−β)b<sub>t−1</sub></code><br>
   <code>s<sub>t</sub> = γ(y<sub>t</sub> − l<sub>t</sub>) + (1−γ)s<sub>t−m</sub></code><br>
   Forecast: <code>ŷ<sub>n+h</sub> = l<sub>n</sub> + h·b<sub>n</sub> + s<sub>n+h−m(k+1)</sub></code>, where k = ⌊(h−1)/m⌋ and m is the season length. SES is the case β = γ = 0 without trend or season; Holt is the case without season.</p></div>
-  <div class="callout warn"><span class="ct">The Most Important Rule</span><p>The time series <b>never mix randomly</b> not train/test (<code>train_test_split(shuffle=True)</code> Otherwise, the model "reads" future points (data breaches, data leakage) and is much better than it actually is.</p></div>
+  <div class="callout warn"><span class="ct">The most important rule</span><p>When splitting a time series into train/test, <b>never shuffle it randomly</b> (<code>train_test_split(shuffle=True)</code> is a mistake!). Otherwise the model “peeks” at future points (data leakage) and the result comes out far better than it really is.</p></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
   [{"s":"SES ning h = 1 va h = 10 qadamli prognozlari bir xil.","a":true,"e":"Forecast of the SES final level l<sub>and n</sub>, not bound to the horizon (straight line)."},
    {"s":"RMSE is always less than or equal to MAE.","a":false,"e":"RMSE ≥ MAE. Equality is when all errors have the same absolute value."},
@@ -689,18 +689,18 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="Forecast model" data-sub="Practical 17">
-  <h2>Creating a Forecasting Model Based on Time Series</h2>
-  <p class="lead-p">The workflow is: (1) time division of the data; (2) base models; (3) exponential smoothing; (4) lag regression (sklearn); (5) metrics and walk-forward; (6) turnaround of the models.</p>
+<section class="sec" data-toc="Forecasting model" data-sub="Practical 17">
+  <h2>Building a forecasting model based on time series</h2>
+  <p class="lead-p">Work plan: (1) split the data by time; (2) baseline models; (3) exponential smoothing; (4) lag regression (sklearn); (5) metrics and walk-forward; (6) model tournament. All examples use the same series: 10 weeks of daily sales at a Korzinka branch (millions of soum, synthetic).</p>
 
-  <h3>Model assignment 1.Train/test and basic models</h3>
-  <p><b>Condition:</b> Take the last 14 days as a test, construct your naïve, seasonal naive (s = 7), mean and drift forecasts, and compare them against the MAP.</p>
+  <h3>Sample task 1. Train/test and baseline models</h3>
+  <p><b>Task:</b> hold out the last 14 days as the test set. Build naive, seasonal naive (s = 7), mean and drift forecasts and compare them by MAE.</p>
   <ol class="steps">
-    <li><div class="st-title">Divide by time</div><p><code>train = y[:-14]</code>, <code>test = y[-14:]</code>There is no interference.</p></li>
-    <li><div class="st-title">The four basic models</div><p>Naive <code>train[-1]</code>; seasonal naive Repeat last week; average <code>mean(train)</code>; continue with drift slope.</p></li>
-    <li><div class="st-title">Metric</div><p>MAE in common units (mln soums): That's how far we are wrong on average.</p></li>
+    <li><div class="st-title">Splitting by time</div><p><code>train = y[:-14]</code>, <code>test = y[-14:]</code>. No shuffling at all.</p></li>
+    <li><div class="st-title">Four baseline models</div><p>Naive — <code>train[-1]</code>; seasonal naive — repeat the last week; mean — <code>mean(train)</code>; drift — continue along the slope.</p></li>
+    <li><div class="st-title">Metric</div><p>MAE is in an understandable unit (millions of soum): “this is how far off we are on average”.</p></li>
   </ol>
-  <div class="w-py" id="py-1" data-title="Example 1: Basic models" data-desc="Change h to 7 and see which model wins.">
+  <div class="w-py" id="py-1" data-title="Example 1: baseline models" data-desc="With numpy. Change h to 7 and watch which model wins.">
   <script type="text/plain" class="kod">
 import numpy as np
 
@@ -722,13 +722,13 @@ for nom, p in prog.items():
     mae = np.abs(test - p).mean()
     print(f"{nom:7s} MAE = {mae:5.2f} mln so'm")
   </script></div>
-  <p>Seasonal naive is several times better than the other three: there ' s a strong weekly seasonality in the queue (Saturday-Sunday sales are high). <b>line to be illuminated</b>.</p>
+  <p>Seasonal naive is several times better than the other three: the series has strong weekly seasonality (Saturday and Sunday sales are high). This is now our <b>“line to beat”</b>.</p>
 
-  <h3>Laboratory: prediction field</h3>
-  <p>The same as Korzinka's. Select the method, click on parameters shows train (blue), test (white dots) and forecast (yellow) in the graph, below is MAE, RMSE, MAPE by test. Adds result saving to rating. <b>Optimizing α, β, γ on the train</b> The button selects parameters only in the grid search mode based on single-step errors (SSE) in the train regardless of the test, okay.</p>
+  <h3>Lab: forecasting playground</h3>
+  <p>The same Korzinka series. Choose a method and move the parameter sliders: the chart shows train (blue), test (white dots) and the forecast (yellow), with MAE, RMSE and MAPE on the test set below. “Save result” adds it to the leaderboard. The <b>“Optimize α, β, γ on train”</b> button picks the parameters by grid search using only the one-step errors (SSE) on the train set — honestly, without looking at the test set.</p>
   <ul>
-    <li>What is the best way to overcome seasonal naivety?</li>
-    <li>Comparing γ = 0 and γ = 0.9 in HoltWinters, what values does optimization find?</li>
+    <li>Which method beats seasonal naive? Why does Holt perform poorly?</li>
+    <li>Compare γ = 0 and γ = 0.9 in Holt–Winters. What values does the optimization find?</li>
   </ul>
   <div class="card" id="a17-fc">
     <style>
@@ -748,17 +748,17 @@ for nom, p in prog.items():
     <h4 style="margin-top:0">:ik-osish: Forecasting playground: Korzinka, 14-day horizon</h4>
     <div class="a17-ctl">
       <div><label>Method</label><select class="a17-me" aria-label="Method">
-        <option value="naive">The Naive</option><option value="snaive" selected>Seasonal naive (s = 7)</option><option value="mean">Mean</option><option value="drift">Drifting</option>
-        <option value="ma">Moving Average (MA ((k))</option><option value="ses">SES (α)</option><option value="holt">Holt (α, β)</option><option value="hw">HoltWinters (α, β, γ)</option></select></div>
+        <option value="naive">Naive</option><option value="snaive" selected>Seasonal naive (s = 7)</option><option value="mean">Moderately often</option><option value="drift">Drift</option>
+        <option value="ma">Moving average MA(k)</option><option value="ses">SES (α)</option><option value="holt">Holt (α, β)</option><option value="hw">Holt–Winters (α, β, γ)</option></select></div>
       <div class="a17-pk"><label>where k = <b class="a17-kv">7</b></label><input type="range" class="a17-k" min="2" max="28" value="7" aria-label="k"></div>
       <div class="a17-pa"><label>α = <b class="a17-av">0.30</b></label><input type="range" class="a17-a" min="1" max="100" value="30" aria-label="alfa"></div>
       <div class="a17-pb"><label>β = <b class="a17-bv">0.10</b></label><input type="range" class="a17-b" min="0" max="100" value="10" aria-label="beta"></div>
       <div class="a17-pg"><label>γ = <b class="a17-gv">0.30</b></label><input type="range" class="a17-g" min="0" max="100" value="30" aria-label="gamma"></div>
     </div>
     <canvas width="900" height="300" aria-label="Forecast chart"></canvas>
-    <div class="a17-m"><div>MAE<b class="a17-mae">–</b></div><div>RMSE<b class="a17-rmse">–</b></div><div>MAPE<b class="a17-mape">–</b></div><div>Seasonal naive MEE<b class="a17-base">–</b></div></div>
-    <div class="row"><button class="btn sm primary a17-save" type="button">Save the result</button><button class="btn sm a17-opt" type="button">Optimizing α, β, γ on the train</button><button class="btn sm a17-clr" type="button">Clean the rating</button></div>
-    <table><thead><tr><th>#</th><th>Model</th><th>MAE</th><th>RMSE</th><th>MAPE</th></tr></thead><tbody class="a17-lb"><tr><td colspan="5">Results not yet saved</td></tr></tbody></table>
+    <div class="a17-m"><div>MAE<b class="a17-mae">–</b></div><div>RMSE<b class="a17-rmse">–</b></div><div>MAPE<b class="a17-mape">–</b></div><div>Seasonal naive MAE<b class="a17-base">–</b></div></div>
+    <div class="row"><button class="btn sm primary a17-save" type="button">Save result</button><button class="btn sm a17-opt" type="button">Optimize α, β, γ on train</button><button class="btn sm a17-clr" type="button">Clear leaderboard</button></div>
+    <table><thead><tr><th>#</th><th>Model</th><th>MAE</th><th>RMSE</th><th>MAPE</th></tr></thead><tbody class="a17-lb"><tr><td colspan="5">No results saved yet</td></tr></tbody></table>
   </div>
   <script>
   (function(){
@@ -798,7 +798,7 @@ for nom, p in prog.items():
     }
     function met(p){var ae=0,se=0,pe=0;for(var j=0;j<h;j++){var e=te[j]-p[j];ae+=Math.abs(e);se+=e*e;pe+=Math.abs(e)/Math.abs(te[j]);}return [ae/h,Math.sqrt(se/h),100*pe/h];}
     function name(){var m=q('.a17-me').value,a=(+q('.a17-a').value/100).toFixed(2),b=(+q('.a17-b').value/100).toFixed(2),gm=(+q('.a17-g').value/100).toFixed(2);
-      return {naive:'Naive',snaive:'Seasonal naive',mean:'Mean',drift:'Drift',ma:'MA('+q('.a17-k').value+')',ses:'SES α='+a,holt:'Holt α='+a+' β='+b,hw:'HW α='+a+' β='+b+' γ='+gm}[m];}
+      return {naive:'Naive',snaive:'Seasonal naive',mean:'Moderately often',drift:'Drift',ma:'MA('+q('.a17-k').value+')',ses:'SES α='+a,holt:'Holt α='+a+' β='+b,hw:'HW α='+a+' β='+b+' γ='+gm}[m];}
     function vis(){var m=q('.a17-me').value; q('.a17-pk').classList.toggle('off',m!=='ma'); q('.a17-pa').classList.toggle('off',!/ses|holt|hw/.test(m)); q('.a17-pb').classList.toggle('off',!/holt|hw/.test(m)); q('.a17-pg').classList.toggle('off',m!=='hw');}
     function draw(){
       vis(); q('.a17-kv').textContent=q('.a17-k').value; q('.a17-av').textContent=(+q('.a17-a').value/100).toFixed(2); q('.a17-bv').textContent=(+q('.a17-b').value/100).toFixed(2); q('.a17-gv').textContent=(+q('.a17-g').value/100).toFixed(2);
@@ -831,14 +831,14 @@ for nom, p in prog.items():
   })();
   </script>
 
-  <h3>Example assignment 2 Lag regression (scikit-learn)</h3>
-  <p><b>Condition:</b> We're going to turn prediction into a case of controlled learning. <code>lag1</code> (evening), <code>lag7</code> The target is the same day of last week, the day of the week (one-hot), and the time index (trend). <code>LinearRegression</code> And then you can compare it to seasonal naïve.</p>
+  <h3>Sample task 2. Regression with lag features (scikit-learn)</h3>
+  <p><b>Task:</b> we turn forecasting into a supervised learning problem. Features for each day: <code>lag1</code> (yesterday), <code>lag7</code> (the same day last week), day of week (one-hot) and a time index (trend). The target is today’s sales. Train <code>LinearRegression</code> and compare it with seasonal naive on the test set.</p>
   <ol class="steps">
-    <li><div class="st-title">Table of Features</div><p>For each row, the lags are taken from the past future excluded. The first 7 days are discarded because there is no lag7.</p></li>
-    <li><div class="st-title">Recursive forecast</div><p>During the Test Period <code>lag1</code> In this example, for simplicity's sake, we can use the fact that we know exactly how long it will take to get to a certain point. <b>one step</b> We predict that h = 1 is the actual value each night.</p></li>
-    <li><div class="st-title">Tightening</div><p>In the same one-step mode, seasonal naïve is also evaluated fair comparison.</p></li>
+    <li><div class="st-title">Feature table</div><p>The lags for each row are taken from the past, so the future does not leak in. The first 7 days are dropped because they have no lag7.</p></li>
+    <li><div class="st-title">Recursive forecasting</div><p>In the test period the true “yesterday” needed for <code>lag1</code> may still be unknown. For simplicity, in this example we make <b>one-step</b> (h = 1) forecasts: each day, yesterday’s actual value is assumed to be known.</p></li>
+    <li><div class="st-title">Comparison</div><p>Seasonal naive is evaluated in the same one-step mode, so the comparison is fair.</p></li>
   </ol>
-  <div class="w-py" id="py-2" data-title="Example 2: Lag regression (sklearn)" data-desc="The first time you run it, scikit-learn loads (1530 seconds). Try adding lag14 to the feature.">
+  <div class="w-py" id="py-2" data-title="Example 2: lag regression (sklearn)" data-desc="scikit-learn is loaded on the first run (15–30 seconds). Try adding a lag14 feature.">
   <script type="text/plain" class="kod">
 import numpy as np
 from sklearn.linear_model import LinearRegression
@@ -866,11 +866,11 @@ for nom, p in [("LinearRegression", p_lr), ("Seasonal naive", p_sn)]:
           f"RMSE={mean_squared_error(Y[~tr], p) ** 0.5:.2f}")
 print("lag1, lag7, trend koeffitsientlari:", np.round(model.coef_[:3], 3))
   </script></div>
-  <div class="callout info"><span class="ct">ARIMA, Prophet, LSTM on your computer</span><p>Loading these models in the browser is heavy, so try them on your own computer: <code>from statsmodels.tsa.arima.model import ARIMA; ARIMA(train, order=(1,1,1), seasonal_order=(1,0,1,7)).fit().forecast(14)</code>; for Prophet, a DataFrame with columns <code>ds</code>, <code>y</code> and <code>Prophet(weekly_seasonality=True).fit(df)</code>; for LSTM, windowed sequences are prepared in the shape <code>(sample, 14, 1)</code>. Whatever the model, <b>the evaluation scheme is the same as today’s</b>: split by time and compare with seasonal naive.</p></div>
+  <div class="callout info"><span class="ct">ARIMA, Prophet, LSTM — on your computer</span><p>Loading these models in the browser is heavy, so try them on your own computer: <code>from statsmodels.tsa.arima.model import ARIMA; ARIMA(train, order=(1,1,1), seasonal_order=(1,0,1,7)).fit().forecast(14)</code>; for Prophet, a DataFrame with columns <code>ds</code>, <code>y</code> and <code>Prophet(weekly_seasonality=True).fit(df)</code>; for LSTM, windowed sequences are prepared in the shape <code>(sample, 14, 1)</code>. Whatever the model, <b>the evaluation scheme is the same as today’s</b>: split by time and compare with seasonal naive.</p></div>
 
-  <h3>Example assignment 3 Walk-forward validation</h3>
-  <p><b>Condition:</b> In the rolling origin method, take 4 intersection points and predict a 7-day forecast on each of them and average out the MAE.</p>
-  <div class="w-py" id="py-3" data-title="Example 3: rolling origin (pure Python)" data-trace data-desc="Try changing the intersection points. This code also works in pure Python visualizers.">
+  <h3>Sample task 3. Walk-forward validation</h3>
+  <p><b>Task:</b> a single train/test split may depend on random luck. Using the rolling origin method, take 4 “cut points”, make a 7-day forecast at each and average the MAE.</p>
+  <div class="w-py" id="py-3" data-title="Example 3: rolling origin (pure Python)" data-trace data-desc="Try changing the cut points. This code is pure Python, so it also works in the visualizer.">
   <script type="text/plain" class="kod">
 y = [52, 50, 51, 53, 60, 78, 71, 53, 51, 52, 54, 61, 80, 72,
      54, 52, 53, 55, 62, 81, 74, 55, 53, 55, 56, 63, 83, 75,
@@ -906,9 +906,9 @@ for nom, f in [("snaive", snaive), ("ses", ses)]:
 
 <section class="sec" data-toc="Independent tasks" data-sub="Practice">
   <h2>Independent tasks</h2>
-  <p class="lead-p">8 tasks: metrics, basic models, exponential smoothing, AR regression, walk-forward and seasonal naive in SQL.You write the formulas yourself without a library (except for task 7).</p>
+  <p class="lead-p">8 tasks: metrics, baseline models, exponential smoothing, AR regression, walk-forward and seasonal naive in SQL. You write the formulas yourself, without libraries (except task 7).</p>
 
-  <div class="w-py" id="py-4" data-title="1. the MAE, RMSE and MAPE" data-desc="Line 1 is the actual values, line 2 is the forecasts. MAE=... RMSE=... MAPE=...% in one row (with 2-room accuracy)." data-stdin="100 200 300\n110 190 330">
+  <div class="w-py" id="py-4" data-title="1. MAE, RMSE, MAPE" data-desc="Line 1 holds the actual values, line 2 the forecasts. Print on one line in the form “MAE=… RMSE=… MAPE=…%” (2 decimal places)." data-stdin="100 200 300\n110 190 330">
   <script type="text/plain" class="kod">
 y = list(map(float, input().split()))
 p = list(map(float, input().split()))
@@ -924,7 +924,7 @@ mape = sum(abs(a - b) / abs(a) for a, b in zip(y, p)) / n * 100
 print(f"MAE={mae:.2f} RMSE={rmse:.2f} MAPE={mape:.2f}%")
   </script></div>
 
-  <div class="w-py" id="py-5" data-title="2 . Naive and seasonal naive tournament" data-desc="Line 1 is the season period s, line 2 is the train values, and line 3 is the test values. Extract the MAE of both base model forecasts and name the winner (if equal seasonal naive). Format as in sample" data-stdin="7\n50 52 55 53 70 90 85 51 53 56 54 72 92 86\n52 54 57 55 73 93 88">
+  <div class="w-py" id="py-5" data-title="2. Naive vs. seasonal naive tournament" data-desc="Line 1 holds the season period s, line 2 the train values, line 3 the test values. Print the MAE of both baseline forecasts and name the winner (on a tie, seasonal naive). Use the format shown in the sample." data-stdin="7\n50 52 55 53 70 90 85 51 53 56 54 72 92 86\n52 54 57 55 73 93 88">
   <script type="text/plain" class="kod">
 s = int(input())
 train = list(map(float, input().split()))
@@ -945,7 +945,7 @@ print(f"Seasonal naive MAE: {m2:.2f}")
 print("G‘olib:", "naive" if m1 < m2 else "seasonal naive")
   </script></div>
 
-  <div class="w-py" id="py-6" data-title="3 . Forecast of the SEZ" data-desc="Line 1 is α, line 2 is the horizon h, and line 3 is the values. Update the scale starting from l1 = y1. Scale: ... and Forecast: ... (h-value) at room precision." data-stdin="0.5\n3\n10 20 30">
+  <div class="w-py" id="py-6" data-title="3. SES forecast" data-desc="Line 1 holds α, line 2 the horizon h, line 3 the values. Starting from l₁ = y₁, update the level. Print “Daraja: …” and “Prognoz: …” (h values) with 2 decimal places." data-stdin="0.5\n3\n10 20 30">
   <script type="text/plain" class="kod">
 alfa = float(input())
 h = int(input())
@@ -963,7 +963,7 @@ print(f"Daraja: {l:.2f}")
 print("Prognoz:", " ".join(f"{l:.2f}" for _ in range(h)))
   </script></div>
 
-  <div class="w-py" id="py-7" data-title="4. the Holt method (degree + trend)" data-desc="The values are α and β in row 1, h in row 2, and y1 in row 3. Starting with l = y1, b = y2 − y1; then from t = 2 to the end: l_new = α·y + (1−α) ((l+b), b = β ((l_new − l) + (1−β) b. Forecast: l + k·b, k = 1..h (2 rooms, one row)." data-stdin="0.5 0.5\n3\n10 12 14 16">
+  <div class="w-py" id="py-7" data-title="4. Holt’s method (level + trend)" data-desc="Line 1 holds α and β, line 2 h, line 3 the values. Initial: l = y₁, b = y₂ − y₁; then from t = 2 to the end: l_yangi = α·y + (1−α)(l + b), b = β(l_yangi − l) + (1−β)b. Forecast: l + k·b, k = 1..h (2 decimals, on one line)." data-stdin="0.5 0.5\n3\n10 12 14 16">
   <script type="text/plain" class="kod">
 alfa, beta = map(float, input().split())
 h = int(input())
@@ -982,7 +982,7 @@ for x in xs[1:]:
 print(" ".join(f"{l + k * b:.2f}" for k in range(1, h + 1)))
   </script></div>
 
-  <div class="w-py" id="py-8" data-title="5. AR(1): least squares" data-desc="The values are given in a row. Evaluate the yt = a + b·yt−1 model with simple linear regression formulas for pairs (yt−1, yt): b = Σ(x−x̄) ((y−) /Σ(x−x̄)) 2, a = − b·x̄. a=... b=... (3 cells), and then take the next step: Forecast: ... (2 cells)." data-stdin="10 12 14 16 18">
+  <div class="w-py" id="py-8" data-title="5. AR(1): least squares" data-desc="A series of values is given. Estimate the model yₜ = a + b·yₜ₋₁ on the pairs (yₜ₋₁, yₜ) using the simple linear regression formulas: b = Σ(x−x̄)(y−ȳ)/Σ(x−x̄)², a = ȳ − b·x̄. Print “a=… b=…” (3 decimals) and the next step “Prognoz: …” (2 decimals)." data-stdin="10 12 14 16 18">
   <script type="text/plain" class="kod">
 xs = list(map(float, input().split()))
 X = xs[:-1]
@@ -1001,7 +1001,7 @@ print(f"a={a:.3f} b={b:.3f}")
 print(f"Prognoz: {a + b * xs[-1]:.2f}")
   </script></div>
 
-  <div class="w-py" id="py-9" data-title="6. walk-forward: forecast of MA ((k))" data-desc="Line 1 is k, line 2 is train, and line 3 is test. For each test point, the forecast = the mean of the last k values in history; the actual value after the forecast is added to the history. Walk-forward MAE: ... (2 chambers)." data-stdin="3\n10 12 11 13\n12 14 13">
+  <div class="w-py" id="py-9" data-title="6. Walk-forward: MA(k) forecast" data-desc="Line 1 holds k, line 2 the train set, line 3 the test set. For each test point the forecast = the mean of the last k values in the history; after forecasting, the actual value is added to the history. “Walk-forward MAE: …” (2 decimals)." data-stdin="3\n10 12 11 13\n12 14 13">
   <script type="text/plain" class="kod">
 k = int(input())
 train = list(map(float, input().split()))
@@ -1022,7 +1022,7 @@ for y in test:
 print(f"Walk-forward MAE: {xato / len(test):.2f}")
   </script></div>
 
-  <div class="w-py" id="py-10" data-title="7 . AR ((p) in the number: lstsq" data-desc="In row 1, the number of lags is p, in row 2, the values. Draw a matrix X with columns [1, yt−1, ..., yt−p], and find the coefficients with np.linalg.lstsq. Coefficients: ... (room 3; order: free boundary, φ1 ... φp) and Prognosis: ... (next step, room 2)." data-stdin="1\n10 12 14 16 18">
+  <div class="w-py" id="py-10" data-title="7. AR(p) in numpy: lstsq" data-desc="Line 1 holds the number of lags p, line 2 the values. Build the matrix X with the columns [1, yₜ₋₁, …, yₜ₋ₚ] and find the coefficients with np.linalg.lstsq. Print “Koeffitsientlar: …” (3 decimals; order: intercept, φ₁ … φₚ) and “Prognoz: …” (next step, 2 decimals)." data-stdin="1\n10 12 14 16 18">
   <script type="text/plain" class="kod">
 import numpy as np
 p = int(input())
@@ -1043,7 +1043,7 @@ oxirgi = np.concatenate([[1.0], y[::-1][:p]])
 print(f"Prognoz: {oxirgi @ w:.2f}")
   </script></div>
 
-  <div class="w-sql" data-title="8. seasonal naive in SQL and its MAE" data-desc="daily trading for 3 weeks on a trading chart. Forecast for each day in seasonal naive (s = 7) 7 days ago value. A single row for all the days where the forecast is available: days (number) and mae (average absolute error, 2 rooms rounded). Tip: combine the table with itself under date ((b.day, '+7 day') = a.day">
+  <div class="w-sql" data-title="8. Seasonal naive in SQL and its MAE" data-desc="The savdo table holds 3 weeks of daily sales. Under seasonal naive (s = 7), the forecast for each day is the value 7 days earlier. Return one row for all days that have a forecast: kunlar (their number) and mae (mean absolute error rounded to 2 decimals). Hint: join the table with itself on date(b.kun, '+7 day') = a.kun.">
   <script type="text/plain" class="baza">
 CREATE TABLE savdo(kun TEXT PRIMARY KEY, summa REAL);
 INSERT INTO savdo VALUES
@@ -1067,14 +1067,14 @@ JOIN savdo b ON date(b.kun, '+7 day') = a.kun;
 <section class="sec" data-toc="Common mistakes" data-sub="Warning">
   <h2>Common mistakes</h2>
   <div class="table-wrap"><table><thead><tr><th>Error</th><th>Consequence</th><th>Correct answer</th></tr></thead><tbody>
-    <tr><td>Randomly mixed train/test</td><td>data breach, false high resolution</td><td>division by time, <code>TimeSeriesSplit</code></td></tr>
-    <tr><td>Complex model without a base model</td><td>model value unknown</td><td>always naive / seasonally naive</td></tr>
-    <tr><td>Select parameters by test</td><td>test error less than the actual error</td><td>selection by train/validation, test one time</td></tr>
-    <tr><td>Calculate the normalization parameters in whole series</td><td>future statistics will be loaded into the train</td><td>min/max or μ/σ only from train</td></tr>
-    <tr><td>Lag properties in h &gt; Use future lag in 1</td><td>evaluation with information that is not currently available</td><td>recursive forecast or lag ≥ h</td></tr>
-    <tr><td>Look at MAPE only</td><td>Explodes at near-zero values, prefers a low forecast</td><td>Together with MAE/RMSE, or sMAPE/MASE</td></tr>
+    <tr><td>Random shuffling before train/test</td><td>data leakage, falsely high accuracy</td><td>split by time, <code>TimeSeriesSplit</code></td></tr>
+    <tr><td>A complex model without a baseline</td><td>impossible to tell whether the model is useful</td><td>always compare with naive / seasonal naive</td></tr>
+    <tr><td>Choosing parameters on the test set</td><td>the test error is lower than the real error</td><td>choose on train/validation, use the test set once</td></tr>
+    <tr><td>Computing normalization parameters on the whole series</td><td>future statistics leak into train</td><td>take min/max or μ/σ from train only</td></tr>
+    <tr><td>Using future lags in lag features when h &gt; 1</td><td>evaluating with data that will not exist in practice</td><td>recursive forecasting or lag ≥ h</td></tr>
+    <tr><td>Looking only at MAPE</td><td>it blows up on near-zero values and “prefers” low forecasts</td><td>use it together with MAE/RMSE, or use sMAPE/MASE</td></tr>
   </tbody></table></div>
-  <div class="w-py" id="py-11" data-bug data-title="Bug hunt: drift forecast" data-desc="Drift method: ŷ(k) = yn + k·(yn − y1)/(n − 1), k = 1..h. The program should read the values in row 1, h, and row 2 to generate a prediction that is accurate to within one comma. There are 3 errors." data-stdin="3\n10 14 18 22">
+  <div class="w-py" id="py-11" data-bug data-title="Bug hunt: drift forecast" data-desc="Drift method: ŷ(k) = yₙ + k·(yₙ − y₁)/(n − 1), k = 1..h. The program should read h from line 1 and the values from line 2 and print the forecasts with 1 decimal place. There are 3 errors." data-stdin="3\n10 14 18 22">
   <script type="text/plain" class="kod">
 h = int(input())
 y = list(map(float, input().split()))
@@ -1101,15 +1101,15 @@ print(" ".join(natija))
 <section class="sec" data-toc="Boss level" data-sub="Project">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>Boss level: the tournament of models</h3>
-    <p>On line 1, the season duration is s, on line 2, the test length is h, and on line 3, it's a whole row. The last value of h is test. Build four models for the train and calculate the test MAEs <span class="xp">+ 60 XP</span></p>
+    <h3>Boss level: model tournament</h3>
+    <p>Line 1 holds the season period s, line 2 the test length h, line 3 the whole series. The last h values are the test set. Build four models on train and compute their test MAEs <span class="xp">+60 XP</span></p>
     <ul>
-      <li><code>naive</code> the final value of train;</li>
-      <li><code>snaive</code> — <code>train[n − s + (i mod s)]</code>, where i = 0..h−1;</li>
+      <li><code>naive</code> — the last value of train;</li>
+      <li><code>snaive</code> — <code>train[n − s + (i mod s)]</code>, i = 0..h−1;</li>
       <li><code>drift</code> — <code>train[−1] + (i+1)·(train[−1] − train[0])/(n − 1)</code>;</li>
-      <li><code>ses</code> α = 0.5, starting from l = train[0], the prediction is final level.</li>
+      <li><code>ses</code> — α = 0.5, starting from l = train[0]; the forecast is the last level.</li>
     </ul>
-    <p>For each model <code>nom: MAE</code> (room 2, in this order), at the end <code>Best model: name</code> (equal to first in the list).</p>
+    <p>For each model print <code>nom: MAE</code> (2 decimals, in this order), and at the end <code>Eng yaxshi model: nom</code> (on a tie, the one listed first).</p>
     <div class="w-py" id="py-12" data-title="Model tournament" data-stdin="7\n7\n50 52 55 53 70 90 85 51 53 56 54 72 92 86 52 54 57 55 73 93 88" data-rows="16">
     <script type="text/plain" class="kod">
 s = int(input())
@@ -1140,18 +1140,18 @@ for nom, p in prog.items():
     print(f"{nom}: {natija[nom]:.2f}")
 print("Eng yaxshi model:", min(natija, key=natija.get))
     </script></div>
-    <p class="muted" style="margin-bottom:0">Expansion (optional): Add HoltWinters to the tournament and calculate an average MAE with a rolling origin (3 intersection points) instead of one test.</p>
+    <p class="muted" style="margin-bottom:0">Extension (optional): add Holt–Winters to the tournament and, instead of a single test, compute the average MAE with rolling origin (3 cut points).</p>
   </div>
 </section>
 
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="minut"><h4>// REMEMBER IN 1 MINUTE</h4><ol>
-    <li>Divide by time; test is for final grade only.</li>
-    <li>The baseline: naïve, seasonal naïve, the drift, the mean.</li>
-    <li>SES level; Holt + trend; HoltWinters + season (α, β, γ are selected in the train).</li>
-    <li>Lag regression: properties only from the past; AR(p) least squares.</li>
-    <li>MAE (in units), RMSE (major errors), MAPE (percentage, risky at y≈0); walk-forward is the honest estimate.</li>
+    <li>Split by time; the test set is only for the final assessment.</li>
+    <li>Baseline: naive, seasonal naive, drift, mean.</li>
+    <li>SES — level; Holt — + trend; Holt–Winters — + seasonality (α, β, γ are chosen on train).</li>
+    <li>Lag regression: features only from the past; AR(p) — least squares.</li>
+    <li>MAE (in units), RMSE (large errors), MAPE (percent, risky when y≈0); walk-forward is an honest assessment.</li>
   </ol></div>
   <div class="hayot">
     <div><span class="e">:ik-savat:</span><b>Korzinka / Makro</b>Daily forecast — how much bread, milk and fruit to order for each branch for tomorrow.</div>
@@ -1159,7 +1159,7 @@ print("Eng yaxshi model:", min(natija, key=natija.get))
     <div><span class="e">:ik-avtobus:</span><b>Transport</b>Forecasting passenger flow at stops — adjusting bus and train timetables.</div>
   </div>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"What is the best base model for a daily row with strong weekly seasonality?","o":["Seasonal naive (s = 7)","Naive","Mean","Drift"],"a":0,"e":"Automatically stores the seasonal pattern for the same day of the previous week."},
+  [{"q":"What is the best base model for a daily row with strong weekly seasonality?","o":["Seasonal naive (s = 7)","Naive","Moderately often","Drift"],"a":0,"e":"Automatically stores the seasonal pattern for the same day of the previous week."},
    {"q":"SES da α = 0.4, l = 50, yangi y = 60. Yangi daraja?","o":["54","56","55","60"],"a":0,"e":"0.4·60 + 0.6·50 = 24 + 30 = 54."},
    {"q":"What does the γ parameter in HoltWinters control?","o":["The update rate of the seasonal component","Trendni","Darajani","Gorizontni"],"a":0,"e":"α the level, β the trend, γ the season."},
    {"q":"Errors: 2, −2, 2, −2. What are MAE and RMSE?","o":["2 va 2","0 va 2","2 va 4","0 va 0"],"a":0,"e":"Mutlaq xatolar bir xil bo‘lganda MAE = RMSE."},
@@ -1170,21 +1170,21 @@ print("Eng yaxshi model:", min(natija, key=natija.get))
 <section class="sec" data-toc="Review questions" data-sub="Q&A">
   <h2>Review questions</h2>
   <div class="qa-list">
-    <details class="qa"><summary>How do I divide the time series into train/test, and why?</summary><p>Time-wise: last h point test. Interference leads to data loss: the model sees future neighboring points and the error is artificially lowered.</p></details>
-    <details class="qa"><summary>Why do we need basic models?</summary><p>We're going to use these numbers to measure the utility of any complex model.</p></details>
-    <details class="qa"><summary>What is the difference between SES, Holt and HoltWinters?</summary><p>SES level only (flat forecast); Holt level + linear trend; and HoltWinters level + trend + seasonal component.</p></details>
-    <details class="qa"><summary>How does the SES work when α is greater than or less than?</summary><p>Larger α has greater weight, adapts quickly to recent observations, is sensitive to noise (α = 1 naive).</p></details>
-    <details class="qa"><summary>How do you construct a regression based on lag properties?</summary><p>For each row, past values (lag1, lag7), calendar (day of the week, month, holiday) and trend are taken as attributes; target is the current value.</p></details>
-    <details class="qa"><summary>What are the advantages and disadvantages of MAE, RMSE, and MAPE?</summary><p>MAE is understandable, robust. RMSE punishes large errors but is sensitive to outliers. MAPE is unscaled, easy to compare different series, but unstable and asymmetric at y ≈ 0.</p></details>
-    <details class="qa"><summary>How does walk-forward (rolling origin) validation work?</summary><p>A number of intersections are taken; in each, the model is read with only the previous data and predict the next h-step; errors are averaged.</p></details>
-    <details class="qa"><summary>When is it advisable to choose ARIMA, Prophet and LSTM?</summary><p>ARIMA single, staggered row, autocorrelation structure is clear. Prophet daily business rows, multiple seasons and holidays. LSTM very many rows and long history, complex nonlinear relationships; simple methods are often better when data is scarce.</p></details>
+    <details class="qa"><summary>How should a time series be split into train/test, and why?</summary><p>By time: the last h points are the test set. Shuffling causes data leakage: the model sees neighbouring future points and the error comes out artificially low.</p></details>
+    <details class="qa"><summary>Why are baseline models needed? List them.</summary><p>To measure the benefit of any complex model. Naive, seasonal naive, mean, drift.</p></details>
+    <details class="qa"><summary>How do SES, Holt and Holt–Winters differ from one another?</summary><p>SES — level only (flat forecast); Holt — level + linear trend; Holt–Winters — level + trend + seasonal component.</p></details>
+    <details class="qa"><summary>How does SES behave when the α parameter is large or small?</summary><p>Large α — heavy weight on the latest observations, adapts quickly, sensitive to noise (α = 1 is naive). Small α — long memory, smooth, but slow to respond to change.</p></details>
+    <details class="qa"><summary>How is a regression on lag features built?</summary><p>For each row, past values (lag1, lag7), calendar information (day of week, month, holiday) and trend are taken as features; the target is the current value. Any regressor (linear, gradient boosting) can be trained.</p></details>
+    <details class="qa"><summary>What are the strengths and weaknesses of MAE, RMSE and MAPE?</summary><p>MAE — understandable and robust. RMSE — penalizes large errors but is sensitive to outliers. MAPE — scale-free, easy for comparing different series, but unstable when y ≈ 0 and asymmetric.</p></details>
+    <details class="qa"><summary>How does walk-forward (rolling origin) validation work?</summary><p>Several cut points are taken; at each, the model is trained only on earlier data and forecasts the next h steps; the errors are averaged.</p></details>
+    <details class="qa"><summary>When is it appropriate to choose ARIMA, Prophet and LSTM?</summary><p>ARIMA — a single series that can be made stationary, with a clear autocorrelation structure. Prophet — daily business series with several seasonalities and holidays. LSTM — very many series and a long history, complex nonlinear dependencies; with little data, simple methods are often better.</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Independent work" data-sub="Assignment">
   <h2>Independent work</h2>
-  <p>The subject of independent education in the science program is: <b>Neural networks and their role in data mining. Application of regression analysis to data mining and modeling.</b> (5 hours)</p>
-  <p>Build a prediction system for the series of your choice: (1) base models; (2) HoltWinters (parameters selected in train); (3) lag-specific <b>the regression</b> model (LinearRegression or Ridge); (4) a small neural network in your computer<code>sklearn.neural_network.MLPRegressor</code> Compare all the models to MAE, RMSE, MAPE for walk-forward and conclude when a neural network would be beneficial.</p>
+  <p>Independent study topic from the course syllabus: <b>“Neural networks and their role in data mining. Applying regression analysis in data mining and developing a model.”</b> (5 hours).</p>
+  <p>Build a forecasting system for the series in your variant: (1) baseline models; (2) Holt–Winters (parameters chosen on train); (3) a <b>regression</b> model with lag features (LinearRegression or Ridge); (4) on your computer, a small neural network (<code>sklearn.neural_network.MLPRegressor</code> or a Keras LSTM) on the same lag features. Compare all models by MAE, RMSE and MAPE using walk-forward and write a conclusion on when a neural network pays off.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
   ["The Corsican branch: daily trading, 14-day horizon, weekly seasonality.",
    "Toshkent metrosi: bekatning soatlik yo‘lovchilar soni, 24 soatlik gorizont (s = 24).",
@@ -1201,23 +1201,23 @@ print("Eng yaxshi model:", min(natija, key=natija.get))
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
-    <tr><td>Time division and base models are correct</td><td>1</td></tr>
-    <tr><td>HoltWinters and the regression model are built, with parameters being carefully selected</td><td>2</td></tr>
-    <tr><td>Comparison with the neural network model (walk-forward, 3 metrics)</td><td>1</td></tr>
-    <tr><td>Graphs and reasoned conclusion (which model, why)</td><td>1</td></tr>
+    <tr><td>Splitting by time and baseline models are correct</td><td>1</td></tr>
+    <tr><td>Holt–Winters and regression models are built, parameters chosen honestly</td><td>2</td></tr>
+    <tr><td>Comparison with a neural network model (walk-forward, 3 metrics)</td><td>1</td></tr>
+    <tr><td>Charts and a justified conclusion (which model and why)</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Summary" data-sub="Wrap-up">
   <h2>Summary</h2>
   <div class="takeaways">
-    <div><b>Divide by time</b>There is no interference; the test represents the future.</div>
-    <div><b>Base line</b>Seasonal naive is the first competitor of any model.</div>
-    <div><b>Exponential smoothing</b>SES → Holt → HoltWinters: the degree, trend, and season.</div>
-    <div><b>Regression is</b>The lag and calendar properties make forecasting controlled learning.</div>
-    <div><b>Metrics are</b>MAE, RMSE, MAPE each answering a different question.</div>
-    <div><b>Fair value</b>The parameters are in the train, and the final score is in the walk-forward.</div>
-    <div><b>More complex models</b>ARIMA, Prophet, LSTM only when it is proven to be better than the baseline.</div>
+    <div><b>Splitting by time</b>No shuffling; the test set represents the future.</div>
+    <div><b>Baseline</b>Seasonal naive is the first rival of any model.</div>
+    <div><b>Exponential smoothing</b>SES → Holt → Holt–Winters: level, trend, seasonality.</div>
+    <div><b>Regression</b>Lag and calendar features turn forecasting into supervised learning.</div>
+    <div><b>Metrics</b>MAE, RMSE, MAPE — each answers a different question.</div>
+    <div><b>Honest assessment</b>Parameters on train, the final assessment with walk-forward.</div>
+    <div><b>Complex models</b>ARIMA, Prophet, LSTM — only once proven better than the baseline.</div>
   </div>
 </section>
 <section class="final" id="natija">

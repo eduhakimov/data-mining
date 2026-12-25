@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/17_Vaqt_qatorlari_asosida_prognozlash_modelini_yaratish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/17_Vaqt_qatorlari_asosida_prognozlash_modelini_yaratish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/17_Vaqt_qatorlari_asosida_prognozlash_modelini_yaratish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/17_Vaqt_qatorlari_asosida_prognozlash_modelini_yaratish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/17_Vaqt_qatorlari_asosida_prognozlash_modelini_yaratish.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A17", "kind": "amaliy", "num": 17, "prog": "dwdm", "title": "基于时间序列创建预测模型", "lead": "上一课我们做出了干净的时间序列。现在用它来展望未来：Korzinka 某门店未来 2 周能卖多少，明天会有多少人到某个地铁站？今天你将按<b>完整周期</b>构建预测模型：按时间划分 train/test、简单基线模型（naive、seasonal naive、drift）、指数平滑（SES、Holt、Holt–Winters）、带滞后特征的回归、MAE/RMSE/MAPE 指标和 walk-forward 验证。", "duration": "2 个学时（80 分钟）", "goals": ["您可以将时间线分成 train/test，然后在不干扰的情况下设置预测地平线", "您可以建立和对比 naive，季节性 naive，偏移和平均的基准预测.", "您可以通过公式来编程SES，Holt和HoltWinters的方法", "基于滞后特征 ，您可以使用最小平方模型构建线性回归 （AR）", "您可以计算MAE，RMSE和MAPE的指标并解释它们之间的差异.", "通过向前行 （滚动起源） 验证 ，您可以对模型进行正确的评估", "您可以根据需要提供ARIMA，Prophet和LSTM"], "plan": ["基于时间序列创建预测模型"], "file": "17_Vaqt_qatorlari_asosida_prognozlash_modelini_yaratish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A17", "kind": "amaliy", "num": 17, "prog": "dwdm", "title": "基于时间序列构建预测模型", "lead": "上一课我们做出了干净的时间序列。现在用它来展望未来：Korzinka 某门店未来 2 周能卖多少，明天会有多少人到某个地铁站？今天你将按<b>完整周期</b>构建预测模型：按时间划分 train/test、简单基线模型（naive、seasonal naive、drift）、指数平滑（SES、Holt、Holt–Winters）、带滞后特征的回归、MAE/RMSE/MAPE 指标和 walk-forward 验证。", "duration": "2 个学时（80 分钟）", "goals": ["在不打乱顺序的情况下把时间序列划分为 train/test，并确定预测范围", "构建并比较朴素、季节朴素、漂移和均值这几种基线预测", "按公式编程实现 SES、Holt 和 Holt–Winters 方法", "用最小二乘法基于滞后特征构建线性回归（AR）模型", "计算 MAE、RMSE、MAPE 指标并解释它们的区别", "用前向滚动（rolling origin）验证客观评价模型", "说明何时需要 ARIMA、Prophet 和 LSTM 并给出理由"], "plan": ["基于时间序列构建预测模型"], "file": "17_Vaqt_qatorlari_asosida_prognozlash_modelini_yaratish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
@@ -632,22 +632,22 @@ code{color:var(--accent)}
 <main>
 <header class="hero">
   <span class="kicker">实践课 · 数据仓库 · 数据挖掘</span>
-  <h1>基于时间序列创建预测模型</h1>
+  <h1>基于时间序列构建预测模型</h1>
   <p class="lead">上一课我们做出了干净的时间序列。现在用它来展望未来：Korzinka 某门店未来 2 周能卖多少，明天会有多少人到某个地铁站？今天你将按<b>完整周期</b>构建预测模型：按时间划分 train/test、简单基线模型（naive、seasonal naive、drift）、指数平滑（SES、Holt、Holt–Winters）、带滞后特征的回归、MAE/RMSE/MAPE 指标和 walk-forward 验证。</p>
   <div class="meta">
     <span class="chip">:ik-kitob: <b>实践课 17</b></span>
     <span class="chip">⏱ <b>2 学时（80 分钟）</b></span>
-    <span class="chip">:ik-baza: <b>SQL 与 Python</b> · 在浏览器中</span>
-    <span class="chip">⚡ 先做基线，再做复杂的</span>
+    <span class="chip">:ik-baza: <b>SQL 和 Python</b> · 在浏览器中</span>
+    <span class="chip">⚡ 先做基线，再上复杂模型</span>
   </div>
   <div class="num">17</div>
 </header>
-<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将…</h4><ul class="clean"><li>您可以将时间线分成 train/test，然后在不干扰的情况下设置预测地平线</li><li>您可以建立和对比 naive，季节性 naive，偏移和平均的基准预测.</li><li>您可以通过公式来编程SES，Holt和HoltWinters的方法</li><li>基于滞后特征 ，您可以使用最小平方模型构建线性回归 （AR）</li><li>您可以计算MAE，RMSE和MAPE的指标并解释它们之间的差异.</li><li>通过向前行 （滚动起源） 验证 ，您可以对模型进行正确的评估</li><li>您可以根据需要提供ARIMA，Prophet和LSTM</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>基于时间序列创建预测模型</li></ol></div></div><div class="pyto"><p>预测的第一条规则是：任何智能模型 <b>季节性天真</b> 如果 LSTM 不比上周的同一天重复做得更好，那么它没有学到任何东西.</p></div></section>
-<div class="hook"><b class="q">复杂的神经网络是否会因为一个简单的规则 - - "上周今天"而失败？</b><p>是的，这种情况很常见.在国际M预测比赛中，简单的统计方法和它们的组合多年来与复杂模型竞争;机器学习方法只有当他们被精心调整并一起训练时才占据优势. <b>基本模型</b> 和第 <b>清洁验证</b>复杂性.这就是我们今天的做法，让你亲手举办一个模型比赛.</p></div>
+<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将能够…</h4><ul class="clean"><li>在不打乱顺序的情况下把时间序列划分为 train/test，并确定预测范围</li><li>构建并比较朴素、季节朴素、漂移和均值这几种基线预测</li><li>按公式编程实现 SES、Holt 和 Holt–Winters 方法</li><li>用最小二乘法基于滞后特征构建线性回归（AR）模型</li><li>计算 MAE、RMSE、MAPE 指标并解释它们的区别</li><li>用前向滚动（rolling origin）验证客观评价模型</li><li>说明何时需要 ARIMA、Prophet 和 LSTM 并给出理由</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>基于时间序列构建预测模型</li></ol></div></div><div class="pyto"><p>预测的第一条规则：任何“聪明”的模型都要和<b>季节朴素法（seasonal naive）</b>比较。如果 LSTM 并不比“重复上周同一天”更好，说明它什么也没学到。</p></div></section>
+<div class="hook"><b class="q">复杂的神经网络会输给“上周同一天”这种简单规则吗？</b><p>会，而且很常见。在国际 M 系列预测竞赛中，简单的统计方法及其组合多年来一直能与复杂模型分庭抗礼；机器学习方法只有经过仔细调参、并在大量序列上联合训练时才占优势。道理很简单：先有<b>基线模型</b>和<b>客观的验证</b>，之后才谈复杂度。今天我们就按这个顺序来——你还将亲手办一场“模型锦标赛”。</p></div>
 
 <section class="sec" data-toc="关键术语" data-sub="术语表">
   <h2>关键术语</h2>
-  <div class="w-flip" data-title="8个术语"><script type="application/json">
+  <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
    {"t":"Prognoz gorizonti (h)","d":"Necha qadam oldinga bashorat qilinadi: ertangi kun (h = 1) yoki keyingi 14 kun (h = 14). Gorizont uzaygani sari xato odatda ortadi."},
    {"t":"Seasonal naive","d":"Prognoz = o‘tgan mavsumning shu fazasi: <code>ŷ<sub>t+h</sub> = y<sub>t+h−s</sub></code>. Mavsumiy qatorlar uchun eng muhim bazaviy model."},
@@ -663,24 +663,24 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="理论提示" data-sub="复习">
   <h2>理论提示</h2>
-  <p>在第13节，我们谈到了ARIMA，Prophet和LSTM. <b>如何将过去的规则延伸到未来？</b> 区别在于规律的表达方式.</p>
-  <div class="table-wrap"><div class="cap">表17.1 . 预测方法图</div>
-  <table><thead><tr><th>方法</th><th>考虑什么</th><th>何时适用</th><th>缺点</th></tr></thead><tbody>
-    <tr><td>简单 / 季节性简单</td><td>最后值 / 上一个季节</td><td>基线，一个短的地平线</td><td>没有趋势</td></tr>
-    <tr><td>SES</td><td>次数</td><td>趋势和无季节系列</td><td>平面预测</td></tr>
-    <tr><td>霍尔特</td><td>一级 + 趋势</td><td>稳定的增长/衰退</td><td>在更长的时间内超出趋势</td></tr>
-    <tr><td>这里是HoltWinters</td><td>一级 + 趋势 + 季节</td><td>贸易，运输和能源</td><td>一个季节性，选择参数</td></tr>
-    <tr><td>ARIMA （（p，d，q） 是一个字母.</td><td>自相对应，差异化</td><td>稳定排列</td><td>标识 （p ， d ， q） 的劳动者</td></tr>
-    <tr><td>预言者</td><td>趋势 + 多个季节 + 节日</td><td>每日业务线，节日效果</td><td>在短行中过分调整</td></tr>
-    <tr><td>回归 / 渐变增强 （滞后特性）</td><td>时间，日历，外界因素</td><td>多行，外部因素 （价格，天气）</td><td>需要特征工程</td></tr>
-    <tr><td>LSTM / 神经网络</td><td>复杂的微分关系</td><td>有太多行，历史很长</td><td>需要大量的信息和计算，难以解释.</td></tr>
+  <p>我们在第 13 讲中谈过 ARIMA、Prophet 和 LSTM。它们都在回答同一个问题：<b>如何把过去的规律延伸到未来？</b>区别在于规律的表达方式。</p>
+  <div class="table-wrap"><div class="cap">表 17.1 预测方法一览</div>
+  <table><thead><tr><th>方法</th><th>考虑哪些因素</th><th>何时适用</th><th>缺点</th></tr></thead><tbody>
+    <tr><td>朴素法 / 季节朴素法</td><td>最后一个值 / 上一个季节周期</td><td>基线、短期预测</td><td>看不到趋势</td></tr>
+    <tr><td>SES</td><td>次数</td><td>无趋势、无季节性的序列</td><td>水平直线式预测</td></tr>
+    <tr><td>Holt</td><td>水平 + 趋势</td><td>稳定上升/下降</td><td>预测期较长时会夸大趋势</td></tr>
+    <tr><td>Holt–Winters</td><td>水平 + 趋势 + 季节性</td><td>销售、交通、能源</td><td>只能处理一种季节性，需要选择参数</td></tr>
+    <tr><td>ARIMA(p, d, q)</td><td>自相关、差分</td><td>可平稳化的序列</td><td>确定 (p, d, q) 很费工夫</td></tr>
+    <tr><td>Prophet</td><td>趋势 + 多重季节性 + 节假日</td><td>按天记录的业务序列、节假日效应</td><td>在短序列上容易过拟合</td></tr>
+    <tr><td>回归 / 梯度提升（滞后特征）</td><td>滞后值、日历、外部因素</td><td>多条序列、外部因素（价格、天气）</td><td>需要做特征工程</td></tr>
+    <tr><td>LSTM / 神经网络</td><td>复杂的非线性关系</td><td>序列数量极多、历史很长</td><td>数据和算力需求大，难以解释</td></tr>
   </tbody></table></div>
-  <div class="callout def"><span class="ct">HoltWinters （加法） 的公式</span><p>
+  <div class="callout def"><span class="ct">Holt–Winters（加法）公式</span><p>
   <code>l<sub>t</sub> = α(y<sub>t</sub> − s<sub>t−m</sub>) + (1−α)(l<sub>t−1</sub> + b<sub>t−1</sub>)</code><br>
   <code>b<sub>t</sub> = β(l<sub>t</sub> − l<sub>t−1</sub>) + (1−β)b<sub>t−1</sub></code><br>
   <code>s<sub>t</sub> = γ(y<sub>t</sub> − l<sub>t</sub>) + (1−γ)s<sub>t−m</sub></code><br>
   预测：<code>ŷ<sub>n+h</sub> = l<sub>n</sub> + h·b<sub>n</sub> + s<sub>n+h−m(k+1)</sub></code>，其中 k = ⌊(h−1)/m⌋，m 为季节周期。SES 是 β = γ = 0 且无趋势、无季节的情形；Holt 是无季节的情形。</p></div>
-  <div class="callout warn"><span class="ct">最重要的规则</span><p>设置时间行 <b>永远不要随机混合</b> 不成为 train/test （<code>train_test_split(shuffle=True)</code> 否则，模型会"看出"未来的点 （数据泄露） 并将结果变得比实际更好.</p></div>
+  <div class="callout warn"><span class="ct">最重要的规则</span><p>划分训练集和测试集时，<b>绝对不要随机打乱</b>时间序列（<code>train_test_split(shuffle=True)</code> 是错误的！）。否则模型会“偷看”未来的数据点（数据泄漏，data leakage），结果会远远好于真实水平。</p></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
   [{"s":"SES ning h = 1 va h = 10 qadamli prognozlari bir xil.","a":true,"e":"预测终端级 l<sub>在</sub>不依赖于地平线 （直线）."},
    {"s":"RMSE总是小于或等于MAE.","a":false,"e":"相反：RMSE ≥ MAE. 均等是所有误差的绝对值都相同的时候."},
@@ -690,17 +690,17 @@ code{color:var(--accent)}
 </section>
 
 <section class="sec" data-toc="预测模型" data-sub="实践课 17">
-  <h2>基于时间序列创建预测模型</h2>
-  <p class="lead-p">工作计划： （1） 数据按时间划分; （2） 基本模型; （3） 指数级平衡; （4） 滞后回归 （sklearn）; （5） 成值和前行; （6） 模式轮换. 在所有示例中，相同的列是科尔辛卡分公司10周每日交易量 （千万美元，合成）.</p>
+  <h2>基于时间序列构建预测模型</h2>
+  <p class="lead-p">工作计划：(1) 按时间划分数据；(2) 基线模型；(3) 指数平滑；(4) 滞后回归（sklearn）；(5) 评价指标和 walk-forward；(6) 模型锦标赛。所有示例使用同一条序列：Korzinka 某分店 10 周的每日销售额（百万苏姆，模拟数据）。</p>
 
-  <h3>样本任务 1. 列车/测试和基本模型</h3>
-  <p><b>条件：</b> 在过去的14天里，测试一下. 建立一个天真，季节性天真 （s=7），平均和偏移预测并根据MAE进行比较.</p>
+  <h3>示例任务 1：训练集/测试集与基线模型</h3>
+  <p><b>题目：</b>将最后 14 天划为测试集。构建朴素、季节性朴素（s = 7）、均值和漂移四种预测，并按 MAE 进行比较。</p>
   <ol class="steps">
-    <li><div class="st-title">按时间划分</div><p><code>train = y[:-14]</code>, <code>test = y[-14:]</code>没有任何干扰.</p></li>
-    <li><div class="st-title">四个基本模型</div><p>简单的 <code>train[-1]</code>; seasonal naive 上周的重复;平均值 <code>mean(train)</code>; 漂移继续斜坡.</p></li>
-    <li><div class="st-title">指标</div><p>在可理解的单位 （mL）：平均我们错误的是这么多.</p></li>
+    <li><div class="st-title">按时间划分</div><p><code>train = y[:-14]</code>，<code>test = y[-14:]</code>。不做任何打乱。</p></li>
+    <li><div class="st-title">四个基线模型</div><p>朴素法：<code>train[-1]</code>；季节性朴素法：重复最后一周；均值法：<code>mean(train)</code>；漂移法：按斜率继续外推。</p></li>
+    <li><div class="st-title">指标</div><p>MAE 的单位直观易懂（百万苏姆）：“我们平均偏差这么多”。</p></li>
   </ol>
-  <div class="w-py" id="py-1" data-title="样本 1： 基本模型" data-desc="把h换成7，看看哪个车型赢了.">
+  <div class="w-py" id="py-1" data-title="示例 1：基线模型" data-desc="使用 numpy。把 h 改为 7，观察哪个模型胜出。">
   <script type="text/plain" class="kod">
 import numpy as np
 
@@ -722,13 +722,13 @@ for nom, p in prog.items():
     mae = np.abs(test - p).mean()
     print(f"{nom:7s} MAE = {mae:5.2f} mln so'm")
   </script></div>
-  <p>季节性天真比其他三个好几倍：我们有强大的周末季节性 （周六-星期日的销售较高）. <b>需要亮起的线</b>.</p>
+  <p>季节性朴素法比另外三种好好几倍：该序列有很强的周季节性（周六、周日销售额高）。现在它就是我们<b>“必须超过的基准线”</b>。</p>
 
-  <h3>实验室：预测场</h3>
-  <p>这也是科尔辛克的做法. 选择方法，按下参数图中显示 train （蓝色），test （白点） 和预测 （黄色），下面是 test 的 MAE，RMSE，MAPE. 将结果保存添加到评级中. <b>α，β，γ 在列车上进行优化</b> 按只能在网格搜索中选择列车的参数，不管测试如何，这是正确的.</p>
+  <h3>实验室：预测练习场</h3>
+  <p>仍是 Korzinka 的序列。选择方法、拖动参数，图中显示训练集（蓝色）、测试集（白点）和预测值（黄色），下方显示测试集上的 MAE、RMSE、MAPE。“保存结果”会将其加入排行榜。<b>“在训练集上优化 α、β、γ”</b>按钮只根据训练集上的一步预测误差（SSE），用网格搜索（grid search）选取参数——不看测试集，公平可信。</p>
   <ul>
-    <li>哪个方法可以克服季节性天真？为什么霍尔特的做法很糟糕？</li>
-    <li>在HoltWinters中，比较 γ = 0 和 γ = 0.9. 优化能找到哪些值？</li>
+    <li>哪种方法能胜过季节性朴素法？为什么 Holt 表现很差？</li>
+    <li>在 Holt–Winters 中比较 γ = 0 和 γ = 0.9。优化会找到什么值？</li>
   </ul>
   <div class="card" id="a17-fc">
     <style>
@@ -748,17 +748,17 @@ for nom, p in prog.items():
     <h4 style="margin-top:0">:ik-osish: 预测演练场：Korzinka，14 天预测期</h4>
     <div class="a17-ctl">
       <div><label>方法</label><select class="a17-me" aria-label="方法">
-        <option value="naive">简单的</option><option value="snaive" selected>Seasonal naive (s = 7)</option><option value="mean">平均值</option><option value="drift">移动方式</option>
-        <option value="ma">移动平均MA （k）</option><option value="ses">美国 （α）</option><option value="holt">霍尔特 （α，β）</option><option value="hw">霍尔特温特斯 （α，β，γ）</option></select></div>
+        <option value="naive">朴素法</option><option value="snaive" selected>Seasonal naive (s = 7)</option><option value="mean">中等</option><option value="drift">漂移法</option>
+        <option value="ma">移动平均 MA(k)</option><option value="ses">SES (α)</option><option value="holt">Holt (α, β)</option><option value="hw">Holt–Winters (α, β, γ)</option></select></div>
       <div class="a17-pk"><label>k = 时间 <b class="a17-kv">7</b></label><input type="range" class="a17-k" min="2" max="28" value="7" aria-label="k"></div>
       <div class="a17-pa"><label>α = <b class="a17-av">0.30</b></label><input type="range" class="a17-a" min="1" max="100" value="30" aria-label="alfa"></div>
       <div class="a17-pb"><label>β = <b class="a17-bv">0.10</b></label><input type="range" class="a17-b" min="0" max="100" value="10" aria-label="beta"></div>
       <div class="a17-pg"><label>γ = <b class="a17-gv">0.30</b></label><input type="range" class="a17-g" min="0" max="100" value="30" aria-label="gamma"></div>
     </div>
-    <canvas width="900" height="300" aria-label="预测时间表"></canvas>
-    <div class="a17-m"><div>MAE<b class="a17-mae">–</b></div><div>RMSE<b class="a17-rmse">–</b></div><div>MAPE<b class="a17-mape">–</b></div><div>季节性简单的MAE<b class="a17-base">–</b></div></div>
-    <div class="row"><button class="btn sm primary a17-save" type="button">保存结果</button><button class="btn sm a17-opt" type="button">在列车上优化α，β，γ</button><button class="btn sm a17-clr" type="button">清除排名</button></div>
-    <table><thead><tr><th>#</th><th>模型</th><th>MAE</th><th>RMSE</th><th>MAPE</th></tr></thead><tbody class="a17-lb"><tr><td colspan="5">结果尚未保存</td></tr></tbody></table>
+    <canvas width="900" height="300" aria-label="预测图"></canvas>
+    <div class="a17-m"><div>MAE<b class="a17-mae">–</b></div><div>RMSE<b class="a17-rmse">–</b></div><div>MAPE<b class="a17-mape">–</b></div><div>季节性朴素法 MAE<b class="a17-base">–</b></div></div>
+    <div class="row"><button class="btn sm primary a17-save" type="button">保存结果</button><button class="btn sm a17-opt" type="button">在训练集上优化 α、β、γ</button><button class="btn sm a17-clr" type="button">清空排行榜</button></div>
+    <table><thead><tr><th>#</th><th>模型</th><th>MAE</th><th>RMSE</th><th>MAPE</th></tr></thead><tbody class="a17-lb"><tr><td colspan="5">尚未保存任何结果</td></tr></tbody></table>
   </div>
   <script>
   (function(){
@@ -798,7 +798,7 @@ for nom, p in prog.items():
     }
     function met(p){var ae=0,se=0,pe=0;for(var j=0;j<h;j++){var e=te[j]-p[j];ae+=Math.abs(e);se+=e*e;pe+=Math.abs(e)/Math.abs(te[j]);}return [ae/h,Math.sqrt(se/h),100*pe/h];}
     function name(){var m=q('.a17-me').value,a=(+q('.a17-a').value/100).toFixed(2),b=(+q('.a17-b').value/100).toFixed(2),gm=(+q('.a17-g').value/100).toFixed(2);
-      return {naive:'Naive',snaive:'Seasonal naive',mean:'平均值',drift:'Drift',ma:'MA('+q('.a17-k').value+')',ses:'SES α='+a,holt:'Holt α='+a+' β='+b,hw:'HW α='+a+' β='+b+' γ='+gm}[m];}
+      return {naive:'Naive',snaive:'Seasonal naive',mean:'中等',drift:'Drift',ma:'MA('+q('.a17-k').value+')',ses:'SES α='+a,holt:'Holt α='+a+' β='+b,hw:'HW α='+a+' β='+b+' γ='+gm}[m];}
     function vis(){var m=q('.a17-me').value; q('.a17-pk').classList.toggle('off',m!=='ma'); q('.a17-pa').classList.toggle('off',!/ses|holt|hw/.test(m)); q('.a17-pb').classList.toggle('off',!/holt|hw/.test(m)); q('.a17-pg').classList.toggle('off',m!=='hw');}
     function draw(){
       vis(); q('.a17-kv').textContent=q('.a17-k').value; q('.a17-av').textContent=(+q('.a17-a').value/100).toFixed(2); q('.a17-bv').textContent=(+q('.a17-b').value/100).toFixed(2); q('.a17-gv').textContent=(+q('.a17-g').value/100).toFixed(2);
@@ -831,14 +831,14 @@ for nom, p in prog.items():
   })();
   </script>
 
-  <h3>范例任务 2 . 滞后回归 （scikit-learn）</h3>
-  <p><b>条件：</b> 我们将预测转化为受控学习. 每天的特点： <code>lag1</code> （晚上） <code>lag7</code> （上周的同一天），一热，以及时间指数. 目标是今天的交易. <code>LinearRegression</code> 通过测试与季节性无知相比较.</p>
+  <h3>示例任务 2：带滞后特征的回归（scikit-learn）</h3>
+  <p><b>题目：</b>我们把预测转化为监督学习问题。每一天的特征：<code>lag1</code>（昨天）、<code>lag7</code>（上周同一天）、星期几（one-hot）和时间索引（趋势）。目标是当天的销售额。训练 <code>LinearRegression</code>，并在测试集上与季节性朴素法比较。</p>
   <ol class="steps">
-    <li><div class="st-title">特性表</div><p>每一行的时间延迟都来自过去，不包括未来. 丢弃前7天，因为没有滞后7.</p></li>
-    <li><div class="st-title">递归预测</div><p>在测试期间 <code>lag1</code> 这里，为了简单的理解，我们将使用一个名为"夜晚"的例子. <b>一步式</b> 预测每天晚上的实际值.</p></li>
-    <li><div class="st-title">调整到平淡</div><p>在同样的单步模式下，季节性天真也被评价为公平的比较.</p></li>
+    <li><div class="st-title">特征表</div><p>每一行的滞后值都取自过去，因此不会泄漏未来信息。前 7 天没有 lag7，所以舍去。</p></li>
+    <li><div class="st-title">递归预测</div><p>在测试期内，<code>lag1</code> 所需的真实“昨天”可能尚未知晓。为简单起见，本例做<b>一步</b>（h = 1）预测：假定每天都已知前一天的实际值。</p></li>
+    <li><div class="st-title">比较</div><p>季节性朴素法也在同样的一步预测模式下评估，这样比较才公平。</p></li>
   </ol>
-  <div class="w-py" id="py-2" data-title="模型 2： 滞后回归 （sklearn）" data-desc="在第一次运行时，sikit-learn被加载 （1530秒）. 尝试添加lag14特性.">
+  <div class="w-py" id="py-2" data-title="示例 2：滞后回归（sklearn）" data-desc="首次运行时会加载 scikit-learn（15–30 秒）。试着添加 lag14 特征。">
   <script type="text/plain" class="kod">
 import numpy as np
 from sklearn.linear_model import LinearRegression
@@ -866,11 +866,11 @@ for nom, p in [("LinearRegression", p_lr), ("Seasonal naive", p_sn)]:
           f"RMSE={mean_squared_error(Y[~tr], p) ** 0.5:.2f}")
 print("lag1, lag7, trend koeffitsientlari:", np.round(model.coef_[:3], 3))
   </script></div>
-  <div class="callout info"><span class="ct">在您的计算机上</span><p>这些模型在浏览器中加载很吃力，请在自己的电脑上尝试：<code>from statsmodels.tsa.arima.model import ARIMA; ARIMA(train, order=(1,1,1), seasonal_order=(1,0,1,7)).fit().forecast(14)</code>；Prophet 需要一个含 <code>ds</code>、<code>y</code> 列的 DataFrame 和 <code>Prophet(weekly_seasonality=True).fit(df)</code>；LSTM 则需把序列按窗口整理成 <code>(样本, 14, 1)</code> 的形状。无论用哪个模型，<b>评估方案都和今天一样</b>：按时间划分，并与 seasonal naive 比较。</p></div>
+  <div class="callout info"><span class="ct">ARIMA、Prophet、LSTM——在你的电脑上</span><p>这些模型在浏览器中加载很吃力，请在自己的电脑上尝试：<code>from statsmodels.tsa.arima.model import ARIMA; ARIMA(train, order=(1,1,1), seasonal_order=(1,0,1,7)).fit().forecast(14)</code>；Prophet 需要一个含 <code>ds</code>、<code>y</code> 列的 DataFrame 和 <code>Prophet(weekly_seasonality=True).fit(df)</code>；LSTM 则需把序列按窗口整理成 <code>(namuna, 14, 1)</code> 的形状。无论用哪个模型，<b>评估方案都和今天一样</b>：按时间划分，并与 seasonal naive 比较。</p></div>
 
-  <h3>样本任务3 . 步行验证</h3>
-  <p><b>条件：</b> 一个列车/测试的分类可能是随机运气. 在滚动起源方法中，请选择4个交点，每一个预测7天时间，并平均MAE.</p>
-  <div class="w-py" id="py-3" data-title="例 3： 滚动源 （纯 Python）" data-trace data-desc="尝试更改交点. 这个代码可以在纯粹的 Python  视觉化器中运行.">
+  <h3>示例任务 3：walk-forward 验证</h3>
+  <p><b>题目：</b>单次训练集/测试集划分可能受偶然运气影响。用滚动起点（rolling origin）方法取 4 个“切分点”，在每个点上预测 7 天，并对 MAE 求平均。</p>
+  <div class="w-py" id="py-3" data-title="示例 3：滚动起点（纯 Python）" data-trace data-desc="试着改变切分点。这段代码是纯 Python，在可视化工具中也能运行。">
   <script type="text/plain" class="kod">
 y = [52, 50, 51, 53, 60, 78, 71, 53, 51, 52, 54, 61, 80, 72,
      54, 52, 53, 55, 62, 81, 74, 55, 53, 55, 56, 63, 83, 75,
@@ -906,9 +906,9 @@ for nom, f in [("snaive", snaive), ("ses", ses)]:
 
 <section class="sec" data-toc="自主任务" data-sub="实践">
   <h2>自主任务</h2>
-  <p class="lead-p">八个任务：计量，基本模型，指数式滑，AR回归，步行前进和 SQL 中的季节性天真. 你自己编写公式 - 没有库 （除了第七项）.</p>
+  <p class="lead-p">8 道题：评价指标、基线模型、指数平滑、AR 回归、walk-forward 以及用 SQL 实现季节性朴素法。公式要自己写，不使用库（第 7 题除外）。</p>
 
-  <div class="w-py" id="py-4" data-title="1. 经过MAE，RMSE和MAPE" data-desc="列1是实际值，列2是预测值. MAE=... RMSE=... MAPE=...% （精确度为 2 位） 在一行中输出" data-stdin="100 200 300\n110 190 330">
+  <div class="w-py" id="py-4" data-title="1. MAE、RMSE、MAPE" data-desc="第 1 行是实际值，第 2 行是预测值。按“MAE=… RMSE=… MAPE=…%”的格式在一行中输出（保留 2 位小数）。" data-stdin="100 200 300\n110 190 330">
   <script type="text/plain" class="kod">
 y = list(map(float, input().split()))
 p = list(map(float, input().split()))
@@ -924,7 +924,7 @@ mape = sum(abs(a - b) / abs(a) for a, b in zip(y, p)) / n * 100
 print(f"MAE={mae:.2f} RMSE={rmse:.2f} MAPE={mape:.2f}%")
   </script></div>
 
-  <div class="w-py" id="py-5" data-title="2 ，天真和季节性天真比赛" data-desc="列1是季节周期 s，列2是火车值，列3是测试值. 取出两个基本模型预测的 MAE 并说出赢家 （如果等于 seasonal naive）. 格式如图所示" data-stdin="7\n50 52 55 53 70 90 85 51 53 56 54 72 92 86\n52 54 57 55 73 93 88">
+  <div class="w-py" id="py-5" data-title="2. 朴素法与季节性朴素法对决" data-desc="第 1 行是季节周期 s，第 2 行是训练值，第 3 行是测试值。输出两个基线模型预测的 MAE，并指出胜者（相等时为季节性朴素法）。格式与示例相同。" data-stdin="7\n50 52 55 53 70 90 85 51 53 56 54 72 92 86\n52 54 57 55 73 93 88">
   <script type="text/plain" class="kod">
 s = int(input())
 train = list(map(float, input().split()))
@@ -945,7 +945,7 @@ print(f"Seasonal naive MAE: {m2:.2f}")
 print("G‘olib:", "naive" if m1 < m2 else "seasonal naive")
   </script></div>
 
-  <div class="w-py" id="py-6" data-title="3 ， 关于世贸产业的预测" data-desc="在第1行是α，第2行是h，第3行是值. 从l1=y1开始更新等级. 度： ...和 预测： ... （h的值） 精确到2位." data-stdin="0.5\n3\n10 20 30">
+  <div class="w-py" id="py-6" data-title="3. SES 预测" data-desc="第 1 行是 α，第 2 行是预测步长 h，第 3 行是数值。从 l₁ = y₁ 开始更新水平值。输出“Daraja: …”和“Prognoz: …”（h 个值），保留 2 位小数。" data-stdin="0.5\n3\n10 20 30">
   <script type="text/plain" class="kod">
 alfa = float(input())
 h = int(input())
@@ -963,7 +963,7 @@ print(f"Daraja: {l:.2f}")
 print("Prognoz:", " ".join(f"{l:.2f}" for _ in range(h)))
   </script></div>
 
-  <div class="w-py" id="py-7" data-title="4. 霍尔特方法 （级别 + 趋势）" data-desc="一行是α和β，二行是h，三行是值. 开始：l = y1，b = y2 − y1;然后从t = 2到最后：l_new = α·y + （1−α） （（l+b）， b = β （（l_new − l） + （1−β） b. 预测：l + k·b，k=1..h （2个房间，一行）." data-stdin="0.5 0.5\n3\n10 12 14 16">
+  <div class="w-py" id="py-7" data-title="4. Holt 方法（水平 + 趋势）" data-desc="第 1 行是 α 和 β，第 2 行是 h，第 3 行是数值。初值：l = y₁，b = y₂ − y₁；然后从 t = 2 到末尾：l_yangi = α·y + (1−α)(l + b)，b = β(l_yangi − l) + (1−β)b。预测：l + k·b，k = 1..h（保留 2 位小数，写在一行）。" data-stdin="0.5 0.5\n3\n10 12 14 16">
   <script type="text/plain" class="kod">
 alfa, beta = map(float, input().split())
 h = int(input())
@@ -982,7 +982,7 @@ for x in xs[1:]:
 print(" ".join(f"{l + k * b:.2f}" for k in range(1, h + 1)))
   </script></div>
 
-  <div class="w-py" id="py-8" data-title="5. AR（1）：最小的平方" data-desc="这是一个数列.用简单的线性回归公式对 （yt−1， yt） 的值来评估 yt = a + b·yt−1 模型：b = Σ（x−x̄） （（y−） /Σ（x−x̄）） 2，a =  − b·x̄. a=... b=... （3位），然后在下一个步骤做出预测： ... （2位）." data-stdin="10 12 14 16 18">
+  <div class="w-py" id="py-8" data-title="5. AR(1)：最小二乘法" data-desc="给定一列数值。在数对 (yₜ₋₁, yₜ) 上用一元线性回归公式估计模型 yₜ = a + b·yₜ₋₁：b = Σ(x−x̄)(y−ȳ)/Σ(x−x̄)²，a = ȳ − b·x̄。输出“a=… b=…”（3 位小数）和下一步“Prognoz: …”（2 位小数）。" data-stdin="10 12 14 16 18">
   <script type="text/plain" class="kod">
 xs = list(map(float, input().split()))
 X = xs[:-1]
@@ -1001,7 +1001,7 @@ print(f"a={a:.3f} b={b:.3f}")
 print(f"Prognoz: {a + b * xs[-1]:.2f}")
   </script></div>
 
-  <div class="w-py" id="py-9" data-title="6. 步行前进：MA （（k） 的预测" data-desc="列1是k，列2是train，列3是test. 每个测试点的预测值=历史上的最后一个k值的平均值;预测后的实际值会被添加到历史中. Walk-forward MAE： ... （2房间）." data-stdin="3\n10 12 11 13\n12 14 13">
+  <div class="w-py" id="py-9" data-title="6. Walk-forward：MA(k) 预测" data-desc="第 1 行是 k，第 2 行是训练集，第 3 行是测试集。对每个测试点，预测值 = 历史中最后 k 个值的平均；预测之后把实际值加入历史。输出“Walk-forward MAE: …”（2 位小数）。" data-stdin="3\n10 12 11 13\n12 14 13">
   <script type="text/plain" class="kod">
 k = int(input())
 train = list(map(float, input().split()))
@@ -1022,7 +1022,7 @@ for y in test:
 print(f"Walk-forward MAE: {xato / len(test):.2f}")
   </script></div>
 
-  <div class="w-py" id="py-10" data-title="7 . AR （（p） 在数： lstsq" data-desc="在第1行是 p 间隔数，第2行是值.用[1， yt−1， ...， yt−p] 列绘制 X 的矩阵，并与np.linalg.lstsq 求出系数. 系数： ... （3 号;顺序：自由边界， φ1 ... φp） 和 预测： ... （下一步，2 号）." data-stdin="1\n10 12 14 16 18">
+  <div class="w-py" id="py-10" data-title="7. 用 numpy 实现 AR(p)：lstsq" data-desc="第 1 行是滞后阶数 p，第 2 行是数值。用列 [1, yₜ₋₁, …, yₜ₋ₚ] 构造矩阵 X，并用 np.linalg.lstsq 求系数。输出“Koeffitsientlar: …”（3 位小数；顺序：截距项、φ₁ … φₚ）和“Prognoz: …”（下一步，2 位小数）。" data-stdin="1\n10 12 14 16 18">
   <script type="text/plain" class="kod">
 import numpy as np
 p = int(input())
@@ -1043,7 +1043,7 @@ oxirgi = np.concatenate([[1.0], y[::-1][:p]])
 print(f"Prognoz: {oxirgi @ w:.2f}")
   </script></div>
 
-  <div class="w-sql" data-title="8. SQL 中的季节性天真和其 MAE" data-desc="在交易表中，每天的3周交易. 根据季节性天真 （s = 7） 的预测，每个日期的预测是7天前的价值. 一个行： 日数和mae （平均绝对误差， 2 个房间被包围），用于所有有预测的日子. 提示：将该表与 date （（b.day， '+7 day'） = a.day 相结合.">
+  <div class="w-sql" data-title="8. 用 SQL 实现季节性朴素法及其 MAE" data-desc="savdo 表中有 3 周的每日销售数据。按季节性朴素法（s = 7），每一天的预测值就是 7 天前的值。对所有有预测值的日期返回一行：kunlar（天数）和 mae（平均绝对误差，保留 2 位小数）。提示：按条件 date(b.kun, '+7 day') = a.kun 将表与自身连接。">
   <script type="text/plain" class="baza">
 CREATE TABLE savdo(kun TEXT PRIMARY KEY, summa REAL);
 INSERT INTO savdo VALUES
@@ -1067,14 +1067,14 @@ JOIN savdo b ON date(b.kun, '+7 day') = a.kun;
 <section class="sec" data-toc="常见错误" data-sub="注意">
   <h2>常见错误</h2>
   <div class="table-wrap"><table><thead><tr><th>错误</th><th>后果</th><th>正确答案</th></tr></thead><tbody>
-    <tr><td>随机混合的 train/test</td><td>虚假的高精度数据泄露</td><td>时间的分化 <code>TimeSeriesSplit</code></td></tr>
-    <tr><td>没有基本模型的复杂模型</td><td>不能知道模型的值</td><td>与总是 naive / 季节性 naive 相比</td></tr>
-    <tr><td>根据测试选择设置</td><td>测试错误低于真实错误</td><td>train/validation 选择，测试一次</td></tr>
-    <tr><td>在整列中计算规范化参数</td><td>将未来的统计数据放入列车</td><td>min/max 或 μ/σ 仅限于</td></tr>
-    <tr><td>在拉格特征中h &gt; 使用 1 的未来延迟</td><td>实际上不存在的数据</td><td>递归预测或延迟 ≥ h</td></tr>
-    <tr><td>仅查看 MAPE</td><td>在接近零的值时爆发，偏好低预测</td><td>与MAE/RMSE一起使用，或sMAPE/MASE</td></tr>
+    <tr><td>随机打乱后划分训练集/测试集</td><td>数据泄漏，虚假的高准确率</td><td>按时间划分，<code>TimeSeriesSplit</code></td></tr>
+    <tr><td>没有基线的复杂模型</td><td>无法判断模型是否有价值</td><td>始终与朴素法 / 季节性朴素法比较</td></tr>
+    <tr><td>在测试集上选择参数</td><td>测试误差低于真实误差</td><td>在训练/验证集上选择，测试集只用一次</td></tr>
+    <tr><td>用整条序列计算归一化参数</td><td>未来的统计信息泄漏到训练集</td><td>min/max 或 μ/σ 只从训练集计算</td></tr>
+    <tr><td>当 h &gt; 1 时在滞后特征中使用未来的滞后值</td><td>用实际中并不存在的数据来评估</td><td>递归预测或令 lag ≥ h</td></tr>
+    <tr><td>只看 MAPE</td><td>在接近零的值上会爆炸，并“偏爱”偏低的预测</td><td>与 MAE/RMSE 一起使用，或改用 sMAPE/MASE</td></tr>
   </tbody></table></div>
-  <div class="w-py" id="py-11" data-bug data-title="蒸汽追逐：漂移预测" data-desc="漂移方法： ŷ（k） = yn + k·（yn − y1）/（n − 1）， k = 1..h. 该程序应该读取第1行中的值h，第2行中的值h，并以精确度为1的预测. 有3个错误." data-stdin="3\n10 14 18 22">
+  <div class="w-py" id="py-11" data-bug data-title="Bug hunt：漂移法预测" data-desc="漂移法：ŷ(k) = yₙ + k·(yₙ − y₁)/(n − 1)，k = 1..h。程序应从第 1 行读取 h、从第 2 行读取数值，并输出保留 1 位小数的预测值。其中有 3 处错误。" data-stdin="3\n10 14 18 22">
   <script type="text/plain" class="kod">
 h = int(input())
 y = list(map(float, input().split()))
@@ -1101,15 +1101,15 @@ print(" ".join(natija))
 <section class="sec" data-toc="Boss level" data-sub="项目">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>主人级别： 模特比赛</h3>
-    <p>列1是季节周期 s，列2是测试长度 h，列3是整行. 最后的h值是test. 构建四个火车模型并计算测试MAE <span class="xp">+ 60 XP 的时间</span></p>
+    <h3>Boss level：模型锦标赛</h3>
+    <p>第 1 行是季节周期 s，第 2 行是测试长度 h，第 3 行是整条序列。最后 h 个值为测试集。在训练集上建立模型并计算各自的测试 MAE <span class="xp">+60 XP</span></p>
     <ul>
-      <li><code>naive</code> 火车的最终价值;</li>
-      <li><code>snaive</code> — <code>train[n − s + (i mod s)]</code>, i = 0..h−1;</li>
+      <li><code>naive</code>——训练集的最后一个值；</li>
+      <li><code>snaive</code>——<code>train[n − s + (i mod s)]</code>，i = 0..h−1；</li>
       <li><code>drift</code> — <code>train[−1] + (i+1)·(train[−1] − train[0])/(n − 1)</code>;</li>
-      <li><code>ses</code> α = 0.5，从 l = train[0]开始，预测是最后一个级别.</li>
+      <li><code>ses</code>——α = 0.5，从 l = train[0] 开始，预测值为最后的水平值。</li>
     </ul>
-    <p>每个模型 <code>nom: MAE</code> （第2节，以同样的方式） <code>最佳型号： 名称</code> （等于在列表中第一位的）</p>
+    <p>每个模型输出 <code>nom: MAE</code>（2 位小数，按此顺序），最后输出 <code>Eng yaxshi model: nom</code>（相等时取列表中靠前者）。</p>
     <div class="w-py" id="py-12" data-title="模型锦标赛" data-stdin="7\n7\n50 52 55 53 70 90 85 51 53 56 54 72 92 86 52 54 57 55 73 93 88" data-rows="16">
     <script type="text/plain" class="kod">
 s = int(input())
@@ -1140,26 +1140,26 @@ for nom, p in prog.items():
     print(f"{nom}: {natija[nom]:.2f}")
 print("Eng yaxshi model:", min(natija, key=natija.get))
     </script></div>
-    <p class="muted" style="margin-bottom:0">扩展 （可选）：将HoltWinters添加到比赛中，并计算平均MAE与滚动原点 （3个切口） 相比一个测试.</p>
+    <p class="muted" style="margin-bottom:0">拓展（选做）：把 Holt–Winters 加入锦标赛，并用滚动起点（3 个切分点）代替单次测试来计算平均 MAE。</p>
   </div>
 </section>
 
 <section class="sec" data-toc="巩固" data-sub="练习">
   <h2>巩固</h2>
   <div class="minut"><h4>// 1 分钟记住</h4><ol>
-    <li>按时间划分;测试仅用于最终评价.</li>
-    <li>基线：天真，季节性天真，偏移和平均值.</li>
-    <li>SES 级别; Holt  +趋势; HoltWinters  +季节 （在α，β，γ列车中选择）.</li>
-    <li>滞后回归：特征仅来自过去; AR （p） 最小平方.</li>
-    <li>MAE （总数），RMSE （严重误差），MAPE （百分比，危险在y≈0）;走向正确的估计.</li>
+    <li>按时间划分；测试集仅用于最终评估。</li>
+    <li>基线：朴素法、季节性朴素法、漂移法、均值法。</li>
+    <li>SES——水平；Holt——加趋势；Holt–Winters——再加季节性（α、β、γ 在训练集上选取）。</li>
+    <li>滞后回归：特征只来自过去；AR(p) 用最小二乘法。</li>
+    <li>MAE（原单位）、RMSE（大误差）、MAPE（百分比，y≈0 时有风险）；walk-forward 是公正的评估。</li>
   </ol></div>
   <div class="hayot">
     <div><span class="e">:ik-savat:</span><b>Korzinka / Makro</b>每日预测——各门店明天面包、牛奶和水果的订货量。</div>
     <div><span class="e">:ik-tez:</span><b>能源</b>逐小时用电量预测——提前规划发电厂负荷。</div>
     <div><span class="e">:ik-avtobus:</span><b>交通</b>站点客流预测——调整公交车和列车时刻表。</div>
   </div>
-  <div class="w-quiz" data-title="5个问题"><script type="application/json">
-  [{"q":"什么是最适合每日排列的基本模型，而每周有很强的季节性？","o":["Seasonal naive (s = 7)","Naive","平均值","Drift"],"a":0,"e":"自动保存上周当天的季节性图案."},
+  <div class="w-quiz" data-title="5 个问题"><script type="application/json">
+  [{"q":"什么是最适合每日排列的基本模型，而每周有很强的季节性？","o":["Seasonal naive (s = 7)","Naive","中等","Drift"],"a":0,"e":"自动保存上周当天的季节性图案."},
    {"q":"SES da α = 0.4, l = 50, yangi y = 60. Yangi daraja?","o":["54","56","55","60"],"a":0,"e":"0.4·60 + 0.6·50 = 24 + 30 = 54."},
    {"q":"在 HoltWinters 中， γ 参数控制的是什么？","o":["调整季节性组件的更新速度","Trendni","Darajani","Gorizontni"],"a":0,"e":"一个是度，一个是趋势."},
    {"q":"错误： 2， -2， 2， -2. 是MAE还是RMSE？","o":["2 va 2","0 va 2","2 va 4","0 va 0"],"a":0,"e":"Mutlaq xatolar bir xil bo‘lganda MAE = RMSE."},
@@ -1170,21 +1170,21 @@ print("Eng yaxshi model:", min(natija, key=natija.get))
 <section class="sec" data-toc="复习题" data-sub="问答">
   <h2>复习题</h2>
   <div class="qa-list">
-    <details class="qa"><summary>如何将时间线分成 train/test，为什么呢？</summary><p>时间：最后一个h点测试.混合导致数据错误：模型看到未来的邻近点，并将错误人工降低.</p></details>
-    <details class="qa"><summary>为什么我们需要这些基本模型？</summary><p>任何复杂模型的利.天真，季节性天真，平均值，偏移.</p></details>
-    <details class="qa"><summary>什么是SES，霍尔特和HoltWinters之间的区别？</summary><p>只有SES的水平 （平面预测）;霍尔特的水平+线性趋势;霍尔特的冬季水平+趋势+季节成分.</p></details>
-    <details class="qa"><summary>如果参数α大或小，那么SES是如何工作的？</summary><p>较大的α对最近的观测有更高的重量，快速适应，对噪音敏感 （α=1天真）.小的α具有长期记忆力，敏捷但对变化反应迟缓.</p></details>
-    <details class="qa"><summary>如何构建基于滞后的回归？</summary><p>对于每一行，以过去的值 （lag1， lag7），日历 （周日，月份，节日） 和趋势特征;目标是当前值. 任何回归 （线性，梯度提升） 都会被读取.</p></details>
-    <details class="qa"><summary>什么是MAE，RMSE和MAPE的优缺点？</summary><p>MAE 可理解，坚固. RMSE 惩罚大错误，但对极端偏差很敏感. MAPE 无尺度，可以轻松地比较不同的数列，但是在 y ≈ 0 上是不稳定的和不对称的.</p></details>
-    <details class="qa"><summary>如何验证前进滚动的起源？</summary><p>采用多个交叉点;在每一个交叉点上，只读取前面的数据并预测下一步 h 的模型;将错误进行平均化.</p></details>
-    <details class="qa"><summary>什么时候选择ARIMA，Prophet和LSTM？</summary><p>ARIMA 单一的，可定位的行，自相关结构明确. Prophet 每日业务行，多个季节和假期. LSTM 有很多行和悠久的历史，复杂的非线性关系;当信息不足时，简单的方法通常更好.</p></details>
+    <details class="qa"><summary>时间序列应如何划分训练集/测试集？为什么？</summary><p>按时间划分：最后 h 个点作为测试集。打乱会导致数据泄漏：模型看到未来的相邻点，误差被人为压低。</p></details>
+    <details class="qa"><summary>为什么需要基线模型？请列举。</summary><p>用来衡量任何复杂模型带来的收益。朴素法、季节性朴素法、均值法、漂移法。</p></details>
+    <details class="qa"><summary>SES、Holt 和 Holt–Winters 有什么区别？</summary><p>SES 只有水平（预测为水平直线）；Holt 是水平 + 线性趋势；Holt–Winters 是水平 + 趋势 + 季节分量。</p></details>
+    <details class="qa"><summary>当参数 α 较大或较小时，SES 表现如何？</summary><p>α 大：最近观测的权重大，适应快，对噪声敏感（α = 1 即朴素法）。α 小：记忆长、曲线平滑，但对变化反应迟缓。</p></details>
+    <details class="qa"><summary>如何构建基于滞后特征的回归？</summary><p>每一行以过去的值（lag1、lag7）、日历信息（星期几、月份、节假日）和趋势作为特征，目标是当前值。可以训练任意回归器（线性、梯度提升）。</p></details>
+    <details class="qa"><summary>MAE、RMSE 和 MAPE 各有什么优缺点？</summary><p>MAE 易懂且稳健。RMSE 惩罚大误差，但对异常值（outliers）敏感。MAPE 无量纲，便于比较不同序列，但在 y ≈ 0 时不稳定且不对称。</p></details>
+    <details class="qa"><summary>walk-forward（滚动起点）验证是如何进行的？</summary><p>取多个切分点；在每个切分点只用之前的数据训练模型，预测接下来的 h 步；最后对误差求平均。</p></details>
+    <details class="qa"><summary>什么时候适合选用 ARIMA、Prophet 和 LSTM？</summary><p>ARIMA：单条、可平稳化且自相关结构清晰的序列。Prophet：按天记录的业务序列，含多重季节性和节假日。LSTM：序列极多、历史很长、存在复杂非线性关系；数据少时，简单方法往往更好。</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="自主学习" data-sub="任务">
   <h2>自主学习</h2>
-  <p>科目课程中的独立教育主题： <b>神经网络及其在数据挖掘中的作用.回归分析的应用和模型开发.</b> （5 小时）</p>
-  <p>为您的选项列建立预测系统： （1） 基本模型; （2） HoltWinters （参数在 train 中选择）; （3） 延迟特征 <b>回归时间</b> 模型 （LinearRegression或Ridge）; （4） 在您的计算机中 ，<code>sklearn.neural_network.MLPRegressor</code> 在相同的延迟特征上，比较所有模型与MAE，RMSE和MAPE进行前进步行，然后判断何时神经网络可以发挥作用.</p>
+  <p>课程大纲中的自主学习题目：<b>“神经网络及其在数据挖掘中的作用。回归分析在数据挖掘中的应用与模型开发。”</b>（5 学时）。</p>
+  <p>为你所分到的序列构建预测系统：(1) 基线模型；(2) Holt–Winters（参数在训练集上选取）；(3) 带滞后特征的<b>回归</b>模型（LinearRegression 或 Ridge）；(4) 在你的电脑上，用相同的滞后特征训练一个小型神经网络（<code>sklearn.neural_network.MLPRegressor</code> 或 Keras LSTM）。用 walk-forward 按 MAE、RMSE、MAPE 比较所有模型，并写出结论：神经网络在什么情况下能带来收益。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
   ["科尔辛卡分公司：每日交易，14天的时间表，每周季节性.",
    "Toshkent metrosi: bekatning soatlik yo‘lovchilar soni, 24 soatlik gorizont (s = 24).",
@@ -1200,24 +1200,24 @@ print("Eng yaxshi model:", min(natija, key=natija.get))
    "汽车服务：每周订单，冬季/夏季季节性，12周的时间."]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
-  <table><thead><tr><th>标准</th><th>分数</th></tr></thead><tbody>
-    <tr><td>时间分布和基本模型正确</td><td>1</td></tr>
-    <tr><td>构建了HoltWinters和回归模型，并对参数进行合理选择</td><td>2</td></tr>
-    <tr><td>与神经网络模型的比较 （步行前进，3个指标）</td><td>1</td></tr>
-    <tr><td>图表和有根据的结论 （哪个模型，为什么）</td><td>1</td></tr>
+  <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
+    <tr><td>按时间划分和基线模型正确</td><td>1</td></tr>
+    <tr><td>已建立 Holt–Winters 和回归模型，参数选取公正</td><td>2</td></tr>
+    <tr><td>与神经网络模型对比（walk-forward，3 项指标）</td><td>1</td></tr>
+    <tr><td>图表与有依据的结论（选哪个模型、为什么）</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="小结" data-sub="总结">
   <h2>小结</h2>
   <div class="takeaways">
-    <div><b>按时间划分</b>没有混;测试是未来.</div>
-    <div><b>基准线</b>季节性天真是任何模型的首要竞争对手.</div>
-    <div><b>显数抛光</b>冬季：水平，趋势和季节.</div>
-    <div><b>回归方式</b>延迟和日历的特性使得预测变成了受控训练.</div>
-    <div><b>测量方法</b>每个MAE，RMSE和MAPE都回答了不同的问题.</div>
-    <div><b>诚实评价</b>设置在列车上，最终的分数在前进.</div>
-    <div><b>复杂的模型</b>只有当ARIMA，Prophet和LSTM被证明比基线更好的时候.</div>
+    <div><b>按时间划分</b>不打乱；测试集代表未来。</div>
+    <div><b>基线</b>季节性朴素法是任何模型的头号对手。</div>
+    <div><b>指数平滑</b>SES → Holt → Holt–Winters：水平、趋势、季节性。</div>
+    <div><b>回归</b>滞后和日历特征把预测变成监督学习。</div>
+    <div><b>评价指标</b>MAE、RMSE、MAPE 各自回答不同的问题。</div>
+    <div><b>公正评估</b>参数在训练集上选，最终评估用 walk-forward。</div>
+    <div><b>复杂模型</b>ARIMA、Prophet、LSTM——只有证明优于基线时才使用。</div>
   </div>
 </section>
 <section class="final" id="natija">

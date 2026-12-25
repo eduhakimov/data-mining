@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/05_Malumotlarni_integratsiyalash_va_transformatsiya_qilish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/05_Malumotlarni_integratsiyalash_va_transformatsiya_qilish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/05_Malumotlarni_integratsiyalash_va_transformatsiya_qilish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/05_Malumotlarni_integratsiyalash_va_transformatsiya_qilish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/05_Malumotlarni_integratsiyalash_va_transformatsiya_qilish.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A05", "kind": "amaliy", "num": 5, "prog": "dwdm", "title": "Data Integration and Transformation", "lead": "The washed ore now goes into the smelting furnace: pieces from different mines become <b>one ingot</b>. In a data warehouse this is integration and transformation: dates brought to one format, currency to soum, «Guruch Lazer 5kg» and «GURUCH LAZER 5 KG» to one product, and months turned into columns. Today we build the full <b>ETL</b> chain — in SQL with INSERT…SELECT, UPSERT and pivot, and in Python with your own mini pipeline.", "duration": "2 academic hours (80 minutes)", "goals": ["Explain the three steps of ETL (Extract, Transform, Load) and the difference between ELT in a practical example", "You can unify objects through schema mapping and a map table", "You can convert date formats, currencies and units of measure to a single standard", "you can perform discretionary (equal width and equal frequency), aggregation , and pivot (CASE WHEN) transformations", "You can perform incremental loading with UPSERT (INSERT ... ON CONFLICT)", "You can write a small ETL conveyor in Python that works with rejected logs"], "plan": ["Data Integration and Transformation"], "file": "05_Malumotlarni_integratsiyalash_va_transformatsiya_qilish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A05", "kind": "amaliy", "num": 5, "prog": "dwdm", "title": "Data Integration and Transformation", "lead": "The washed ore now goes into the smelting furnace: pieces from different mines become <b>one ingot</b>. In a data warehouse this is integration and transformation: dates brought to one format, currency to soum, «Guruch Lazer 5kg» and «GURUCH LAZER 5 KG» to one product, and months turned into columns. Today we build the full <b>ETL</b> chain — in SQL with INSERT…SELECT, UPSERT and pivot, and in Python with your own mini pipeline.", "duration": "2 academic hours (80 minutes)", "goals": ["explain the three stages of ETL (Extract, Transform, Load) and how ELT differs, using a practical example", "match source schemas (schema mapping) and unify entities with a mapping table", "convert date formats, currencies and units of measurement to a single standard", "perform discretisation (equal width and equal frequency), aggregation and pivot (CASE WHEN) transformations", "implement incremental loading with UPSERT (INSERT … ON CONFLICT)", "write a small ETL pipeline in Python that keeps a log of rejected records"], "plan": ["Data Integration and Transformation"], "file": "05_Malumotlarni_integratsiyalash_va_transformatsiya_qilish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Contents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>Data Warehousing and Data Mining</span></a>
@@ -642,8 +642,8 @@ code{color:var(--accent)}
   </div>
   <div class="num">05</div>
 </header>
-<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>Explain the three steps of ETL (Extract, Transform, Load) and the difference between ELT in a practical example</li><li>You can unify objects through schema mapping and a map table</li><li>You can convert date formats, currencies and units of measure to a single standard</li><li>you can perform discretionary (equal width and equal frequency), aggregation , and pivot (CASE WHEN) transformations</li><li>You can perform incremental loading with UPSERT (INSERT ... ON CONFLICT)</li><li>You can write a small ETL conveyor in Python that works with rejected logs</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Data Integration and Transformation</li></ol></div></div><div class="pyto"><p>The most important question in ETL <b>Where did this line come from and what was done to it?</b>Write down each transformation rule, and never discard the rejected rows: they should be dropped because of a separate table.</p></div></section>
-<div class="hook"><b class="q">Korzinka's checkout is 03.04.2026, the online store is 2026-04-03, and the partner writes 04/03/2026.</b><p>The first two are yes. the third is in American format April 3rd, European format March 4th. the partner counts in dollars, the cashier in soums and the warehouse in quti. if you put them all together like that on a table, the report says ish but it's lying. Integration and transformation is the most time-consuming, brain-dead part of the repository.</p></div>
+<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will be able to…</h4><ul class="clean"><li>explain the three stages of ETL (Extract, Transform, Load) and how ELT differs, using a practical example</li><li>match source schemas (schema mapping) and unify entities with a mapping table</li><li>convert date formats, currencies and units of measurement to a single standard</li><li>perform discretisation (equal width and equal frequency), aggregation and pivot (CASE WHEN) transformations</li><li>implement incremental loading with UPSERT (INSERT … ON CONFLICT)</li><li>write a small ETL pipeline in Python that keeps a log of rejected records</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Data Integration and Transformation</li></ol></div></div><div class="pyto"><p>The most important question in ETL is <b>“where did this row come from and what was done to it?”</b>. Write down every transformation rule, and never silently discard rejected rows: put them into a separate table together with the reason.</p></div></section>
+<div class="hook"><b class="q">The Korzinka checkout writes “03.04.2026”, the online shop “2026-04-03”, and a partner “04/03/2026”. Is this the same day?</b><p>The first two, yes. The third is 3 April if it is in American format, and 4 March if it is in European format. The partner counts in dollars, the checkout in soum, and the warehouse in “boxes”. If you add them into one table as they are, the report will “work” but it will lie. Integration and transformation are the part of a warehouse that takes the most time and the most thought. If you do it well, all later analyses will be reliable.</p></div>
 
 <section class="sec" data-toc="Key terms" data-sub="Glossary">
   <h2>Key terms</h2>
@@ -663,33 +663,33 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Theory notes" data-sub="Review">
   <h2>Theory notes</h2>
-  <p>In lesson 5, we looked at the concept of multiple integration and ETL/pipeline, and the main conflicts that are resolved during integration:</p>
-  <div class="table-wrap"><div class="cap">Table 5.1 - Conflicts of integration and transformations</div>
+  <p>In Lecture 5 we looked at multi-source integration methods and the concept of ETL/pipelines. The main conflicts resolved during integration are:</p>
+  <div class="table-wrap"><div class="cap">Table 5.1. Integration conflicts and transformations</div>
   <table><thead><tr><th>Conflict</th><th>Example</th><th>Transformation</th></tr></thead><tbody>
-    <tr><td>Scheme (names)</td><td><code>summa</code> / <code>amount</code> / <code>jami_narx</code></td><td>Rename columns, mapping</td></tr>
-    <tr><td>Format</td><td>03.04.2026 / 2026-04-03 / 20260403</td><td>Bring the date to ISO 8601</td></tr>
-    <tr><td>Units and Currency</td><td>soums / USD; kg / g / box</td><td>Currency conversion with a chart (currency as of date!)</td></tr>
-    <tr><td>Identification of the object</td><td>Guruch Laser 5kg / Guruch laser 5 KG / code 4780012 is the</td><td>Mapping table, master data</td></tr>
-    <tr><td>Granularity (detail)</td><td>Cheque line / daily total / monthly total</td><td>Aggregation (to the lowest common level)</td></tr>
-    <tr><td>Conflicts of Value</td><td>Different addresses for the same client on two systems</td><td>Source priority , most recent value</td></tr>
+    <tr><td>Schema (names)</td><td><code>summa</code> / <code>amount</code> / <code>jami_narx</code></td><td>Renaming columns, mapping</td></tr>
+    <tr><td>Format</td><td>03.04.2026 / 2026-04-03 / 20260403</td><td>Converting the date to ISO 8601</td></tr>
+    <tr><td>Unit and currency</td><td>soum / USD; kg / g / box</td><td>Conversion using a rate table (the rate for that date!)</td></tr>
+    <tr><td>Entity identification</td><td>“Guruch Lazer 5kg” / “GURUCH LAZER 5 KG” / code 4780012</td><td>Mapping table, master data</td></tr>
+    <tr><td>Granularity (level of detail)</td><td>Receipt line / daily total / monthly total</td><td>Aggregation (to the lowest common level)</td></tr>
+    <tr><td>Value conflict</td><td>Different addresses for one customer in two systems</td><td>Trusted source rule (source priority), the newest value</td></tr>
   </tbody></table></div>
   <figure class="fig">
-    <svg viewBox="0 0 680 150" role="img" aria-label="Scheme of comparison between ETL and ELT">
+    <svg viewBox="0 0 680 150" role="img" aria-label="ETL versus ELT comparison diagram">
       <g font-family="JetBrains Mono, monospace" font-size="12">
-        <text x="10" y="22" fill="#F5B83D">The ETL:</text>
+        <text x="10" y="22" fill="#F5B83D">ETL:</text>
         <rect x="60" y="8" width="110" height="26" rx="7" fill="rgba(255,255,255,.05)" stroke="#C8BEA8"/><text x="115" y="26" fill="#F4EEE2" text-anchor="middle">sources</text>
-        <rect x="200" y="8" width="170" height="26" rx="7" fill="rgba(245,184,61,.15)" stroke="#F5B83D"/><text x="285" y="26" fill="#F5B83D" text-anchor="middle">The ETL server is: T</text>
-        <rect x="400" y="8" width="130" height="26" rx="7" fill="rgba(79,209,197,.12)" stroke="#4FD1C5"/><text x="465" y="26" fill="#4FD1C5" text-anchor="middle">storage (clean)</text>
+        <rect x="200" y="8" width="170" height="26" rx="7" fill="rgba(245,184,61,.15)" stroke="#F5B83D"/><text x="285" y="26" fill="#F5B83D" text-anchor="middle">ETL server: T</text>
+        <rect x="400" y="8" width="130" height="26" rx="7" fill="rgba(79,209,197,.12)" stroke="#4FD1C5"/><text x="465" y="26" fill="#4FD1C5" text-anchor="middle">warehouse (clean)</text>
         <path d="M170 21h28M370 21h28" stroke="#8C836F" stroke-width="2"/>
         <text x="10" y="92" fill="#4FD1C5">ELT:</text>
         <rect x="60" y="78" width="110" height="26" rx="7" fill="rgba(255,255,255,.05)" stroke="#C8BEA8"/><text x="115" y="96" fill="#F4EEE2" text-anchor="middle">sources</text>
         <rect x="200" y="78" width="170" height="26" rx="7" fill="rgba(79,209,197,.12)" stroke="#4FD1C5"/><text x="285" y="96" fill="#4FD1C5" text-anchor="middle">warehouse: raw layer</text>
         <rect x="400" y="78" width="200" height="26" rx="7" fill="rgba(79,209,197,.2)" stroke="#4FD1C5"/><text x="500" y="96" fill="#4FD1C5" text-anchor="middle">SQL T → clean layer</text>
         <path d="M170 91h28M370 91h28" stroke="#8C836F" stroke-width="2"/>
-        <text x="60" y="135" fill="#8C836F" font-size="11">ETL: low volume, rigid schema · ELT: cloud, large volume, raw data is stored</text>
+        <text x="60" y="135" fill="#8C836F" font-size="11">ETL: small volume, strict schema · ELT: cloud, large volume, raw data is kept</text>
       </g>
     </svg>
-    <figcaption>Figure 5.1 ETL vs. ELT: where does the transformation occur?</figcaption>
+    <figcaption>Figure 5.1. ETL and ELT: where is the transformation performed?</figcaption>
   </figure>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
   [{"s":"In ELT, the transformation is done in a store, typically using SQL.","a":true,"e":"Cloud storage has a lot of computing power, so raw data is loaded first."},
@@ -701,10 +701,10 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Integration and transformation" data-sub="Practical 5">
   <h2>Data Integration and Transformation</h2>
-  <p class="lead-p">First, you'll visually observe the entire process in an ETL simulator. Then three sample tasks: (1) INSERT...SELECT with currency and date, (2) a mapping table, (3) pivot and discretization on a panda.</p>
+  <p class="lead-p">First you watch the whole process in the ETL simulator. Then come three sample tasks: (1) INSERT…SELECT with currency and date, (2) a mapping table, (3) pivot and discretisation in pandas.</p>
 
-  <h3>Laboratory: ETL conveyor simulator is used</h3>
-  <p>There are 9 entries coming from three sources (Korzinka's cashier, online store, partner). Turn on and off the transformation rules and walk through each entry along the conveyor with the Step button. If the rules are open, observe how the Total revenue in the warehouse is broken. Red entries Rejected (indicates reason).</p>
+  <h3>Lab: ETL pipeline simulator</h3>
+  <p>9 records arrive from three sources (the Korzinka checkout, an online shop, a partner). Switch the transformation rules on and off and move each record along the pipeline with the “Step” button. Watch how the “Total revenue” in the warehouse gets distorted when the rules are off. Records in red are rejected (the reason is shown).</p>
   <div class="card" id="a05-etl">
     <style>
       #a05-etl .a05-rules{display:flex;flex-wrap:wrap;gap:10px 16px;font-size:.86rem;margin-bottom:10px}
@@ -723,14 +723,14 @@ code{color:var(--accent)}
     <h4 style="margin-top:0">:ik-zavod: ETL pipeline: 3 sources → warehouse</h4>
     <div class="a05-rules">
       <label><input type="checkbox" class="a05-c" data-r="sana" checked> date to ISO</label>
-      <label><input type="checkbox" class="a05-c" data-r="val" checked> USD → soums (currency of the day)</label>
+      <label><input type="checkbox" class="a05-c" data-r="val" checked> USD → soum (rate for the date)</label>
       <label><input type="checkbox" class="a05-c" data-r="map" checked> product mapping</label>
-      <label><input type="checkbox" class="a05-c" data-r="vld" checked> validation (sum of the &gt; 0, date is correct)</label>
+      <label><input type="checkbox" class="a05-c" data-r="vld" checked> validation (amount &gt; 0, date is valid)</label>
     </div>
     <div class="row"><button class="btn sm primary a05-step" type="button">:ik-oldinga: Step</button> <button class="btn sm a05-all" type="button">:ik-tez: All</button> <button class="btn sm a05-reset" type="button">:ik-takror: Restart</button></div>
     <div class="a05-lanes" style="margin-top:10px">
       <div class="a05-lane"><h5>E: sources</h5><div class="a05-src"></div></div>
-      <div class="a05-lane"><h5>T: transformation is</h5><div class="a05-tr"></div><div class="a05-log">Click on the step...</div></div>
+      <div class="a05-lane"><h5>T: transformation</h5><div class="a05-tr"></div><div class="a05-log">Press the Step button…</div></div>
       <div class="a05-lane"><h5>L: warehouse (fact)</h5><div class="a05-dw"></div><div class="a05-sum"></div></div>
     </div>
   </div>
@@ -779,7 +779,7 @@ code{color:var(--accent)}
       out.push({r:r,rej:!!why,som:som,mah:mah,txt:sana+' · '+mah+' · '+Math.round(som).toLocaleString('ru-RU')+(why?' · '+why:'')});
       i++; render();
     }
-    function reset(){ i=0; out=[]; rej=0; w.querySelector('.a05-tr').innerHTML=''; w.querySelector('.a05-log').textContent='Click on the step...'; render(); }
+    function reset(){ i=0; out=[]; rej=0; w.querySelector('.a05-tr').innerHTML=''; w.querySelector('.a05-log').textContent='Press the Step button…'; render(); }
     w.querySelector('.a05-step').addEventListener('click',step);
     w.querySelector('.a05-all').addEventListener('click',function(){ while(i<SRC.length) step(); });
     w.querySelector('.a05-reset').addEventListener('click',reset);
@@ -787,16 +787,16 @@ code{color:var(--accent)}
     reset();
   })();
   </script>
-  <div class="callout info"><span class="ct">Experiment</span><p>If all rules are null, the store will show 7 entries, 2 products and 2 rejected entries. Delete USD → soums: $6.2 is added by 6.2 soums and revenue silently decreases. Delete Validation: −420,000 returns and 31 April (date not available) enters the store and destroys the account. And without mapping, one rice can be divided into three different products.</p></div>
+  <div class="callout info"><span class="ct">Experiment</span><p>With all rules on, the warehouse shows 7 records, 2 products and 2 rejected records. Switch off “USD → soum”: 6.2 dollars is added as 6.2 soum and revenue silently drops. Switch off “Validation”: a return of −420,000 and 31 April (a date that does not exist) get into the warehouse and spoil the report. Without “Mapping”, one kind of rice “splits” into three different products.</p></div>
 
-  <h3>Sample assignment 1. INSERT...SELECT with currency and date</h3>
-  <p><b>State of play:</b> Internet-shop sales in dollars and <code>DD.MM.YYYY</code> They can be stored in the <code>fakt_savdo(sana ISO, mahsulot, summa_som)</code> and <b>with its own course of each date</b> And then we load it.</p>
+  <h3>Sample task 1. INSERT…SELECT with currency and date</h3>
+  <p><b>Situation:</b> the online shop’s sales are in dollars and in <code>DD.MM.YYYY</code> format. We load them into <code>fakt_savdo(sana ISO, mahsulot, summa_som)</code> in the warehouse, <b>using each date’s own exchange rate</b>.</p>
   <ol class="steps">
-    <li><div class="st-title">Change the date</div><p><code>substr(s, 7, 4) || '-' || substr(s, 4, 2) || '-' || substr(s, 1, 2)</code> — «03.04.2026» → «2026-04-03».</p></li>
-    <li><div class="st-title">JOIN with course</div><p>The course table is also dated. The date of the transformation will be a JOIN key.</p></li>
-    <li><div class="st-title">Dates without a seat</div><p>INNER JOIN will throw them out quietly! <code>LEFT JOIN … WHERE k.sana IS NULL</code> (question 2) and</p></li>
+    <li><div class="st-title">Converting the date</div><p><code>substr(s, 7, 4) || '-' || substr(s, 4, 2) || '-' || substr(s, 1, 2)</code> — «03.04.2026» → «2026-04-03».</p></li>
+    <li><div class="st-title">JOIN with the rate</div><p>The rate table is also by date. The transformed date becomes the JOIN key.</p></li>
+    <li><div class="st-title">Dates without a rate</div><p>INNER JOIN silently drops them! First check with <code>LEFT JOIN … WHERE k.sana IS NULL</code> (query 2).</p></li>
   </ol>
-  <div class="w-sql" data-title="Example 1: ETL query" data-rows="14">
+  <div class="w-sql" data-title="Sample 1: ETL query" data-rows="14">
   <script type="text/plain" class="baza">
 CREATE TABLE onlayn(id INTEGER, sana TEXT, mahsulot TEXT, summa_usd REAL);
 CREATE TABLE kurs(sana TEXT PRIMARY KEY, usd INTEGER);
@@ -816,9 +816,9 @@ SELECT * FROM fakt_savdo;
 -- SELECT o.* FROM onlayn o LEFT JOIN kurs k ON k.sana = substr(o.sana,7,4)||'-'||substr(o.sana,4,2)||'-'||substr(o.sana,1,2) WHERE k.sana IS NULL;
   </script></div>
 
-  <h3>Model assignment 2 Mapping table (master data)</h3>
-  <p><b>State of play:</b> three sources refer to the same product differently. data steward <code>xarita(manba_nomi, mahsulot_id)</code> When uploading , the source name is normalized (<code>LOWER(TRIM())</code>), linked to the master product via a map. Names not on the map new product or error: we list them separately.</p>
-  <div class="w-sql" data-title="Pattern 2: mapping" data-rows="12">
+  <h3>Sample task 2. Mapping table (master data)</h3>
+  <p><b>Situation:</b> three sources call one product by different names. The data steward maintains the table <code>xarita(manba_nomi, mahsulot_id)</code>. During loading, the source name is normalised (<code>LOWER(TRIM())</code>) and linked to the master product through the mapping. Names missing from the mapping are new products or errors: we list them separately.</p>
+  <div class="w-sql" data-title="Sample 2: mapping" data-rows="12">
   <script type="text/plain" class="baza">
 CREATE TABLE mahsulot(id INTEGER PRIMARY KEY, nom TEXT, kategoriya TEXT);
 CREATE TABLE xarita(manba_nomi TEXT PRIMARY KEY, mahsulot_id INTEGER);
@@ -837,11 +837,11 @@ ORDER BY jami_soni DESC;
 -- xaritada yo‘q nomlar:
 -- SELECT x.* FROM xom x LEFT JOIN xarita h ON h.manba_nomi = LOWER(TRIM(x.nom)) WHERE h.manba_nomi IS NULL;
   </script></div>
-  <div class="callout warn"><span class="ct">Attention: LOWER and Uzbek characters</span><p>SQLite installed <code>LOWER()</code> only changes ASCII characters: there may be a problem with Cyrillic letters such as Ў, Қ or the symbol ʻ. Therefore mapping keys are often written in Python (which is fully Unicode-supported) <code>str.lower()</code>/<code>casefold()</code> (codified as amended)</p></div>
+  <div class="callout warn"><span class="ct">Caution: LOWER and Uzbek letters</span><p>SQLite’s built-in <code>LOWER()</code> changes only ASCII letters: there can be problems with Cyrillic letters such as “Ў” and “Қ” or with the “‘” character. That is why mapping keys are often prepared in Python (with <code>str.lower()</code>/<code>casefold()</code>, which fully support Unicode).</p></div>
 
-  <h3>Example assignment 3. pandas: pivot, discretization and melt</h3>
-  <p>The three most frequently needed transformations are: <code>pd.cut</code> (equal width or given boundaries), <code>pd.qcut</code> (equal frequency), <code>pivot_table</code> (months → columns) and vice versa <code>melt</code> (columns → rows)</p>
-  <div class="w-py" id="py-1" data-title="Example 3: transformations of pandas" data-rows="26" data-desc="Wait a while when the panda loads for the first time.">
+  <h3>Sample task 3. pandas: pivot, discretisation, melt</h3>
+  <p>Three frequently needed transformations: <code>pd.cut</code> (equal width or given boundaries), <code>pd.qcut</code> (equal frequency), <code>pivot_table</code> (months → columns) and the reverse operation <code>melt</code> (columns → rows).</p>
+  <div class="w-py" id="py-1" data-title="Sample 3: pandas transformations" data-rows="26" data-desc="Wait a little while pandas loads for the first time.">
   <script type="text/plain" class="kod">
 import pandas as pd
 
@@ -873,9 +873,9 @@ print(pv.reset_index().melt(id_vars="yosh_guruh", var_name="oy", value_name="sum
 
 <section class="sec" data-toc="Independent tasks" data-sub="Practice">
   <h2>Independent tasks</h2>
-  <p class="lead-p">8 tasks: 5 in SQL (the ELT method of stored transformations), 3 in Python. <code>input()</code> You're not invited.</p>
+  <p class="lead-p">8 tasks: 5 in SQL (transformations inside the warehouse — the ELT style), 3 in Python. In Python, use <code>input()</code> without a prompt.</p>
 
-  <div class="w-sql" data-title="1 . Uploading the exports from the box" data-desc="the dates in the checkout table are DD.MM.YYYY. Load them into fact_trade (date, product, sum_sum, source): date In ISO format, sum_sum = number * price, source = 'checkout'. Only the number &gt; Load those that are 0 (returns later separately)." data-tekshir="SELECT sana, mahsulot, summa_som, manba FROM fakt_savdo ORDER BY sana, mahsulot" data-rows="10">
+  <div class="w-sql" data-title="1. Loading the checkout export" data-desc="The dates in the kassa table are in “DD.MM.YYYY” format. Load them into fakt_savdo(sana, mahsulot, summa_som, manba): sana in ISO format, summa_som = soni * narx, manba = 'kassa'. Load only rows where soni &gt; 0 (returns are handled separately later)." data-tekshir="SELECT sana, mahsulot, summa_som, manba FROM fakt_savdo ORDER BY sana, mahsulot" data-rows="10">
   <script type="text/plain" class="baza">
 CREATE TABLE kassa(chek INTEGER, sana TEXT, mahsulot TEXT, soni INTEGER, narx INTEGER);
 CREATE TABLE fakt_savdo(sana TEXT, mahsulot TEXT, summa_som INTEGER, manba TEXT);
@@ -896,7 +896,7 @@ WHERE soni > 0;
 SELECT * FROM fakt_savdo;
   </script></div>
 
-  <div class="w-sql" data-title="2.Names not on the map" data-desc="Which entries in the raw table are not mapped to the master product? extract source, name (in its original form) and number, sort by source. Normalization: LOWER ((TRIM))" data-rows="6">
+  <div class="w-sql" data-title="2. Names missing from the mapping" data-desc="Which records in the xom table cannot be linked to a master product through xarita? Output manba, nom (in its original form) and soni, sorted by manba. Normalisation: LOWER(TRIM(nom))." data-rows="6">
   <script type="text/plain" class="baza">
 CREATE TABLE xarita(manba_nomi TEXT PRIMARY KEY, mahsulot_id INTEGER);
 CREATE TABLE xom(manba TEXT, nom TEXT, soni INTEGER);
@@ -915,7 +915,7 @@ WHERE h.manba_nomi IS NULL
 ORDER BY x.manba;
   </script></div>
 
-  <div class="w-sql" data-title="3 . Pivot: months to columns" data-desc="One row for each branch: branch, side, feb, mar monthly revenue (SUM ((CASE WHEN ...)), and so on. Sort by branch. Month column as '2026-01'." data-rows="9">
+  <div class="w-sql" data-title="3. Pivot: months into columns" data-desc="One row for each branch: filial, yan, fev, mar — the revenue for each month (SUM(CASE WHEN …)) — and jami. Sort by filial. The oy column looks like '2026-01'." data-rows="9">
   <script type="text/plain" class="baza">
 CREATE TABLE savdo(filial TEXT, oy TEXT, summa INTEGER);
 INSERT INTO savdo VALUES ('Andijon','2026-01',420),('Andijon','2026-02',380),('Andijon','2026-03',510),('Andijon','2026-03',40),
@@ -938,7 +938,7 @@ GROUP BY filial
 ORDER BY filial;
   </script></div>
 
-  <div class="w-sql" data-title="4 . Discretion: age groups" data-desc="The number of clients and average check for each age group (ROUND(..., 0)). Groups: '1824' (1824), '2534', '3544', '45+'; under 18 'Unknown'.Sort by the name of the group." data-rows="10">
+  <div class="w-sql" data-title="4. Discretisation: age groups" data-desc="For each age group, the number of customers and the average receipt (ROUND(…, 0)). Groups: '18–24' (18–24), '25–34', '35–44', '45+'; those under 18 go to 'Noma’lum'. Sort by group name. Note: the dash in the group names is “–” (en dash)." data-rows="10">
   <script type="text/plain" class="baza">
 CREATE TABLE mijoz(id INTEGER PRIMARY KEY, yosh INTEGER, ortacha_chek INTEGER);
 INSERT INTO mijoz VALUES (1,19,120),(2,23,340),(3,31,560),(4,45,210),(5,27,450),(6,52,800),(7,36,300),(8,22,150),(9,12,90),(10,34,610),(11,44,280),(12,25,390);
@@ -967,7 +967,7 @@ GROUP BY guruh
 ORDER BY guruh;
   </script></div>
 
-  <div class="w-sql" data-title="5 . Incremental loading (UPSERT) is used" data-desc="customer directory in the dim_mijoz repository. today's changes from CRM in a new table: new customers and phone/city changes. one INSERT ... SELECT ... ON CONFLICT(id) DO UPDATE to add new ones, update the wire and city of existing ones. Tip: In SQLite, you need to type WHERE true to eliminate ambiguity in SELECT and UPSERT." data-tekshir="SELECT id, ism, tel, shahar FROM dim_mijoz ORDER BY id" data-rows="10">
+  <div class="w-sql" data-title="5. Incremental loading (UPSERT)" data-desc="dim_mijoz is the customer reference table in the warehouse. The yangi table holds today’s changes from the CRM: new customers and those whose phone or city changed. With a single INSERT … SELECT … ON CONFLICT(id) DO UPDATE, add the new ones and update tel and shahar for the existing ones. Hint: in SQLite, to remove ambiguity in an UPSERT with SELECT you need to write WHERE true." data-tekshir="SELECT id, ism, tel, shahar FROM dim_mijoz ORDER BY id" data-rows="10">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_mijoz(id INTEGER PRIMARY KEY, ism TEXT, tel TEXT, shahar TEXT);
 CREATE TABLE yangi(id INTEGER, ism TEXT, tel TEXT, shahar TEXT);
@@ -989,7 +989,7 @@ ON CONFLICT(id) DO UPDATE SET tel = excluded.tel, shahar = excluded.shahar;
 SELECT * FROM dim_mijoz;
   </script></div>
 
-  <div class="w-py" id="py-2" data-title="6 . Convert the dates to ISO format" data-desc="In row 1, enter n, then n dates in one of three formats: YYY.MM.YYY, YYYYMMDD, or YYY-MM-DD. Print each as YYYMM-MM-DD If the date does not exist (31.04, 30.02, 13 months) or if the format is unknown Error: original_value. you can use the datetime module" data-stdin="5\n03.04.2026\n20260402\n2026-04-01\n31.04.2026\n04/03/2026">
+  <div class="w-py" id="py-2" data-title="6. Converting dates to ISO format" data-desc="Line 1 holds n, followed by n dates in one of three formats: “DD.MM.YYYY”, “YYYYMMDD” or “YYYY-MM-DD”. Print each as “YYYY-MM-DD”. If the date does not exist (31.04, 30.02, month 13) or the format is not recognised, print “Xato: asl_qiymat”. You may use the datetime module." data-stdin="5\n03.04.2026\n20260402\n2026-04-01\n31.04.2026\n04/03/2026">
   <script type="text/plain" class="kod">
 from datetime import datetime
 n = int(input())
@@ -1012,7 +1012,7 @@ for _ in range(n):
     print(natija if natija else f"Xato: {s}")
   </script></div>
 
-  <div class="w-py" id="py-3" data-title="7 . Equal width and equal frequency" data-desc="Line 1 has k (number of intervals), line 2 has integers. (a) Equal width: the min..max interval is divided into k equal parts, with each value index = min(int(x − min) /width), k − 1). (b) Equal frequency: the sorted values are indexed by order number i from 0 to = i * k // n (equal values also take a separate position). Subtract the number of elements in each interval from two rows: width: a b c ... and frequency: a b c ... ?? ." data-stdin="3\n1 2 2 3 4 5 9 15 30">
+  <div class="w-py" id="py-3" data-title="7. Equal width and equal frequency" data-desc="Line 1 holds k (the number of intervals), line 2 integers. (a) Equal width: the range min..max is divided into k equal parts, index of each value = min(int((x − min) / kenglik), k − 1). (b) Equal frequency: by the position i (from 0) of the sorted values, index = i * k // n (equal values also take separate positions). Print the number of elements in each interval on two lines: “kenglik: a b c …” and “chastota: a b c …”." data-stdin="3\n1 2 2 3 4 5 9 15 30">
   <script type="text/plain" class="kod">
 k = int(input())
 x = list(map(int, input().split()))
@@ -1034,7 +1034,7 @@ print("kenglik:", *a)
 print("chastota:", *b)
   </script></div>
 
-  <div class="w-py" id="py-4" data-title="8. Conversion of sums into soums" data-desc="In row 1, the USD rate (whole number). In row 2, n, followed by n sums in different notation: 1,250,000 soums, $120, 95 USD, 1.5 million, 2.3 million soums, and 870000. Rules: $ or USD dollars (× rate); mln × 1 000 000; there can be a decimal separator as well as a dot; spaces are thousands separators. Subtract each one from the entire round; if not recognized Error." data-stdin="12700\n6\n1 250 000 so‘m\n$120\n95 USD\n1,5 mln\n2.3 mln so‘m\nnarxi kelishilgan">
+  <div class="w-py" id="py-4" data-title="8. Converting amounts to soum" data-desc="Line 1 holds the USD rate (an integer). Line 2 holds n, followed by n amounts written in different ways: “1 250 000 so‘m”, “$120”, “95 USD”, “1,5 mln”, “2.3 mln so‘m”, “870000”. Rules: $ or USD means dollars (× rate); “mln” means × 1 000 000; the decimal separator can be a comma or a point; spaces are thousands separators. Print each in whole soum (round); if it cannot be recognised, print “Xato”." data-stdin="12700\n6\n1 250 000 so‘m\n$120\n95 USD\n1,5 mln\n2.3 mln so‘m\nnarxi kelishilgan">
   <script type="text/plain" class="kod">
 kurs = int(input())
 n = int(input())
@@ -1064,14 +1064,14 @@ for _ in range(n):
 <section class="sec" data-toc="Common mistakes" data-sub="Warning">
   <h2>Common mistakes</h2>
   <div class="table-wrap"><table><thead><tr><th>Error</th><th>Consequence</th><th>Correct answer</th></tr></thead><tbody>
-    <tr><td>Conversion with one (current) rate</td><td>Incorrect historical output</td><td>JOIN course schedule by date</td></tr>
-    <tr><td>Transform with INNER JOIN</td><td>Unpaired rows disappear silently</td><td>LEFT JOIN + journal of rejects, comparing the number of rows</td></tr>
-    <tr><td>Date is displayed as text DD.MM.YYYY</td><td>Sorting and intermediate filters are broken</td><td>Only ISO 8601 is stored</td></tr>
-    <tr><td>Adding Various Granularity</td><td>Daily total and margin rows are mixed double count</td><td>Determining the precise grain of a fact table</td></tr>
-    <tr><td>New names without maps</td><td>Coffee 3v1 will drop from the report</td><td>Map list of names and data steward</td></tr>
-    <tr><td>Full daily reload</td><td>Long and expensive; history is lost</td><td>Incremental loading (UPSERT, CDC) is used</td></tr>
+    <tr><td>Converting with a single (today’s) rate</td><td>Historical revenue is wrong</td><td>JOIN the rate table by date</td></tr>
+    <tr><td>Transformation with INNER JOIN</td><td>Unmatched rows silently disappear</td><td>LEFT JOIN + a log of rejected rows, comparing row counts</td></tr>
+    <tr><td>Date stored as text in “DD.MM.YYYY” form</td><td>Sorting and range filters break</td><td>Only ISO 8601 in the warehouse</td></tr>
+    <tr><td>Adding up different granularities</td><td>Daily totals and receipt lines get mixed — double counting</td><td>Define the grain of the fact table clearly</td></tr>
+    <tr><td>New names without a mapping</td><td>“Kofe 3v1” drops out of the report</td><td>A list of names missing from the mapping and a data steward</td></tr>
+    <tr><td>Full reload every day</td><td>Slow and expensive; history is lost</td><td>Incremental loading (UPSERT, CDC)</td></tr>
   </tbody></table></div>
-  <div class="w-sql" data-bug data-title="Bug hunt: loading of dollar trades" data-desc="The query should convert the online trades to sums with ISO date and its own date's exchange rate, then output ALL trades (let summa_som be NULL in a no-exchange trade), sorted by date. It has 3 errors" data-rows="8">
+  <div class="w-sql" data-bug data-title="Bug hunt: loading dollar sales" data-desc="The query should convert online sales to an ISO date and to soum at the rate for their own date, and return ALL sales (for a sale without a rate, summa_som should be NULL), sorted by date. It contains 3 errors." data-rows="8">
   <script type="text/plain" class="baza">
 CREATE TABLE onlayn(id INTEGER, sana TEXT, mahsulot TEXT, summa_usd REAL);
 CREATE TABLE kurs(sana TEXT PRIMARY KEY, usd INTEGER);
@@ -1097,16 +1097,16 @@ ORDER BY iso;
 <section class="sec" data-toc="Boss level" data-sub="Project">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>Boss level: Mini-ETL: two stores one warehouse <span class="xp">+ 120 XP</span></h3>
-    <p>Write a conveyor that loads the grocery box and online store sales to the warehouse. On line 1, write USD exchange rate. On line 2, write n, then in row n:</p>
+    <h3>Boss level: “Mini-ETL: two shops, one warehouse” <span class="xp">+120 XP</span></h3>
+    <p>Write a pipeline that loads the sales of the Korzinka checkout and of an online shop into a warehouse. Line 1 holds the USD rate. Line 2 holds n, followed by records on n lines:</p>
     <ul class="checklist">
-      <li data-pts="1">the cashier: <code>K;DD.MM.YYYY;mahsulot;soni;narx_som</code>and online: <code>O;YYYY-MM-DD;mahsulot;soni;narx_usd</code> (price_usd may be a fraction);</li>
+      <li data-pts="1">checkout: <code>K;DD.MM.YYYY;mahsulot;soni;narx_som</code>; online: <code>O;YYYY-MM-DD;mahsulot;soni;narx_usd</code> (narx_usd may be fractional);</li>
       <li data-pts="1">normalise the product name: lower case, no spaces (<code>"".join(nom.lower().split())</code>), then synonyms: <code>rice5kg</code> and <code>guruchlazer5kg</code> → <code>Guruch 5kg</code>; <code>oil1l</code> and <code>yog‘1l</code> → <code>Yog‘ 1L</code>; other names are rejected (<code>noma’lum mahsulot</code>);</li>
-      <li data-pts="1">number of validations &gt; 0 (otherwise reject: <code>soni ≤ 0</code>), the date is available (otherwise , reject: <code>date is incorrect</code>); the procedure of inspection: date → number of products;</li>
-      <li data-pts="1">load: sum = number × price (online × exchange rate), round; aggregate by daily and product: <code>product by date: sum</code> (date, then sorted by product);</li>
-      <li data-pts="1">at the end <code>Rad etildi: k</code> and for each rejected entry <code>  #tartib_raqami: sabab</code> (from order No. 1, in the inserted order).</li>
+      <li data-pts="1">validation: soni &gt; 0 (otherwise reject: <code>soni ≤ 0</code>), the date exists (otherwise reject: <code>sana xato</code>); check order: date → product → soni;</li>
+      <li data-pts="1">loading: summa = soni × narx (× rate for online), round; aggregate by day and product: <code>sana mahsulot: summa</code> (sorted by date, then by product);</li>
+      <li data-pts="1">at the end <code>Rad etildi: k</code> and for each rejected record <code>  #tartib_raqami: sabab</code> (numbering from 1, in input order).</li>
     </ul>
-    <div class="w-py" id="py-5" data-title="Mini- ETL is" data-stdin="12700\n6\nK;01.04.2026;Guruch Lazer 5kg;2;78000\nO;2026-04-01;Rice 5kg;1;6.2\nK;01.04.2026;Yog‘ 1L;3;21000\nO;2026-04-02;Oil 1L;0;1.7\nK;31.04.2026;Yog‘ 1L;1;21000\nO;2026-04-02;Kofe;1;3" data-rows="24">
+    <div class="w-py" id="py-5" data-title="Mini-ETL" data-stdin="12700\n6\nK;01.04.2026;Guruch Lazer 5kg;2;78000\nO;2026-04-01;Rice 5kg;1;6.2\nK;01.04.2026;Yog‘ 1L;3;21000\nO;2026-04-02;Oil 1L;0;1.7\nK;31.04.2026;Yog‘ 1L;1;21000\nO;2026-04-02;Kofe;1;3" data-rows="24">
     <script type="text/plain" class="kod">
 from datetime import datetime
 kurs = int(input())
@@ -1151,11 +1151,11 @@ for t, sabab in rad:
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="minut"><h4>// REMEMBER IN 1 MINUTE</h4><ol>
-    <li>ETL: transformation on a separate server; ELT: in the repository with SQL.</li>
-    <li>Contradictions: schema, format, unit/currency, identification of the object, granularity and value.</li>
-    <li>Date ISO 8601; currency is <b>of February</b> by course; names by mapping table.</li>
+    <li>ETL: transformation on a separate server; ELT: inside the warehouse with SQL.</li>
+    <li>Conflicts: schema, format, unit/currency, entity identification, granularity, value.</li>
+    <li>Date — ISO 8601; currency — at the rate of <b>its own date</b>; names — through a mapping table.</li>
     <li>Pivot = SUM(CASE WHEN …); discretization = CASE or pd.cut/pd.qcut.</li>
-    <li>Incremental upload UPSERT; the number of times entered/uploaded/rejected at each stage.</li>
+    <li>Incremental loading — UPSERT; at every stage, the “received / loaded / rejected” counts.</li>
   </ol></div>
   <div class="hayot">
     <div><span class="e">:ik-savat:</span><b>Uzum Market</b>Thousands of sellers name products differently — without a master catalogue and mapping, search and reporting do not work.</div>
@@ -1174,20 +1174,20 @@ for t, sabab in rad:
 <section class="sec" data-toc="Review questions" data-sub="Q&A">
   <h2>Review questions</h2>
   <div class="qa-list">
-    <details class="qa"><summary>Count the steps in an ETL process and the main tasks at each step.</summary><p>Extract is full or incremental extraction from sources (CDC, by time stamp); Transform is cleaning, aligning, converting, mapping, aggregating, validating; Load is staging and loading to main tables (full, incremental, UPSERT), comparing the number of rows.</p></details>
-    <details class="qa"><summary>Compare the advantages and disadvantages of ETL and ELT.</summary><p>ETL: only pure data, small size but separate server and low flexibility. ELT: raw data is stored, transformation is easy to re-perform, cloud power is used, but there are issues with the security of the raw layer and cost.</p></details>
-    <details class="qa"><summary>What are the conflicts in integration?</summary><p>Schema (names, types), format (date, number), unit and currency, object identification (synonyms, codes), granularity, conflict of values (one object different values).</p></details>
-    <details class="qa"><summary>Why do we need a mapping table and master data?</summary><p>To link codes and names from different sources to a single identifier. They are handled by the data steward; names that aren't on the map will be treated separately.</p></details>
-    <details class="qa"><summary>Compare the discretization of equal width and equal frequency.</summary><p>Equal width spaces are the same length, easy to interpret, but in a narrow data set many of the spaces will be empty.</p></details>
-    <details class="qa"><summary>When are pivot and unpivot transformations needed?</summary><p>Pivot in reports (month columns), melt in analysis, and uploading to the warehouse (long format: each measurement is a separate row). Warehouse fact sheets are typically stored in long format.</p></details>
-    <details class="qa"><summary>How does incremental loading work?</summary><p>New/changed rows are identified (change time, CDC logs, hash comparison), then loaded with UPSERT (MERGE). SCD is 2 if history needs to be saved.</p></details>
-    <details class="qa"><summary>What should I do with the rejected records?</summary><p>They're because the source and time are written in a rejection table, monitored, and returned to the owner of the source.</p></details>
+    <details class="qa"><summary>List the stages of the ETL process and the main work done at each stage.</summary><p>Extract — full or incremental extraction from the sources (CDC, by timestamp); Transform — cleaning, matching, conversion, mapping, aggregation, validation; Load — loading into staging and main tables (full, incremental, UPSERT), comparing row counts.</p></details>
+    <details class="qa"><summary>Compare the advantages and disadvantages of ETL and ELT.</summary><p>ETL: only clean data goes into the warehouse, small volume, but a separate server and little flexibility. ELT: raw data is kept, it is easy to redo the transformation and cloud power is used, but there are issues with the security and cost of the raw layer.</p></details>
+    <details class="qa"><summary>What conflicts occur during integration?</summary><p>Schema (names, types), format (date, number), unit and currency, entity identification (synonyms, codes), granularity, value conflicts (one entity, different values).</p></details>
+    <details class="qa"><summary>Why are a mapping table and master data needed?</summary><p>To link codes and names from different sources to a single identifier. They are maintained by the data steward; names missing from the mapping are reviewed separately.</p></details>
+    <details class="qa"><summary>Compare equal-width and equal-frequency discretisation.</summary><p>Equal width — intervals have the same length and are easy to interpret, but with skewed data many intervals stay empty. Equal frequency — each interval has the same number of records, but the boundaries are “odd” numbers.</p></details>
+    <details class="qa"><summary>When are pivot and unpivot (melt) transformations needed?</summary><p>Pivot — in reports (months as columns); melt — for analysis and warehouse loading (long format: each measurement is a separate row). Warehouse fact tables are usually stored in long format.</p></details>
+    <details class="qa"><summary>How is incremental loading implemented?</summary><p>New and changed rows are identified (change time, CDC logs, hash comparison) and then loaded with UPSERT (MERGE). If history must be kept, use SCD Type 2.</p></details>
+    <details class="qa"><summary>What should be done with rejected records?</summary><p>They are written to a reject table with the reason, source and time, monitored and returned to the source owner. Silently discarding them is the most dangerous practice.</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Independent work" data-sub="Assignment">
   <h2>Independent work</h2>
-  <p>The subject of independent education in the science program is: <b>Learn the steps and tools of an Extract, Transform, Load (ETL) process.</b> (5 hours). Depending on your option: (1) Describe the ETL steps in schematic form; (2) compare two of the industry tools (e.g., Apache Airflow, SSIS, Talend, Informatica, Pentaho, dbt, NiFi): architecture, license, advantages and disadvantages; (3) write a mini-ETL in Python for the two sources of your choice: At least 3 transformation rules, a validation and rejection log; upload the result to the SQLite repository.</p>
+  <p>Independent study topic from the course syllabus: <b>“Studying the stages and tools of the ETL (Extract, Transform, Load) process.”</b> (5 hours). According to your variant: (1) present the ETL stages as a diagram; (2) compare two industrial tools (for example, Apache Airflow, SSIS, Talend, Informatica, Pentaho, dbt, NiFi): architecture, licence, advantages and disadvantages; (3) write a mini-ETL in Python for the two sources in your variant: at least 3 transformation rules, validation and a log of rejected records; load the result into an SQLite warehouse.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
   ["Korzinka kassasi (DD.MM.YYYY, so‘m) + internet-do‘kon (ISO, USD) → kunlik savdo fakti.",
    "Uzum Market orders + delivery service statuses → fact of order status",
@@ -1204,23 +1204,23 @@ for t, sabab in rad:
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
-    <tr><td>Scheme and description of ETL stages</td><td>1</td></tr>
-    <tr><td>Reasonable comparison of two ETL tools</td><td>1</td></tr>
+    <tr><td>Diagram and description of the ETL stages</td><td>1</td></tr>
+    <tr><td>A well-argued comparison of two ETL tools</td><td>1</td></tr>
     <tr><td>Mini-ETL: transformations and validation work correctly</td><td>2</td></tr>
-    <tr><td>Comparing the number of rows and the number of rejection logs</td><td>1</td></tr>
+    <tr><td>Log of rejected records and row count comparison</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Summary" data-sub="Wrap-up">
   <h2>Summary</h2>
   <div class="takeaways">
-    <div><b>ETL and ELT</b>The difference is where the transformation happens; in the cloud, ELT dominates.</div>
-    <div><b>The standards</b>Date ISO, currency rate of the date, units unit.</div>
-    <div><b>Mapping</b>Master data + mapping table solution to the synonym problem.</div>
-    <div><b>Transformations are</b>Discretion, pivot/melt, aggregation in both SQL and Panda.</div>
-    <div><b>Uploaded</b>Incremental UPSERT; if the date is needed SCD 2 (following practice).</div>
-    <div><b>Controlled</b>The number of rows in each step; beware that INNER JOIN loses silence.</div>
-    <div><b>Reject log</b>The rejected records are saved with the reason and returned to the source.</div>
+    <div><b>ETL and ELT</b>The difference is where the transformation is performed; in the cloud, ELT is becoming dominant.</div>
+    <div><b>Standards</b>Date — ISO, currency — the rate for its date, units — unified.</div>
+    <div><b>Mapping</b>Master data + a mapping table are the solution to the synonym problem.</div>
+    <div><b>Transformations</b>Discretisation, pivot/melt, aggregation — both in SQL and in pandas.</div>
+    <div><b>Loading</b>Incremental UPSERT; if history is needed, SCD 2 (next practical class).</div>
+    <div><b>Control</b>Row counts at every stage; beware of the silent losses of INNER JOIN.</div>
+    <div><b>Reject log</b>Rejected records are stored with the reason and returned to the source.</div>
   </div>
 </section>
 <section class="final" id="natija">

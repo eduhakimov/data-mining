@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A06", "kind": "amaliy", "num": 6, "prog": "dwdm", "title": "Designing a Data Warehouse and Creating a Star-Shaped Schema (Star Schema)", "lead": "Without a map of the mine, miners get lost. The “map” of a data warehouse is its schema. Today we build a full <b>star schema</b> (star schema) from Korzinka, Makro and Havas receipts: the sales fact in the centre, with the date, store, product and customer dimensions around it. Surrogate keys, the “grain”, generating the date dimension with SQL and <b>SCD Type 2</b>, which keeps history when a customer moves — all in SQLite in the browser.", "duration": "2 academic hours (80 minutes)", "goals": ["You can use Kimball ' s four-step scale design method (business process → grain → measurements → facts)", "you can correctly separate the attributes in a flat edge table into fact and measure tables", "you can create surrogate key dimension tables and full date dimension (with recursive CTE)", "You can lookup the fact table from staging by locating keys in dimensions", "You can write JOIN + GROUP BY analytic queries on a star chart", "You can distinguish between the first and second types of slow-changing measures (SCDs) and implement round 2 in SQL"], "plan": ["Designing a Data Warehouse and Creating a Star-Shaped Schema (Star Schema)"], "file": "06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A06", "kind": "amaliy", "num": 6, "prog": "dwdm", "title": "Designing a Data Warehouse and Creating a Star-Shaped Schema (Star Schema)", "lead": "Without a map of the mine, miners get lost. The “map” of a data warehouse is its schema. Today we build a full <b>star schema</b> (star schema) from Korzinka, Makro and Havas receipts: the sales fact in the centre, with the date, store, product and customer dimensions around it. Surrogate keys, the “grain”, generating the date dimension with SQL and <b>SCD Type 2</b>, which keeps history when a customer moves — all in SQLite in the browser.", "duration": "2 academic hours (80 minutes)", "goals": ["apply Kimball’s four-step dimensional design method (business process → grain → dimensions → facts)", "correctly split the attributes of a flat receipt table into fact and dimension tables", "create dimension tables with surrogate keys and a complete date dimension (with a recursive CTE)", "load the fact table from a staging table by looking up the keys in the dimensions", "write JOIN + GROUP BY analytical queries over a star schema", "distinguish Type 1 and Type 2 slowly changing dimensions (SCD) and implement Type 2 in SQL"], "plan": ["Designing a Data Warehouse and Creating a Star-Shaped Schema (Star Schema)"], "file": "06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Contents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>Data Warehousing and Data Mining</span></a>
@@ -642,8 +642,8 @@ code{color:var(--accent)}
   </div>
   <div class="num">06</div>
 </header>
-<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>You can use Kimball ' s four-step scale design method (business process → grain → measurements → facts)</li><li>you can correctly separate the attributes in a flat edge table into fact and measure tables</li><li>you can create surrogate key dimension tables and full date dimension (with recursive CTE)</li><li>You can lookup the fact table from staging by locating keys in dimensions</li><li>You can write JOIN + GROUP BY analytic queries on a star chart</li><li>You can distinguish between the first and second types of slow-changing measures (SCDs) and implement round 2 in SQL</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Designing a Data Warehouse and Creating a Star-Shaped Schema (Star Schema)</li></ol></div></div><div class="pyto"><p>Don't start your project with a spreadsheet, write one sentence first: <b>One row of the fact table this is ...</b>For example, "one product position on a single edge". Until you get to the point where this is a grain, everything else is a house built of sand.</p></div></section>
-<div class="hook"><b class="q">Why 5 tables instead of one table with 50 columns?</b><p>All checks can be stored in one large table with the store's address, product description and customer information. But then Korzinka writing in Tashkent is repeated on millions of rows, millions of rows need to be updated if the store format changes, and analytics gets lost between 50 columns. A star chart solves this problem elegantly: <b>numbers</b> (number, sum) in the central fact table, <b>the context</b> The result is a repository that's fast, intuitive and great for BI tools.</p></div>
+<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will be able to…</h4><ul class="clean"><li>apply Kimball’s four-step dimensional design method (business process → grain → dimensions → facts)</li><li>correctly split the attributes of a flat receipt table into fact and dimension tables</li><li>create dimension tables with surrogate keys and a complete date dimension (with a recursive CTE)</li><li>load the fact table from a staging table by looking up the keys in the dimensions</li><li>write JOIN + GROUP BY analytical queries over a star schema</li><li>distinguish Type 1 and Type 2 slowly changing dimensions (SCD) and implement Type 2 in SQL</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Designing a Data Warehouse and Creating a Star-Shaped Schema (Star Schema)</li></ol></div></div><div class="pyto"><p>Never start a design with tables. First write one sentence: <b>“One row of the fact table is …”</b>. For example: “one product line in one receipt”. Until this sentence (the grain) is clear, everything else is a house built on sand.</p></div></section>
+<div class="hook"><b class="q">Why 5 tables instead of one table with 50 columns?</b><p>All receipts could be stored in one large table together with the shop address, product description and customer details. But then the record “Korzinka in Tashkent” repeats in millions of rows, millions of rows have to be updated if the shop format changes, and the analyst gets lost among 50 columns. A star schema solves this problem elegantly: <b>numbers</b> (quantity, amount) are in the central fact table, while the <b>context</b> (when, where, what, who) is in the surrounding dimension tables. The result is a warehouse that is fast, understandable and “loved” by BI tools.</p></div>
 
 <section class="sec" data-toc="Key terms" data-sub="Glossary">
   <h2>Key terms</h2>
@@ -663,31 +663,31 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Theory notes" data-sub="Review">
   <h2>Theory notes</h2>
-  <p>R. Kimball and M. Ross, in their book "The Data Warehouse Toolkit", divide scalable design into four steps, which is what we're going to be working on today:</p>
-  <div class="table-wrap"><div class="cap">Table 6.1 The 4 steps of Kimball Corzinka</div>
-  <table><thead><tr><th>Step</th><th>Question</th><th>Our Answer</th></tr></thead><tbody>
-    <tr><td>1.Business process</td><td>What activity are we measuring?</td><td>Retail trade in shops (cash checks)</td></tr>
-    <tr><td>2 . Grain size</td><td>What is a fact line?</td><td>One product position in a single check</td></tr>
-    <tr><td>3 . Measurements</td><td>When, where, what, who?</td><td>the date, location, product or customer</td></tr>
-    <tr><td>4 The Facts</td><td>What are we measuring?</td><td>number, sum (additive); check_id degenerate measure</td></tr>
+  <p>In the book “The Data Warehouse Toolkit”, R. Kimball and M. Ross divide dimensional design into four steps. Today we work through exactly these steps:</p>
+  <div class="table-wrap"><div class="cap">Table 6.1. Kimball’s 4 steps, using the Korzinka example</div>
+  <table><thead><tr><th>Step</th><th>Question</th><th>Our answer</th></tr></thead><tbody>
+    <tr><td>1. Business process</td><td>Which activity are we measuring?</td><td>Retail sales in the shops (checkout receipts)</td></tr>
+    <tr><td>2. Grain</td><td>What is a fact row?</td><td>One product line in one receipt</td></tr>
+    <tr><td>3. Dimensions</td><td>When, where, what, who?</td><td>dim_sana, dim_dokon, dim_mahsulot, dim_mijoz</td></tr>
+    <tr><td>4. Facts</td><td>What do we measure?</td><td>soni, summa (additive); chek_id — degenerate dimension</td></tr>
   </tbody></table></div>
   <figure class="fig">
-    <svg viewBox="0 0 680 300" role="img" aria-label="A star chart for the trading of corzinka">
+    <svg viewBox="0 0 680 300" role="img" aria-label="Star schema for Korzinka sales">
       <g font-family="JetBrains Mono, monospace" font-size="11">
         <g stroke="#8C836F" stroke-width="2"><line x1="340" y1="150" x2="120" y2="60"/><line x1="340" y1="150" x2="560" y2="60"/><line x1="340" y1="150" x2="120" y2="245"/><line x1="340" y1="150" x2="560" y2="245"/></g>
         <rect x="250" y="88" width="180" height="128" rx="10" fill="#241d10" stroke="#F5B83D" stroke-width="2"/>
         <text x="340" y="106" fill="#F5B83D" text-anchor="middle" font-weight="700">fakt_savdo</text>
-        <text x="262" y="126" fill="#C8BEA8">date_key (FK)</text><text x="262" y="141" fill="#C8BEA8">the full_key (FK)</text><text x="262" y="156" fill="#C8BEA8">product_key (FK)</text><text x="262" y="171" fill="#C8BEA8">client_key (FK)</text>
-        <text x="262" y="187" fill="#8C836F">Check_id (day)</text><text x="262" y="204" fill="#4FD1C5">soni, summa</text>
-        <rect x="20" y="20" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="120" y="38" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_sana</text><text x="32" y="56" fill="#C8BEA8">Date_key (PK) is 20260403</text><text x="32" y="72" fill="#C8BEA8">month, quarter, year</text><text x="32" y="88" fill="#C8BEA8">day of the week, rest</text>
-        <rect x="460" y="20" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="560" y="38" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_dokon</text><text x="472" y="56" fill="#C8BEA8">full_key (PK)</text><text x="472" y="72" fill="#C8BEA8">name, city</text><text x="472" y="88" fill="#C8BEA8">format</text>
-        <rect x="20" y="205" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="120" y="223" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_mahsulot</text><text x="32" y="241" fill="#C8BEA8">product_key (PK)</text><text x="32" y="257" fill="#C8BEA8">name, category</text><text x="32" y="273" fill="#C8BEA8">brend</text>
-        <rect x="460" y="205" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="560" y="223" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_mijoz (SCD2) is the</text><text x="472" y="241" fill="#C8BEA8">client_key (PK), card</text><text x="472" y="257" fill="#C8BEA8">name, city</text><text x="472" y="273" fill="#C8BEA8">valid_from/to, current</text>
+        <text x="262" y="126" fill="#C8BEA8">sana_key  (FK)</text><text x="262" y="141" fill="#C8BEA8">dokon_key (FK)</text><text x="262" y="156" fill="#C8BEA8">mahsulot_key (FK)</text><text x="262" y="171" fill="#C8BEA8">mijoz_key (FK)</text>
+        <text x="262" y="187" fill="#8C836F">chek_id (degen.)</text><text x="262" y="204" fill="#4FD1C5">soni, summa</text>
+        <rect x="20" y="20" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="120" y="38" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_sana</text><text x="32" y="56" fill="#C8BEA8">sana_key (PK) 20260403</text><text x="32" y="72" fill="#C8BEA8">oy, chorak, yil</text><text x="32" y="88" fill="#C8BEA8">hafta_kuni, dam_olish</text>
+        <rect x="460" y="20" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="560" y="38" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_dokon</text><text x="472" y="56" fill="#C8BEA8">dokon_key (PK)</text><text x="472" y="72" fill="#C8BEA8">nom, shahar</text><text x="472" y="88" fill="#C8BEA8">format</text>
+        <rect x="20" y="205" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="120" y="223" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_mahsulot</text><text x="32" y="241" fill="#C8BEA8">mahsulot_key (PK)</text><text x="32" y="257" fill="#C8BEA8">nom, kategoriya</text><text x="32" y="273" fill="#C8BEA8">brend</text>
+        <rect x="460" y="205" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="560" y="223" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_mijoz (SCD2)</text><text x="472" y="241" fill="#C8BEA8">mijoz_key (PK), karta</text><text x="472" y="257" fill="#C8BEA8">name, city</text><text x="472" y="273" fill="#C8BEA8">valid_from/to, joriy</text>
       </g>
     </svg>
-    <figcaption>Figure 6.1: Asterisk scheme for retail: fact in the center, four measurement lines.</figcaption>
+    <figcaption>Figure 6.1. Star schema for retail sales: the fact in the centre, four dimensions on the “rays”.</figcaption>
   </figure>
-  <div class="callout info"><span class="ct">Did you know?</span><p>Almost every repository has a date dimension , and it <b>pre-generated</b> (e.g., ~15,000 rows for the years 20002040) It also stores important business characters such as holidays (Novruz, Independence Day), fiscal year, Ramadan days SQL doesn't count them from a date.</p></div>
+  <div class="callout info"><span class="ct">Did you know?</span><p>The date dimension exists in almost every warehouse and is <b>generated in advance</b> (for example, ~15,000 rows for the years 2000–2040). It also stores flags that matter to the business, such as holidays (Navruz, Independence Day), the financial year and the days of Ramadan — they cannot be calculated from a date in SQL.</p></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
   [{"s":"A fact table typically has many more rows than a measure table.","a":true,"e":"Millions of checks, but a few hundred stores and tens of thousands of products."},
    {"s":"The cost of a product (unit price) is the total additive.","a":false,"e":"Narxlarni qo‘shish ma’nosiz (noadditiv). Additiv — summa = soni × narx."},
@@ -696,12 +696,12 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="Scheme of the zodiac" data-sub="Practical 6">
+<section class="sec" data-toc="Star schema" data-sub="Practical 6">
   <h2>Designing a Data Warehouse and Creating a Star-Shaped Schema (Star Schema)</h2>
-  <p class="lead-p">Workflow: (1) allocating attributes in the schema builder, (2) creating tables, (3) uploading metrics and fact from staging, (4) analytic queries, (5) SCD 2.</p>
+  <p class="lead-p">Work plan: (1) sorting attributes in the schema builder, (2) creating tables, (3) loading dimensions and the fact from staging, (4) analytical queries, (5) SCD 2. Each step is a separate widget.</p>
 
-  <h3>Laboratory: schematic designer</h3>
-  <p>Below are 15 attributes taken from the checkout line. Place each one on a fact or one of four dimensions. When you click Check, your schema will be drawn Misplaced ones in red. Tip: Do we group by attribute number and add? fact; description and group by? dimension.</p>
+  <h3>Lab: schema builder</h3>
+  <p>Below are 15 attributes taken from a checkout receipt. Put each one into the fact or into one of the four dimensions. When you press “Check”, your schema is drawn, with wrongly placed ones in red. Hint: if an attribute “is a number and can be added up”, it is a fact; if it “is a description we group by”, it is a dimension.</p>
   <div class="card" id="a06-sx">
     <style>
       #a06-sx .a06-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px}
@@ -760,15 +760,15 @@ code{color:var(--accent)}
   })();
   </script>
 
-  <h3>Model assignment 1.Create and load tables from the staging</h3>
-  <p><b>State of play:</b> from the cash registers <code>stg_chek</code> We have a table that loads the metrics (with unique values, surrogate keys) and fact (by searching for metric keys).</p>
+  <h3>Sample task 1. Creating tables and loading from staging</h3>
+  <p><b>Situation:</b> there is a flat <code>stg_chek</code> table that came from the checkouts. From it we load the dimensions (unique values with a surrogate key) and the fact (by “looking up” the dimension keys).</p>
   <ol class="steps">
-    <li><div class="st-title">Measurements before</div><p>A fact refers to a key of measure, so the order is: measures → fact. <code>INTEGER PRIMARY KEY</code> SQLite provides a surrogate key that grows automatically.</p></li>
-    <li><div class="st-title">Unique Values</div><p><code>SELECT DISTINCT dokon, shahar FROM stg_chek</code> every store once.</p></li>
-    <li><div class="st-title">Unknown row</div><p>For purchases without a card <code>mijoz_key = 0</code> Unknown client row. In fact, NULL must not be an external key otherwise rows will disappear from INNER JOINed reports.</p></li>
-    <li><div class="st-title">Key lookup</div><p>When uploading a fact, the natural values in the staging (store name, card) are JOINed with dimensions and replaced by surrogate keys.</p></li>
+    <li><div class="st-title">Dimensions first</div><p>The fact refers to the dimension keys, so the order is: dimensions → fact. In SQLite, <code>INTEGER PRIMARY KEY</code> gives an auto-incrementing surrogate key.</p></li>
+    <li><div class="st-title">Unique values</div><p><code>SELECT DISTINCT dokon, shahar FROM stg_chek</code> — each shop once.</p></li>
+    <li><div class="st-title">The “Unknown” row</div><p>For purchases without a card, add an “Unknown customer” row with <code>mijoz_key = 0</code>. There should be no NULL foreign key in the fact — otherwise rows disappear from reports that use INNER JOIN.</p></li>
+    <li><div class="st-title">Key lookup</div><p>When loading the fact, the natural values in staging (shop name, card) are joined with the dimensions and replaced by surrogate keys.</p></li>
   </ol>
-  <div class="w-sql" data-title="Sample 1: Construction and loading of the star" data-rows="30">
+  <div class="w-sql" data-title="Sample 1: building and loading the star" data-rows="30">
   <script type="text/plain" class="baza">
 CREATE TABLE stg_chek(chek_id INTEGER, sana TEXT, dokon TEXT, shahar TEXT, mahsulot TEXT, kategoriya TEXT, brend TEXT, karta TEXT, soni INTEGER, narx INTEGER);
 INSERT INTO stg_chek VALUES
@@ -810,9 +810,9 @@ SELECT (SELECT SUM(soni * narx) FROM stg_chek) AS staging, (SELECT SUM(summa) FR
        (SELECT COUNT(*) FROM fakt_savdo) AS qatorlar;
   </script></div>
 
-  <h3>Sample task 2 Analytical survey of a star</h3>
-  <p>Now the business question: <b>Which category sells the most on weekends in which city?</b> one query with three dimensions. in the fact center, measurements are filtered and grouped by JOIN according to attributes of a dimension. all astrological queries are written with this collapse.</p>
-  <div class="w-sql" data-title="Sample 2: a star-shaped query template" data-rows="12">
+  <h3>Sample task 2. An analytical query over the star</h3>
+  <p>Now a business question: <b>“Which category sells more in which city on days off?”</b> — one query with three dimensions. The fact is in the centre, the dimensions are attached through JOIN, and filtering and grouping are by dimension attributes. All star queries are written with this “template”.</p>
+  <div class="w-sql" data-title="Sample 2: the star query template" data-rows="12">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_sana(sana_key INTEGER PRIMARY KEY, sana TEXT, oy INTEGER, chorak INTEGER, yil INTEGER, hafta_kuni TEXT, dam_olish INTEGER);
 INSERT INTO dim_sana VALUES (20260403,'2026-04-03',4,2,2026,'Juma',0),(20260404,'2026-04-04',4,2,2026,'Shanba',1),(20260405,'2026-04-05',4,2,2026,'Yakshanba',1),(20260406,'2026-04-06',4,2,2026,'Dushanba',0),(20260407,'2026-04-07',4,2,2026,'Seshanba',0);
@@ -834,14 +834,14 @@ GROUP BY d.shahar, m.kategoriya
 ORDER BY tushum DESC;
   </script></div>
 
-  <h3>Type 3 SCD 2: the client has moved to another city</h3>
-  <p><b>State of play:</b> Malika of the K-002 cartel moved from Andijan to Tashkent on April 5. If we make a simple UPDATE of the city (SCD 1), her purchase in Andijan on April 3 will also be Tashkent's history is broken. In SCD 2, the old version is closed and the new version is added; the facts point to the version at the time of sale.</p>
+  <h3>Sample task 3. SCD Type 2: a customer has moved to another city</h3>
+  <p><b>Situation:</b> Malika, card K-002, moved from Andijan to Tashkent on 5 April. If we simply UPDATE the city (SCD 1), her purchase in Andijan on 3 April also becomes “Tashkent’s” — history is spoiled. In SCD 2 the old version is closed and a new version row is added; facts point to the version that was current at the time of sale.</p>
   <ol class="steps">
-    <li><div class="st-title">Close the old version</div><p><code>UPDATE dim_mijoz SET valid_to = '2026-04-04', joriy = 0 WHERE karta = 'K-002' AND joriy = 1</code>.</p></li>
-    <li><div class="st-title">New version is</div><p>With a new surrogate key: <code>valid_from = '2026-04-05'</code>, <code>valid_to = '9999-12-31'</code>, <code>joriy = 1</code>.</p></li>
-    <li><div class="st-title">New facts</div><p>Search for keys on download by date of sale: <code>s.sana BETWEEN valid_from AND valid_to</code>.</p></li>
+    <li><div class="st-title">Closing the old version</div><p><code>UPDATE dim_mijoz SET valid_to = '2026-04-04', joriy = 0 WHERE karta = 'K-002' AND joriy = 1</code>.</p></li>
+    <li><div class="st-title">The new version</div><p>With a new surrogate key: <code>valid_from = '2026-04-05'</code>, <code>valid_to = '9999-12-31'</code>, <code>joriy = 1</code>.</p></li>
+    <li><div class="st-title">New facts</div><p>During loading, the key is looked up by the sale date: <code>s.sana BETWEEN valid_from AND valid_to</code>.</p></li>
   </ol>
-  <div class="w-sql" data-title="Example 3: SCD 2 versions" data-rows="12">
+  <div class="w-sql" data-title="Sample 3: SCD 2 versions" data-rows="12">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_mijoz(mijoz_key INTEGER PRIMARY KEY, karta TEXT, ism TEXT, shahar TEXT, valid_from TEXT, valid_to TEXT, joriy INTEGER);
 INSERT INTO dim_mijoz VALUES (0,'—','Noma’lum','—','1900-01-01','9999-12-31',1),(1,'K-001','Aziz','Toshkent','2025-01-10','9999-12-31',1),(2,'K-002','Malika','Andijon','2025-03-02','9999-12-31',1);
@@ -858,7 +858,7 @@ SELECT mijoz_key, karta, shahar, valid_from, valid_to, joriy,
        CASE WHEN '2026-04-03' BETWEEN valid_from AND valid_to THEN '← 3-aprel' ELSE '' END AS izoh
 FROM dim_mijoz WHERE karta = 'K-002';
   </script></div>
-  <div class="callout tip"><span class="ct">Types of SCDs in brief</span><p><b>Type of 0</b> never changes (date of birth). <b>Type 1</b> overwriting (correcting an error, telephone). <b>Type two</b> new row (city, tariff, position) history is important in the analysis. <b>Type three</b> Column previous_city (only one previous value). In practice, different types of columns are used for the same measure.</p></div>
+  <div class="callout tip"><span class="ct">SCD types in brief</span><p><b>Type 0</b> — never changes (date of birth). <b>Type 1</b> — overwrite (fixing an error, a phone number). <b>Type 2</b> — a new row (city, tariff, job title — history matters for analysis). <b>Type 3</b> — an “oldingi_shahar” column (only one previous value). In practice, different types are applied to different columns of the same dimension.</p></div>
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
@@ -871,9 +871,9 @@ FROM dim_mijoz WHERE karta = 'K-002';
 
 <section class="sec" data-toc="Independent tasks" data-sub="Practice">
   <h2>Independent tasks</h2>
-  <p class="lead-p">The 8 tasks are: creating measures → uploading a fact → star queries → SCD 2 → Date size generator in Python.</p>
+  <p class="lead-p">8 tasks: creating dimensions → loading the fact → star queries → SCD 2 → a date dimension generator in Python.</p>
 
-  <div class="w-sql" data-title="1 . Generate the date scale" data-desc="Create and fill out a (WITH RECURSIVE) table for all days of April 2026 with dim_date{day, date, day, month, quarter, week_day}n, rest. date_key = YYYMMDD (INTEGER), week_day_n = strftime{%w') (0 Sunday), rest_day = 1 for Saturday and Sunday, otherwise 0; quarter = (month + 2) / 3." data-tekshir="SELECT COUNT(*), SUM(dam_olish), MIN(sana_key), MAX(sana_key), SUM(chorak), SUM(hafta_kuni_n), SUM(kun) FROM dim_sana" data-rows="14">
+  <div class="w-sql" data-title="1. Generating the date dimension" data-desc="Create and fill the table dim_sana(sana_key, sana, kun, oy, chorak, hafta_kuni_n, dam_olish) for all days of April 2026 (WITH RECURSIVE). sana_key = YYYYMMDD (INTEGER), hafta_kuni_n = strftime('%w') (0 is Sunday), dam_olish = 1 for Saturday and Sunday, otherwise 0; chorak = (oy + 2) / 3." data-tekshir="SELECT COUNT(*), SUM(dam_olish), MIN(sana_key), MAX(sana_key), SUM(chorak), SUM(hafta_kuni_n), SUM(kun) FROM dim_sana" data-rows="14">
   <script type="text/plain" class="baza">
 -- bo‘sh baza: hamma narsani o‘zingiz yaratasiz
   </script>
@@ -908,7 +908,7 @@ FROM k;
 SELECT * FROM dim_sana;
   </script></div>
 
-  <div class="w-sql" data-title="2 . Load the product dimension" data-desc="From stg_check to dim_product{product_key INTEGER PRIMARY KEY, name, category, brand} fill in: each product is given once, with the surrogate keys assigned alphabetically by product name from 1 (INSERT ... SELECT DISTINCT ... ORDER BY)." data-tekshir="SELECT mahsulot_key, nom, kategoriya, brend FROM dim_mahsulot ORDER BY mahsulot_key" data-rows="8">
+  <div class="w-sql" data-title="2. Loading the product dimension" data-desc="From stg_chek, fill dim_mahsulot(mahsulot_key INTEGER PRIMARY KEY, nom, kategoriya, brend): each product once, with surrogate keys assigned from 1 in alphabetical order of the product name (INSERT … SELECT DISTINCT … ORDER BY)." data-tekshir="SELECT mahsulot_key, nom, kategoriya, brend FROM dim_mahsulot ORDER BY mahsulot_key" data-rows="8">
   <script type="text/plain" class="baza">
 CREATE TABLE stg_chek(chek_id INTEGER, sana TEXT, dokon TEXT, shahar TEXT, mahsulot TEXT, kategoriya TEXT, brend TEXT, karta TEXT, soni INTEGER, narx INTEGER);
 INSERT INTO stg_chek VALUES
@@ -932,7 +932,7 @@ SELECT DISTINCT mahsulot, kategoriya, brend FROM stg_chek ORDER BY mahsulot;
 SELECT * FROM dim_mahsulot;
   </script></div>
 
-  <div class="w-sql" data-title="3 . Loading the fact table (key search)" data-desc="Measurements are ready. Upload the fact_trade from stg_key ((measure_id, date_key, donation_key, product_key, customer_key, number, sum): date_key = YYYMMDD integer, keys name/card of measurement, in purchases without a card customer_key = 0, sum = number × price." data-tekshir="SELECT chek_id, sana_key, dokon_key, mahsulot_key, mijoz_key, soni, summa FROM fakt_savdo ORDER BY chek_id, mahsulot_key" data-rows="12">
+  <div class="w-sql" data-title="3. Loading the fact table (key lookup)" data-desc="The dimensions are ready. From stg_chek, load fakt_savdo(chek_id, sana_key, dokon_key, mahsulot_key, mijoz_key, soni, summa): sana_key = YYYYMMDD integer, keys taken from the dimensions by name/card, mijoz_key = 0 for purchases without a card, summa = soni × narx." data-tekshir="SELECT chek_id, sana_key, dokon_key, mahsulot_key, mijoz_key, soni, summa FROM fakt_savdo ORDER BY chek_id, mahsulot_key" data-rows="12">
   <script type="text/plain" class="baza">
 CREATE TABLE stg_chek(chek_id INTEGER, sana TEXT, dokon TEXT, shahar TEXT, mahsulot TEXT, kategoriya TEXT, brend TEXT, karta TEXT, soni INTEGER, narx INTEGER);
 INSERT INTO stg_chek VALUES
@@ -967,7 +967,7 @@ LEFT JOIN dim_mijoz mj ON mj.karta = s.karta;
 SELECT * FROM fakt_savdo;
   </script></div>
 
-  <div class="w-sql" data-title="4 . City by category" data-desc="On the star: revenue and sales for each (city, category) pair." data-rows="8">
+  <div class="w-sql" data-title="4. City × category" data-desc="Over the star: revenue and quantity sold for each (city, category) pair. Sort by city, then by revenue (descending)." data-rows="8">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_sana(sana_key INTEGER PRIMARY KEY, sana TEXT, oy INTEGER, chorak INTEGER, yil INTEGER, hafta_kuni TEXT, dam_olish INTEGER);
 INSERT INTO dim_sana VALUES (20260403,'2026-04-03',4,2,2026,'Juma',0),(20260404,'2026-04-04',4,2,2026,'Shanba',1),(20260405,'2026-04-05',4,2,2026,'Yakshanba',1),(20260406,'2026-04-06',4,2,2026,'Dushanba',0),(20260407,'2026-04-07',4,2,2026,'Seshanba',0);
@@ -991,7 +991,7 @@ GROUP BY d.shahar, m.kategoriya
 ORDER BY d.shahar, tushum DESC;
   </script></div>
 
-  <div class="w-sql" data-title="5 . Average check: working day and rest" data-desc="by rest_time (0/1): number of checks (COUNT(DISTINCT check_id)), revenue and average check = number of receipts / checks (whole number, CAST ((...AS INTEGER)). sort by rest_time. Note: the average check is AVG ((sum) not (it's the middle of the row)!" data-rows="8">
+  <div class="w-sql" data-title="5. Average receipt: working days and days off" data-desc="By dam_olish (0/1): number of receipts (COUNT(DISTINCT chek_id)), revenue and average receipt = revenue / number of receipts (integer, CAST(… AS INTEGER)). Sort by dam_olish. Note: the average receipt is not AVG(summa) (that is the average of a receipt line)!" data-rows="8">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_sana(sana_key INTEGER PRIMARY KEY, sana TEXT, oy INTEGER, chorak INTEGER, yil INTEGER, hafta_kuni TEXT, dam_olish INTEGER);
 INSERT INTO dim_sana VALUES (20260403,'2026-04-03',4,2,2026,'Juma',0),(20260404,'2026-04-04',4,2,2026,'Shanba',1),(20260405,'2026-04-05',4,2,2026,'Yakshanba',1),(20260406,'2026-04-06',4,2,2026,'Dushanba',0),(20260407,'2026-04-07',4,2,2026,'Seshanba',0);
@@ -1015,7 +1015,7 @@ GROUP BY s.dam_olish
 ORDER BY s.dam_olish;
   </script></div>
 
-  <div class="w-sql" data-title="SCD 2: updating the tariff" data-desc="The description of Click subscriber C-77 has changed from 2026-04-10 to Premium. run SCD 2 in the dim_abonent table: close current version with date 2026-04-09 (current = 0) and add new version (new surrogate key, valid_from = '2026-04-10', valid_to = '9999-12-31', current = 1). do not touch other subscribers" data-tekshir="SELECT abonent_key, kod, tarif, valid_from, valid_to, joriy FROM dim_abonent ORDER BY kod, valid_from" data-rows="10">
+  <div class="w-sql" data-title="6. SCD 2: updating a tariff" data-desc="The tariff of Click subscriber C-77 changed to “Premium” from 2026-04-10. Perform SCD 2 on the dim_abonent table: close the current version with the date 2026-04-09 (joriy = 0) and add a new version (new surrogate key, valid_from = '2026-04-10', valid_to = '9999-12-31', joriy = 1). Do not touch other subscribers." data-tekshir="SELECT abonent_key, kod, tarif, valid_from, valid_to, joriy FROM dim_abonent ORDER BY kod, valid_from" data-rows="10">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_abonent(abonent_key INTEGER PRIMARY KEY, kod TEXT, tarif TEXT, valid_from TEXT, valid_to TEXT, joriy INTEGER);
 INSERT INTO dim_abonent VALUES (1,'C-77','Standart','2025-06-01','2025-12-31',0),(2,'C-77','Biznes','2026-01-01','9999-12-31',1),(3,'C-90','Standart','2025-09-15','9999-12-31',1);
@@ -1037,7 +1037,7 @@ VALUES ('C-77', 'Premium', '2026-04-10', '9999-12-31', 1);
 SELECT * FROM dim_abonent ORDER BY kod, valid_from;
   </script></div>
 
-  <div class="w-sql" data-title="7 . Historical reporting with SCD 2" data-desc="The facts have a transaction date and subscriber code (simplified). Link each transaction to the rate in effect on that date (date BETWEEN valid_from AND valid_to) and subtract the number and amount of transactions by rate, sorted by tariff name." data-rows="10">
+  <div class="w-sql" data-title="7. A historical report with SCD 2" data-desc="The facts hold the transaction date and the subscriber code (simplified). Link each transaction to the tariff that was in force on ITS date (sana BETWEEN valid_from AND valid_to) and output the number and total amount of transactions per tariff, sorted by tariff name." data-rows="10">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_abonent(abonent_key INTEGER PRIMARY KEY, kod TEXT, tarif TEXT, valid_from TEXT, valid_to TEXT, joriy INTEGER);
 INSERT INTO dim_abonent VALUES (1,'C-77','Standart','2025-06-01','2025-12-31',0),(2,'C-77','Biznes','2026-01-01','2026-04-09',0),(3,'C-90','Standart','2025-09-15','9999-12-31',1),(4,'C-77','Premium','2026-04-10','9999-12-31',1);
@@ -1057,7 +1057,7 @@ GROUP BY a.tarif
 ORDER BY a.tarif;
   </script></div>
 
-  <div class="w-py" id="py-1" data-title="8 . Date Scale Generator (Python) is not supported" data-desc="In two rows, enter the start and end dates (YYYY-MM-DD, both inclusive). For each day, extract the row date_key;date;day_of_the_week;quarter;holiday. week_day English name (Monday ... Sunday), holidays 1 (Saturday/Sunday) or 0." data-stdin="2026-04-03\n2026-04-06">
+  <div class="w-py" id="py-1" data-title="8. Date dimension generator (Python)" data-desc="Two lines hold the start and end dates (YYYY-MM-DD, both inclusive). For each day print the line “sana_key;sana;hafta_kuni;chorak;dam_olish”. hafta_kuni is the Uzbek name (Dushanba … Yakshanba), dam_olish is 1 (Saturday/Sunday) or 0. At the end print “Kunlar: n, dam olish: k”." data-stdin="2026-04-03\n2026-04-06">
   <script type="text/plain" class="kod">
 from datetime import date, timedelta
 KUNLAR = ["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba", "Yakshanba"]
@@ -1085,14 +1085,14 @@ print(f"Kunlar: {n}, dam olish: {k}")
 <section class="sec" data-toc="Common mistakes" data-sub="Warning">
   <h2>Common mistakes</h2>
   <div class="table-wrap"><table><thead><tr><th>Error</th><th>Consequence</th><th>Correct answer</th></tr></thead><tbody>
-    <tr><td>Grain undefined or mixed</td><td>Counting twice, wrong aggregates</td><td>One fact table one grain; lowest level</td></tr>
-    <tr><td>NULL external key in fact</td><td>Removes rows from INNER JOIN reports</td><td>Unknown row (key 0 or −1)</td></tr>
-    <tr><td>Natural key (SKU, card) as the PK</td><td>SCD 2 is not supported; storage will be corrupted if the source changes</td><td>Surrogate key + natural key in a separate column</td></tr>
-    <tr><td>Adding a non-additive factor (price, percent)</td><td>Meaningless numbers</td><td>Storing additive components (sum, number) and calculating the ratio on demand</td></tr>
-    <tr><td>Average check = AVG (sum)</td><td>The center of the check row is displayed</td><td>SUM (sum) / COUNT (distinguished check_id)</td></tr>
-    <tr><td>SCD 1 to the date critical attribute</td><td>Old facts shift to new value</td><td>SCD 2 (valid_from, valid_to, current) is the</td></tr>
+    <tr><td>Grain not defined or mixed</td><td>Double counting, wrong aggregates</td><td>One fact table, one grain; the lowest level</td></tr>
+    <tr><td>NULL foreign key in the fact</td><td>Rows disappear from reports with INNER JOIN</td><td>An “Unknown” row (key 0 or −1)</td></tr>
+    <tr><td>A natural key (SKU, card) as PK</td><td>SCD 2 is impossible; if the source changes, the warehouse breaks</td><td>A surrogate key + the natural key in a separate column</td></tr>
+    <tr><td>Summing a non-additive measure (price, percentage)</td><td>Meaningless numbers</td><td>Store additive components (amount, quantity) and calculate the ratio in the query</td></tr>
+    <tr><td>Average receipt = AVG(summa)</td><td>You get the average of a receipt line</td><td>SUM(summa) / COUNT(DISTINCT chek_id)</td></tr>
+    <tr><td>SCD 1 for an attribute whose history matters</td><td>Old facts “move” to the new value</td><td>SCD 2 (valid_from, valid_to, joriy)</td></tr>
   </tbody></table></div>
-  <div class="w-sql" data-bug data-title="Bug hunt: rating of brands" data-desc="The survey should show the revenue for each brand (all purchases, including those without a card) and sort them in descending order." data-rows="8">
+  <div class="w-sql" data-bug data-title="Bug hunt: brand ranking" data-desc="The query should output the revenue for each brand (all purchases, including those without a card) sorted in descending order. It contains 3 errors." data-rows="8">
   <script type="text/plain" class="baza">
 CREATE TABLE dim_mahsulot(mahsulot_key INTEGER PRIMARY KEY, nom TEXT, kategoriya TEXT, brend TEXT);
 INSERT INTO dim_mahsulot VALUES (1,'Guruch 5kg','Bakaleya','Lazer'),(2,'Yog‘ 1L','Bakaleya','Oltin'),(3,'Choy 100g','Ichimliklar','Ahmad'),(4,'Sharbat 1L','Ichimliklar','Bliss'),(5,'Sovun','Maishiy','Duru');
@@ -1121,16 +1121,16 @@ ORDER BY tushum DESC;
 <section class="sec" data-toc="Boss level" data-sub="Project">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>Boss level: A star for the Uzum Market <span class="xp">+ 120 XP</span></h3>
-    <p>The size of Uzum Market orders <code>stg_uzum</code> in the table. grain: <b>position of one product in the order</b>Perform the following in a single script:</p>
+    <h3>Boss level: “A star for Uzum Market” <span class="xp">+120 XP</span></h3>
+    <p>Uzum Market orders are in the flat <code>stg_uzum</code> table. Grain: <b>one product line in an order</b>. Do the following in one script:</p>
     <ul class="checklist">
-      <li data-pts="1"><code>dim_sotuvchi(sotuvchi_key INTEGER PRIMARY KEY, nom, viloyat)</code> upload in alphabetical order by name of the seller;</li>
+      <li data-pts="1"><code>dim_sotuvchi(sotuvchi_key INTEGER PRIMARY KEY, nom, viloyat)</code> — load in alphabetical order of seller name;</li>
       <li data-pts="1"><code>dim_kategoriya(kategoriya_key INTEGER PRIMARY KEY, nom)</code> alphabetically;</li>
-      <li data-pts="1"><code>dim_sana(sana_key INTEGER PRIMARY KEY, sana, oy)</code> unique dates in the staging (date_key = YYYYMMDD , month = ' YYYY-MM');</li>
-      <li data-pts="1"><code>fakt_buyurtma(buyurtma_id, sana_key, sotuvchi_key, kategoriya_key, soni, summa)</code> sum = number × price, only condition = 'delivered' (those returned are not included in the fact);</li>
-      <li data-pts="1">check request (automatic): revenue by month, seller region and category.</li>
+      <li data-pts="1"><code>dim_sana(sana_key INTEGER PRIMARY KEY, sana, oy)</code> — the unique dates in staging (sana_key = YYYYMMDD, oy = 'YYYY-MM');</li>
+      <li data-pts="1"><code>fakt_buyurtma(buyurtma_id, sana_key, sotuvchi_key, kategoriya_key, soni, summa)</code> — summa = soni × narx, only those with holat = 'yetkazildi' (returned orders do not go into the fact);</li>
+      <li data-pts="1">a check query (automatic): revenue by month, seller region and category.</li>
     </ul>
-    <div class="w-sql" data-title="Grape star" data-tekshir="SELECT s.oy, d.viloyat, k.nom, SUM(f.summa), COUNT(*) FROM fakt_buyurtma f JOIN dim_sana s ON s.sana_key = f.sana_key JOIN dim_sotuvchi d ON d.sotuvchi_key = f.sotuvchi_key JOIN dim_kategoriya k ON k.kategoriya_key = f.kategoriya_key GROUP BY s.oy, d.viloyat, k.nom ORDER BY s.oy, d.viloyat, k.nom" data-rows="24">
+    <div class="w-sql" data-title="The Uzum star" data-tekshir="SELECT s.oy, d.viloyat, k.nom, SUM(f.summa), COUNT(*) FROM fakt_buyurtma f JOIN dim_sana s ON s.sana_key = f.sana_key JOIN dim_sotuvchi d ON d.sotuvchi_key = f.sotuvchi_key JOIN dim_kategoriya k ON k.kategoriya_key = f.kategoriya_key GROUP BY s.oy, d.viloyat, k.nom ORDER BY s.oy, d.viloyat, k.nom" data-rows="24">
     <script type="text/plain" class="baza">
 CREATE TABLE stg_uzum(buyurtma_id INTEGER, sana TEXT, sotuvchi TEXT, viloyat TEXT, kategoriya TEXT, soni INTEGER, narx INTEGER, holat TEXT);
 INSERT INTO stg_uzum VALUES
@@ -1174,18 +1174,18 @@ JOIN dim_kategoriya k ON k.kategoriya_key = f.kategoriya_key
 GROUP BY s.oy, d.viloyat, k.nom
 ORDER BY s.oy, d.viloyat, k.nom;
     </script></div>
-    <p><b>Please note:</b> Instead of excluding returned orders from the fact altogether, it is often <code>fakt_qaytarish</code> Return ratio is also an important business indicator.</p>
+    <p><b>Food for thought:</b> instead of dropping returned orders from the fact entirely, a separate <code>fakt_qaytarish</code> table (galaxy schema) is often maintained — the “share of returns” is also an important business metric.</p>
   </div>
 </section>
 
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="minut"><h4>// REMEMBER IN 1 MINUTE</h4><ol>
-    <li>Kimball: process → <b>grain</b> → measurements → facts</li>
-    <li>Fact: PCs + additive measures; measure: surrogate PK + descriptive attributes (which are denormalized).</li>
-    <li>Load order: measurements → fact (key search); row Unknown instead of NULL.</li>
-    <li>The date scale is generated in advance (WITH RECURSIVE or Python).</li>
-    <li>Overwrite SCD 1 ; SCD 2 alongside the new version, linking facts to a contemporary version.</li>
+    <li>Kimball: process → <b>grain</b> → dimensions → facts.</li>
+    <li>Fact: FKs + additive measures; dimension: surrogate PK + descriptive attributes (denormalised).</li>
+    <li>Loading order: dimensions → fact (key lookup); an “Unknown” row instead of NULL.</li>
+    <li>The date dimension is generated in advance (WITH RECURSIVE or Python).</li>
+    <li>SCD 1 — overwrite; SCD 2 — a new version row, with facts linked to the version of their own period.</li>
   </ol></div>
   <div class="hayot">
     <div><span class="e">:ik-savat:</span><b>Retail</b>The warehouses of chains such as Korzinka and Makro are built around exactly this star with the “receipt line” grain.</div>
@@ -1204,20 +1204,20 @@ ORDER BY s.oy, d.viloyat, k.nom;
 <section class="sec" data-toc="Review questions" data-sub="Q&A">
   <h2>Review questions</h2>
   <div class="qa-list">
-    <details class="qa"><summary>What is a star chart, and what are its advantages?</summary><p>Central fact table and denormalized measure tables directly linked to it. Advantages: simple and understandable queries, low JOIN, fast aggregation, good compatibility with BI tools.</p></details>
-    <details class="qa"><summary>Explain the four steps of a kimball.</summary><p>1) selecting a business process; 2) announcing the grain; 3) identifying metrics (when, where, what, who, how); 4) determining facts (metric to be measured).</p></details>
-    <details class="qa"><summary>Why is grain the most important decision?</summary><p>It defines what a fact line means, which measurements and facts are allowed. A mixed grain will cause you to count twice, and a very high grain will result in you not being able to answer detailed questions.</p></details>
-    <details class="qa"><summary>What is a surrogate key, and why isn't the natural key enough?</summary><p>An integer with no value in the repository. Natural keys can be changed, reused, varied across different sources; multiple versions of a single natural key on SCD 2 are only differentiated by a surrogate key; whole number JOINs are faster.</p></details>
-    <details class="qa"><summary>Give examples of additive, semi-additive and non-additive facts.</summary><p>Additive sum, number; semi-additive stock balance, account balance; non-additive price, percentage, ratio (these are calculated on demand from the additive components).</p></details>
-    <details class="qa"><summary>How is the number scale constructed, and what attributes will it have?</summary><p>Attributes: date_key (YYYYMMDD), date, day, weekday, week number, month, name of the month, quarter, year, holiday/holiday sign, financial period.</p></details>
-    <details class="qa"><summary>Compare types 1, 2, and 3 of SCD.</summary><p>1 Overwriting, no history; 2 A new row (valid_from/valid_to/current) for each change, full history; 3 The previous value column, only one step of the history.</p></details>
-    <details class="qa"><summary>What's the difference between a star, snowflake and galaxy diagram?</summary><p>A star denormalized measurements; a snowflake scales normalized into hierarchical tables; a galaxy (a group of fact stars) multiple fact tables sharing conformed measurements.</p></details>
+    <details class="qa"><summary>What is a star schema and what are its advantages?</summary><p>A central fact table and denormalised dimension tables linked directly to it. Advantages: simple, understandable queries, few JOINs, fast aggregation, good compatibility with BI tools.</p></details>
+    <details class="qa"><summary>Explain Kimball’s four steps.</summary><p>1) choose the business process; 2) declare the grain; 3) identify the dimensions (when, where, what, who, how); 4) identify the facts (the measured values).</p></details>
+    <details class="qa"><summary>Why is the grain considered the most important decision?</summary><p>It defines the meaning of a fact row and which dimensions and facts are possible. A mixed grain leads to double counting, and too high a grain means detailed questions cannot be answered.</p></details>
+    <details class="qa"><summary>What is a surrogate key and why is a natural key not enough?</summary><p>A meaningless integer used inside the warehouse. Natural keys can change, be reused and differ between sources; in SCD 2 only a surrogate key distinguishes the several versions of one natural key; integer JOINs are faster.</p></details>
+    <details class="qa"><summary>Give examples of additive, semi-additive and non-additive facts.</summary><p>Additive — amount, quantity; semi-additive — warehouse stock, account balance; non-additive — price, percentage, ratio (they are calculated in the query from additive components).</p></details>
+    <details class="qa"><summary>How is a date dimension built and what attributes does it have?</summary><p>It is generated in advance (one row per day). Attributes: sana_key (YYYYMMDD), date, day, day of the week, week number, month, month name, quarter, year, day-off/holiday flag, financial period.</p></details>
+    <details class="qa"><summary>Compare SCD Types 1, 2 and 3.</summary><p>1 — overwrite, no history; 2 — a new row for every change (valid_from/valid_to/joriy), full history; 3 — a “previous value” column, only one step of history.</p></details>
+    <details class="qa"><summary>What is the difference between star, snowflake and galaxy schemas?</summary><p>Star — denormalised dimensions; snowflake — dimensions split into normalised hierarchical tables; galaxy (fact constellation) — several fact tables share common (conformed) dimensions.</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Independent work" data-sub="Assignment">
   <h2>Independent work</h2>
-  <p>The subject of independent education in the science program is: <b>Developing a star schema model of data warehouse design.</b> (5 hours) At your option: (1) Write down the 4 steps of Kimball (process, grain, measurements, facts); (2) Draw a star chart diagram (at least 4 dimensions, each with at least 3 attributes); (3) Create tables in SQLite, uploading measurements and facts from a staging table (at least 20 rows). (4) Write at least 4 analytic queries, one of which should work with SCD 2.</p>
+  <p>Independent study topic from the course syllabus: <b>“Developing a star (Star schema) model for data warehouse design.”</b> (5 hours). According to your variant: (1) carry out Kimball’s 4 steps in writing (process, grain, dimensions, facts); (2) draw the star schema diagram (at least 4 dimensions, each with at least 3 attributes); (3) create the tables in SQLite and load the dimensions and facts from a staging table (at least 20 rows); (4) write at least 4 analytical queries, one of which works with SCD 2.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
   ["Corzinka: retail trade (check position) date, shop, product, customer, share.",
    "Grape Market: the date of orders (order position), the seller, the category, the customer area, the method of delivery.",
@@ -1234,9 +1234,9 @@ ORDER BY s.oy, d.viloyat, k.nom;
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
-    <tr><td>Kimball 4 step and grain accurately declared</td><td>1</td></tr>
-    <tr><td>Schematic: facts/measurements, keys, additivity is correct</td><td>1</td></tr>
-    <tr><td>SQL: tables, load from staging, Unknown row, date size</td><td>2</td></tr>
+    <tr><td>Kimball’s 4 steps and the grain are clearly declared</td><td>1</td></tr>
+    <tr><td>Schema diagram: facts/dimensions, keys and additivity are correct</td><td>1</td></tr>
+    <tr><td>SQL: tables, loading from staging, the “Unknown” row, date dimension</td><td>2</td></tr>
     <tr><td>4 analytical queries, including SCD 2</td><td>1</td></tr>
   </tbody></table></div>
 </section>
@@ -1244,13 +1244,13 @@ ORDER BY s.oy, d.viloyat, k.nom;
 <section class="sec" data-toc="Summary" data-sub="Wrap-up">
   <h2>Summary</h2>
   <div class="takeaways">
-    <div><b>The Star</b>The fact is in the center, denormalized measurements around simple and quick queries.</div>
-    <div><b>Grain</b>The most important decision of the project; one fact one grain.</div>
-    <div><b>The keys</b>Surrogate PK, as the natural key attribute; row Unknown instead of NULL.</div>
-    <div><b>Uploaded</b>Measurements → fact; key search by JOIN; comparison of sums with staging.</div>
-    <div><b>Date size</b>Prior generation: WITH RECURSIVE or Python.</div>
-    <div><b>The SCD 2</b>valid_from / valid_to / current date is stored, the facts are linked to their period.</div>
-    <div><b>The next step</b>The star is ready Now we build an OLAP cube from it (Action 7).</div>
+    <div><b>Star</b>The fact in the centre, denormalised dimensions around it — simple and fast queries.</div>
+    <div><b>Grain</b>The most important decision of the project; one fact table, one grain.</div>
+    <div><b>Keys</b>A surrogate PK, the natural key as an attribute; an “Unknown” row instead of NULL.</div>
+    <div><b>Loading</b>Dimensions → fact; key lookup through JOIN; checking totals against staging.</div>
+    <div><b>Date dimension</b>Generated in advance: WITH RECURSIVE or Python.</div>
+    <div><b>SCD 2</b>valid_from / valid_to / joriy — history is kept and facts are linked to their own period.</div>
+    <div><b>Next step</b>The star is ready — now we build an OLAP cube from it (Practical class 7).</div>
   </div>
 </section>
 <section class="final" id="natija">

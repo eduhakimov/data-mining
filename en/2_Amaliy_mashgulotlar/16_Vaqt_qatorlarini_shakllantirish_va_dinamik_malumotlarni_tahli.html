@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/16_Vaqt_qatorlarini_shakllantirish_va_dinamik_malumotlarni_tahli.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/16_Vaqt_qatorlarini_shakllantirish_va_dinamik_malumotlarni_tahli.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/16_Vaqt_qatorlarini_shakllantirish_va_dinamik_malumotlarni_tahli.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/16_Vaqt_qatorlarini_shakllantirish_va_dinamik_malumotlarni_tahli.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/16_Vaqt_qatorlarini_shakllantirish_va_dinamik_malumotlarni_tahli.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A16", "kind": "amaliy", "num": 16, "prog": "dwdm", "title": "Forming Time Series and Analyzing Dynamic Data", "lead": "Every receipt at Korzinka checkouts, every pass through a metro turnstile is not yet a time series but a messy <b>event log</b>. Today you will turn it into a clean, gap-free, evenly spaced time series and then “taste” it: differences, growth rates, moving averages, autocorrelation and classical decomposition into trend + seasonality + residual. All of it both in Python and in data warehouse SQL.", "duration": "2 academic hours (80 minutes)", "goals": ["you can form daily, weekly and monthly time series from the transaction log (resampling)", "You can fill in the blank days using a calendar table and LEFT JOIN", "You can calculate differentiation , growth rate (MoM, YoY), and lag properties in Python and SQL", "you can distinguish a trend from the centered moving average", "You can find the seasonal period using an autocorrelation function (ACF)", "you can program additive classical decomposition from scratch", "You can work with resample, rolling, shift, pct_change in pandas"], "plan": ["Forming Time Series and Analyzing Dynamic Data"], "file": "16_Vaqt_qatorlarini_shakllantirish_va_dinamik_malumotlarni_tahli.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A16", "kind": "amaliy", "num": 16, "prog": "dwdm", "title": "Forming Time Series and Analyzing Dynamic Data", "lead": "Every receipt at Korzinka checkouts, every pass through a metro turnstile is not yet a time series but a messy <b>event log</b>. Today you will turn it into a clean, gap-free, evenly spaced time series and then “taste” it: differences, growth rates, moving averages, autocorrelation and classical decomposition into trend + seasonality + residual. All of it both in Python and in data warehouse SQL.", "duration": "2 academic hours (80 minutes)", "goals": ["form daily, weekly and monthly time series from a transaction log (resampling)", "fill in empty days using a calendar table and LEFT JOIN", "compute differences (differencing), growth rates (MoM, YoY) and lag features in Python and SQL", "extract the trend with a centred moving average", "find the seasonal period using the autocorrelation function (ACF)", "program classical additive decomposition from scratch", "work with resample, rolling, shift and pct_change in pandas"], "plan": ["Forming Time Series and Analyzing Dynamic Data"], "file": "16_Vaqt_qatorlarini_shakllantirish_va_dinamik_malumotlarni_tahli.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Contents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>Data Warehousing and Data Mining</span></a>
@@ -642,8 +642,8 @@ code{color:var(--accent)}
   </div>
   <div class="num">16</div>
 </header>
-<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>you can form daily, weekly and monthly time series from the transaction log (resampling)</li><li>You can fill in the blank days using a calendar table and LEFT JOIN</li><li>You can calculate differentiation , growth rate (MoM, YoY), and lag properties in Python and SQL</li><li>you can distinguish a trend from the centered moving average</li><li>You can find the seasonal period using an autocorrelation function (ACF)</li><li>you can program additive classical decomposition from scratch</li><li>You can work with resample, rolling, shift, pct_change in pandas</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Forming Time Series and Analyzing Dynamic Data</li></ol></div></div><div class="pyto"><p>Answer three questions before working with the timeline: <b>step is</b> (day, hour, month)? <b>are there spaces</b> (Sunday, holiday, system outage) What is it? <b>what is aggregate</b> So the graph with these three unanswered questions is often lying.</p></div></section>
-<div class="hook"><b class="q">Why would it be wrong to conclude that sales increased by 40% during Navruz week?</b><p>Because the store had been closed for two days in the previous week , and those days were not on the schedule at all . <b>not available</b>If you don't fill in the blanks with zeros, the weekly average will artificially rise; if you do, it's a different story. Another pitfall: sales increase each March (seasonality), so to see real growth over the past year <b>this week</b> Correctly forming the time series is half of dynamic analysis.</p></div>
+<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will be able to…</h4><ul class="clean"><li>form daily, weekly and monthly time series from a transaction log (resampling)</li><li>fill in empty days using a calendar table and LEFT JOIN</li><li>compute differences (differencing), growth rates (MoM, YoY) and lag features in Python and SQL</li><li>extract the trend with a centred moving average</li><li>find the seasonal period using the autocorrelation function (ACF)</li><li>program classical additive decomposition from scratch</li><li>work with resample, rolling, shift and pct_change in pandas</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Forming Time Series and Analyzing Dynamic Data</li></ol></div></div><div class="pyto"><p>Before working with a time series, answer three questions: <b>what is the step</b> (day, hour, month)? <b>are there gaps</b> (Sunday, holiday, system outage)? <b>what is the aggregate</b> (sum, mean, last value)? A chart drawn without these three answers often lies.</p></div></section>
+<div class="hook"><b class="q">Why can the conclusion “sales rose 40% in Navro‘z week” be wrong?</b><p>Because in the previous week the shop was closed for two days for repairs, and those days are <b>missing</b> from the table altogether. If you do not fill empty days with zeros, the weekly average comes out artificially high; if you do, the picture is different. Another trap: sales rise every March (seasonality), so to see real growth you must compare with <b>the same week</b> of last year. Forming the time series correctly is half of dynamic analysis.</p></div>
 
 <section class="sec" data-toc="Key terms" data-sub="Glossary">
   <h2>Key terms</h2>
@@ -663,17 +663,17 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Theory notes" data-sub="Review">
   <h2>Theory notes</h2>
-  <p>We saw in Exhibit 13 that the time line is divided into three components. <b>Additive</b> in the model <code>x<sub>t</sub> = T<sub>t</sub> + S<sub>t</sub> + R<sub>t</sub></code> (the seasonal vibration amplitude is constant), <b>multiplying</b> in the model <code>x<sub>t</sub> = T<sub>t</sub> · S<sub>t</sub> · R<sub>t</sub></code> (the slope increases with the trend; the logarithm becomes additive when removed).</p>
-  <div class="table-wrap"><div class="cap">Table 16.1 - The main indicators of the dynamic analysis</div>
-  <table><thead><tr><th>Indicator</th><th>Formula</th><th>Meaning</th></tr></thead><tbody>
-    <tr><td>Absolute change</td><td><code>x<sub>t</sub> − x<sub>t−1</sub></code></td><td>how much has changed in one step</td></tr>
-    <tr><td>Growth rate (MY)</td><td><code>(x<sub>t</sub> − x<sub>t−1</sub>) / x<sub>t−1</sub> · 100%</code></td><td>percent over the previous period</td></tr>
-    <tr><td>Annual growth (YY)</td><td><code>(x<sub>t</sub> − x<sub>t−12</sub>) / x<sub>t−12</sub> · 100%</code></td><td>Comparison without seasonality (monthly row)</td></tr>
-    <tr><td>Centered MA ((k), k odd</td><td><code>(x<sub>t−h</sub> + … + x<sub>t+h</sub>) / k</code>where h = (k−1) / 2</td><td>trend price; when k = period , the seasonality stops</td></tr>
-    <tr><td>2×p-MA, p is even</td><td>the median of two adjacent p-MA</td><td>centralized trend for even periods (12, 24)</td></tr>
-    <tr><td>Autocorrelation is</td><td><code>r<sub>k</sub> = Σ(x<sub>t</sub>−x̄)(x<sub>t+k</sub>−x̄) / Σ(x<sub>t</sub>−x̄)²</code></td><td>correlation with k step previous value</td></tr>
+  <p>In lecture 13 we saw that a time series is split into three components. In the <b>additive</b> model <code>x<sub>t</sub> = T<sub>t</sub> + S<sub>t</sub> + R<sub>t</sub></code> (the amplitude of the seasonal swing is constant), in the <b>multiplicative</b> model <code>x<sub>t</sub> = T<sub>t</sub> · S<sub>t</sub> · R<sub>t</sub></code> (the swing grows with the trend; taking logarithms turns it into an additive one).</p>
+  <div class="table-wrap"><div class="cap">Table 16.1. The main indicators of dynamic analysis</div>
+  <table><thead><tr><th>Characteristic</th><th>Formula</th><th>Meaning</th></tr></thead><tbody>
+    <tr><td>Absolute change</td><td><code>x<sub>t</sub> − x<sub>t−1</sub></code></td><td>by how much it changed in one step</td></tr>
+    <tr><td>Growth rate (MoM)</td><td><code>(x<sub>t</sub> − x<sub>t−1</sub>) / x<sub>t−1</sub> · 100%</code></td><td>percentage relative to the previous period</td></tr>
+    <tr><td>Year-over-year growth (YoY)</td><td><code>(x<sub>t</sub> − x<sub>t−12</sub>) / x<sub>t−12</sub> · 100%</code></td><td>comparison free of seasonality (in a monthly series)</td></tr>
+    <tr><td>Centred MA(k), k odd</td><td><code>(x<sub>t−h</sub> + … + x<sub>t+h</sub>) / k</code>, h = (k−1)/2</td><td>trend estimate; if k = period, seasonality is damped out</td></tr>
+    <tr><td>2×p-MA, p even</td><td>the average of two adjacent p-MAs</td><td>centred trend for an even period (12, 24)</td></tr>
+    <tr><td>Autocorrelation</td><td><code>r<sub>k</sub> = Σ(x<sub>t</sub>−x̄)(x<sub>t+k</sub>−x̄) / Σ(x<sub>t</sub>−x̄)²</code></td><td>the relationship with the value k steps earlier</td></tr>
   </tbody></table></div>
-  <div class="callout info"><span class="ct">In the data store</span><p>In the Kimball approach , time is the most important dimension: each fact table <b>to date size</b> (<code>dim_sana</code>: date, day of the week, month, quarter, year, holiday sign) is linked. <b>all of them</b> And that's what makes it so easy to fill in the blanks.</p></div>
+  <div class="callout info"><span class="ct">In the data warehouse</span><p>In the Kimball approach time is the most important dimension: every fact table is linked to the <b>date dimension</b> (<code>dim_sana</code>: date, weekday, month, quarter, year, holiday flag). This table contains <b>all</b> days — including days with no sales. It is exactly this property that makes filling gaps easy.</p></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
   [{"s":"If we draw the checks table directly, we get a line of daily trading hours.","a":false,"e":"Checks are not equal-step you need to resample the previous day and fill in the blanks."},
    {"s":"A 7-day centralized siphon is moderately convenient for quenching the weekly seasonality.","a":true,"e":"If the window is equal to a period, then each weekday participates in the window once and the seasonal oscillation averages out."},
@@ -684,17 +684,17 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Time series" data-sub="Practical 16">
   <h2>Forming Time Series and Analyzing Dynamic Data</h2>
-  <p class="lead-p">Workflow: (1) create a sequence of events and fill in the gaps; (2) dynamic indicators; (3) separate trend from seasonality; (4) find period with ACF.</p>
+  <p class="lead-p">Order of work: (1) build a series from events and fill the gaps; (2) dynamics indicators; (3) separate trend and seasonality; (4) find the period with ACF. A sample task for each stage, then independent tasks.</p>
 
-  <h3>Sample assignment 1 . Daily row of checks: SQL and calendar size</h3>
-  <p><b>Condition:</b> of the Korzinka branch <code>chek</code> The table shows each purchase. Create a daily sales queue for March 1 7; March 4 (the day the store is closed) also results <b>0</b> The name of the day of the week.</p>
+  <h3>Sample task 1. A daily series from receipts: SQL and the calendar dimension</h3>
+  <p><b>Task:</b> Every purchase is recorded in the <code>chek</code> table of a Korzinka branch. Build a daily sales series for 1–7 March; 4 March (the day the shop was closed) must also appear in the result with <b>0</b>, together with the weekday name.</p>
   <ol class="steps">
-    <li><div class="st-title">Creating a calendar</div><p>The recursive CTE (<code>WITH RECURSIVE</code>) at each step from the initial date <code>date(kun, '+1 day')</code> And then you add up all the days, and that's it. <code>dim_sana</code> the table.</p></li>
-    <li><div class="st-title">Aggregation</div><p><code>date(vaqt)</code> by the <code>GROUP BY</code> converts the checks to a daily total.</p></li>
-    <li><div class="st-title">Left joint and left side</div><p>Calendar on the left: non-trade days <code>NULL</code> is equal to <code>COALESCE(…, 0)</code> It's going to be equal to 0.</p></li>
-    <li><div class="st-title">Day of the week</div><p><code>strftime('%w', kun)</code> Returns 0 (Sunday) ... 6 (Saturday), which is the key to seasonality.</p></li>
+    <li><div class="st-title">Building a calendar</div><p>A recursive CTE (<code>WITH RECURSIVE</code>) starts from the initial date and adds <code>date(kun, '+1 day')</code> at each step, generating all the days. In a warehouse this is the ready-made <code>dim_sana</code> table.</p></li>
+    <li><div class="st-title">Aggregation</div><p><code>GROUP BY</code> by <code>date(vaqt)</code> turns receipts into daily totals.</p></li>
+    <li><div class="st-title">LEFT JOIN + COALESCE</div><p>The calendar is on the left side: days without sales become <code>NULL</code>, and <code>COALESCE(…, 0)</code> turns it into 0.</p></li>
+    <li><div class="st-title">Weekday</div><p><code>strftime('%w', kun)</code> returns 0 (Sunday) … 6 (Saturday) — this is the key for seasonality analysis.</p></li>
   </ol>
-  <div class="w-sql" data-title="Example 1: Calendar + daily trade">
+  <div class="w-sql" data-title="Example 1: calendar + daily sales">
   <script type="text/plain" class="baza">
 CREATE TABLE chek(id INTEGER PRIMARY KEY, vaqt TEXT, summa INTEGER);
 INSERT INTO chek(vaqt, summa) VALUES
@@ -722,11 +722,11 @@ LEFT JOIN kunlik d ON d.kun = k.kun
 JOIN hafta h ON h.raqam = strftime('%w', k.kun)
 ORDER BY k.kun;
   </script></div>
-  <div class="callout warn"><span class="ct">Attention</span><p>It's not always correct to fill in the gap with a 0. <b>counters</b> So for example, temperature, exchange rate, stock balance, and so on. <b>condition</b> For example, if you want to use a forward fill or interpolation for the index course 0 soums is not possible.</p></div>
+  <div class="callout warn"><span class="ct">Attention</span><p>Filling a gap with 0 is not always right. For <b>counters</b> such as sales or number of passes, 0 is logically correct. But for <b>state</b> indicators such as temperature, exchange rate or stock on hand, you need to carry the previous value forward (forward fill) or interpolate — an exchange rate cannot be “0 soum”.</p></div>
 
-  <h3>The dynamic indicators are: LAG, difference, MoM</h3>
-  <p><b>Condition:</b> The number of monthly orders for the Grape Market is given (January 2025 March 2026). Calculate the change from the previous month, percentage MoM for each month and percent YoY over the same month last year.</p>
-  <div class="w-sql" data-title="Sample 2: MM and YY">
+  <h3>Sample task 2. Dynamics indicators: LAG, differences, MoM</h3>
+  <p><b>Task:</b> The monthly number of Uzum Market orders is given (January 2025 – March 2026). For each month calculate the change from the previous month, the MoM percentage and the YoY percentage against the same month of the previous year.</p>
+  <div class="w-sql" data-title="Example 2: MoM and YoY">
   <script type="text/plain" class="baza">
 CREATE TABLE oylik(oy TEXT PRIMARY KEY, buyurtma INTEGER);
 INSERT INTO oylik VALUES
@@ -743,16 +743,16 @@ FROM oylik
 WINDOW w AS (ORDER BY oy)
 ORDER BY oy;
   </script></div>
-  <p>Look at the result: M&amp;Ms in January 2026 are -32.9% disaster? No: December (New Year's shopping) is an annual peak. YY is +36.2% business actually growing. Drawing conclusions based on M&amp;Ms over a seasonal line is a classic mistake.</p>
+  <p>Look at the result: in January 2026 MoM is −32.9% — a “disaster”? No: December (New Year shopping) is a peak every year. YoY is +36.2% — the business is actually growing. Drawing conclusions from MoM in a seasonal series is a classic mistake.</p>
 
-  <h3>Sample assignment 3 . Resampling with pandas and statistics of the swarm</h3>
-  <p><b>Condition:</b> hourly passenger flow of a subway station (synthetic, but with real structure: morning and evening peaks, lower on weekends). Using Pandas to compile daily data, calculate the 7-day moving average, daily percentage increase, and lag characteristics.</p>
+  <h3>Sample task 3. Resampling and rolling statistics with pandas</h3>
+  <p><b>Task:</b> the hourly passenger flow of a metro station (synthetic but with realistic structure: morning and evening peaks, lower on weekends). Using pandas, calculate the daily sum, the 7-day moving average, the daily growth percentage and lag features.</p>
   <ol class="steps">
-    <li><div class="st-title">Date and time</div><p><code>pd.date_range(start, periods, freq="h")</code> If the index is time, then a panda understands "time".</p></li>
+    <li><div class="st-title">DatetimeIndex</div><p><code>pd.date_range(start, periods, freq="h")</code> is an evenly spaced time index. If the index is time, pandas “understands time”.</p></li>
     <li><div class="st-title">resample</div><p><code>s.resample("D").sum()</code> — from hourly to daily. The same as <code>GROUP BY date(vaqt)</code>, but empty days also appear automatically.</p></li>
     <li><div class="st-title">rolling, shift, pct_change</div><p><code>rolling(7).mean()</code> — moving average; <code>shift(7)</code> — lag; <code>pct_change()</code> — growth rate.</p></li>
   </ol>
-  <div class="w-py" id="py-1" data-title="Example 3: pandas resample / rolling" data-desc="The panda is loaded on the first run (1020 seconds). freq=&quot;W&quot; Try the weekly row with the year.">
+  <div class="w-py" id="py-1" data-title="Example 3: pandas resample / rolling" data-desc="On the first run pandas is loaded (10–20 seconds). Also try a weekly series with freq=&quot;W&quot;.">
   <script type="text/plain" class="kod">
 import warnings
 warnings.filterwarnings("ignore")      # pandas ogohlantirishlarini yashirish
@@ -777,14 +777,14 @@ print(kun.head(10).to_string())
 print("\nBo'sh soatlar soni:", int(s.isna().sum()))
 print(f"Eng gavjum soat (o'rtacha): {s.groupby(s.index.hour).mean().idxmax()}:00")
   </script></div>
-  <div class="callout tip"><span class="ct">Watching</span><p>March 10 due to a 4 hour break (NNs) <code>sum</code> In the real analysis , these days are determined and interpolated: <code>s.interpolate(limit=4)</code> or the same number of hours in the previous week.</p></div>
+  <div class="callout tip"><span class="ct">Observation</span><p>The total on 10 March is lower because of a 4-hour outage (the NaNs are skipped in <code>sum</code>). In real analysis such days are flagged and interpolated: <code>s.interpolate(limit=4)</code>, or filled with the same hours of the previous week.</p></div>
 
-  <h3>Laboratory: decomposition constructor</h3>
-  <p>Synthetic row below <b>trend + seasonality + noise</b> is generated. Switch the components with sliders and select a centered sliding average window k. The constructor performs classical additive decomposition: trend price (MA), seasonal indices, and residual, and below that ACF.Tasks:</p>
+  <h3>Lab: decomposition builder</h3>
+  <p>Below a synthetic series is built — <b>trend + seasonality + noise</b>. Change the components with the sliders and choose the centred moving average window k. The builder performs classical additive decomposition: the trend estimate (MA), seasonal indices and the residual, with the ACF below. Tasks:</p>
   <ul>
-    <li>Try k at period = 7 as 3, 5, 7, 9. What is the trend price of k that's going to be 'non-wavy'?</li>
-    <li>Reduce the noise to zero: is the residual approaching zero?</li>
-    <li>Increase the trend slope: How does ACF change (slowly extinguishing ACF sign of nonstationariness)?</li>
+    <li>With period = 7 try k = 3, 5, 7, 9. At which k is the trend estimate “wave-free”? Why?</li>
+    <li>Lower the noise to 0: does the residual approach zero? At which lags does the ACF have peaks?</li>
+    <li>Increase the trend slope: how does the ACF change (a slowly decaying ACF is a sign of non-stationarity)?</li>
   </ul>
   <div class="card" id="a16-dec">
     <style>
@@ -799,15 +799,15 @@ print(f"Eng gavjum soat (o'rtacha): {s.groupby(s.index.hour).mean().idxmax()}:00
     </style>
     <h4 style="margin-top:0">:ik-grafik: Decomposition builder: x = T + S + R</h4>
     <div class="a16-ctl">
-      <div><label>Trend slope is <b class="a16-v1">0.8</b></label><input type="range" class="a16-sl" min="0" max="30" value="8" aria-label="The trend slope"></div>
-      <div><label>In seasonal amplitude: <b class="a16-v2">25</b></label><input type="range" class="a16-am" min="0" max="50" value="25" aria-label="In Amplitude"></div>
-      <div><label>The noise σ: <b class="a16-v3">6</b></label><input type="range" class="a16-no" min="0" max="25" value="6" aria-label="Noise"></div>
-      <div><label>The MA window k: <b class="a16-v4">7</b></label><input type="range" class="a16-k" min="3" max="25" step="2" value="7" aria-label="MA window"></div>
+      <div><label>Trend slope: <b class="a16-v1">0.8</b></label><input type="range" class="a16-sl" min="0" max="30" value="8" aria-label="Trend slope"></div>
+      <div><label>Seasonal amplitude: <b class="a16-v2">25</b></label><input type="range" class="a16-am" min="0" max="50" value="25" aria-label="Amplitude"></div>
+      <div><label>Noise σ: <b class="a16-v3">6</b></label><input type="range" class="a16-no" min="0" max="25" value="6" aria-label="Noise"></div>
+      <div><label>MA window k: <b class="a16-v4">7</b></label><input type="range" class="a16-k" min="3" max="25" step="2" value="7" aria-label="MA window"></div>
       <div><label>Seasonal period</label><select class="a16-p" aria-label="Period"><option value="7">7 (days of the week)</option><option value="5">5 (working days)</option><option value="12">12 (months)</option></select></div>
-      <div><label>&nbsp;</label><button class="btn sm a16-new" type="button">New sound</button></div>
+      <div><label>&nbsp;</label><button class="btn sm a16-new" type="button">↺ New noise</button></div>
     </div>
-    <div class="a16-leg"><span><i style="background:#4FD1C5"></i>row x</span><span><i style="background:#F5B83D"></i>the trend price (MA)</span><span><i style="background:#C8BEA8"></i>the actual trend</span><span><i style="background:#A78BFA"></i>seasonal S</span><span><i style="background:#FB7185"></i>residual R</span></div>
-    <canvas class="a16-c1" width="900" height="430" aria-label="Graph of decomposition"></canvas>
+    <div class="a16-leg"><span><i style="background:#4FD1C5"></i>series x</span><span><i style="background:#F5B83D"></i>trend estimate (MA)</span><span><i style="background:#C8BEA8"></i>true trend</span><span><i style="background:#A78BFA"></i>seasonal S</span><span><i style="background:#FB7185"></i>residual R</span></div>
+    <canvas class="a16-c1" width="900" height="430" aria-label="Decomposition chart"></canvas>
     <canvas class="a16-c2" width="900" height="150" aria-label="ACF chart" style="margin-top:10px"></canvas>
     <div class="a16-msg"></div>
   </div>
@@ -870,9 +870,9 @@ print(f"Eng gavjum soat (o'rtacha): {s.groupby(s.index.hour).mean().idxmax()}:00
   })();
   </script>
 
-  <h3>Example task 4 Finding the period with autocorrelation (numpy)</h3>
-  <p><b>Condition:</b> The number of utility bills per click is tracked daily for 8 weeks. What's the seasonal period? Calculate ACF as a numeral and find the maximum peak lag.</p>
-  <div class="w-py" id="py-2" data-title="Pattern 4: ACF is in the number" data-desc="Change the pattern weekly (e.g., let 4 be 300) and see what happens.">
+  <h3>Sample task 4. Finding the period with autocorrelation (numpy)</h3>
+  <p><b>Task:</b> The number of utility payments via Click was observed daily for 8 weeks. What is the seasonal period? Compute the ACF in numpy and find the lag of the highest peak.</p>
+  <div class="w-py" id="py-2" data-title="Example 4: ACF in numpy" data-desc="Change the weekly pattern (for example, make the 4th element 300) and watch the result.">
   <script type="text/plain" class="kod">
 import numpy as np
 
@@ -890,7 +890,7 @@ for k, v in enumerate(r, 1):
     print(f"lag {k:2d}: {v:+.3f} " + "#" * int(max(v, 0) * 40))
 print("Eng kuchli lag:", int(np.argmax(r)) + 1)
   </script></div>
-  <p>The peaks are weekly seasonality at Lag 7, 14, and 21. r is also large in Lag 1: the adjacent days are similar (inertia). <code>±1.96/√n</code> ≈ ± 0.26 (n = 56).</p>
+  <p>Peaks at lags 7, 14, 21 — weekly seasonality. r is also large at lag 1: neighbouring days are similar (inertia). The statistical significance bound is approximately <code>±1.96/√n</code> ≈ ±0.26 (n = 56).</p>
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
@@ -903,9 +903,9 @@ print("Eng kuchli lag:", int(np.argmax(r)) + 1)
 
 <section class="sec" data-toc="Independent tasks" data-sub="Practice">
   <h2>Independent tasks</h2>
-  <p class="lead-p">8 tasks: 5 in Python (without a pure Python library, you write the algorithm yourself), 3 in SQL from the repository. <code>input()</code> without the invitation text.</p>
+  <p class="lead-p">8 tasks: 5 in Python (pure Python — no libraries, you write the algorithm yourself), 3 in the warehouse’s SQL. <code>input()</code> without prompt text.</p>
 
-  <div class="w-py" id="py-3" data-title="1 . Daily series of events (fill in the blanks)" data-desc="The number of entries in row 1 is n, followed by the sum YYY-MM-DD in row n (in no particular order, there may be multiple entries per day). Subtract total for EVERY DAY from smallest to largest date; non-trading days 0. use datetime.date and timedelta" data-stdin="5\n2026-03-01 120\n2026-03-03 80\n2026-03-01 30\n2026-03-04 50\n2026-03-03 20">
+  <div class="w-py" id="py-3" data-title="1. A daily series from events (filling gaps)" data-desc="Line 1 is the number of records n, then n lines of “YYYY-MM-DD summa” (unordered, there may be several per day). For EVERY day from the earliest date to the latest print “sana jami”; a day without sales is 0. Use datetime.date and timedelta." data-stdin="5\n2026-03-01 120\n2026-03-03 80\n2026-03-01 30\n2026-03-04 50\n2026-03-03 20">
   <script type="text/plain" class="kod">
 from datetime import date, timedelta
 n = int(input())
@@ -925,7 +925,7 @@ while d <= oxir:
     d += timedelta(days=1)
   </script></div>
 
-  <div class="w-py" id="py-4" data-title="2.Absolute change and growth rate" data-desc="In one row, subtract the values (all positive). Line 1 Difference: ... (each difference is in the format :g), line 2 Increase %: ... (one digit precision)" data-stdin="100 120 90 90 135">
+  <div class="w-py" id="py-4" data-title="2. Absolute change and growth rate" data-desc="One line holds values (all positive). Print “Farq: …” on line 1 (each difference in :g format) and “O‘sish %: …” on line 2 (1 decimal place)." data-stdin="100 120 90 90 135">
   <script type="text/plain" class="kod">
 xs = list(map(float, input().split()))
   </script>
@@ -938,7 +938,7 @@ print("Farq:", " ".join(f"{v:g}" for v in farq))
 print("O‘sish %:", " ".join(f"{v:.1f}" for v in osish))
   </script></div>
 
-  <div class="w-py" id="py-5" data-title="3 . Centered moving average (trend)" data-desc="In row 1, the odd window k, in row 2, the values. For each position, subtract a centered MA ((k) with 1 precision; for edge positions that don't have a full window, subtract -. The result is one row, with a probel." data-stdin="3\n10 20 30 20 10">
+  <div class="w-py" id="py-5" data-title="3. Centred moving average (trend)" data-desc="Line 1 is an odd window k, line 2 the values. For each position print the centred MA(k) with 1 decimal place; at edge positions where the full window does not fit, print “-”. The result is one line, space-separated." data-stdin="3\n10 20 30 20 10">
   <script type="text/plain" class="kod">
 k = int(input())
 xs = list(map(float, input().split()))
@@ -958,7 +958,7 @@ for i in range(len(xs)):
 print(" ".join(natija))
   </script></div>
 
-  <div class="w-py" id="py-6" data-title="4 . Seasonal profile (simple method)" data-desc="Line 1 is the period p, line 2 are the values (length times p). For each phase i (1..p), subtract the common mean from the average of the values in that phase and extract i: +x.xx (with a sign, room 2)." data-stdin="4\n10 20 30 40 12 22 32 42">
+  <div class="w-py" id="py-6" data-title="4. Seasonal profile (simple method)" data-desc="Line 1 is the period p, line 2 the values (length a multiple of p). For each phase i (1..p) subtract the overall mean from the mean of the values in that phase and print it as “i: +x.xx” (with sign, 2 decimals)." data-stdin="4\n10 20 30 40 12 22 32 42">
   <script type="text/plain" class="kod">
 p = int(input())
 xs = list(map(float, input().split()))
@@ -973,7 +973,7 @@ for i in range(p):
     print(f"{i+1}: {sum(qism)/len(qism) - m:+.2f}")
   </script></div>
 
-  <div class="w-py" id="py-7" data-title="5 . Autocorrelation and finding the period" data-desc="Maximum lag K in line 1, values in line 2. subtract r1 ... r_K from the formula (max total Σ(x−x̄) 2) over a single row to three decimal places, with Strongest lag: k (where r is the largest)." data-stdin="4\n1 5 1 5 1 5 1 5">
+  <div class="w-py" id="py-7" data-title="5. Autocorrelation and finding the period" data-desc="Line 1 is the maximum lag K, line 2 the values. Print r₁ … r_K by the formula (the denominator is the total Σ(x−x̄)²) with 3 decimals on one line, and on line 2 “Eng kuchli lag: k” (the lag with the largest r)." data-stdin="4\n1 5 1 5 1 5 1 5">
   <script type="text/plain" class="kod">
 K = int(input())
 xs = list(map(float, input().split()))
@@ -994,7 +994,7 @@ eng = max(range(1, K + 1), key=lambda k: r[k - 1])
 print("Eng kuchli lag:", eng)
   </script></div>
 
-  <div class="w-sql" data-title="6.Daily dynamics: LAG and 3-day average" data-desc="from the trading schedule for each day (only days with trades): day, total (day's sum), difference (difference from previous trading day), ort3 (mean of sums of current and previous 2 trading days, 1 room rounded).">
+  <div class="w-sql" data-title="6. Daily dynamics: LAG and 3-day average" data-desc="From the savdo table, for each day (only days with sales): kun, jami (daily sum), farq (difference from the previous sales day), ort3 (average of the sums of the current and 2 previous sales days, rounded to 1 decimal). Order by day.">
   <script type="text/plain" class="baza">
 CREATE TABLE savdo(id INTEGER PRIMARY KEY, kun TEXT, filial TEXT, summa INTEGER);
 INSERT INTO savdo(kun, filial, summa) VALUES
@@ -1015,7 +1015,7 @@ GROUP BY kun
 ORDER BY kun;
   </script></div>
 
-  <div class="w-sql" data-title="7 . Rows without spaces: recursive calendar" data-desc="That trading table. subtract the days and totals (if no trades) for EVERY day between the smallest and largest dates. Recursive CTE + LEFT JOIN + COALESCE. Sort by date.">
+  <div class="w-sql" data-title="7. A gap-free series: recursive calendar" data-desc="The same savdo table. For EVERY day between the smallest and the largest date print kun and jami (0 if no sales). Recursive CTE + LEFT JOIN + COALESCE. Order by day.">
   <script type="text/plain" class="baza">
 CREATE TABLE savdo(id INTEGER PRIMARY KEY, kun TEXT, filial TEXT, summa INTEGER);
 INSERT INTO savdo(kun, filial, summa) VALUES
@@ -1046,7 +1046,7 @@ GROUP BY k.kun
 ORDER BY k.kun;
   </script></div>
 
-  <div class="w-sql" data-title="8 . Profile of weekdays (metro)" data-desc="In the rental table, round up the average number of passengers per day for each stop. Round up the average number of people per weekday (strftime('%w', day: 0 Sunday). Sort by columns: hk, median. hk">
+  <div class="w-sql" data-title="8. Weekday profile (metro)" data-desc="The yolovchi table holds a station’s daily passenger counts. Print the average number of passengers by weekday number (strftime('%w', kun): 0 is Sunday), rounded to an integer. Columns: hk, ortacha. Order by hk.">
   <script type="text/plain" class="baza">
 CREATE TABLE yolovchi(kun TEXT PRIMARY KEY, soni INTEGER);
 INSERT INTO yolovchi VALUES
@@ -1067,14 +1067,14 @@ ORDER BY hk;
 <section class="sec" data-toc="Common mistakes" data-sub="Warning">
   <h2>Common mistakes</h2>
   <div class="table-wrap"><table><thead><tr><th>Error</th><th>Consequence</th><th>Correct answer</th></tr></thead><tbody>
-    <tr><td>Delete the empty days</td><td>LAG gives last trading day instead of yesterday; averages are broken</td><td>calendar (day_date) + LEFT JOIN is</td></tr>
-    <tr><td>Fill the status indicator with 0</td><td>course, temperature, remainder is 0</td><td>forward fill or interpolation</td></tr>
-    <tr><td>Saving date as text in incorrect format (03.12.2026)</td><td>selection and <code>date()</code> functions not working</td><td>ISO 8601: YYYY-MM-DD is defined as</td></tr>
-    <tr><td>Conclusion on the MMI in the seasonal row</td><td>December → January listen</td><td>YY or seasonally adjusted row</td></tr>
-    <tr><td>Drawing the decentralized MA as a trend</td><td>trend seems to be delayed by k/2 steps</td><td><code>center=True</code> or move index</td></tr>
-    <tr><td>Mixing of time zones (UTC and Tashkent, UTC+5)</td><td>the day limit is moved to 5 hours, daily totals are incorrect</td><td>bring all time into one zone</td></tr>
+    <tr><td>Dropping empty days</td><td>LAG gives “the last day with sales” instead of “yesterday”; averages are distorted</td><td>calendar (dim_sana) + LEFT JOIN</td></tr>
+    <tr><td>Filling a state indicator with 0</td><td>exchange rate, temperature, stock become “0”</td><td>forward fill or interpolation</td></tr>
+    <tr><td>Storing a date as text in the wrong format (03.12.2026)</td><td>sorting and <code>date()</code> functions do not work</td><td>ISO 8601: YYYY-MM-DD</td></tr>
+    <tr><td>Concluding from MoM in a seasonal series</td><td>a December → January “collapse”</td><td>YoY or a seasonally adjusted series</td></tr>
+    <tr><td>Plotting a non-centred MA as the trend</td><td>the trend appears lagging by k/2 steps</td><td><code>center=True</code> or shift the index</td></tr>
+    <tr><td>Mixing time zones (UTC and Tashkent, UTC+5)</td><td>the day boundary shifts by 5 hours, daily sums are wrong</td><td>bring all times to one zone</td></tr>
   </tbody></table></div>
-  <div class="w-py" id="py-8" data-bug data-title="Bug hunt: Growth of MoM" data-desc="The program should output the percentage increase (1 cell) of each month over the previous in terms of monthly values." data-stdin="200 250 225">
+  <div class="w-py" id="py-8" data-bug data-title="Bug hunt: MoM growth" data-desc="The program must print, from monthly values, the growth percentage of each month over the previous one (1 decimal). There are 3 errors." data-stdin="200 250 225">
   <script type="text/plain" class="kod">
 xs = list(map(int, input().split()))
 natija = []
@@ -1098,13 +1098,13 @@ print(" ".join(natija))
   <h2>Boss level</h2>
   <div class="boss">
     <h3>Boss level: classical additive decomposition from scratch</h3>
-    <p>Row 1 is period p (even or even), row 2 are values . Do the following <span class="xp">+ 60 XP</span></p>
+    <p>Line 1 is the period p (odd or even), line 2 the values. Do the following <span class="xp">+60 XP</span></p>
     <ol>
-      <li><b>Trend</b> T<sub>t</sub>: if p is odd — a centred MA(p); if p is even — a 2×p-MA: <code>(mean(x[t−h : t+h]) + mean(x[t−h+1 : t+h+1])) / 2</code>, h = p//2. T is not defined for t where the full window does not fit.</li>
-      <li><b>Seasonal index</b>: for each phase i = t mod p (x<sub>and t</sub> - T<sub>and t</sub>The mean of the two indices, then subtract the average from them and add up to 0.</li>
-      <li><b>Remaining</b>and R:<sub>and t</sub> = x<sub>and t</sub> - T<sub>and t</sub> - C<sub>t mod p is</sub> (T for determined t); its standard deviation (populational).</li>
+      <li><b>Trend</b> T<sub>t</sub>: if p is odd — centred MA(p); if p is even — 2×p-MA: <code>(mean(x[t−h : t+h]) + mean(x[t−h+1 : t+h+1])) / 2</code>, h = p//2. For t where the full window does not fit, T is undefined.</li>
+      <li><b>Seasonal index</b>: for each phase i = t mod p, the mean of (x<sub>t</sub> − T<sub>t</sub>); then subtract the mean of the indices so that they sum to 0.</li>
+      <li><b>Residual</b>: R<sub>t</sub> = x<sub>t</sub> − T<sub>t</sub> − S<sub>t mod p</sub> (for the t where T is defined); its standard deviation (population).</li>
     </ol>
-    <p>The output: <code>Mavsumiy indekslar: …</code> (2 rooms, with probel), <code>Eng yuqori davr: i</code> (starting from 1) <code>Qoldiq std: x.xx</code>.</p>
+    <p>Output: <code>Mavsumiy indekslar: …</code> (2 decimals, space-separated), <code>Eng yuqori davr: i</code> (starting from 1), <code>Qoldiq std: x.xx</code>.</p>
     <div class="w-py" id="py-9" data-title="Decomposition" data-stdin="4\n10 20 30 40 12 22 32 42 14 24 34 44" data-rows="18">
     <script type="text/plain" class="kod">
 p = int(input())
@@ -1141,18 +1141,18 @@ qoldiq = [xs[t] - T[t] - s[t % p] for t in range(n) if T[t] is not None]
 mq = sum(qoldiq) / len(qoldiq)
 print(f"Qoldiq std: {(sum((r - mq) ** 2 for r in qoldiq) / len(qoldiq)) ** 0.5:.2f}")
     </script></div>
-    <p class="muted" style="margin-bottom:0">To be checked: from statsmodels <code>seasonal_decompose(x, model="additive", period=p)</code> So, if you want to compare the results on your computer, it will do exactly the same thing.</p>
+    <p class="muted" style="margin-bottom:0">To check: <code>seasonal_decompose(x, model="additive", period=p)</code> in statsmodels performs exactly this classical method — compare the results on your computer.</p>
   </div>
 </section>
 
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="minut"><h4>// REMEMBER IN 1 MINUTE</h4><ol>
-    <li>Events → aggregate (resample) → fill in the blanks with calendar → time line.</li>
-    <li>Counter space 0; state space forward fill or interpolation.</li>
-    <li>LAG / shift lag; difference loses the trend; YY bypasses the seasonality.</li>
-    <li>The trend is the centered MA ((p), 2×p-MA for even p; S is the mean over phases, summed to 0.</li>
-    <li>ACF peaks indicate a period; the slow-moving ACF is trend (non-stationary).</li>
+    <li>Events → aggregation (resample) → filling gaps with a calendar → time series.</li>
+    <li>A counter gap is 0; a state gap is forward fill or interpolation.</li>
+    <li>LAG / shift — lag; differencing removes the trend; YoY bypasses seasonality.</li>
+    <li>Trend — centred MA(p), 2×p-MA for even p; S — averages by phase, summing to 0.</li>
+    <li>ACF peaks show the period; a slowly decaying ACF means a trend (non-stationarity).</li>
   </ol></div>
   <div class="hayot">
     <div><span class="e">:ik-savat:</span><b>Korzinka</b>The profile of weekdays and holidays is the basis for cashier schedules and product orders.</div>
@@ -1171,22 +1171,22 @@ print(f"Qoldiq std: {(sum((r - mq) ** 2 for r in qoldiq) / len(qoldiq)) ** 0.5:.
 <section class="sec" data-toc="Review questions" data-sub="Q&A">
   <h2>Review questions</h2>
   <div class="qa-list">
-    <details class="qa"><summary>How does the timeline form from a log of events?</summary><p>A time step is selected (day, hour), events are aggregated according to this step (SUM, COUNT, AVG), empty steps with a calendar are added and filled in the appropriate way, time zone and format are unified.</p></details>
-    <details class="qa"><summary>What's the difference between downsampling and upsampling?</summary><p>Downsampling step is enlarging (hourly → daily), aggregating is required. Upsampling is decreasing the step (monthly → daily), interpolating new points or filling in a forward fill.</p></details>
-    <details class="qa"><summary>Why do we need a date size (dim_date) in the database?</summary><p>Saves all days (including non-trading) and their attributes (day of the week, month, quarter, holiday); facilitates time grouping, filling in gaps, and seasonal analysis.</p></details>
-    <details class="qa"><summary>When are MoM and YoY used?</summary><p>MoM is for short-term dynamics, but sensitive to seasonality. YoY compares periods in the same season, so shows actual growth on a seasonal basis.</p></details>
-    <details class="qa"><summary>Why is a centered sliding average equal to the circle?</summary><p>Each phase then plays an equal role in the window, and the seasonal oscillation is averaged out leaving only the trend.</p></details>
-    <details class="qa"><summary>Name the steps of classical additive decomposition.</summary><p>1) T is the centered MA; 2) x − T; 3) for each phase , the mean S sum to 0; 4) R = x − T − S .</p></details>
-    <details class="qa"><summary>How is the autocorrelation function calculated, and what does it show?</summary><p><code>r<sub>k</sub> = Σ(x<sub>t</sub>−x̄)(x<sub>t+k</sub>−x̄)/Σ(x<sub>t</sub>−x̄)²</code>. Periodic peaks seasonality, slow fading trend, white noise in all lags within ±1.96/√n.</p></details>
-    <details class="qa"><summary>What is stationarity, and how can it be maintained?</summary><p>The mean, the variance and the autocorrelation are independent of time. The difference (simple versus seasonal), the logarithm, is approximated by subtracting the trend.</p></details>
-    <details class="qa"><summary>What do resample, rolling, ceiling and pct_change in pandas do?</summary><p>resample aggregates by changing the step; rolling popup statistics; shift lag; pct_change relative change from previous value.</p></details>
+    <details class="qa"><summary>How is a time series formed from an event log?</summary><p>A time step is chosen (day, hour), events are aggregated by that step (SUM, COUNT, AVG), empty steps are added with a calendar and filled appropriately, and the time zone and format are unified.</p></details>
+    <details class="qa"><summary>What is the difference between downsampling and upsampling?</summary><p>Downsampling makes the step coarser (hourly → daily) and needs aggregation. Upsampling makes the step finer (monthly → daily); the new points are filled by interpolation or forward fill.</p></details>
+    <details class="qa"><summary>Why is a date dimension (dim_sana) needed in a data warehouse?</summary><p>It stores all days (including those without sales) and their attributes (weekday, month, quarter, holiday); it simplifies grouping by time, filling gaps and seasonal analysis.</p></details>
+    <details class="qa"><summary>When are MoM and YoY used?</summary><p>MoM is for short-term dynamics but is sensitive to seasonality. YoY compares periods of the same season, so it shows real growth in seasonal series.</p></details>
+    <details class="qa"><summary>Why is the centred moving average window taken equal to the period?</summary><p>Then every phase takes part in the window equally, and the seasonal swing averages out and disappears — only the trend remains. For an even period 2×p-MA is used.</p></details>
+    <details class="qa"><summary>Name the steps of classical additive decomposition.</summary><p>1) T — centred MA; 2) x − T; 3) the average by each phase — S, adjusted to sum to 0; 4) R = x − T − S.</p></details>
+    <details class="qa"><summary>How is the autocorrelation function calculated and what does it show?</summary><p><code>r<sub>k</sub> = Σ(x<sub>t</sub>−x̄)(x<sub>t+k</sub>−x̄)/Σ(x<sub>t</sub>−x̄)²</code>. Periodic peaks mean seasonality, slow decay means a trend, all lags within ±1.96/√n mean white noise.</p></details>
+    <details class="qa"><summary>What is stationarity and how can it be achieved?</summary><p>The mean, variance and autocorrelation do not depend on time. It is approached by differencing (ordinary and seasonal), taking logarithms and subtracting the trend.</p></details>
+    <details class="qa"><summary>What do resample, rolling, shift and pct_change do in pandas?</summary><p>resample changes the step and aggregates; rolling gives sliding window statistics; shift is a lag; pct_change is the relative change from the previous value.</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Independent work" data-sub="Assignment">
   <h2>Independent work</h2>
-  <p>The subject of independent education in the science program is: <b>The importance of time factor in data warehousing. Analysis of the concept and main objectives of data mining.</b> (5 hours)</p>
-  <p>Depending on your choice: (1) <code>dim_sana</code> create a table (at least 1 year, day of the week, month, quarter, holiday sign) with recursive CTE; (2) form a time series from the fact table and fill in the blanks correctly; (3) calculate MoM, YoY, moving average and ACF; (4) perform classical decomposition (5) Give a written justification for why the time factor (historicity, constancy, time segments) in the repository is important and what purpose this analysis serves (description, prediction) of data mining.</p>
+  <p>Independent study topic from the course syllabus: <b>“The importance of the time factor in data warehousing. Analysis of the concept and main goals of data mining.”</b> (5 hours).</p>
+  <p>According to your variant: (1) create a <code>dim_sana</code> table (at least 1 year, weekday, month, quarter, holiday flag) with a recursive CTE; (2) form a time series from a fact table and fill the gaps correctly; (3) calculate MoM, YoY, moving average and ACF; (4) perform classical decomposition; (5) justify in writing why the time factor (history, non-volatility, time slices) matters in a warehouse and which goal of data mining (description, prediction) this analysis serves.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
   ["Korzinka filiali: 6 oylik kunlik savdo (sintetik), haftalik profil va dekompozitsiya (p = 7).",
    "Toshkent metrosi: bitta bekatning 4 haftalik soatlik oqimi; sutkalik (p = 24) va haftalik profil.",
@@ -1203,24 +1203,24 @@ print(f"Qoldiq std: {(sum((r - mq) ** 2 for r in qoldiq) / len(qoldiq)) ** 0.5:.
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
-    <tr><td>the date and time line are formed correctly, with spaces filled in appropriately</td><td>2</td></tr>
-    <tr><td>Dynamic indicators (MM, NOI, MA, ACF) are correctly calculated and interpreted</td><td>1</td></tr>
-    <tr><td>The decomposition is done, the components are plotted</td><td>1</td></tr>
-    <tr><td>Reasoned conclusion on storage time and data mining goals</td><td>1</td></tr>
+    <tr><td>dim_sana and the time series are formed correctly, gaps are filled with justification</td><td>2</td></tr>
+    <tr><td>Dynamics indicators (MoM, YoY, MA, ACF) are calculated and interpreted correctly</td><td>1</td></tr>
+    <tr><td>Decomposition is performed, the components are shown on a chart</td><td>1</td></tr>
+    <tr><td>A well-argued conclusion on the time factor in a warehouse and on the goals of data mining</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Summary" data-sub="Wrap-up">
   <h2>Summary</h2>
   <div class="takeaways">
-    <div><b>Create a queue</b>Fill in events → step selection → aggregation → calendar.</div>
-    <div><b>Filling in</b>The counter 0, the state forward fill, or interpolation.</div>
-    <div><b>Dynamics of the</b>Difference, MoM, NoY; in the seasonal row, NoY is more reliable.</div>
-    <div><b>The trend</b>Centered MA ((p) or 2×p-MA; no value in the margins.</div>
-    <div><b>Seasonality</b>The average over the phases is the sum of the zeroed indices.</div>
-    <div><b>ACF</b>Periodic peaks period; slow fading trend; ±1.96/√n boundary of the noise.</div>
-    <div><b>SQL and pandas</b>LAG, OVER (ROWS ...), recursive calendar in the repository; resample, rolling, ceiling in Python.</div>
-    <div><b>The next step</b>Ready, clean row Raw material for prediction models in exercise 17.</div>
+    <div><b>Building the series</b>Events → choose the step → aggregate → fill with a calendar.</div>
+    <div><b>Filling</b>Counter — 0, state — forward fill or interpolation.</div>
+    <div><b>Dynamics</b>Differences, MoM, YoY; in a seasonal series YoY is more reliable.</div>
+    <div><b>Trend</b>Centred MA(p) or 2×p-MA; no values at the edges.</div>
+    <div><b>Seasonality</b>Averages by phase, indices adjusted to sum to zero.</div>
+    <div><b>ACF</b>Periodic peaks — the period; slow decay — a trend; ±1.96/√n — the noise bound.</div>
+    <div><b>SQL and pandas</b>LAG, OVER (ROWS …), recursive calendar — in the warehouse; resample, rolling, shift — in Python.</div>
+    <div><b>Next step</b>A ready, clean series is the raw material for the forecasting models in practical class 17.</div>
   </div>
 </section>
 <section class="final" id="natija">

@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/10_Assotsiativ_qoidalarni_aniqlash_va_Apriori_algoritmidan_foyda.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/10_Assotsiativ_qoidalarni_aniqlash_va_Apriori_algoritmidan_foyda.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/10_Assotsiativ_qoidalarni_aniqlash_va_Apriori_algoritmidan_foyda.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/10_Assotsiativ_qoidalarni_aniqlash_va_Apriori_algoritmidan_foyda.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/10_Assotsiativ_qoidalarni_aniqlash_va_Apriori_algoritmidan_foyda.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A10", "kind": "amaliy", "num": 10, "prog": "dwdm", "title": "Identifying Association Rules and Using the Apriori Algorithm", "lead": "“Does someone who buys bread also buy milk?” — Korzinka checkouts answer this every day with thousands of receipts. Today, using 10 receipts, we compute <b>support, confidence and lift</b> by hand, follow the <b>Apriori</b> algorithm step by step on a lattice, write it from scratch in Python, and find pairs with a self-join in an SQL warehouse.", "duration": "2 academic hours (80 minutes)", "goals": ["In the transaction database, you can calculate support for a set, confidence for a rule and lift", "You can create (join) and prune candidates using the apriori property", "You can fully write the Apriori algorithm in Python without a library", "you can generate min_conf associative rules from common sets", "with lift , you can extract the interruptive strong rules", "You can find the pair of products supporting SQL self-join from a check table in your database", "you can distinguish between closed and maximal frequencies"], "plan": ["Identifying Association Rules and Using the Apriori Algorithm"], "file": "10_Assotsiativ_qoidalarni_aniqlash_va_Apriori_algoritmidan_foyda.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A10", "kind": "amaliy", "num": 10, "prog": "dwdm", "title": "Identifying Association Rules and Using the Apriori Algorithm", "lead": "“Does someone who buys bread also buy milk?” — Korzinka checkouts answer this every day with thousands of receipts. Today, using 10 receipts, we compute <b>support, confidence and lift</b> by hand, follow the <b>Apriori</b> algorithm step by step on a lattice, write it from scratch in Python, and find pairs with a self-join in an SQL warehouse.", "duration": "2 academic hours (80 minutes)", "goals": ["calculate support for an itemset and confidence and lift for a rule in a transaction database", "perform the candidate generation (join) and pruning (prune) steps, relying on the Apriori property", "write the complete Apriori algorithm in Python without libraries", "generate association rules from frequent itemsets according to min_conf", "use lift to single out “misleading” strong rules", "find the support of product pairs from a receipt table in a data warehouse with an SQL self-join", "distinguish closed and maximal frequent itemsets"], "plan": ["Identifying Association Rules and Using the Apriori Algorithm"], "file": "10_Assotsiativ_qoidalarni_aniqlash_va_Apriori_algoritmidan_foyda.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Contents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>Data Warehousing and Data Mining</span></a>
@@ -638,12 +638,12 @@ code{color:var(--accent)}
     <span class="chip">:ik-kitob: <b>Practical class 10</b></span>
     <span class="chip">⏱ <b>2 academic hours (80 minutes)</b></span>
     <span class="chip">:ik-baza: <b>SQL and Python</b> · in the browser</span>
-    <span class="chip">⚡ Mine a rule from the basket</span>
+    <span class="chip">⚡ Mine rules from the basket</span>
   </div>
   <div class="num">10</div>
 </header>
-<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>In the transaction database, you can calculate support for a set, confidence for a rule and lift</li><li>You can create (join) and prune candidates using the apriori property</li><li>You can fully write the Apriori algorithm in Python without a library</li><li>you can generate min_conf associative rules from common sets</li><li>with lift , you can extract the interruptive strong rules</li><li>You can find the pair of products supporting SQL self-join from a check table in your database</li><li>you can distinguish between closed and maximal frequencies</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Identifying Association Rules and Using the Apriori Algorithm</li></ol></div></div><div class="pyto"><p>The whole secret of apriori is in one sentence: <b>if the set is rare, then any larger set that contains it will also be rare</b>So the algorithm checks all subsets of larger candidates before it counts them.</p></div></section>
-<div class="hook"><b class="q">Why is it that in the supermarket, bread and milk are on separate shelves?</b><p>Because the store they often <b>together</b> The customer knows what they're going to buy: the buyer puts a few more items in the basket on their way from bread to milk. <b>associative rules</b> Today, we're going to do that digging ourselves -- starting with 10 edges.</p></div>
+<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will be able to…</h4><ul class="clean"><li>calculate support for an itemset and confidence and lift for a rule in a transaction database</li><li>perform the candidate generation (join) and pruning (prune) steps, relying on the Apriori property</li><li>write the complete Apriori algorithm in Python without libraries</li><li>generate association rules from frequent itemsets according to min_conf</li><li>use lift to single out “misleading” strong rules</li><li>find the support of product pairs from a receipt table in a data warehouse with an SQL self-join</li><li>distinguish closed and maximal frequent itemsets</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Identifying Association Rules and Using the Apriori Algorithm</li></ol></div></div><div class="pyto"><p>The whole secret of Apriori in one sentence: <b>if a set is rare, any larger set containing it is rare too</b>. That is why the algorithm checks all subsets of larger candidates before counting them.</p></div></section>
+<div class="hook"><b class="q">Why are bread and milk on shelves far apart in a supermarket?</b><p>Because the shop knows they are often bought <b>together</b>: on the way from the bread to the milk, the buyer puts a few more products into the basket. This knowledge is found by mining <b>association rules</b> from a receipt database. Today we do that “mining” ourselves — starting with 10 receipts.</p></div>
 
 <section class="sec" data-toc="Key terms" data-sub="Glossary">
   <h2>Key terms</h2>
@@ -663,19 +663,19 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Theory notes" data-sub="Review">
   <h2>Theory notes</h2>
-  <p>Today's data 10 checks at the Korzinka branch.</p>
-  <div class="table-wrap"><div class="cap">Table 10.1 . Base of transactions (D) is</div>
-  <table><thead><tr><th>The limit</th><th>Products</th><th>The limit</th><th>Products</th></tr></thead><tbody>
-    <tr><td>T1</td><td>bread, milk and eggs</td><td>T6</td><td>milk, eggs and tea</td></tr>
-    <tr><td>T2</td><td>bread, milk</td><td>T7</td><td>bread, milk, eggs, sugar</td></tr>
-    <tr><td>T3</td><td>milk, tea and sugar</td><td>T8</td><td>tea, sugar</td></tr>
-    <tr><td>T4</td><td>bread, milk, tea and sugar</td><td>T9</td><td>bread, milk and tea</td></tr>
-    <tr><td>T5</td><td>bread, eggs</td><td>T10</td><td>bread, milk, eggs, tea and sugar</td></tr>
+  <p>Today’s data is 10 receipts from a Korzinka branch. We return to this table throughout the lesson:</p>
+  <div class="table-wrap"><div class="cap">Table 10.1. Transaction database (D)</div>
+  <table><thead><tr><th>Receipt</th><th>Products</th><th>Receipt</th><th>Products</th></tr></thead><tbody>
+    <tr><td>T1</td><td>non, sut, tuxum</td><td>T6</td><td>sut, tuxum, choy</td></tr>
+    <tr><td>T2</td><td>non, sut</td><td>T7</td><td>non, sut, tuxum, shakar</td></tr>
+    <tr><td>T3</td><td>sut, choy, shakar</td><td>T8</td><td>choy, shakar</td></tr>
+    <tr><td>T4</td><td>non, sut, choy, shakar</td><td>T9</td><td>non, sut, choy</td></tr>
+    <tr><td>T5</td><td>non, tuxum</td><td>T10</td><td>non, sut, tuxum, choy, shakar</td></tr>
   </tbody></table></div>
   <div class="grid c3">
-    <div class="feature"><div class="ic">sup</div><h4>Support</h4><p>Sup ({bread, milk}) is equal to 6/10 = <b>0.6</b> (T1, T2, T4, T7, T9, and T10)</p></div>
-    <div class="feature"><div class="ic">conf</div><h4>Confidence</h4><p>conf ((bread → milk) = 0.6 / 0.7 ≈ <b>0.857</b>86% of those who got the bread also got milk.</p></div>
-    <div class="feature"><div class="ic">lift</div><h4>The elevator</h4><p>lift = 0.857 / sup(sut) = 0.857 / 0.8 ≈ is <b>1.07</b> There is a connection, but it's very weak.</p></div>
+    <div class="feature"><div class="ic">sup</div><h4>Support</h4><p>sup({non, sut}) = 6/10 = <b>0.6</b> (T1, T2, T4, T7, T9, T10).</p></div>
+    <div class="feature"><div class="ic">conf</div><h4>Confidence</h4><p>conf(non → sut) = 0.6 / 0.7 ≈ <b>0.857</b>: 86% of those who bought non (bread) also bought sut (milk).</p></div>
+    <div class="feature"><div class="ic">lift</div><h4>Lift</h4><p>lift = 0.857 / sup(sut) = 0.857 / 0.8 ≈ <b>1.07</b> — there is an association, but a very weak one.</p></div>
   </div>
   <pre class="code"><span class="code-cap">Apriori pseudocode</span>L1 = {tez-tez uchraydigan 1-itemsetlar}
 k = 2
@@ -686,7 +686,7 @@ while L(k-1) bo‘sh emas:
     Lk = {c in Ck : count(c) >= min_sup}
     k += 1
 javob = L1 ∪ L2 ∪ ...</pre>
-  <div class="callout warn"><span class="ct">Attention</span><p>High confidence doesn't necessarily mean a useful rule. If Y is very popular (milk 80% of checks), almost any X → milk rule will have high confidence. <b>the lift</b> It's also a test of leverage, conviction.</p></div>
+  <div class="callout warn"><span class="ct">Attention</span><p>High confidence does not always mean a useful rule. If Y is very popular (milk is in 80% of receipts), almost any rule X → milk gets high confidence. That is why rules are also checked with <b>lift</b> (or leverage, conviction).</p></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
   [{"s":"sup({non, sut}) har doim sup({non}) dan katta emas.","a":true,"e":"Har bir {non, sut} ni o‘z ichiga olgan chek {non} ni ham o‘z ichiga oladi: sup(X ∪ Y) ≤ sup(X)."},
    {"s":"conf(non → sut) = conf(sut → non).","a":false,"e":"Maxrajlar har xil: sup(non) va sup(sut). Lift esa simmetrik."},
@@ -695,12 +695,12 @@ javob = L1 ∪ L2 ∪ ...</pre>
   </script></div>
 </section>
 
-<section class="sec" data-toc="Apriori is active" data-sub="Topic 10.1">
+<section class="sec" data-toc="Apriori in practice" data-sub="Topic 10.1">
   <h2>Identifying Association Rules and Using the Apriori Algorithm</h2>
-  <p class="lead-p">Four sample tasks: (1) Apriori simulator join, prune and count in a grid; (2) write Apriori in Python; (3) pairs with SQL self-join in the repository; (4) one-hot matrix with pandas/numpy and all pair supports on one multiplier.</p>
+  <p class="lead-p">Four sample tasks: (1) an Apriori simulator — join, prune and counting on a lattice; (2) writing Apriori in Python; (3) in the warehouse — pairs with an SQL self-join; (4) a one-hot matrix in pandas/numpy and the support of all pairs in a single multiplication.</p>
 
-  <h3>The Apriori grid: step by step</h3>
-  <p><b>Condition:</b> 10 checks, 5 outputs total 25 − 1 = 31 possible sets. How many of them is Apriori counting? Click the Next button and see which candidates are created at each level, and which ones are cut before being counted. change min_sup</p>
+  <h3>Sample task 1. The Apriori lattice: step by step</h3>
+  <p><b>Task:</b> 10 receipts, 5 products — 2⁵ − 1 = 31 possible itemsets in total. How many of them does Apriori count? Press the “Next step” button and watch which candidates are generated at each level and which are pruned before counting. Change min_sup.</p>
   <div class="card" id="a10-ap">
     <style>
       #a10-ap .a10-top{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
@@ -715,13 +715,13 @@ javob = L1 ∪ L2 ∪ ...</pre>
     </style>
     <h4 style="margin-top:0">:ik-pazl: Apriori: join → prune → count</h4>
     <div class="a10-top">
-      <span>min_sup (number) =</span><span class="a10-v a10-ms">4</span><input type="range" class="a10-s1" min="1" max="8" value="4" aria-label="min_sup">
+      <span>min_sup (count) =</span><span class="a10-v a10-ms">4</span><input type="range" class="a10-s1" min="1" max="8" value="4" aria-label="min_sup">
       <button class="btn sm primary a10-step" type="button">Next step</button>
-      <button class="btn sm a10-all" type="button">To the end</button>
+      <button class="btn sm a10-all" type="button">Run to end</button>
       <button class="btn sm a10-reset" type="button">Again</button>
     </div>
-    <div class="a10-leg"><span><i style="background:#34D399"></i>frequently (Lk)</span><span><i style="background:#FB7185"></i>numbered, but few</span><span><i style="background:#8C836F"></i>prune: cut without numbering</span><span><i style="background:rgba(255,255,255,.08)"></i>not created at all</span></div>
-    <svg viewBox="0 0 700 330" role="img" aria-label="Grid of 5 sets of products"></svg>
+    <div class="a10-leg"><span><i style="background:#34D399"></i>frequent (Lₖ)</span><span><i style="background:#FB7185"></i>counted but infrequent</span><span><i style="background:#8C836F"></i>prune: cut without counting</span><span><i style="background:rgba(255,255,255,.08)"></i>never generated</span></div>
+    <svg viewBox="0 0 700 330" role="img" aria-label="Lattice of itemsets over 5 products"></svg>
     <div class="a10-log"></div>
     <div class="a10-rules">
       <div class="a10-top"><span>min_conf =</span><span class="a10-v a10-mc">0.70</span><input type="range" class="a10-s2" min="0.3" max="1" step="0.05" value="0.7" aria-label="min_conf"></div>
@@ -789,16 +789,16 @@ javob = L1 ∪ L2 ∪ ...</pre>
     reset();
   })();
   </script>
-  <div class="callout note"><span class="ct">Observe</span><p>only 31 sets at min_sup = 4 <b>17 of them</b> The number of items in the Apriori store is counted (5 + 10 + 2), the rest are never created, or cut at the prune stage. min_sup = 1 means that there's nothing that makes Apriori have to count all 31. If you have 20,000 products in a real shop, you can't look through 220000 sets: it's the prune that makes Apriori doable.</p></div>
+  <div class="callout note"><span class="ct">Observe</span><p>With min_sup = 4, only <b>17</b> of the 31 itemsets are counted (5 + 10 + 2); the rest are either never generated or cut at the prune step. With min_sup = 1, however, Apriori has to count all 31 — there is nothing to cut. If a real store has 20,000 products, examining 2²⁰⁰⁰⁰ itemsets is impossible: it is pruning that makes Apriori feasible.</p></div>
 
-  <h3>Example task 2 - Rewrite Apriori in Python from scratch</h3>
+  <h3>Sample task 2. Apriori in Python from scratch</h3>
   <ol class="steps">
-    <li><div class="st-title">Convert transactions into a set</div><p><code>frozenset</code> static set: can be a dictionary key and <code>c &lt;= t</code> The (particle-set) check is done in one operation.</p></li>
-    <li><div class="st-title">L1</div><p>We counted each product, <code>min_sup</code> Let go of the past.</p></li>
-    <li><div class="st-title">Creating a candidate</div><p>If the union of two sets in Lk−1 has k elements, then is a candidate. Then check (prune) that each subset of (k−1) exists in Lk−1.</p></li>
-    <li><div class="st-title">Counting and Rules</div><p>Count each candidate in the base, and when you're done, count every subset of Z for X. <code>conf(X → Z−X) = cnt(Z)/cnt(X)</code>.</p></li>
+    <li><div class="st-title">Turn the transactions into sets</div><p><code>frozenset</code> is an immutable set: it can be a dictionary key, and the <code>c &lt;= t</code> (subset) check is done in a single operation.</p></li>
+    <li><div class="st-title">L1</div><p>Count each product and keep those that pass <code>min_sup</code>.</p></li>
+    <li><div class="st-title">Candidate generation</div><p>If the union of two itemsets from Lₖ₋₁ has k items, it is a candidate. Then check that every one of its (k−1)-subsets is in Lₖ₋₁ (prune).</p></li>
+    <li><div class="st-title">Counting and rules</div><p>Count each candidate in the database. When done, for every frequent itemset Z and each of its subsets X, <code>conf(X → Z−X) = cnt(Z)/cnt(X)</code>.</p></li>
   </ol>
-  <div class="w-py" id="py-1" data-title="Example 2: Apriori + rules" data-desc="Change min_sup and min_conf. Compare with the simulator result">
+  <div class="w-py" id="py-1" data-title="Example 2: Apriori + rules" data-desc="Change min_sup and min_conf. Compare with the simulator’s result.">
   <script type="text/plain" class="kod">
 from itertools import combinations
 D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut","choy","shakar"},
@@ -835,14 +835,14 @@ for z in barcha:
                 print(f"{sorted(x)} -> {sorted(y)}  conf={conf:.2f} lift={lift:.2f}")
   </script></div>
 
-  <h3>Sample assignment 3. Inside the store: pairs with SQL self-join</h3>
-  <p><b>Condition:</b> In a data store , checks are usually stored as one row one position (fact table <code>chek_pozitsiya</code>Find support for all product pairs with a single SQL query.</p>
+  <h3>Sample task 3. Inside the warehouse: pairs with an SQL self-join</h3>
+  <p><b>Task:</b> In a data warehouse, receipts are usually stored as “one row per line item” (the fact table <code>chek_pozitsiya</code>). Find the support of all product pairs with a single SQL query.</p>
   <ol class="steps">
-    <li><div class="st-title">Self-join</div><p>The table itself <code>chek_id</code> So we can say that every pair on one edge is a row.</p></li>
-    <li><div class="st-title">Not repeated</div><p><code>a.mahsulot &lt; b.mahsulot</code> as saying that bread and milk are one, but it excludes bread.</p></li>
-    <li><div class="st-title">The Iceberg</div><p><code>GROUP BY</code> + <code>HAVING COUNT(*) &gt;= 4</code> So this is actually calculating L2. The same idea as the iceberg cube in exercise 8!</p></li>
+    <li><div class="st-title">Self-join</div><p>We join the table with itself on <code>chek_id</code>: every pair within one receipt becomes a row.</p></li>
+    <li><div class="st-title">No duplicates</div><p>The condition <code>a.mahsulot &lt; b.mahsulot</code> merges (non, sut) and (sut, non) into one and removes (non, non).</p></li>
+    <li><div class="st-title">Iceberg</div><p><code>GROUP BY</code> + <code>HAVING COUNT(*) &gt;= 4</code> is in fact computing L2. The same idea as the iceberg cube in practical class 8!</p></li>
   </ol>
-  <div class="w-sql" data-title="Example 3: L2 in SQL" data-desc="Then take the HAVING limit down by 3 and compare it to what you see in the simulator." data-rows="9">
+  <div class="w-sql" data-title="Example 3: L2 in SQL" data-desc="Run it. Then lower the HAVING threshold to 3 and compare the result with the simulator." data-rows="9">
   <script type="text/plain" class="baza">
 CREATE TABLE chek_pozitsiya (chek_id INTEGER, mahsulot TEXT);
 INSERT INTO chek_pozitsiya VALUES
@@ -862,9 +862,9 @@ HAVING COUNT(*) >= 4
 ORDER BY soni DESC, x, y;
   </script></div>
 
-  <h3>Example problem 4 A one-hot matrix: all pairs in a single product</h3>
-  <p>If we convert these transactions into a 0/1 matrix, where the row is checksum and column is productsum, <code>XᵀX</code> the element of matrix (i, j) is the number of checks that products i and j come up with. The diagonal is each product's own number. In department stores, this is done using sparse matrices.</p>
-  <div class="w-py" id="py-2" data-title="Sample 4: XTX and elevator matrix" data-desc="The first time, the panda loads slowly.">
+  <h3>Sample task 4. One-hot matrix: all pairs in one multiplication</h3>
+  <p>If we turn the transactions into a 0/1 matrix (row — receipt, column — product), element (i, j) of the matrix <code>XᵀX</code> is the number of receipts where products i and j appear together. The diagonal is each product’s own count. In large stores this is done with sparse matrices.</p>
+  <div class="w-py" id="py-2" data-title="Example 4: XᵀX and the lift matrix" data-desc="pandas loads slowly the first time.">
   <script type="text/plain" class="kod">
 import numpy as np
 import pandas as pd
@@ -893,9 +893,9 @@ print("\nLift:\n", lift.round(2))
 
 <section class="sec" data-toc="Independent tasks" data-sub="Practice">
   <h2>Independent tasks</h2>
-  <p class="lead-p">In Python, 10 checks are given in D code with product names in lower case. <code>round(..., 3)</code> with SQL commands <code>chek_pozitsiya</code> in the table.</p>
+  <p class="lead-p">8 tasks. In the Python tasks the 10 receipts (D) are given in the code, with product names in lower case. Print fractions using <code>round(..., 3)</code>. The SQL tasks use the <code>chek_pozitsiya</code> table.</p>
 
-  <div class="w-py" id="py-3" data-title="1 . Package support" data-desc="The elements of the set in a row (with spaces). Eliminate: Number: k and Support: s (round(..., 3)" data-stdin="non sut">
+  <div class="w-py" id="py-3" data-title="1. Itemset support" data-desc="One line contains the items of the set (separated by spaces). Print: “Soni: k” and “Support: s” (round(..., 3))." data-stdin="non sut">
   <script type="text/plain" class="kod">
 D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut","choy","shakar"},
      {"non","tuxum"}, {"sut","tuxum","choy"}, {"non","sut","tuxum","shakar"}, {"choy","shakar"},
@@ -913,7 +913,7 @@ print("Soni:", k)
 print("Support:", round(k / len(D), 3))
   </script></div>
 
-  <div class="w-py" id="py-4" data-title="Rule 2: Confidence and Lift" data-desc="Line 1 is X (left side), line 2 is Y (right side). For the rule X → Y, subtract: Confidence: c and Lift: l (round(..., 3)). If X occurs nowhere Rule undefined." data-stdin="non\nsut">
+  <div class="w-py" id="py-4" data-title="2. Rule: confidence and lift" data-desc="Line 1 is X (left-hand side), line 2 is Y (right-hand side). For the rule X → Y print: “Confidence: c” and “Lift: l” (round(..., 3)). If X occurs nowhere, print “Qoida aniqlanmagan”." data-stdin="non\nsut">
   <script type="text/plain" class="kod">
 D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut","choy","shakar"},
      {"non","tuxum"}, {"sut","tuxum","choy"}, {"non","sut","tuxum","shakar"}, {"choy","shakar"},
@@ -940,7 +940,7 @@ else:
     print("Lift:", round(conf / (cy / N), 3))
   </script></div>
 
-  <div class="w-py" id="py-5" data-title="3.L1: frequent products" data-desc="Enter: min_sup (number). For each product with a number ≥ min_sup, subtract the row product: number from the decrease in number if it is equal to alphabetically. If none passes then L1 is empty" data-stdin="5">
+  <div class="w-py" id="py-5" data-title="3. L1: frequent products" data-desc="Input: min_sup (a number). For each product whose count is ≥ min_sup, print a line “mahsulot: soni” — by decreasing count, ties in alphabetical order. If none passes, print “L1 bo‘sh”." data-stdin="5">
   <script type="text/plain" class="kod">
 D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut","choy","shakar"},
      {"non","tuxum"}, {"sut","tuxum","choy"}, {"non","sut","tuxum","shakar"}, {"choy","shakar"},
@@ -965,7 +965,7 @@ for m in L1:
     print(f"{m}: {sanoq[m]}")
   </script></div>
 
-  <div class="w-py" id="py-6" data-title="4. apriori_gen: join with prune" data-desc="The sets Lk−1 in one row: each with a comma, separated by spaces (e.g., a,b a,c b,c). Elements within the set are alphabetically ordered. Join (the first element k−2 is an identical pair) and prune Ck candidates in alphabetical order, each with a comma on its own line. If no candidate remains, then C is empty." data-stdin="a,b a,c b,c b,d">
+  <div class="w-py" id="py-6" data-title="4. apriori_gen: join + prune" data-desc="One line contains the itemsets of Lₖ₋₁: items separated by commas, itemsets by spaces (for example “a,b a,c b,c”). Items within an itemset are in alphabetical order. Print the Cₖ candidates left after join (pairs with identical first k−2 items) and prune, in alphabetical order, each on its own line with commas. If no candidate remains, print “C bo‘sh”." data-stdin="a,b a,c b,c b,d">
   <script type="text/plain" class="kod">
 L = [tuple(s.split(",")) for s in input().split()]
   </script>
@@ -988,7 +988,7 @@ for c in sorted(C):
     print(",".join(c))
   </script></div>
 
-  <div class="w-py" id="py-7" data-title="5 Apriori in full" data-desc="Enter: min_sup (number). Extract all frequent sets: first by size, then alphabetically; format choy,sut: 5 (alphabetical order within the set as well). Finally Total: N." data-stdin="4" data-rows="14">
+  <div class="w-py" id="py-7" data-title="5. Full Apriori" data-desc="Input: min_sup (a number). Print all frequent itemsets: sorted first by size, then by items alphabetically; format “choy,sut: 5” (alphabetical order inside an itemset too). At the end, “Jami: N”." data-stdin="4" data-rows="14">
   <script type="text/plain" class="kod">
 D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut","choy","shakar"},
      {"non","tuxum"}, {"sut","tuxum","choy"}, {"non","sut","tuxum","shakar"}, {"choy","shakar"},
@@ -1019,7 +1019,7 @@ for z in sorted(barcha, key=lambda z: (len(z), sorted(z))):
 print("Jami:", len(barcha))
   </script></div>
 
-  <div class="w-py" id="py-8" data-title="6 . Generation of rules" data-desc="Line 1 is min_sup (number), line 2 is min_conf (fraction). Frequently, subtract from the sets only the right-hand side of BITTA: bread,milk -&gt; The sequence: conf decreases, then the lift decreases, and then the rule text." data-stdin="4\n0.7" data-rows="14">
+  <div class="w-py" id="py-8" data-title="6. Rule generation" data-desc="Line 1 is min_sup (a number), line 2 is min_conf (a fraction). From the frequent itemsets print only the rules whose right-hand side is a SINGLE product: “non,sut -&gt; tuxum | conf=0.667 lift=1.333” (round 3). Order: decreasing conf, then decreasing lift, then the rule text. At the end, “Qoidalar: N”." data-stdin="4\n0.7" data-rows="14">
   <script type="text/plain" class="kod">
 D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut","choy","shakar"},
      {"non","tuxum"}, {"sut","tuxum","choy"}, {"non","sut","tuxum","shakar"}, {"choy","shakar"},
@@ -1099,7 +1099,7 @@ JOIN bir bx ON bx.mahsulot = j.x
 JOIN bir by ON by.mahsulot = j.y;
   </script></div>
 
-  <div class="w-sql" data-title="8. SQL: rule confidentiality" data-desc="For the rule «tuxum → non» return one row: x_soni (receipts containing tuxum), xy_soni (receipts containing both tuxum and non), conf = ROUND(1.0·xy_soni / x_soni, 3)." data-rows="9">
+  <div class="w-sql" data-title="8. SQL: rule confidence" data-desc="For the rule «tuxum → non» return one row: x_soni (receipts containing tuxum), xy_soni (receipts containing both tuxum and non), conf = ROUND(1.0·xy_soni / x_soni, 3)." data-rows="9">
   <script type="text/plain" class="baza">
 CREATE TABLE chek_pozitsiya (chek_id INTEGER, mahsulot TEXT);
 INSERT INTO chek_pozitsiya VALUES
@@ -1126,14 +1126,14 @@ FROM (
 <section class="sec" data-toc="Common mistakes" data-sub="Warning">
   <h2>Common mistakes</h2>
   <div class="table-wrap"><table><thead><tr><th>Error</th><th>Consequence</th><th>Correct answer</th></tr></thead><tbody>
-    <tr><td><code>conf = sup(X∪Y) / sup(Y)</code></td><td>In fact , the inverse rule is Y → X</td><td>In the margin to the left: sup(X)</td></tr>
-    <tr><td>Sort by confidence only</td><td>The loose rules for a popular product are above</td><td>filter with lift / leverage</td></tr>
-    <tr><td>Do not prune</td><td>The result is correct, but there are too many candidates and time.</td><td>Testing each (k−1) subset at Lk−1</td></tr>
-    <tr><td>Saving the transaction as a row <code>"sut" in t</code></td><td>It ' s also found in milk milk chocolate</td><td>Transaction the set (<code>set</code>/<code>frozenset</code>)</td></tr>
-    <tr><td>Self-join <code>a.mahsulot &lt;&gt; b.mahsulot</code></td><td>Each pair counts twice</td><td><code>a.mahsulot &lt; b.mahsulot</code></td></tr>
-    <tr><td>Too small min_sup</td><td>Rules are split, random links</td><td>Select min_sup and min_conf step by step</td></tr>
+    <tr><td><code>conf = sup(X∪Y) / sup(Y)</code></td><td>This actually computes the reverse rule Y → X</td><td>The left-hand side in the denominator: sup(X)</td></tr>
+    <tr><td>Sorting by confidence only</td><td>“Empty” rules about a popular product end up at the top</td><td>Filter by lift / leverage</td></tr>
+    <tr><td>Not pruning</td><td>The result is correct, but there are many candidates and it takes long</td><td>Check every (k−1)-subset in Lₖ₋₁</td></tr>
+    <tr><td>Storing a transaction as a string and testing <code>"sut" in t</code></td><td>“sut” is also found inside “sutli shokolad” (milk chocolate)</td><td>A transaction is a set (<code>set</code>/<code>frozenset</code>)</td></tr>
+    <tr><td><code>a.mahsulot &lt;&gt; b.mahsulot</code> in a self-join</td><td>Each pair is counted twice</td><td><code>a.mahsulot &lt; b.mahsulot</code></td></tr>
+    <tr><td>A min_sup that is too small</td><td>A rule “explosion” and random associations</td><td>Choose min_sup and min_conf step by step</td></tr>
   </tbody></table></div>
-  <div class="w-py" id="py-9" data-bug data-title="Bug hunt: rule counter" data-desc="The program should output conf=... lift=... (round 3) for X → Y. There are 2 errors." data-stdin="tuxum\nnon">
+  <div class="w-py" id="py-9" data-bug data-title="Bug hunt: the rule calculator" data-desc="Line 1 is X, line 2 is Y. For X → Y the program must print “conf=… lift=…” (round 3). There are 2 errors." data-stdin="tuxum\nnon">
   <script type="text/plain" class="kod">
 D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut","choy","shakar"},
      {"non","tuxum"}, {"sut","tuxum","choy"}, {"non","sut","tuxum","shakar"}, {"choy","shakar"},
@@ -1168,10 +1168,10 @@ print(f"conf={round(conf, 3)} lift={round(lift, 3)}")
 <section class="sec" data-toc="Boss level" data-sub="Project">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>Boss level: closed and maximum sets</h3>
-    <p>Often, when the collections are very large, they need to be kept compact. <code>min_sup</code>. For these 10 checks , draw: <code>Tez-tez: A</code>, <code>Yopiq: B</code>, <code>Maksimal: C</code>, then write each maximum set in a separate row <code>non,sut,tuxum: 3</code> (decreasing in size, then alphabetically). <span class="xp">+ 70 XP</span></p>
-    <p><b>Definitions include:</b> frequently set X <b>closed</b>, if there is no frequent superset (X Z) whose support is equal to X. <b>Maximum is</b>, if there are no frequencies above the set. Maximal sets override all frequencies (their subsets), while closed sets also retain supports.</p>
-    <div class="w-py" id="py-10" data-title="Closed and Maximum" data-stdin="3" data-rows="16">
+    <h3>Boss level: closed and maximal itemsets</h3>
+    <p>When there are very many frequent itemsets, they need to be stored compactly. Input: <code>min_sup</code>. For the same 10 receipts print: <code>Tez-tez: A</code>, <code>Yopiq: B</code>, <code>Maksimal: C</code>, then each maximal itemset on its own line in the form <code>non,sut,tuxum: 3</code> (by decreasing size, then alphabetically). <span class="xp">+70 XP</span></p>
+    <p><b>Definitions:</b> a frequent itemset X is <b>closed</b> if it has no frequent superset (X ⊂ Z) with the same support as X. It is <b>maximal</b> if it has no frequent superset at all. Maximal itemsets “restore” all frequent itemsets (as their subsets), while closed itemsets also preserve the supports.</p>
+    <div class="w-py" id="py-10" data-title="Closed and maximal" data-stdin="3" data-rows="16">
     <script type="text/plain" class="kod">
 from itertools import combinations
 D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut","choy","shakar"},
@@ -1219,20 +1219,20 @@ for x in sorted(maks, key=lambda x: (-len(x), sorted(x))):
 <section class="sec" data-toc="Review questions" data-sub="Q&A">
   <h2>Review questions</h2>
   <div class="qa-list">
-    <details class="qa"><summary>What is support, confidence and lift?</summary><p>sup(X) = the share of transactions that contain X; conf(X → Y) = sup(X ∪ Y)/sup(X); lift(X → Y) = conf(X → Y)/sup(Y) = sup(X ∪ Y)/(sup(X)·sup(Y)).</p></details>
-    <details class="qa"><summary>What is the property of apriori, and what does it allow?</summary><p>Often, all subsets of a set are also frequent. This means that the candidate with the least common subset can be discarded drastically reduces the search space.</p></details>
-    <details class="qa"><summary>Explain the join and prune steps in apriori.</summary><p>Join: The first k−2 element in Lk−1 is joined to two identical sets, producing a candidate with k elements. Prune: If the candidate has no (k−1) subset in Lk−1, it is deleted.</p></details>
-    <details class="qa"><summary>Why might a high-confidence rule be useless?</summary><p>If the product on the right is very popular, it's going to get a lot anyway; the lift ≈ 1 X has no effect on Y.</p></details>
-    <details class="qa"><summary>What are the two stages of associative rule searching?</summary><p>1) find all frequent sets on min_sup (the hard part); 2) generate rules from them on min_conf (no need to re-read the base).</p></details>
-    <details class="qa"><summary>How is the support of pairs calculated in a database?</summary><p>The fact table Check Position is automatically linked to the check_id (a.product &lt; b.product), GROUP BY is paired and HAVING COUNT ((*) ≥ min_sup .</p></details>
-    <details class="qa"><summary>The difference between the closed and maximal frequency sets?</summary><p>A closed has no set of vertices with the same support; a maximal does not have any set of vertices at all. All sets of frequencies can be recovered from closes by their supports, and from maxima only by the sets themselves.</p></details>
-    <details class="qa"><summary>Where do associative rules apply beyond sales?</summary><p>There's web usage mining, there's cross-collateralization of symptoms in medicine, there's cross cell banking, and there's co-modifying files within software.</p></details>
+    <details class="qa"><summary>How are support, confidence and lift calculated?</summary><p>sup(X) = the share of transactions that contain X; conf(X → Y) = sup(X ∪ Y)/sup(X); lift(X → Y) = conf(X → Y)/sup(Y) = sup(X ∪ Y)/(sup(X)·sup(Y)).</p></details>
+    <details class="qa"><summary>What is the Apriori property and what does it make possible?</summary><p>All subsets of a frequent itemset are also frequent. Hence a candidate with an infrequent subset can be discarded without counting — the search space shrinks sharply.</p></details>
+    <details class="qa"><summary>Explain the join and prune steps in Apriori.</summary><p>Join: two itemsets from Lₖ₋₁ with the same first k−2 items are merged into a k-item candidate. Prune: if any (k−1)-subset of the candidate is not in Lₖ₋₁, the candidate is removed.</p></details>
+    <details class="qa"><summary>Why can a rule with high confidence be useless?</summary><p>If the product on the right-hand side is very popular, it is bought often anyway; lift ≈ 1 — X has no effect on Y.</p></details>
+    <details class="qa"><summary>What two stages does association rule mining consist of?</summary><p>1) find all frequent itemsets according to min_sup (the heavy part); 2) generate rules from them according to min_conf (no need to re-read the database).</p></details>
+    <details class="qa"><summary>How is the support of pairs calculated in a data warehouse?</summary><p>The “receipt — line item” fact table is joined with itself on chek_id (a.mahsulot &lt; b.mahsulot), then GROUP BY the pair and HAVING COUNT(*) ≥ min_sup.</p></details>
+    <details class="qa"><summary>What is the difference between closed and maximal frequent itemsets?</summary><p>A closed itemset has no superset with the same support; a maximal one has no frequent superset at all. From closed itemsets all frequent itemsets can be restored with their supports, from maximal ones — only the itemsets themselves.</p></details>
+    <details class="qa"><summary>Where are association rules applied besides retail?</summary><p>Sequences of web pages (web usage mining), co-occurring symptoms in medicine, bundles of banking services (cross-sell), files that change together in software.</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Independent work" data-sub="Assignment">
   <h2>Independent work</h2>
-  <p>The subject of independent education in the science program is: <b>Metrics used in data mining: Support, Confidence, Lift. Outlier detection is the detection of unconventional data.</b> (5 hours). Build at least 30 transaction databases of your choice (or get them from an open collection); run Apriori with code you wrote; compare the number of rules in a table to 2×3 values of min_sup and min_conf; explain top-5 rule by elevator. Part Two: Suggest and demonstrate a way to identify unusual baskets in transactions (e.g., too large a check or products that are never collected).</p>
+  <p>Independent study topic from the course syllabus: <b>“Measures used in data mining: Support, Confidence, Lift. Outlier detection: identifying unconventional data.”</b> (5 hours). According to your variant, build a database of at least 30 transactions (or take one from an open dataset); run Apriori with code you wrote yourself; compare the number of rules in a table for 2–3 values of min_sup and min_conf; interpret the top 5 rules by lift. Second part: propose and demonstrate a method for detecting unusual baskets in the transactions (for example, a very large receipt or products that are never bought together).</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
   ["Corsican checks: food products (at least 12 items).",
    "Uzum Market orders include electronics accessories.",
@@ -1249,23 +1249,23 @@ for x in sorted(maks, key=lambda x: (-len(x), sorted(x))):
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
-    <tr><td>Transaction base (30+) and its description</td><td>1</td></tr>
-    <tr><td>Self-written Apriori (join + prune) works correctly</td><td>2</td></tr>
-    <tr><td>min_sup/min_conf analysis, top-5 rule explained by lift</td><td>1</td></tr>
-    <tr><td>The outlier portion of unusual transactions</td><td>1</td></tr>
+    <tr><td>A transaction database (30+) and its description</td><td>1</td></tr>
+    <tr><td>A self-written Apriori (join + prune) works correctly</td><td>2</td></tr>
+    <tr><td>min_sup/min_conf analysis, top 5 rules interpreted by lift</td><td>1</td></tr>
+    <tr><td>The part on detecting unusual transactions (outliers)</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Summary" data-sub="Wrap-up">
   <h2>Summary</h2>
   <div class="takeaways">
-    <div><b>Three sizes</b>How often is support, how trustworthy is confidence, and how authentic is lift?</div>
-    <div><b>The property of apriori</b>The top set of the rarer is also rare, and prune relies on that.</div>
-    <div><b>Join with prune</b>Lk−1 → Ck → (base reading) → Lk; one base reading at each step.</div>
-    <div><b>Two stages</b>Often sets first, then rules from without going back to the base.</div>
-    <div><b>Lift ≥ conf</b>High confidence about a popular product is often lacking; check with an elevator.</div>
-    <div><b>In SQL</b>Self-join + GROUP BY + HAVING = L2; directly from the fact table in the repository.</div>
-    <div><b>Concentrated result</b>Closed and maximal sets is often the compressed view of a set.</div>
+    <div><b>Three measures</b>support — how frequent, confidence — how reliable, lift — how “real” the association is.</div>
+    <div><b>Apriori property</b>A superset of an infrequent itemset is also infrequent — pruning relies on this.</div>
+    <div><b>Join + prune</b>Lₖ₋₁ → Cₖ → (scan the database) → Lₖ; the database is read once at each stage.</div>
+    <div><b>Two stages</b>First the frequent itemsets, then rules from them — without going back to the database.</div>
+    <div><b>Lift ≥ conf</b>High confidence for a popular product is often empty; check it with lift.</div>
+    <div><b>In SQL</b>Self-join + GROUP BY + HAVING = L2; straight from the fact table in the warehouse.</div>
+    <div><b>Compact result</b>Closed and maximal itemsets are a compressed representation of the frequent itemsets.</div>
   </div>
 </section>
 <section class="final" id="natija">

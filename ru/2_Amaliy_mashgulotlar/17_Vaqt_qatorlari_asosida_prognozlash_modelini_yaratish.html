@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/17_Vaqt_qatorlari_asosida_prognozlash_modelini_yaratish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/17_Vaqt_qatorlari_asosida_prognozlash_modelini_yaratish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/17_Vaqt_qatorlari_asosida_prognozlash_modelini_yaratish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/17_Vaqt_qatorlari_asosida_prognozlash_modelini_yaratish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/17_Vaqt_qatorlari_asosida_prognozlash_modelini_yaratish.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A17", "kind": "amaliy", "num": 17, "prog": "dwdm", "title": "Создание модели прогнозирования на основе временных рядов", "lead": "На прошлом занятии мы построили чистый временной ряд. Теперь с его помощью посмотрим в будущее: сколько продаст филиал Korzinka за следующие 2 недели, сколько человек придёт завтра на станцию метро? Сегодня вы построите модель прогнозирования по <b>полному циклу</b>: train/test по времени, простые базовые модели (naive, seasonal naive, drift), экспоненциальное сглаживание (SES, Holt, Holt–Winters), регрессия с лаговыми признаками, метрики MAE/RMSE/MAPE и walk-forward-валидация.", "duration": "2 академических часа (80 минут)", "goals": ["Вы можете разделить временную серию на train/test и установить прогнозный горизонт без вмешательства", "Вы можете создать и сравнить наивный, сезонный наивный, дрейф и средний базовый прогноз.", "Вы можете запрограммировать методы SES, Holt и HoltWinters по формулам", "Вы можете построить модель линейной регрессии (ЛР) на основе свойств лага методом наименьших квадратов", "Вы сможете рассчитать и объяснить различие между МЭО, РМЭО, MAPE.", "с помощью walk-forward (rolling origin) валидации вы можете оценить модель честно", "ARIMA, Prophet и LSTM могут быть основаны на необходимости"], "plan": ["Создание модели прогнозирования на основе временных рядов"], "file": "17_Vaqt_qatorlari_asosida_prognozlash_modelini_yaratish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A17", "kind": "amaliy", "num": 17, "prog": "dwdm", "title": "Создание модели прогнозирования на основе временных рядов", "lead": "На прошлом занятии мы построили чистый временной ряд. Теперь с его помощью посмотрим в будущее: сколько продаст филиал Korzinka за следующие 2 недели, сколько человек придёт завтра на станцию метро? Сегодня вы построите модель прогнозирования по <b>полному циклу</b>: train/test по времени, простые базовые модели (naive, seasonal naive, drift), экспоненциальное сглаживание (SES, Holt, Holt–Winters), регрессия с лаговыми признаками, метрики MAE/RMSE/MAPE и walk-forward-валидация.", "duration": "2 академических часа (80 минут)", "goals": ["разбивать временной ряд на train/test без перемешивания и задавать горизонт прогноза", "строить и сравнивать базовые прогнозы naive, seasonal naive, drift и по среднему", "программировать методы SES, Holt и Holt–Winters по их формулам", "строить модель линейной регрессии (AR) на лаговых признаках методом наименьших квадратов", "вычислять метрики MAE, RMSE, MAPE и объяснять их различия", "честно оценивать модель с помощью walk-forward (rolling origin) валидации", "обосновывать, когда нужны ARIMA, Prophet и LSTM"], "plan": ["Создание модели прогнозирования на основе временных рядов"], "file": "17_Vaqt_qatorlari_asosida_prognozlash_modelini_yaratish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Содержание"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>Хранилища данных и интеллектуальный анализ данных</span></a>
@@ -642,8 +642,8 @@ code{color:var(--accent)}
   </div>
   <div class="num">17</div>
 </header>
-<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы…</h4><ul class="clean"><li>Вы можете разделить временную серию на train/test и установить прогнозный горизонт без вмешательства</li><li>Вы можете создать и сравнить наивный, сезонный наивный, дрейф и средний базовый прогноз.</li><li>Вы можете запрограммировать методы SES, Holt и HoltWinters по формулам</li><li>Вы можете построить модель линейной регрессии (ЛР) на основе свойств лага методом наименьших квадратов</li><li>Вы сможете рассчитать и объяснить различие между МЭО, РМЭО, MAPE.</li><li>с помощью walk-forward (rolling origin) валидации вы можете оценить модель честно</li><li>ARIMA, Prophet и LSTM могут быть основаны на необходимости</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Создание модели прогнозирования на основе временных рядов</li></ol></div></div><div class="pyto"><p>Первое правило прогнозирования: любая разумная модель <b>seasonal naive - сезонный наивный</b> Если LTM не лучше, чем повторение того же самого дня на прошлой неделе - она ничему не научилась.</p></div></section>
-<div class="hook"><b class="q">Может ли сложная нейронная сеть проиграть простому правилу "в этот же день прошлой недели"?</b><p>Да, и это часто случается. На протяжении многих лет в международных соревнованиях по М-прогнозированию простые статистические методы и их комбинации конкурировали наравне с более сложными моделями; машинные методы обучения имели преимущество только тогда, когда они были тщательно настроены и тренировались вместе во множестве рядов. <b>базовая модель</b> и <b>халольная валидация</b>Именно так мы будем работать сегодня, и вы будете проводить турнир моделей своими руками.</p></div>
+<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы сможете…</h4><ul class="clean"><li>разбивать временной ряд на train/test без перемешивания и задавать горизонт прогноза</li><li>строить и сравнивать базовые прогнозы naive, seasonal naive, drift и по среднему</li><li>программировать методы SES, Holt и Holt–Winters по их формулам</li><li>строить модель линейной регрессии (AR) на лаговых признаках методом наименьших квадратов</li><li>вычислять метрики MAE, RMSE, MAPE и объяснять их различия</li><li>честно оценивать модель с помощью walk-forward (rolling origin) валидации</li><li>обосновывать, когда нужны ARIMA, Prophet и LSTM</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Создание модели прогнозирования на основе временных рядов</li></ol></div></div><div class="pyto"><p>Первое правило прогнозирования: сравнивайте любую «умную» модель с <b>seasonal naive</b>. Если LSTM не лучше, чем повторить тот же день прошлой недели, она ничему не научилась.</p></div></section>
+<div class="hook"><b class="q">Может ли сложная нейросеть проиграть простому правилу «тот же день прошлой недели»?</b><p>Да, и такое случается часто. На международных соревнованиях по прогнозированию M простые статистические методы и их комбинации многие годы соперничали со сложными моделями на равных; методы машинного обучения получали преимущество только при тщательной настройке и совместном обучении на многих рядах. Урок прост: сначала <b>базовая модель</b> и <b>честная валидация</b>, и лишь потом сложность. Сегодня работаем именно в таком порядке — и вы сами проведёте «турнир моделей».</p></div>
 
 <section class="sec" data-toc="Ключевые понятия" data-sub="Глоссарий">
   <h2>Ключевые понятия</h2>
@@ -663,24 +663,24 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Теоретическая справка" data-sub="Повторение">
   <h2>Теоретическая справка</h2>
-  <p>В лекции 13 мы говорили об ARIMA, Prophet и LSTM. Все они отвечают на один вопрос: <b>как продлить закономерность прошлого в будущее?</b> Разница в том, как эта закономерность выражается.</p>
-  <div class="table-wrap"><div class="cap">Таблица 17.1 . Карта методов прогнозирования</div>
+  <p>В лекции 13 мы говорили об ARIMA, Prophet и LSTM. Все они отвечают на один вопрос: <b>как продлить закономерность прошлого в будущее?</b> Разница — в том, как эта закономерность выражена.</p>
+  <div class="table-wrap"><div class="cap">Таблица 17.1. Карта методов прогнозирования</div>
   <table><thead><tr><th>Метод</th><th>Что учитывает</th><th>Когда хорошо</th><th>Недостаток</th></tr></thead><tbody>
-    <tr><td>Naive / Seasonal naive (наивный по сезону)</td><td>последнее значение / предыдущий сезон</td><td>базисная линия, короткий горизонт</td><td>не видит тренда</td></tr>
-    <tr><td>SES</td><td>степень</td><td>трендовый и сезонный ряд</td><td>плоский прогноз</td></tr>
-    <tr><td>Холт</td><td>уровень + тренд</td><td>устойчивый рост/уменьшение</td><td>превышает тренд на дальнем горизонте</td></tr>
-    <tr><td>HoltWinters</td><td>уровень + тренд + сезон</td><td>торговля, транспорт, энергетика</td><td>одна сезонность, выбор параметров</td></tr>
-    <tr><td>ARIMA ((p, d, q)</td><td>автокорреляция, выделение</td><td>стационируемые ряды</td><td>идентификация (п , д , к) трудового</td></tr>
-    <tr><td>Пророк</td><td>тренд + несколько сезонов + праздники</td><td>ежедневные бизнес-релизы, праздничные эффекты</td><td>переустройство в коротких строках</td></tr>
-    <tr><td>Регрессия / градиентный бустинг (лаговые свойства)</td><td>лаги, календарь, внешние факторы</td><td>многорядные, внешние факторы (цена, погода)</td><td>требуется инжиниринг характеристик</td></tr>
-    <tr><td>LSTM / нейронные сети</td><td>сложная нелинейная зависимость</td><td>слишком много строк, длинная история</td><td>высокие требования к информации и расчету, сложность интерпретации</td></tr>
+    <tr><td>Naive / Seasonal naive</td><td>последнее значение / прошлый сезон</td><td>базовая линия, короткий горизонт</td><td>не видит тренд</td></tr>
+    <tr><td>SES</td><td>степень</td><td>ряд без тренда и сезонности</td><td>плоский прогноз</td></tr>
+    <tr><td>Holt</td><td>уровень + тренд</td><td>устойчивый рост/спад</td><td>на дальнем горизонте завышает тренд</td></tr>
+    <tr><td>Holt–Winters</td><td>уровень + тренд + сезонность</td><td>продажи, транспорт, энергетика</td><td>одна сезонность, нужен подбор параметров</td></tr>
+    <tr><td>ARIMA(p, d, q)</td><td>автокорреляция, взятие разностей</td><td>ряды, приводимые к стационарным</td><td>подбор (p, d, q) трудоёмок</td></tr>
+    <tr><td>Prophet</td><td>тренд + несколько сезонностей + праздники</td><td>дневные бизнес-ряды, праздничные эффекты</td><td>переобучение на коротких рядах</td></tr>
+    <tr><td>Регрессия / градиентный бустинг (лаговые признаки)</td><td>лаги, календарь, внешние факторы</td><td>много рядов, внешние факторы (цена, погода)</td><td>нужно конструирование признаков</td></tr>
+    <tr><td>LSTM / нейронные сети</td><td>сложная нелинейная зависимость</td><td>очень много рядов, длинная история</td><td>требует много данных и вычислений, трудно интерпретировать</td></tr>
   </tbody></table></div>
-  <div class="callout def"><span class="ct">Формулы HoltWinters (аддитивные)</span><p>
+  <div class="callout def"><span class="ct">Формулы Holt–Winters (аддитивные)</span><p>
   <code>l<sub>t</sub> = α(y<sub>t</sub> − s<sub>t−m</sub>) + (1−α)(l<sub>t−1</sub> + b<sub>t−1</sub>)</code><br>
   <code>b<sub>t</sub> = β(l<sub>t</sub> − l<sub>t−1</sub>) + (1−β)b<sub>t−1</sub></code><br>
   <code>s<sub>t</sub> = γ(y<sub>t</sub> − l<sub>t</sub>) + (1−γ)s<sub>t−m</sub></code><br>
   Прогноз: <code>ŷ<sub>n+h</sub> = l<sub>n</sub> + h·b<sub>n</sub> + s<sub>n+h−m(k+1)</sub></code>, где k = ⌊(h−1)/m⌋, m — длина сезона. SES — случай β = γ = 0 без тренда и сезонности; Holt — случай без сезонности.</p></div>
-  <div class="callout warn"><span class="ct">Наиболее важное правило</span><p>Строка времени <b>никогда не смешивать случайным образом</b> не быть на train/test (<code>train_test_split(shuffle=True)</code> В противном случае модель "просматривает" будущие точки (утечка данных) и получает гораздо лучшие результаты, чем на самом деле.</p></div>
+  <div class="callout warn"><span class="ct">Самое важное правило</span><p>Временной ряд <b>никогда не перемешивайте случайно</b> при делении на train/test (<code>train_test_split(shuffle=True)</code> — ошибка!). Иначе модель «подсматривает» будущие точки (утечка данных, data leakage), и результат получается намного лучше реального.</p></div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
   [{"s":"SES ning h = 1 va h = 10 qadamli prognozlari bir xil.","a":true,"e":"Прогноз СЭС конечный уровень<sub>n</sub>, не зависит от горизонта (прямая линия)."},
    {"s":"RMSE всегда меньше или равна MAE.","a":false,"e":"Наоборот: RMSE ≥ MAE. Равенство, когда все погрешности имеют одинаковые абсолютные значения."},
@@ -689,18 +689,18 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="Модель прогноза" data-sub="Практическое занятие 17">
+<section class="sec" data-toc="Прогнозная модель" data-sub="Практическое занятие 17">
   <h2>Создание модели прогнозирования на основе временных рядов</h2>
-  <p class="lead-p">Рабочий план: (1) разделение данных по времени; (2) базовые модели; (3) экспоненциальное сглаживание; (4) лаг-регрессия (sklearn); (5) метрики и walk-forward; (6) турнир моделей. Все примеры одинаковой строки 10-недельная дневная торговля филиала Корзинка (млн сумов, синтетик).</p>
+  <p class="lead-p">План работы: (1) разделить данные по времени; (2) базовые модели; (3) экспоненциальное сглаживание; (4) лаговая регрессия (sklearn); (5) метрики и walk-forward; (6) турнир моделей. Во всех примерах один и тот же ряд — дневные продажи филиала Korzinka за 10 недель (млн сумов, синтетические).</p>
 
-  <h3>Типовое задание 1.Трен/тест и базовые модели</h3>
-  <p><b>Условие:</b> В качестве теста выберите последние 14 дней, составьте наивный прогноз, сезонный наивный (s = 7), средний и дрейф, сравните их по ПДВ.</p>
+  <h3>Пример задания 1. Train/test и базовые модели</h3>
+  <p><b>Условие:</b> выделите последние 14 дней в тест. Постройте прогнозы naive, seasonal naive (s = 7), по среднему и drift и сравните их по MAE.</p>
   <ol class="steps">
-    <li><div class="st-title">Разделение по времени</div><p><code>train = y[:-14]</code>, <code>test = y[-14:]</code>Никакого вмешательства.</p></li>
-    <li><div class="st-title">Четыре базовые модели</div><p>Наивный <code>train[-1]</code>; seasonal naive повторяемость за последнюю неделю; среднее <code>mean(train)</code>; дрейф продолжение по склону.</p></li>
-    <li><div class="st-title">Метрика</div><p>МЭЕ в понятных единицах (млн сум): в среднем мы так ошибаемся.</p></li>
+    <li><div class="st-title">Разделение по времени</div><p><code>train = y[:-14]</code>, <code>test = y[-14:]</code>. Никакого перемешивания.</p></li>
+    <li><div class="st-title">Четыре базовые модели</div><p>Naive — <code>train[-1]</code>; seasonal naive — повтор последней недели; среднее — <code>mean(train)</code>; drift — продолжение по наклону.</p></li>
+    <li><div class="st-title">Метрика</div><p>MAE — в понятных единицах (млн сумов): «в среднем ошибаемся на столько».</p></li>
   </ol>
-  <div class="w-py" id="py-1" data-title="Образец 1: базовые модели" data-desc="Поменяйте h на 7 и посмотрите, какая модель выиграет.">
+  <div class="w-py" id="py-1" data-title="Пример 1: базовые модели" data-desc="С помощью numpy. Измените h на 7 и посмотрите, какая модель победит.">
   <script type="text/plain" class="kod">
 import numpy as np
 
@@ -722,13 +722,13 @@ for nom, p in prog.items():
     mae = np.abs(test - p).mean()
     print(f"{nom:7s} MAE = {mae:5.2f} mln so'm")
   </script></div>
-  <p>Сезонная наивность в несколько раз лучше , чем другие три: у нас есть сильная неделя сезонности (высокие продажи по субботам-воскресеньям). <b>Линия , которую нужно осветить</b>.</p>
+  <p>Seasonal naive в несколько раз лучше остальных трёх: в ряду сильная недельная сезонность (продажи в субботу и воскресенье высокие). Теперь это наша <b>«планка, которую нужно побить»</b>.</p>
 
-  <h3>Лаборатория: прогнозный полигон</h3>
-  <p>Выберите метод, нажмите параметры показывает поезда (синие), тесты (белые точки) и прогнозы (желтые), ниже - MAE, RMSE, MAPE по тестированию. Сохраняет результат добавляет рейтинг. <b>Оптимизация α, β, γ в трене</b> кнопка выбирает параметры только по одноступенчатым ошибкам (SSE) в системе сетевого поиска независимо от теста, это нормально.</p>
+  <h3>Лаборатория: полигон прогнозирования</h3>
+  <p>Тот же ряд Korzinka. Выберите метод, двигайте ползунки параметров — на графике видны train (синий), test (белые точки) и прогноз (жёлтый), ниже — MAE, RMSE, MAPE на тесте. «Сохранить результат» добавляет его в рейтинг. Кнопка <b>«Оптимизировать α, β, γ на train»</b> подбирает параметры поиском по сетке только по одношаговым ошибкам (SSE) на train — честно, не заглядывая в тест.</p>
   <ul>
-    <li>Какой метод преодолевает сезонную наивность? Почему Холт работает так плохо?</li>
-    <li>Сравните HoltWinters, где γ = 0 и γ = 0.9.</li>
+    <li>Какой метод побеждает seasonal naive? Почему Holt работает плохо?</li>
+    <li>Сравните γ = 0 и γ = 0.9 в Holt–Winters. Какие значения находит оптимизация?</li>
   </ul>
   <div class="card" id="a17-fc">
     <style>
@@ -748,17 +748,17 @@ for nom, p in prog.items():
     <h4 style="margin-top:0">:ik-osish: Полигон прогнозов: Korzinka, горизонт 14 дней</h4>
     <div class="a17-ctl">
       <div><label>Метод</label><select class="a17-me" aria-label="Метод">
-        <option value="naive">Наивный</option><option value="snaive" selected>Seasonal naive (s = 7)</option><option value="mean">Среднее</option><option value="drift">Дрифт</option>
-        <option value="ma">Среднее скользящее МА ((к)</option><option value="ses">СЭС (α)</option><option value="holt">Холт (α, β)</option><option value="hw">HoltWinters (α, β, γ)</option></select></div>
+        <option value="naive">Naive</option><option value="snaive" selected>Seasonal naive (s = 7)</option><option value="mean">Средне</option><option value="drift">Drift</option>
+        <option value="ma">Скользящее среднее MA(k)</option><option value="ses">SES (α)</option><option value="holt">Holt (α, β)</option><option value="hw">Holt–Winters (α, β, γ)</option></select></div>
       <div class="a17-pk"><label>к = <b class="a17-kv">7</b></label><input type="range" class="a17-k" min="2" max="28" value="7" aria-label="k"></div>
       <div class="a17-pa"><label>α = <b class="a17-av">0.30</b></label><input type="range" class="a17-a" min="1" max="100" value="30" aria-label="alfa"></div>
       <div class="a17-pb"><label>β = <b class="a17-bv">0.10</b></label><input type="range" class="a17-b" min="0" max="100" value="10" aria-label="beta"></div>
       <div class="a17-pg"><label>γ = <b class="a17-gv">0.30</b></label><input type="range" class="a17-g" min="0" max="100" value="30" aria-label="gamma"></div>
     </div>
     <canvas width="900" height="300" aria-label="График прогноза"></canvas>
-    <div class="a17-m"><div>MAE<b class="a17-mae">–</b></div><div>RMSE<b class="a17-rmse">–</b></div><div>MAPE<b class="a17-mape">–</b></div><div>Сезонная наивная МАЭ<b class="a17-base">–</b></div></div>
-    <div class="row"><button class="btn sm primary a17-save" type="button">Сохранить результат</button><button class="btn sm a17-opt" type="button">Оптимизация α, β, γ в трене</button><button class="btn sm a17-clr" type="button">Очистить рейтинг</button></div>
-    <table><thead><tr><th>#</th><th>Модель</th><th>MAE</th><th>RMSE</th><th>MAPE</th></tr></thead><tbody class="a17-lb"><tr><td colspan="5">Результат еще не сохранен</td></tr></tbody></table>
+    <div class="a17-m"><div>MAE<b class="a17-mae">–</b></div><div>RMSE<b class="a17-rmse">–</b></div><div>MAPE<b class="a17-mape">–</b></div><div>MAE seasonal naive<b class="a17-base">–</b></div></div>
+    <div class="row"><button class="btn sm primary a17-save" type="button">Сохранить результат</button><button class="btn sm a17-opt" type="button">Оптимизировать α, β, γ на train</button><button class="btn sm a17-clr" type="button">Очистить рейтинг</button></div>
+    <table><thead><tr><th>#</th><th>Модель</th><th>MAE</th><th>RMSE</th><th>MAPE</th></tr></thead><tbody class="a17-lb"><tr><td colspan="5">Результатов пока нет</td></tr></tbody></table>
   </div>
   <script>
   (function(){
@@ -798,7 +798,7 @@ for nom, p in prog.items():
     }
     function met(p){var ae=0,se=0,pe=0;for(var j=0;j<h;j++){var e=te[j]-p[j];ae+=Math.abs(e);se+=e*e;pe+=Math.abs(e)/Math.abs(te[j]);}return [ae/h,Math.sqrt(se/h),100*pe/h];}
     function name(){var m=q('.a17-me').value,a=(+q('.a17-a').value/100).toFixed(2),b=(+q('.a17-b').value/100).toFixed(2),gm=(+q('.a17-g').value/100).toFixed(2);
-      return {naive:'Naive',snaive:'Seasonal naive',mean:'Среднее',drift:'Drift',ma:'MA('+q('.a17-k').value+')',ses:'SES α='+a,holt:'Holt α='+a+' β='+b,hw:'HW α='+a+' β='+b+' γ='+gm}[m];}
+      return {naive:'Naive',snaive:'Seasonal naive',mean:'Средне',drift:'Drift',ma:'MA('+q('.a17-k').value+')',ses:'SES α='+a,holt:'Holt α='+a+' β='+b,hw:'HW α='+a+' β='+b+' γ='+gm}[m];}
     function vis(){var m=q('.a17-me').value; q('.a17-pk').classList.toggle('off',m!=='ma'); q('.a17-pa').classList.toggle('off',!/ses|holt|hw/.test(m)); q('.a17-pb').classList.toggle('off',!/holt|hw/.test(m)); q('.a17-pg').classList.toggle('off',m!=='hw');}
     function draw(){
       vis(); q('.a17-kv').textContent=q('.a17-k').value; q('.a17-av').textContent=(+q('.a17-a').value/100).toFixed(2); q('.a17-bv').textContent=(+q('.a17-b').value/100).toFixed(2); q('.a17-gv').textContent=(+q('.a17-g').value/100).toFixed(2);
@@ -831,14 +831,14 @@ for nom, p in prog.items():
   })();
   </script>
 
-  <h3>Типовое задание 2 . Регрессия с лагом (scikit-learn)</h3>
-  <p><b>Условие:</b> Мы превращаем прогнозирование в предмет обучения под контролем. <code>lag1</code> (вечером), <code>lag7</code> Цель сегодняшняя торговая позиция. <code>LinearRegression</code> Если вы хотите, чтобы ваш ребенок учился на английском языке, сделайте тест и сравните его с "сезонным наивом".</p>
+  <h3>Пример задания 2. Регрессия с лаговыми признаками (scikit-learn)</h3>
+  <p><b>Условие:</b> превращаем прогнозирование в задачу обучения с учителем. Признаки для каждого дня: <code>lag1</code> (вчера), <code>lag7</code> (тот же день прошлой недели), день недели (one-hot) и индекс времени (тренд). Цель — сегодняшние продажи. Обучите <code>LinearRegression</code> и сравните на тесте с seasonal naive.</p>
   <ol class="steps">
-    <li><div class="st-title">Таблица характеристик</div><p>Для каждой строки откладывается прошлое не включается будущее. Первые 7 дней выброшены из-за отсутствия задержки7.</p></li>
-    <li><div class="st-title">Рекурсивный прогноз</div><p>В тестовом периоде <code>lag1</code> В этом примере, для простоты: <b>одноступенчатый</b> Мы прогнозируем, что h = 1 будет принимать за известное фактическое значение на каждый день.</p></li>
-    <li><div class="st-title">Смягчить</div><p>В том же режиме в одном шаге оценивается сезонная наивность справедливое сравнение.</p></li>
+    <li><div class="st-title">Таблица признаков</div><p>Лаги для каждой строки берутся из прошлого — будущее не просачивается. Первые 7 дней отбрасываются, так как у них нет lag7.</p></li>
+    <li><div class="st-title">Рекурсивный прогноз</div><p>В тестовом периоде настоящее «вчера» для <code>lag1</code> может быть ещё неизвестно. В этом примере для простоты делаем <b>одношаговый</b> (h = 1) прогноз: каждый день вчерашнее фактическое значение считается известным.</p></li>
+    <li><div class="st-title">Сравнение</div><p>В том же одношаговом режиме оценивается и seasonal naive — честное сравнение.</p></li>
   </ol>
-  <div class="w-py" id="py-2" data-title="Пример 2: лаг-регрессия (sklearn)" data-desc="При первом запуске загружается scikit-learn (1530 секунд). Попробуйте добавить свойство lag14.">
+  <div class="w-py" id="py-2" data-title="Пример 2: лаговая регрессия (sklearn)" data-desc="При первом запуске загружается scikit-learn (15–30 секунд). Попробуйте добавить признак lag14.">
   <script type="text/plain" class="kod">
 import numpy as np
 from sklearn.linear_model import LinearRegression
@@ -866,11 +866,11 @@ for nom, p in [("LinearRegression", p_lr), ("Seasonal naive", p_sn)]:
           f"RMSE={mean_squared_error(Y[~tr], p) ** 0.5:.2f}")
 print("lag1, lag7, trend koeffitsientlari:", np.round(model.coef_[:3], 3))
   </script></div>
-  <div class="callout info"><span class="ct">ARIMA, Prophet, LSTM на вашем компьютере</span><p>Загружать эти модели в браузере тяжело, поэтому попробуйте их на своём компьютере: <code>from statsmodels.tsa.arima.model import ARIMA; ARIMA(train, order=(1,1,1), seasonal_order=(1,0,1,7)).fit().forecast(14)</code>; для Prophet — DataFrame со столбцами <code>ds</code>, <code>y</code> и <code>Prophet(weekly_seasonality=True).fit(df)</code>; для LSTM готовятся оконные последовательности формы <code>(образец, 14, 1)</code>. Какой бы ни была модель — <b>схема оценки та же, что сегодня</b>: разбиение по времени и сравнение с seasonal naive.</p></div>
+  <div class="callout info"><span class="ct">ARIMA, Prophet, LSTM — на вашем компьютере</span><p>Загружать эти модели в браузере тяжело, поэтому попробуйте их на своём компьютере: <code>from statsmodels.tsa.arima.model import ARIMA; ARIMA(train, order=(1,1,1), seasonal_order=(1,0,1,7)).fit().forecast(14)</code>; для Prophet — DataFrame со столбцами <code>ds</code>, <code>y</code> и <code>Prophet(weekly_seasonality=True).fit(df)</code>; для LSTM готовятся оконные последовательности формы <code>(namuna, 14, 1)</code>. Какой бы ни была модель — <b>схема оценки та же, что сегодня</b>: разбиение по времени и сравнение с seasonal naive.</p></div>
 
-  <h3>Типовое задание 3 . Валидация Walk-forward</h3>
-  <p><b>Условие:</b> Если вы используете метод Rolling origin, то возьмите 4 точки пересечения и по каждой из них дайте прогноз на 7 дней.</p>
-  <div class="w-py" id="py-3" data-title="Пример 3: rolling origin (чисто Python)" data-trace data-desc="Попробуйте изменить точку пересечения. Этот код будет работать и в чистом визуализаторе Python .">
+  <h3>Пример задания 3. Walk-forward валидация</h3>
+  <p><b>Условие:</b> одно разбиение train/test может зависеть от случайной удачи. Методом rolling origin возьмите 4 «точки отсечения», в каждой сделайте прогноз на 7 дней и усредните MAE.</p>
+  <div class="w-py" id="py-3" data-title="Пример 3: rolling origin (чистый Python)" data-trace data-desc="Попробуйте изменить точки отсечения. Этот код на чистом Python — работает и в визуализаторе.">
   <script type="text/plain" class="kod">
 y = [52, 50, 51, 53, 60, 78, 71, 53, 51, 52, 54, 61, 80, 72,
      54, 52, 53, 55, 62, 81, 74, 55, 53, 55, 56, 63, 83, 75,
@@ -906,9 +906,9 @@ for nom, f in [("snaive", snaive), ("ses", ses)]:
 
 <section class="sec" data-toc="Самостоятельные задания" data-sub="Практика">
   <h2>Самостоятельные задания</h2>
-  <p class="lead-p">8 заданий: метрики, базовые модели, экспоненциальное сглаживание, регрессия AR, walk-forward и seasonal naive в SQL.</p>
+  <p class="lead-p">8 заданий: метрики, базовые модели, экспоненциальное сглаживание, AR-регрессия, walk-forward и seasonal naive в SQL. Формулы пишете сами — без библиотек (кроме задания 7).</p>
 
-  <div class="w-py" id="py-4" data-title="1. МАЭ, РМСЕ, MAPE" data-desc="В строке 1 - фактические значения, в строке 2 - прогнозы. MAE=... RMSE=... MAPE=...% выделите один ряд (в 2-х комнатах точности)." data-stdin="100 200 300\n110 190 330">
+  <div class="w-py" id="py-4" data-title="1. MAE, RMSE, MAPE" data-desc="В 1-й строке фактические значения, во 2-й — прогнозы. Выведите одной строкой в виде «MAE=… RMSE=… MAPE=…%» (точность 2 знака)." data-stdin="100 200 300\n110 190 330">
   <script type="text/plain" class="kod">
 y = list(map(float, input().split()))
 p = list(map(float, input().split()))
@@ -924,7 +924,7 @@ mape = sum(abs(a - b) / abs(a) for a, b in zip(y, p)) / n * 100
 print(f"MAE={mae:.2f} RMSE={rmse:.2f} MAPE={mape:.2f}%")
   </script></div>
 
-  <div class="w-py" id="py-5" data-title="2 . Турнир naive и seasonal naive" data-desc="В строке 1 - сезонный период s, в строке 2 - значения train, в строке 3 - тестовые значения. Выберите МЭО обоих базовых моделей прогноза и назовите победителя (если равен seasonal naive)." data-stdin="7\n50 52 55 53 70 90 85 51 53 56 54 72 92 86\n52 54 57 55 73 93 88">
+  <div class="w-py" id="py-5" data-title="2. Турнир naive и seasonal naive" data-desc="В 1-й строке период сезона s, во 2-й — значения train, в 3-й — значения test. Выведите MAE прогнозов обеих базовых моделей и назовите победителя (при равенстве — seasonal naive). Формат как в примере." data-stdin="7\n50 52 55 53 70 90 85 51 53 56 54 72 92 86\n52 54 57 55 73 93 88">
   <script type="text/plain" class="kod">
 s = int(input())
 train = list(map(float, input().split()))
@@ -945,7 +945,7 @@ print(f"Seasonal naive MAE: {m2:.2f}")
 print("G‘olib:", "naive" if m1 < m2 else "seasonal naive")
   </script></div>
 
-  <div class="w-py" id="py-6" data-title="3 . Прогноз СЭС" data-desc="В строке 1 - α, в строке 2 - горизонт h, в строке 3 - значения. Обновьте степень начиная с l1 = y1. Степень: ... и Прогноз: ... (ценность х) на точности 2-х комнат." data-stdin="0.5\n3\n10 20 30">
+  <div class="w-py" id="py-6" data-title="3. Прогноз SES" data-desc="В 1-й строке α, во 2-й — горизонт h, в 3-й — значения. Начиная с l₁ = y₁, обновляйте уровень. «Daraja: …» и «Prognoz: …» (h значений) — точность 2 знака." data-stdin="0.5\n3\n10 20 30">
   <script type="text/plain" class="kod">
 alfa = float(input())
 h = int(input())
@@ -963,7 +963,7 @@ print(f"Daraja: {l:.2f}")
 print("Prognoz:", " ".join(f"{l:.2f}" for _ in range(h)))
   </script></div>
 
-  <div class="w-py" id="py-7" data-title="4. метод Холта (уровень + тренд)" data-desc="Начало: l = y1, b = y2 − y1; затем от t = 2 до конца: l_новое = α·y + (1−α) ((l + b), b = β ((l_новое − l) + (1−β) b. Прогноз: l + k·b, k = 1..h (2 комнаты в одном ряду)." data-stdin="0.5 0.5\n3\n10 12 14 16">
+  <div class="w-py" id="py-7" data-title="4. Метод Holt (уровень + тренд)" data-desc="В 1-й строке α и β, во 2-й — h, в 3-й — значения. Начальные: l = y₁, b = y₂ − y₁; затем от t = 2 до конца: l_yangi = α·y + (1−α)(l + b), b = β(l_yangi − l) + (1−β)b. Прогноз: l + k·b, k = 1..h (2 знака, в одной строке)." data-stdin="0.5 0.5\n3\n10 12 14 16">
   <script type="text/plain" class="kod">
 alfa, beta = map(float, input().split())
 h = int(input())
@@ -982,7 +982,7 @@ for x in xs[1:]:
 print(" ".join(f"{l + k * b:.2f}" for k in range(1, h + 1)))
   </script></div>
 
-  <div class="w-py" id="py-8" data-title="5. AR(1): наименьшие квадраты" data-desc="Выделен ряд значений. Оцените модель yt = a + b·yt−1 по парам (yt−1, yt) с помощью простых линейных регрессионных формул: b = Σ(x−x̄)(y−)/Σ(x−x̄), а = − b·x̄. a=...b=... (3 номера) и выберите следующий шаг Прогноз: ... (2 номера)." data-stdin="10 12 14 16 18">
+  <div class="w-py" id="py-8" data-title="5. AR(1): метод наименьших квадратов" data-desc="Дан ряд значений. Оцените модель yₜ = a + b·yₜ₋₁ по парам (yₜ₋₁, yₜ) формулами простой линейной регрессии: b = Σ(x−x̄)(y−ȳ)/Σ(x−x̄)², a = ȳ − b·x̄. Выведите «a=… b=…» (3 знака) и следующий шаг «Prognoz: …» (2 знака)." data-stdin="10 12 14 16 18">
   <script type="text/plain" class="kod">
 xs = list(map(float, input().split()))
 X = xs[:-1]
@@ -1001,7 +1001,7 @@ print(f"a={a:.3f} b={b:.3f}")
 print(f"Prognoz: {a + b * xs[-1]:.2f}")
   </script></div>
 
-  <div class="w-py" id="py-9" data-title="6 . Прогноз &quot; Walk-forward &quot;: МА ((к))" data-desc="В строке 1 k, в строке 2 train, в строке 3 test. Прогноз для каждой точки теста = среднее значение последнего k в истории; фактическое значение добавляется к истории после прогноза. Walk-forward MAE: ... (2 комната)." data-stdin="3\n10 12 11 13\n12 14 13">
+  <div class="w-py" id="py-9" data-title="6. Walk-forward: прогноз MA(k)" data-desc="В 1-й строке k, во 2-й — train, в 3-й — test. Для каждой точки теста прогноз = среднее последних k значений истории; после прогноза фактическое значение добавляется в историю. «Walk-forward MAE: …» (2 знака)." data-stdin="3\n10 12 11 13\n12 14 13">
   <script type="text/plain" class="kod">
 k = int(input())
 train = list(map(float, input().split()))
@@ -1022,7 +1022,7 @@ for y in test:
 print(f"Walk-forward MAE: {xato / len(test):.2f}")
   </script></div>
 
-  <div class="w-py" id="py-10" data-title="7 . АР ((p) в нумерации: lstsq" data-desc="В строке 1 - количество задержек p, в строке 2 - значения. Составьте матрицу X с колонками [1, yt−1, ..., yt−p], найдите коэффициенты np.linalg.lstsq. Коэффициенты: ... (3 комната; порядок: свободная граница, φ1 ... φp) и Прогноз: ... (следующий шаг, комната 2)." data-stdin="1\n10 12 14 16 18">
+  <div class="w-py" id="py-10" data-title="7. AR(p) в numpy: lstsq" data-desc="В 1-й строке число лагов p, во 2-й — значения. Постройте матрицу X со столбцами [1, yₜ₋₁, …, yₜ₋ₚ] и найдите коэффициенты через np.linalg.lstsq. «Koeffitsientlar: …» (3 знака; порядок: свободный член, φ₁ … φₚ) и «Prognoz: …» (следующий шаг, 2 знака)." data-stdin="1\n10 12 14 16 18">
   <script type="text/plain" class="kod">
 import numpy as np
 p = int(input())
@@ -1043,7 +1043,7 @@ oxirgi = np.concatenate([[1.0], y[::-1][:p]])
 print(f"Prognoz: {oxirgi @ w:.2f}")
   </script></div>
 
-  <div class="w-sql" data-title="8. seasonal naive в SQL и его МАЭ" data-desc="ежедневная торговля за 3 недели в торговом графике. Прогноз на каждый день по Seasonal naive (s = 7) значение 7 дней назад. Один ряд для всех дней, когда прогноз доступен: дни (число) и mae (средняя абсолютная погрешность, окруженные 2 комнатами). Совет: объедините таблицу с самим собой при условии date ((b.day, '+7 day') = a.day">
+  <div class="w-sql" data-title="8. Seasonal naive в SQL и его MAE" data-desc="В таблице savdo — дневные продажи за 3 недели. По seasonal naive (s = 7) прогноз на каждый день — значение 7 дней назад. Для всех дней, у которых есть прогноз, выведите одну строку: kunlar (их количество) и mae (средняя абсолютная ошибка, округлённая до 2 знаков). Подсказка: соедините таблицу саму с собой по условию date(b.kun, '+7 day') = a.kun.">
   <script type="text/plain" class="baza">
 CREATE TABLE savdo(kun TEXT PRIMARY KEY, summa REAL);
 INSERT INTO savdo VALUES
@@ -1067,14 +1067,14 @@ JOIN savdo b ON date(b.kun, '+7 day') = a.kun;
 <section class="sec" data-toc="Частые ошибки" data-sub="Предупреждение">
   <h2>Частые ошибки</h2>
   <div class="table-wrap"><table><thead><tr><th>Ошибка</th><th>Последствие</th><th>Правильный ответ</th></tr></thead><tbody>
-    <tr><td>Случайная смесь train/test</td><td>утечка данных, ложная высокая точность</td><td>разделение по времени, <code>TimeSeriesSplit</code></td></tr>
-    <tr><td>Комплексная модель без базовой модели</td><td>Невозможно определить значение модели</td><td>всегда naive / seasonal naive</td></tr>
-    <tr><td>Выбор параметров по тестированию</td><td>ошибка теста ниже фактической</td><td>train/validation, test один раз</td></tr>
-    <tr><td>Расчет параметров нормализации в целом ряду</td><td>загрузить в поезд будущую статистику</td><td>min/max или μ/σ только из train</td></tr>
-    <tr><td>В свойствах лага h &gt; Использовать будущую задержку в 1</td><td>оценка с фактически не имеющейся информацией</td><td>рекурсивный прогноз или лаг ≥ h</td></tr>
-    <tr><td>Смотреть только на MAPE</td><td>взрывается при близких к нулю значениях, предпочитает низкий прогноз</td><td>Вместе с MAE/RMSE, или sMAPE/MASE</td></tr>
+    <tr><td>Train/test со случайным перемешиванием</td><td>утечка данных, ложно высокая точность</td><td>разделение по времени, <code>TimeSeriesSplit</code></td></tr>
+    <tr><td>Сложная модель без базовой</td><td>невозможно понять, есть ли польза от модели</td><td>всегда сравнивать с naive / seasonal naive</td></tr>
+    <tr><td>Выбор параметров по тесту</td><td>ошибка на тесте ниже реальной</td><td>выбор по train/валидации, тест — один раз</td></tr>
+    <tr><td>Расчёт параметров нормализации по всему ряду</td><td>статистика будущего просачивается в train</td><td>min/max или μ/σ только из train</td></tr>
+    <tr><td>Использование будущих лагов в лаговых признаках при h &gt; 1</td><td>оценка на данных, которых на практике не будет</td><td>рекурсивный прогноз или lag ≥ h</td></tr>
+    <tr><td>Смотреть только на MAPE</td><td>взрывается при значениях около нуля, «предпочитает» заниженный прогноз</td><td>вместе с MAE/RMSE или sMAPE/MASE</td></tr>
   </tbody></table></div>
-  <div class="w-py" id="py-11" data-bug data-title="Прогноз дрейфа" data-desc="Метод дрифта: ŷ(k) = yn + k·(yn − y1)/(n − 1), k = 1..h. Программа должна прочитать значения h в строке 1, h в строке 2 и произвести прогноз с точностью до одной комнаты. Есть 3 ошибки." data-stdin="3\n10 14 18 22">
+  <div class="w-py" id="py-11" data-bug data-title="Bug hunt: прогноз drift" data-desc="Метод drift: ŷ(k) = yₙ + k·(yₙ − y₁)/(n − 1), k = 1..h. Программа должна прочитать h из 1-й строки и значения из 2-й и вывести прогнозы с точностью 1 знак. В ней 3 ошибки." data-stdin="3\n10 14 18 22">
   <script type="text/plain" class="kod">
 h = int(input())
 y = list(map(float, input().split()))
@@ -1102,14 +1102,14 @@ print(" ".join(natija))
   <h2>Boss level</h2>
   <div class="boss">
     <h3>Boss level: турнир моделей</h3>
-    <p>Постройте четыре модели поезда и подсчитайте тестовые МЭО. В первом ряду - сезон s, во втором - длина теста h, в третьем - целый ряд. Последнее значение h test. <span class="xp">+ 60 ОК</span></p>
+    <p>В 1-й строке период сезона s, во 2-й — длина теста h, в 3-й — весь ряд. Последние h значений — тест. Постройте модели на train и посчитайте их MAE на тесте <span class="xp">+60 XP</span></p>
     <ul>
-      <li><code>naive</code> конечная стоимость train;</li>
+      <li><code>naive</code> — последнее значение train;</li>
       <li><code>snaive</code> — <code>train[n − s + (i mod s)]</code>, i = 0..h−1;</li>
       <li><code>drift</code> — <code>train[−1] + (i+1)·(train[−1] − train[0])/(n − 1)</code>;</li>
-      <li><code>ses</code> α = 0,5, начиная с l = train[0], прогноз является последним уровнем.</li>
+      <li><code>ses</code> — α = 0.5, начиная с l = train[0], прогноз — последний уровень.</li>
     </ul>
-    <p>Для каждой модели <code>nom: MAE</code> (2-я комната в таком же порядке), <code>Лучшая модель: название</code> (равно первым в списке).</p>
+    <p>Для каждой модели — <code>nom: MAE</code> (2 знака, в этом порядке), в конце <code>Eng yaxshi model: nom</code> (при равенстве — та, что раньше в списке).</p>
     <div class="w-py" id="py-12" data-title="Турнир моделей" data-stdin="7\n7\n50 52 55 53 70 90 85 51 53 56 54 72 92 86 52 54 57 55 73 93 88" data-rows="16">
     <script type="text/plain" class="kod">
 s = int(input())
@@ -1140,18 +1140,18 @@ for nom, p in prog.items():
     print(f"{nom}: {natija[nom]:.2f}")
 print("Eng yaxshi model:", min(natija, key=natija.get))
     </script></div>
-    <p class="muted" style="margin-bottom:0">Расширение (необязательно): добавьте HoltWinters в турнир и вычислите средний MAE с rolling origin (3 точки пересечения) вместо одного теста.</p>
+    <p class="muted" style="margin-bottom:0">Расширение (по желанию): добавьте в турнир Holt–Winters и вместо одного теста посчитайте средний MAE с помощью rolling origin (3 точки отсечения).</p>
   </div>
 </section>
 
 <section class="sec" data-toc="Закрепление" data-sub="Упражнения">
   <h2>Закрепление</h2>
   <div class="minut"><h4>// ЗАПОМНИТЕ ЗА 1 МИНУТУ</h4><ol>
-    <li>Разделение по времени; тест только для окончательной оценки.</li>
-    <li>Базовая линия: наивная, сезонная наивность, дрейф, средняя.</li>
-    <li>SES уровень; Holt + тренд; HoltWinters + сезон (выбирается в α, β, γ train).</li>
-    <li>Лаг регрессия: характеристики только прошлого; AR ((p) наименьшие квадраты.</li>
-    <li>MAE (в совокупности), RMSE (большие ошибки), MAPE (процент, рискованный в y≈0); walk-forward честная оценка.</li>
+    <li>Разделение по времени; тест — только для финальной оценки.</li>
+    <li>Базовая линия: naive, seasonal naive, drift, среднее.</li>
+    <li>SES — уровень; Holt — + тренд; Holt–Winters — + сезонность (α, β, γ подбираются на train).</li>
+    <li>Лаговая регрессия: признаки только из прошлого; AR(p) — метод наименьших квадратов.</li>
+    <li>MAE (в единицах ряда), RMSE (крупные ошибки), MAPE (проценты, опасен при y≈0); walk-forward — честная оценка.</li>
   </ol></div>
   <div class="hayot">
     <div><span class="e">:ik-savat:</span><b>Korzinka / Makro</b>Ежедневный прогноз — объём заказа хлеба, молока и фруктов на завтра для каждого филиала.</div>
@@ -1159,7 +1159,7 @@ print("Eng yaxshi model:", min(natija, key=natija.get))
     <div><span class="e">:ik-avtobus:</span><b>Транспорт</b>Прогноз пассажиропотока на остановках — корректировка расписания автобусов и поездов.</div>
   </div>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"Какая базовая модель лучше всего подходит для ежедневного ряда с сильной недельной сезонностью?","o":["Seasonal naive (s = 7)","Naive","Среднее","Drift"],"a":0,"e":"Автоматически сохраняет сезонный рисунок того же дня прошлой недели."},
+  [{"q":"Какая базовая модель лучше всего подходит для ежедневного ряда с сильной недельной сезонностью?","o":["Seasonal naive (s = 7)","Naive","Средне","Drift"],"a":0,"e":"Автоматически сохраняет сезонный рисунок того же дня прошлой недели."},
    {"q":"SES da α = 0.4, l = 50, yangi y = 60. Yangi daraja?","o":["54","56","55","60"],"a":0,"e":"0.4·60 + 0.6·50 = 24 + 30 = 54."},
    {"q":"Что определяет параметр γ в HoltWinters?","o":["Скорость обновления сезонного компонента","Trendni","Darajani","Gorizontni"],"a":0,"e":"α уровень, β тренд, γ сезон."},
    {"q":"Ошибки: 2, −2, 2, −2.","o":["2 va 2","0 va 2","2 va 4","0 va 0"],"a":0,"e":"Mutlaq xatolar bir xil bo‘lganda MAE = RMSE."},
@@ -1170,21 +1170,21 @@ print("Eng yaxshi model:", min(natija, key=natija.get))
 <section class="sec" data-toc="Контрольные вопросы" data-sub="Вопросы и ответы">
   <h2>Контрольные вопросы</h2>
   <div class="qa-list">
-    <details class="qa"><summary>Как разделить временной ряд на train/test и почему?</summary><p>Время: последняя точка h test. Смешивание приводит к смешению данных: модель видит будущие соседние точки, и ошибка искусственно опускается.</p></details>
-    <details class="qa"><summary>Зачем нужны базовые модели?</summary><p>Для измерения выгоды любой сложной модели: наивная, сезонная наивность, средняя, дрейф.</p></details>
-    <details class="qa"><summary>Чем отличаются SES, Holt и HoltWinters?</summary><p>SES только уровень (прямой прогноз); Holt уровень + линейный тренд; HoltWinters уровень + тренд + сезонная составляющая.</p></details>
-    <details class="qa"><summary>Как работает SES, если параметр α больше или меньше?</summary><p>Большая α имеет больший вес, быстро адаптируется к последним наблюдениям, чувствительна к шуму (α = 1 naive).</p></details>
-    <details class="qa"><summary>Как построить регрессию, основанную на свойствах лага?</summary><p>Для каждой строки принимаются прошлые значения (lag1, lag7), календарные (день недели, месяц, праздник) и трендовые характеристики; цель текущее значение.</p></details>
-    <details class="qa"><summary>Преимущества и недостатки MAE, RMSE и MAPE?</summary><p>MAE понятен, устойчив. RMSE наказывает за большие ошибки, но чувствителен к отклонениям (outliers). MAPE не масштабируется, легко сравнивать различные ряды, но неустойчив и асимметричен при y ≈ 0.</p></details>
-    <details class="qa"><summary>Как работает валидация ходового происхождения?</summary><p>Принимается несколько точек пересечения; в каждой из них модель считывается только на основе предыдущих данных, прогнозируется следующий шаг h; ошибки усредняются.</p></details>
-    <details class="qa"><summary>Когда лучше выбрать ARIMA, Prophet и LSTM?</summary><p>АРИМА одно, стационаризируемое рядовое число с четкой структурой автокорреляции. Пророк ежедневные бизнес-ряды, несколько сезонных и праздничных дней. LSTM очень много рядов и длинная история сложных нелинейных связей; когда информации мало простые методы часто лучше.</p></details>
+    <details class="qa"><summary>Как нужно делить временной ряд на train/test и почему?</summary><p>По времени: последние h точек — тест. Перемешивание ведёт к утечке данных: модель видит соседние будущие точки, и ошибка получается искусственно низкой.</p></details>
+    <details class="qa"><summary>Зачем нужны базовые модели? Перечислите их.</summary><p>Чтобы измерить пользу любой сложной модели. Naive, seasonal naive, среднее, drift.</p></details>
+    <details class="qa"><summary>Чем отличаются друг от друга SES, Holt и Holt–Winters?</summary><p>SES — только уровень (плоский прогноз); Holt — уровень + линейный тренд; Holt–Winters — уровень + тренд + сезонная компонента.</p></details>
+    <details class="qa"><summary>Как работает SES при большом или малом параметре α?</summary><p>Большое α — большой вес последних наблюдений, быстро адаптируется, чувствительно к шуму (α = 1 — это naive). Малое α — долгая память, гладко, но поздняя реакция на изменения.</p></details>
+    <details class="qa"><summary>Как строится регрессия на лаговых признаках?</summary><p>Для каждой строки в качестве признаков берутся прошлые значения (lag1, lag7), календарь (день недели, месяц, праздник) и тренд; цель — текущее значение. Обучается любой регрессор (линейный, градиентный бустинг).</p></details>
+    <details class="qa"><summary>Каковы достоинства и недостатки MAE, RMSE и MAPE?</summary><p>MAE — понятна и робастна. RMSE — штрафует крупные ошибки, но чувствительна к выбросам (outliers). MAPE — не зависит от масштаба, удобно сравнивать разные ряды, но неустойчива при y ≈ 0 и асимметрична.</p></details>
+    <details class="qa"><summary>Как работает walk-forward (rolling origin) валидация?</summary><p>Берётся несколько точек отсечения; в каждой модель обучается только на предшествующих данных и прогнозирует следующие h шагов; ошибки усредняются.</p></details>
+    <details class="qa"><summary>Когда целесообразно выбирать ARIMA, Prophet и LSTM?</summary><p>ARIMA — один ряд, приводимый к стационарному, с ясной структурой автокорреляции. Prophet — дневные бизнес-ряды, несколько сезонностей и праздники. LSTM — очень много рядов и длинная история, сложные нелинейные зависимости; если данных мало, простые методы часто лучше.</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Самостоятельная работа" data-sub="Задание">
   <h2>Самостоятельная работа</h2>
-  <p>Тема самостоятельного образования в программе предмета: <b>Нейронные сети и их роль в data mining. Применение регрессионного анализа в data mining и моделирование.</b> (5 часов).</p>
-  <p>Постройте систему прогнозирования для ряда вашего варианта: (1) базовые модели; (2) HoltWinters (с параметрами , выбранными в train); (3) с лагом <b>регрессия</b> модель (LinearRegression или Ridge); (4) маленькая нейронная сеть в вашем компьютере<code>sklearn.neural_network.MLPRegressor</code> Сравните все модели с MAE, RMSE, MAPE по ходу вперед и примите решение о том, когда нейронная сеть может принести пользу.</p>
+  <p>Тема самостоятельной работы из программы дисциплины: <b>«Нейронные сети и их роль в data mining. Применение регрессионного анализа в data mining и разработка модели.»</b> (5 часов).</p>
+  <p>Постройте систему прогнозирования для ряда своего варианта: (1) базовые модели; (2) Holt–Winters (параметры подобраны на train); (3) <b>регрессионная</b> модель с лаговыми признаками (LinearRegression или Ridge); (4) на вашем компьютере — небольшая нейронная сеть (<code>sklearn.neural_network.MLPRegressor</code> или Keras LSTM) на тех же лаговых признаках. Сравните все модели по MAE, RMSE, MAPE с помощью walk-forward и напишите вывод о том, когда нейронная сеть даёт пользу.</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
   ["Корзинка: ежедневная торговля, 14-дневный горизонт, недельная сезонность.",
    "Toshkent metrosi: bekatning soatlik yo‘lovchilar soni, 24 soatlik gorizont (s = 24).",
@@ -1201,23 +1201,23 @@ print("Eng yaxshi model:", min(natija, key=natija.get))
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
-    <tr><td>Распределение по времени и базовые модели верны</td><td>1</td></tr>
-    <tr><td>HoltWinters и регрессионная модель встроены, параметры выбраны честно</td><td>2</td></tr>
-    <tr><td>Сравнение с моделью нейронной сети (walk-forward, 3 метрики)</td><td>1</td></tr>
-    <tr><td>Графики и обоснованные выводы (какая модель, почему)</td><td>1</td></tr>
+    <tr><td>Разделение по времени и базовые модели выполнены верно</td><td>1</td></tr>
+    <tr><td>Построены модели Holt–Winters и регрессии, параметры подобраны честно</td><td>2</td></tr>
+    <tr><td>Сравнение с нейросетевой моделью (walk-forward, 3 метрики)</td><td>1</td></tr>
+    <tr><td>Графики и обоснованный вывод (какая модель и почему)</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Итоги" data-sub="Завершение">
   <h2>Итоги</h2>
   <div class="takeaways">
-    <div><b>Разделение по времени</b>Никаких вмешательств; тест представляет будущее.</div>
-    <div><b>Базовая линия</b>Seasonal naive является первым конкурентом любой модели.</div>
-    <div><b>Экспоненциальная шлифовка</b>SES → Holt → HoltWinters: уровень, тренд, сезон.</div>
-    <div><b>Регрессия</b>Характеристики лага и календаря превращают прогнозирование в контролируемое обучение.</div>
-    <div><b>Метрики</b>MAE, RMSE, MAPE каждый отвечает на другой вопрос.</div>
-    <div><b>Целевая оценка</b>Параметры на тренажере, окончательная оценка - в ходу.</div>
-    <div><b>Сложные модели</b>АРИМА, Пророк, LSTM только когда доказано, что они лучше базовой.</div>
+    <div><b>Разделение по времени</b>Без перемешивания; тест представляет будущее.</div>
+    <div><b>Базовая линия</b>Seasonal naive — первый соперник любой модели.</div>
+    <div><b>Экспоненциальное сглаживание</b>SES → Holt → Holt–Winters: уровень, тренд, сезонность.</div>
+    <div><b>Регрессия</b>Лаговые и календарные признаки превращают прогнозирование в обучение с учителем.</div>
+    <div><b>Метрики</b>MAE, RMSE, MAPE — каждая отвечает на свой вопрос.</div>
+    <div><b>Честная оценка</b>Параметры — на train, финальная оценка — на walk-forward.</div>
+    <div><b>Сложные модели</b>ARIMA, Prophet, LSTM — только когда доказано, что они лучше базовой линии.</div>
   </div>
 </section>
 <section class="final" id="natija">

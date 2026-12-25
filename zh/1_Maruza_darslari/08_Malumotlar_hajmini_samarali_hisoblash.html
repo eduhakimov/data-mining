@@ -637,18 +637,18 @@ code{color:var(--accent)}
   <div class="meta">
     <span class="chip">:ik-kitob: <b>讲座 8</b></span>
     <span class="chip">⏱ <b>2 学时（80 分钟）</b></span>
-    <span class="chip">:ik-baza: <b>SQL 与 Python</b> · 在浏览器中</span>
+    <span class="chip">:ik-baza: <b>SQL 和 Python</b> · 在浏览器中</span>
     <span class="chip">⚡ 不必全算，只算需要的</span>
   </div>
   <div class="num">08</div>
 </header>
-<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将…</h4><ul class="clean"><li>计算 n 维立方体中的方体数和单元格数，并解释“维度灾难”和稀疏性（sparsity）问题</li><li>比较完全、部分和零物化，以及冰山、闭立方体（closed cube）和立方体外壳（shell）方法</li><li>区分顶点方体与基本方体，并解释自顶向下和自底向上的计算顺序</li><li>手工执行 BUC 算法，并展示按 min_sup 剪枝（pruning）分块是如何工作的</li><li>用 SQL（HAVING）和 Python 计算冰山立方体</li><li>用 HRU 贪心算法在方体格中选择要物化的视图</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>减小立方体体积的方法</li><li>Apex Cuboid与BUC算法基础</li><li>Iceberg与lattice模型</li></ol></div></div><div class="pyto"><p>矿工不会筛遍整座山——他们只挖含金的矿层。立方体也一样：不必计算“罕见”的单元格（例如只有 1 笔购买的组合）。冰山立方体正是这个思路。</p></div></section>
+<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将能够…</h4><ul class="clean"><li>计算 n 维立方体中的方体数和单元格数，并解释“维度灾难”和稀疏性（sparsity）问题</li><li>比较完全、部分和零物化，以及冰山、闭立方体（closed cube）和立方体外壳（shell）方法</li><li>区分顶点方体与基本方体，并解释自顶向下和自底向上的计算顺序</li><li>手工执行 BUC 算法，并展示按 min_sup 剪枝（pruning）分块是如何工作的</li><li>用 SQL（HAVING）和 Python 计算冰山立方体</li><li>用 HRU 贪心算法在方体格中选择要物化的视图</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>减小立方体体积的方法</li><li>Apex Cuboid与BUC算法基础</li><li>Iceberg与lattice模型</li></ol></div></div><div class="pyto"><p>矿工不会筛遍整座山——他们只挖含金的矿层。立方体也一样：不必计算“罕见”的单元格（例如只有 1 笔购买的组合）。冰山立方体正是这个思路。</p></div></section>
 <div class="hook"><b class="q">为什么 Excel 的“数据透视表”在 100 000 行时就卡住，而数据仓库能处理数十亿行？</b><p>每次你在仪表板上点击筛选，系统本可以重新汇总数百万行事实数据。但答案一秒钟就出来了——因为最常被请求的聚合是<b>预先计算好的</b>。问题在于：该算哪些？全部计算，磁盘和加载时间都不够；一个都不算，查询又很慢。这种平衡正是立方体计算的核心问题。</p></div>
 
 <section class="sec" data-toc="关键术语" data-sub="术语表">
   <h2>关键术语</h2>
   <p class="lead-p">先自己回忆一下术语的含义，再点击卡片核对。</p>
-  <div class="w-flip" data-title="10个基本术语"><script type="application/json">
+  <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
    {"t":"Materializatsiya (materialization)","d":"预先计算聚合（方体）并以表的形式存储。可以是完全、部分或零物化。"},
    {"t":"基本方体（base cuboid）","d":"按所有维度划分的最详细的方体。其余所有方体都可以由它计算得出。"},
@@ -715,7 +715,7 @@ print(f"Iceberg (min_sup={MIN_SUP}) to‘liq kubning {jami_ice / jami_hay:.1%} q
 
   <h3>缩小立方体体积的策略</h3>
   <div class="table-wrap"><div class="cap">表 8.2. 主要方法</div>
-  <table><thead><tr><th>方法</th><th>思路</th><th>适用场景</th></tr></thead><tbody>
+  <table><thead><tr><th>方法</th><th>思路</th><th>适用场合</th></tr></thead><tbody>
     <tr><td><b>零物化</b></td><td>不预先计算任何内容，每个查询都从基础数据出发</td><td>数据量小、速度极快的列式仓库</td></tr>
     <tr><td><b>完全物化</b></td><td>计算所有方体</td><td>维度少（3–5 个）、基数低</td></tr>
     <tr><td><b>部分物化</b></td><td>只选择有用的方体（HRU 贪心，依据查询统计）</td><td>实践中的主要做法</td></tr>
@@ -1048,7 +1048,7 @@ HAVING COUNT(*) >= 2;
   ["Uzum Market：日 × 卖家 × 商品 × 州 × 配送方式","Korzinka：小时 × 商店 × 商品 × 促销","Payme：日 × 服务商 × 地区 × 渠道 × 设备类型","Humo：日 × 银行 × MCC × 地区 × 卡类型","Toshkent 地铁：小时 × 站点 × 线路 × 支付方式","hh.uz: oy × soha × shahar × tajriba × ish shakli","大学：学期 × 院系 × 班级 × 课程 × 成绩类型","my.gov.uz: kun × xizmat × hudud × kanal × holat","综合诊所：日期 × 科室 × 医生 × 诊断 × 年龄组","移动运营商：小时 × 资费 × 地区 × 服务 × 设备","Makro：周 × 仓库 × 供应商 × 类别","出租车：小时 × 区 × 费率 × 支付方式 × 天气"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
-  <table><thead><tr><th>标准</th><th>分数</th></tr></thead><tbody>
+  <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
     <tr><td>方体数和单元格数计算正确</td><td>1</td></tr>
     <tr><td>稀疏性与冰山实验结果列表</td><td>1</td></tr>
     <tr><td>BUC 顺序实验与结论</td><td>1</td></tr>
@@ -1067,7 +1067,7 @@ HAVING COUNT(*) >= 2;
     <div><b>顶点与基本方体</b>格的两个极点：总计和最详细的方体。</div>
     <div><b>BUC</b>从顶点分块并反单调剪枝；维度顺序很重要。</div>
     <div><b>Lattice + HRU</b>贪心选择收益最大的视图，保证 ≥ 63%。</div>
-    <div><b>其他方法</b>闭立方体、shell fragments、稀疏存储、近似计算。</div>
+    <div><b>其他方法</b>闭合立方体、shell fragments、稀疏存储、近似计算。</div>
   </div>
 </section>
 <section class="final" id="natija">

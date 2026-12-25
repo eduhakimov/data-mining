@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/11_Malumotlarni_tasniflash_Decision_Tree_va_K_Nearest_Neighbors.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/11_Malumotlarni_tasniflash_Decision_Tree_va_K_Nearest_Neighbors.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/11_Malumotlarni_tasniflash_Decision_Tree_va_K_Nearest_Neighbors.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/11_Malumotlarni_tasniflash_Decision_Tree_va_K_Nearest_Neighbors.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/11_Malumotlarni_tasniflash_Decision_Tree_va_K_Nearest_Neighbors.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A11", "kind": "amaliy", "num": 11, "prog": "dwdm", "title": "Классификация данных: алгоритмы Decision Tree и K-Nearest Neighbors", "lead": "Сегодня вручную построим два «классических» классификатора. <b>Дерево решений</b> — цепочка вопросов, разделяющая заявки на рассрочку Uzum Nasiya на «да/нет»: посчитаем энтропию, Джини и прирост информации и сами «вырастим» дерево. <b>K ближайших соседей</b> — оценка транзакции Payme голосами соседей: расстояние, выбор k и нормализация.", "duration": "2 академических часа (80 минут)", "goals": ["Вы можете рассчитать энтропию и индекс Джини для распределения классов .", "Вы можете вычислить информационную прибыль атрибута и выбрать наилучшее распределение.", "Вы можете найти наилучший порог для количественного атрибута по Гинни", "Вы можете создавать дерево решений вручную и на Python , как ID3", "Вы можете написать классификатор K-NN без библиотеки и проанализировать влияние k и расстояния.", "Вы можете настроить и интерпретировать результаты DecisionTreeClassifier и KNeighborsClassifier в sklearn"], "plan": ["Классификация данных: алгоритмы Decision Tree и K-Nearest Neighbors"], "file": "11_Malumotlarni_tasniflash_Decision_Tree_va_K_Nearest_Neighbors.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A11", "kind": "amaliy", "num": 11, "prog": "dwdm", "title": "Классификация данных: алгоритмы Decision Tree и K-Nearest Neighbors", "lead": "Сегодня вручную построим два «классических» классификатора. <b>Дерево решений</b> — цепочка вопросов, разделяющая заявки на рассрочку Uzum Nasiya на «да/нет»: посчитаем энтропию, Джини и прирост информации и сами «вырастим» дерево. <b>K ближайших соседей</b> — оценка транзакции Payme голосами соседей: расстояние, выбор k и нормализация.", "duration": "2 академических часа (80 минут)", "goals": ["вычислять энтропию и индекс Джини для распределения классов", "вычислять прирост информации (information gain) атрибута и выбирать лучшее разбиение", "находить по Джини лучший порог (threshold) для числового атрибута", "строить дерево решений вручную и на Python на основе идеи ID3", "писать классификатор K-NN без библиотек и анализировать влияние k и расстояния", "правильно настраивать DecisionTreeClassifier и KNeighborsClassifier из sklearn и объяснять их результаты"], "plan": ["Классификация данных: алгоритмы Decision Tree и K-Nearest Neighbors"], "file": "11_Malumotlarni_tasniflash_Decision_Tree_va_K_Nearest_Neighbors.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Содержание"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>Хранилища данных и интеллектуальный анализ данных</span></a>
@@ -642,8 +642,8 @@ code{color:var(--accent)}
   </div>
   <div class="num">11</div>
 </header>
-<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы…</h4><ul class="clean"><li>Вы можете рассчитать энтропию и индекс Джини для распределения классов .</li><li>Вы можете вычислить информационную прибыль атрибута и выбрать наилучшее распределение.</li><li>Вы можете найти наилучший порог для количественного атрибута по Гинни</li><li>Вы можете создавать дерево решений вручную и на Python , как ID3</li><li>Вы можете написать классификатор K-NN без библиотеки и проанализировать влияние k и расстояния.</li><li>Вы можете настроить и интерпретировать результаты DecisionTreeClassifier и KNeighborsClassifier в sklearn</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Классификация данных: алгоритмы Decision Tree и K-Nearest Neighbors</li></ol></div></div><div class="pyto"><p>Дерево решений работает по принципу "Спроси первым самый важный вопрос", в то время как K-NN не строит модели, а "слушает" ученика: он запоминает все примеры и рассчитывает только тогда, когда приходит вопрос.</p></div></section>
-<div class="hook"><b class="q">Как банк может сказать вам, что срочная оплата подтверждена за 3 секунды?</b><p>За этим заявлением стоит не человек, <b>классификатор</b> Сегодня мы запишем их с нуля и посмотрим, какой из них лучше, чтобы увидеть на собственном опыте.</p></div>
+<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы сможете…</h4><ul class="clean"><li>вычислять энтропию и индекс Джини для распределения классов</li><li>вычислять прирост информации (information gain) атрибута и выбирать лучшее разбиение</li><li>находить по Джини лучший порог (threshold) для числового атрибута</li><li>строить дерево решений вручную и на Python на основе идеи ID3</li><li>писать классификатор K-NN без библиотек и анализировать влияние k и расстояния</li><li>правильно настраивать DecisionTreeClassifier и KNeighborsClassifier из sklearn и объяснять их результаты</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Классификация данных: алгоритмы Decision Tree и K-Nearest Neighbors</li></ol></div></div><div class="pyto"><p>Дерево решений работает по принципу «сначала задай самый информативный вопрос». А K-NN вообще не строит модель — это «ленивый» ученик: он запоминает все примеры и считает только тогда, когда приходит вопрос.</p></div></section>
+<div class="hook"><b class="q">Как банк за 3 секунды отвечает вам «рассрочка одобрена»?</b><p>За заявкой стоит не человек, а <b>классификатор</b>: либо цепочка вопросов «Какой доход? Есть ли стаж? Есть ли другие долги?» (дерево решений), либо голос соседей «а как раньше платили похожие клиенты?» (K-NN). Сегодня мы напишем оба с нуля и своими глазами увидим, когда какой лучше.</p></div>
 
 <section class="sec" data-toc="Ключевые понятия" data-sub="Глоссарий">
   <h2>Ключевые понятия</h2>
@@ -663,20 +663,20 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Теоретическая справка" data-sub="Повторение">
   <h2>Теоретическая справка</h2>
-  <p>Основные данные 14 заявок, поступивших в Uzum Nasiya (искусственные, учебные). <b>доходы</b> (низкий / средний / высокий), <b>возраст 1</b> группа (молодые / средние / пожилые), <b>рабочий</b> стаж (есть / нет), другой актив <b>долг</b> (есть / нет). Класс <b>утверждение</b> (да / нет). В коде вместо не , чтобы не создавать проблем с буквой <code>yoq</code>, вместо среднего <code>orta</code> "Объявление о регистрации"</p>
-  <div class="table-wrap"><div class="cap">Таблица 11.1 . Заявления Узум Насий (учебный сборник)</div>
+  <p>Наши основные данные — 14 заявок в Uzum Nasiya (синтетические, для учебных целей). Атрибуты: <b>daromad</b> (доход: низкий / средний / высокий), <b>yosh</b> (возрастная группа: молодой / средний / старший), <b>ish</b> (стаж работы: есть / нет), <b>qarz</b> (другой активный долг: есть / нет). Класс — <b>tasdiq</b> (одобрение: да / нет). Чтобы узбекские буквы не создавали проблем в коде, вместо «yo‘q» пишется <code>yoq</code>, а вместо «o‘rta» — <code>orta</code>.</p>
+  <div class="table-wrap"><div class="cap">Таблица 11.1. Заявки Uzum Nasiya (обучающая выборка)</div>
   <table><thead><tr><th>№</th><th>daromad</th><th>yosh</th><th>ish</th><th>qarz</th><th>tasdiq</th><th>№</th><th>daromad</th><th>yosh</th><th>ish</th><th>qarz</th><th>tasdiq</th></tr></thead><tbody>
     <tr><td>1</td><td>низкий</td><td>yosh</td><td>нет</td><td>нет</td><td>нет</td><td>8</td><td>низкий</td><td>средний</td><td>нет</td><td>нет</td><td>нет</td></tr>
-    <tr><td>2</td><td>низкий</td><td>yosh</td><td>нет</td><td>bor</td><td>нет</td><td>9</td><td>низкий</td><td>большой</td><td>bor</td><td>нет</td><td>ha</td></tr>
+    <tr><td>2</td><td>низкий</td><td>yosh</td><td>нет</td><td>bor</td><td>нет</td><td>9</td><td>низкий</td><td>большая</td><td>bor</td><td>нет</td><td>ha</td></tr>
     <tr><td>3</td><td>высокий</td><td>yosh</td><td>нет</td><td>нет</td><td>ha</td><td>10</td><td>средний</td><td>средний</td><td>bor</td><td>нет</td><td>ha</td></tr>
     <tr><td>4</td><td>средний</td><td>средний</td><td>нет</td><td>нет</td><td>ha</td><td>11</td><td>низкий</td><td>средний</td><td>bor</td><td>bor</td><td>ha</td></tr>
-    <tr><td>5</td><td>средний</td><td>большой</td><td>bor</td><td>нет</td><td>ha</td><td>12</td><td>высокий</td><td>средний</td><td>нет</td><td>bor</td><td>ha</td></tr>
-    <tr><td>6</td><td>средний</td><td>большой</td><td>bor</td><td>bor</td><td>нет</td><td>13</td><td>высокий</td><td>yosh</td><td>bor</td><td>нет</td><td>ha</td></tr>
-    <tr><td>7</td><td>высокий</td><td>большой</td><td>bor</td><td>bor</td><td>ha</td><td>14</td><td>средний</td><td>средний</td><td>нет</td><td>bor</td><td>нет</td></tr>
+    <tr><td>5</td><td>средний</td><td>большая</td><td>bor</td><td>нет</td><td>ha</td><td>12</td><td>высокий</td><td>средний</td><td>нет</td><td>bor</td><td>ha</td></tr>
+    <tr><td>6</td><td>средний</td><td>большая</td><td>bor</td><td>bor</td><td>нет</td><td>13</td><td>высокий</td><td>yosh</td><td>bor</td><td>нет</td><td>ha</td></tr>
+    <tr><td>7</td><td>высокий</td><td>большая</td><td>bor</td><td>bor</td><td>ha</td><td>14</td><td>средний</td><td>средний</td><td>нет</td><td>bor</td><td>нет</td></tr>
   </tbody></table></div>
   <div class="grid c2">
-    <div class="card"><h4 style="margin-top:0">Пример энтропии</h4><p>Девять - да, пять - нет: <code>H = −(9/14)log₂(9/14) − (5/14)log₂(5/14) ≈ 0.940</code>. по доходам: низкий (2 да, 3 нет) → 0,971; средний (3, 2) → 0,971; высокий (4, 0) → 0. <b>IG = 0.940 - 0.694 = 0.247</b>.</p></div>
-    <div class="card"><h4 style="margin-top:0">Пример K-NN</h4><p>Новая транзакция: 3 ближайших соседа обыкновенный, непростой, простой. Результат при k = 3 <b>простой</b> (2:1) при k = 1 решает только ближайший сосед очень чувствителен к шуму. если k слишком большое класс большинства побеждает повсюду.</p></div>
+    <div class="card"><h4 style="margin-top:0">Пример энтропии</h4><p>9 «да» и 5 «нет»: <code>H = −(9/14)log₂(9/14) − (5/14)log₂(5/14) ≈ 0.940</code>. Разобьём по доходу: низкий (2 да, 3 нет) → 0.971; средний (3, 2) → 0.971; высокий (4, 0) → 0. Среднее: (5·0.971 + 5·0.971 + 4·0)/14 ≈ 0.694. <b>IG = 0.940 − 0.694 = 0.247</b>.</p></div>
+    <div class="card"><h4 style="margin-top:0">Пример K-NN</h4><p>Новая транзакция: 3 ближайших соседа — «обычная», «мошенническая», «обычная». При k = 3 результат — <b>обычная</b> (2:1). При k = 1 решает только самый близкий сосед — очень чувствительно к шуму. Если k очень большое — везде побеждает класс большинства.</p></div>
   </div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
   [{"s":"У узла, имеющего только один класс, энтропия равна 0.","a":true,"e":"p = 1 uchun −1·log₂1 = 0. Bu toza barg."},
@@ -688,10 +688,10 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Decision Tree и K-NN" data-sub="Тема 11.1">
   <h2>Классификация данных: алгоритмы Decision Tree и K-Nearest Neighbors</h2>
-  <p class="lead-p">Пять типовых заданий: (1) симулятор построения дерева; (2) энтропия и IG в Python; (3) DecisionTreeClassifier с выводом древа в виде текста; (4) K-NN симулятор; (5) K-NN, нормализация и выбор k с выводом.</p>
+  <p class="lead-p">Пять образцовых заданий: (1) симулятор построения дерева; (2) энтропия и IG на Python; (3) sklearn DecisionTreeClassifier и вывод дерева в текстовом виде; (4) симулятор K-NN; (5) sklearn K-NN, нормализация и выбор k.</p>
 
-  <h3>Типовое задание No 1 - Садите дерево сами</h3>
-  <p><b>Условие:</b> На каждом узле симулятор показывает качество деления (уменьшение ИГ или Гини) для всех атрибутов. Нажмите на кнопку атрибута, чтобы разделить узел. Сначала выберите лучший, затем сознательно сравните худший с тем, как дерево углубляется.</p>
+  <h3>Образцовое задание 1. Вырастите дерево сами</h3>
+  <p><b>Условие:</b> В каждом узле симулятор показывает качество разбиения (IG или уменьшение Джини) для всех атрибутов. Нажмите кнопку атрибута, чтобы разбить узел. Сначала выберите лучший, затем намеренно плохой — сравните, насколько глубже станет дерево. «Авто» — жадный (greedy) выбор ID3.</p>
   <div class="card" id="a11-dt">
     <style>
       #a11-dt .a11-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
@@ -707,7 +707,7 @@ code{color:var(--accent)}
     </style>
     <h4 style="margin-top:0">:ik-daraxt: Конструктор дерева решений</h4>
     <div class="a11-top">
-      <span>Критерий:</span><button class="btn sm primary" type="button" data-k="ent">Энтропия / ИГ</button><button class="btn sm" type="button" data-k="gini">Гвинея</button>
+      <span>Критерий:</span><button class="btn sm primary" type="button" data-k="ent">Энтропия / IG</button><button class="btn sm" type="button" data-k="gini">Джини</button>
       <button class="btn sm a11-auto" type="button">Авто (ID3)</button><button class="btn sm a11-reset" type="button">Заново</button>
     </div>
     <div class="a11-tree"></div>
@@ -750,15 +750,15 @@ code{color:var(--accent)}
     root=node(R,[],''); draw();
   })();
   </script>
-  <div class="callout note"><span class="ct">Понаблюдайте</span><p>В корне самый высокий доход IG (0.247), верхняя ветвь сразу становится чистым листом. нижняя ветвь лучше всего отвечает на вопрос о стаже работы, средняя ветвь - долгу. Результат: 5 листьев, глубина 2, 14/14 в учебном наборе. Если вы выбрали солнце на корне, дерево углубится и увеличит количество листьев это более сложная и обычно хуже обобщающая модель.</p></div>
+  <div class="callout note"><span class="ct">Понаблюдайте</span><p>В корне наибольший IG даёт доход (0.247), а ветвь «высокий» сразу становится чистым листом. В ветви «низкий» лучший вопрос — стаж работы, в ветви «средний» — долг. Итог: 5 листьев, глубина 2, на обучающей выборке 14/14. Если в корне выбрать возраст, дерево станет глубже и листьев будет больше — это более сложная модель, которая обычно хуже обобщает.</p></div>
 
-  <h3>Примерная задача 2 . Энтропия и IG в Python</h3>
+  <h3>Образцовое задание 2. Энтропия и IG на Python</h3>
   <ol class="steps">
-    <li><div class="st-title">Энтропическая функция</div><p>Доля каждого класса для p <code>−p·log₂p</code>; если p = 0, то вклад 0 (не считать 0·log0!).</p></li>
-    <li><div class="st-title">Разделение</div><p>Мы группируем ряд по значениям атрибутов, взвешивая энтропию каждой из групп в зависимости от ее величины.</p></li>
-    <li><div class="st-title">Выбор</div><p>IG - самый большой атрибут root. C4.5 использует gain ratio = IG / SplitInfo для присвоения штрафа многозначным атрибутам.</p></li>
+    <li><div class="st-title">Функция энтропии</div><p>Для каждой доли класса p — <code>−p·log₂p</code>; при p = 0 вклад равен 0 (0·log0 вычислять нельзя!).</p></li>
+    <li><div class="st-title">Разделение</div><p>Группируем строки по значениям атрибута и взвешиваем энтропию каждой группы её долей.</p></li>
+    <li><div class="st-title">Выбор</div><p>Атрибут с наибольшим IG — корень. Чтобы «штрафовать» многозначные атрибуты, C4.5 использует gain ratio = IG / SplitInfo.</p></li>
   </ol>
-  <div class="w-py" id="py-1" data-title="Пример 2: IG и gain ratio" data-trace data-desc="Следите за кодом шаг за шагом или выполняйте его прямо.">
+  <div class="w-py" id="py-1" data-title="Пример 2: IG и gain ratio" data-trace data-desc="Проследите за кодом по шагам или сразу запустите.">
   <script type="text/plain" class="kod">
 from math import log2
 A = ["daromad", "yosh", "ish", "qarz"]
@@ -783,9 +783,9 @@ for i, a in enumerate(A):
     print(f"{a:8} IG = {H(R) - qol:.3f}   gain ratio = {(H(R) - qol) / split:.3f}")
   </script></div>
 
-  <h3>Примерное задание 3 классное: DecisionTreeClassifier</h3>
-  <p>древесина склерн (CART) использует только числовые символы и <b>двойные</b> работает с разделениями, поэтому категориальные атрибуты преобразуются в одно-горячие столбцы. <code>export_text</code> дает нам текст в виде дерева, <code>feature_importances_</code> общий вклад каждого знака.</p>
-  <div class="w-py" id="py-2" data-title="Образец 3: Дерево CART" data-desc="Загрузка sklearn и pandas (медленно в первый раз). max_depth 1, 2, None">
+  <h3>Образцовое задание 3. sklearn: DecisionTreeClassifier</h3>
+  <p>Дерево sklearn (CART) работает только с числовыми признаками и <b>бинарными</b> разбиениями, поэтому категориальные атрибуты превращают в one-hot столбцы. <code>export_text</code> выдаёт дерево в текстовом виде, <code>feature_importances_</code> — общий вклад каждого признака.</p>
+  <div class="w-py" id="py-2" data-title="Пример 3: дерево CART" data-desc="Загружаются sklearn и pandas (в первый раз медленно). Попробуйте max_depth = 1, 2, None.">
   <script type="text/plain" class="kod">
 import numpy as np
 import pandas as pd
@@ -806,8 +806,8 @@ print("Yangi ariza:", m.predict(yangi)[0])
 print(dict(zip(X.columns, m.feature_importances_.round(2))))
   </script></div>
 
-  <h3>Типовое задание 4 . Симулятор К-НН: Платежные транзакции</h3>
-  <p><b>Условие:</b> Каждая точка транзакция: горизонтальная стрелка сумма (нормализованная), вертикальная уровень ночного пребывания (по часам). Желтый обычный, красный фиктивный. Перейдите по поля и выберите новое место транзакции, измените k, включите устойчивые зоны. Насколько крутыми будут границы при k = 1? А если k = 25?</p>
+  <h3>Образцовое задание 4. Симулятор K-NN: транзакции Payme</h3>
+  <p><b>Условие:</b> Каждая точка — транзакция: горизонтальная ось — сумма (нормированная), вертикальная — степень «ночности» (по часу). Жёлтые помечены как обычные, красные — как мошеннические. Щёлкните по полю, чтобы выбрать место новой транзакции, меняйте k, включите «области решений». Насколько «рваные» границы при k = 1? А при k = 25?</p>
   <div class="card" id="a11-knn">
     <style>
       #a11-knn canvas{width:100%;max-width:640px;height:auto;display:block;border-radius:12px;background:var(--code-bg);cursor:crosshair}
@@ -818,11 +818,11 @@ print(dict(zip(X.columns, m.feature_importances_.round(2))))
     </style>
     <h4 style="margin-top:0">:ik-xarita: K ближайших соседей</h4>
     <div class="a11-top"><span>к =</span><span class="a11-kv">5</span><input type="range" min="1" max="25" step="1" value="5" aria-label="k">
-      <label><input type="checkbox" class="a11-w"> весовой голос (1/ д)</label>
-      <label><input type="checkbox" class="a11-reg"> территории решения</label>
+      <label><input type="checkbox" class="a11-w"> взвешенное голосование (1/d)</label>
+      <label><input type="checkbox" class="a11-reg"> области решений</label>
       <button class="btn sm a11-new" type="button">Новые данные</button></div>
-    <canvas width="640" height="360" aria-label="Площадь К-НN"></canvas>
-    <div class="a11-res">Нажмите на поле.</div>
+    <canvas width="640" height="360" aria-label="Поле K-NN"></canvas>
+    <div class="a11-res">Щёлкните по полю.</div>
   </div>
   <script>
   (function(){
@@ -856,14 +856,14 @@ print(dict(zip(X.columns, m.feature_importances_.round(2))))
   })();
   </script>
 
-  <h3>Примерное задание 5 шклон К-НН: нормализация и выбор к</h3>
-  <p><b>Условие:</b> 20 студентов: посещаемость (%), средний балл и ежемесячный интернет-потребление (GB). Класс Рекомендация на стипендию (1/0). <code>StandardScaler</code> Сравнить с, вычислите точность для разных k.</p>
+  <h3>Образцовое задание 5. sklearn K-NN: нормализация и выбор k</h3>
+  <p><b>Условие:</b> 20 студентов: посещаемость (%), средний балл и месячный интернет-трафик (ГБ). Класс — рекомендация на стипендию (1/0). Сравните K-NN без нормализации и со <code>StandardScaler</code>, выведите точность для разных k.</p>
   <ol class="steps">
-    <li><div class="st-title">Разделение данных</div><p><code>train_test_split(..., stratify=y)</code> сохраняется доля классов в наборе тестов.</p></li>
-    <li><div class="st-title">Pipeline</div><p><code>make_pipeline(StandardScaler(), KNeighborsClassifier(k))</code> параметры масштабирования изучаются только в учебной части, а данные теста не утеряны.</p></li>
-    <li><div class="st-title">Выбрать k</div><p>Маленький k низкая предвзятость, высокая дисперсия; большой k наоборот.</p></li>
+    <li><div class="st-title">Разделение данных</div><p><code>train_test_split(..., stratify=y)</code> — в тестовой выборке сохраняется доля классов.</p></li>
+    <li><div class="st-title">Pipeline</div><p><code>make_pipeline(StandardScaler(), KNeighborsClassifier(k))</code> — параметры масштабирования вычисляются только по обучающей части, тестовые данные не «протекают».</p></li>
+    <li><div class="st-title">Выбор k</div><p>Малое k — низкое смещение, высокая дисперсия; большое k — наоборот. Нечётное k при двух классах спасает от ничьей. Точный выбор — с помощью кросс-валидации на следующем практическом занятии.</p></li>
   </ol>
-  <div class="w-py" id="py-3" data-title="Образец 5: масштаб и к" data-desc="Читайте результаты: как расход Интернета (большие числа) нарушает расстояние без нормализации?">
+  <div class="w-py" id="py-3" data-title="Пример 5: масштаб и k" data-desc="Первый запуск медленный. Прочитайте результаты: как интернет-трафик (большие числа) искажает расстояние без нормализации?">
   <script type="text/plain" class="kod">
 import numpy as np
 from sklearn.model_selection import train_test_split
@@ -892,9 +892,9 @@ for k in (1, 3, 5, 7):
 
 <section class="sec" data-toc="Самостоятельные задания" data-sub="Практика">
   <h2>Самостоятельные задания</h2>
-  <p class="lead-p">8 заданий, все без библиотеки Python (<code>math</code> Сделать вычисления <code>round(..., 3)</code> Таблица заявлений (R) приведена в коде на необходимых заданиях.</p>
+  <p class="lead-p">8 заданий, все на Python без библиотек (можно <code>math</code>). Дроби выводите через <code>round(..., 3)</code>. Таблица заявок (R) в нужных заданиях дана в коде.</p>
 
-  <div class="w-py" id="py-4" data-title="1. Энтропия" data-desc="Количество объектов в каждом классе в одном ряду (например, 9 5 или 3 3 3). Вычтите энтропию (log2) раундом ((..., 3)." data-stdin="9 5">
+  <div class="w-py" id="py-4" data-title="1. Энтропия" data-desc="В одной строке — количество объектов в каждом классе (например, «9 5» или «3 3 3»). Выведите энтропию (log₂) с round(..., 3). Могут встречаться и нули." data-stdin="9 5">
   <script type="text/plain" class="kod">
 from math import log2
 sonlar = list(map(int, input().split()))
@@ -912,7 +912,7 @@ for c in sonlar:
 print(round(h, 3))
   </script></div>
 
-  <div class="w-py" id="py-5" data-title="2 . Индекс гиньи" data-desc="Числа по классам в одном ряду. Выделите Gini = 1 − Σpi2 из округлого числа ((..., 3)." data-stdin="9 5">
+  <div class="w-py" id="py-5" data-title="2. Индекс Джини" data-desc="В одной строке — количества по классам. Выведите Gini = 1 − Σpᵢ² с round(..., 3)." data-stdin="9 5">
   <script type="text/plain" class="kod">
 sonlar = list(map(int, input().split()))
   </script>
@@ -923,7 +923,7 @@ n = sum(sonlar)
 print(round(1 - sum((c / n) ** 2 for c in sonlar), 3))
   </script></div>
 
-  <div class="w-py" id="py-6" data-title="3 , ИГ атрибута" data-desc="Введите: название атрибута (доход, возраст, работа или долг). Вычеркните информационный набор для этого атрибута с округлой цифрой (((..., 3)." data-stdin="daromad">
+  <div class="w-py" id="py-6" data-title="3. IG атрибута" data-desc="Вводится: имя атрибута (daromad, yosh, ish или qarz). Выведите прирост информации для этого атрибута с round(..., 3)." data-stdin="daromad">
   <script type="text/plain" class="kod">
 from math import log2
 A = ["daromad", "yosh", "ish", "qarz"]
@@ -958,7 +958,7 @@ for r in R:
 print(round(H(R) - sum(len(v) / len(R) * H(v) for v in g.values()), 3))
   </script></div>
 
-  <div class="w-py" id="py-7" data-title="4 . Лучшее разделение (Гвинея)" data-desc="Введите: набор чисел строк (114, с пробелом) любая кнопка в дереве. Найдите наименьший из четырех атрибутов для этого узла, весом Gini. Вывести: атрибут: gini (круг 3)." data-stdin="1 2 3 4 5 6 7 8 9 10 11 12 13 14">
+  <div class="w-py" id="py-7" data-title="4. Лучшее разбиение (Джини)" data-desc="Вводится: набор номеров строк (1–14, через пробел) — какой-то узел дерева. Найдите, у какого из четырёх атрибутов взвешенный Джини для этого узла наименьший. Выведите «atribut: gini» (round 3). При равенстве — тот, что раньше стоит в списке A." data-stdin="1 2 3 4 5 6 7 8 9 10 11 12 13 14">
   <script type="text/plain" class="kod">
 A = ["daromad", "yosh", "ish", "qarz"]
 R = [("past","yosh","yoq","yoq","yoq"), ("past","yosh","yoq","bor","yoq"), ("yuqori","yosh","yoq","yoq","ha"),
@@ -992,7 +992,7 @@ for i, a in enumerate(A):
 print(f"{best[0]}: {round(best[1], 3)}")
   </script></div>
 
-  <div class="w-py" id="py-8" data-title="5. Количественный атрибут: оптимальный предел" data-desc="В строке 1 - возраст (целые числа), в строке 2 - класс (0/1). Средние значения соседних пар выбранных различных значений являются кандидатами на границу. Найдите наименьшее t , равное или меньшее весомому Гинну деления x ≤ t . Исключение: Гинея: t (раунд 1) и Gini: g (раунд 3)." data-stdin="22 25 31 35 40 45 52\n0 0 1 1 1 0 0">
+  <div class="w-py" id="py-8" data-title="5. Числовой атрибут: лучший порог" data-desc="В 1-й строке возрасты (целые числа), во 2-й — классы (0/1). Середины соседних пар отсортированных различных значений — пороги-кандидаты. Найдите t с наименьшим взвешенным Джини разбиения x ≤ t (при равенстве — меньшее). Выведите «Chegara: t» (round 1) и «Gini: g» (round 3)." data-stdin="22 25 31 35 40 45 52\n0 0 1 1 1 0 0">
   <script type="text/plain" class="kod">
 x = list(map(int, input().split()))
 y = list(map(int, input().split()))
@@ -1019,7 +1019,7 @@ print("Chegara:", round(best[0], 1))
 print("Gini:", round(best[1], 3))
   </script></div>
 
-  <div class="w-py" id="py-9" data-title="6 . К-НН вручную" data-desc="Учебные точки кодируются (x, y, класс). Вводятся в одну строку: qx qy k. Ближайшие к точкам по евклидовому расстоянию (на равных расстояниях находится на первом месте в списке). Выход: Sinf: A (A=..., B=...) . Если голоса одинаковые, то является классом ближайшего соседа." data-stdin="3 3 3">
+  <div class="w-py" id="py-9" data-title="6. K-NN вручную" data-desc="Обучающие точки — в коде (x, y, класс). Вводится в одной строке: qx qy k. Возьмите k ближайших точек по евклидову расстоянию (при равном расстоянии — ту, что раньше в списке). Выведите «Sinf: A (A=…, B=…)». Если голоса равны — класс ближайшего соседа." data-stdin="3 3 3">
   <script type="text/plain" class="kod">
 P = [(1,1,"A"), (2,1,"A"), (1,2,"A"), (2,3,"A"), (6,5,"B"), (7,7,"B"),
      (6,6,"B"), (8,6,"B"), (4,4,"A"), (5,4,"B")]
@@ -1040,7 +1040,7 @@ s = "A" if a > b else "B" if b > a else nb[0][2]
 print(f"Sinf: {s} (A={a}, B={b})")
   </script></div>
 
-  <div class="w-py" id="py-10" data-title="7. точность Leave-one-out" data-desc="Введите: k. Проверьте каждую точку по очереди, а на оставшихся девяти прогнозируйте K-NN (согласно правилам задания 6). Вывод: Правильный: m/10 и Точность: a (раунд 2)." data-stdin="3">
+  <div class="w-py" id="py-10" data-title="7. Точность leave-one-out" data-desc="Вводится: k. Делая по очереди каждую точку «тестовой», предскажите её с помощью K-NN (по правилам задания 6) по остальным 9. Выведите «To‘g‘ri: m/10» и «Aniqlik: a» (round 2)." data-stdin="3">
   <script type="text/plain" class="kod">
 P = [(1,1,"A"), (2,1,"A"), (1,2,"A"), (2,3,"A"), (6,5,"B"), (7,7,"B"),
      (6,6,"B"), (8,6,"B"), (4,4,"A"), (5,4,"B")]
@@ -1063,7 +1063,7 @@ print(f"To‘g‘ri: {m}/10")
 print("Aniqlik:", round(m / 10, 2))
   </script></div>
 
-  <div class="w-py" id="py-11" data-title="8. весовой К-НН" data-desc="То же, что задание 6, но голоса взвешенные: w = 1/d (если d = 0 — класс этой точки сразу является ответом). Ввод: qx qy k. Выведите: «Sinf: S (A=…, B=…)» — суммы весов с round(..., 3)." data-stdin="4.5 4.2 4">
+  <div class="w-py" id="py-11" data-title="8. Взвешенный K-NN" data-desc="То же, что задание 6, но голоса взвешенные: w = 1/d (если d = 0 — класс этой точки сразу является ответом). Ввод: qx qy k. Выведите: «Sinf: S (A=…, B=…)» — суммы весов с round(..., 3)." data-stdin="4.5 4.2 4">
   <script type="text/plain" class="kod">
 P = [(1,1,"A"), (2,1,"A"), (1,2,"A"), (2,3,"A"), (6,5,"B"), (7,7,"B"),
      (6,6,"B"), (8,6,"B"), (4,4,"A"), (5,4,"B")]
@@ -1091,15 +1091,15 @@ else:
 <section class="sec" data-toc="Частые ошибки" data-sub="Предупреждение">
   <h2>Частые ошибки</h2>
   <div class="table-wrap"><table><thead><tr><th>Ошибка</th><th>Последствие</th><th>Правильный ответ</th></tr></thead><tbody>
-    <tr><td><code>p * log2(p)</code> вычислить при p = 0</td><td>ValueError: math domain error (Ошибка домена math)</td><td><code>if p &gt; 0</code> условие (0· log0 = 0)</td></tr>
-    <tr><td>Натуральный логарифм (<code>math.log</code>)</td><td>Энтропия не в битах значения меньше 0,693 раза</td><td><code>log2</code> (Выбор ИГ не изменится, но значения будут другими)</td></tr>
-    <tr><td>Расти дерево без ограничения глубины</td><td>100% в учебном пакете, плохо в новой информации (overfitting)</td><td><code>max_depth</code>, <code>min_samples_leaf</code>, <code>ccp_alpha</code></td></tr>
-    <tr><td>Оставить столбец ID или даты в качестве символа</td><td>Дерево отмечает, ИГ ложно высокий</td><td>Удалить идентификаторы</td></tr>
-    <tr><td>Не нормализовать до K-NN</td><td>Знак в больших единицах занимает расстояние</td><td><code>StandardScaler</code> в трубопроводе</td></tr>
-    <tr><td>Скалировать все данные <code>fit</code> в течение года</td><td>Ввод данных теста в модель (data leakage)</td><td>Только в учебной части fit, в тесте transform</td></tr>
-    <tr><td>Пара k в двух классах</td><td>Громкие звуки</td><td>Прямой к или весовой звук</td></tr>
+    <tr><td>Вычислять <code>p * log2(p)</code> при p = 0</td><td>ValueError: math domain error</td><td>Условие <code>if p &gt; 0</code> (принимается 0·log0 = 0)</td></tr>
+    <tr><td>Натуральный логарифм (<code>math.log</code>)</td><td>Энтропия не в битах — значения в 0.693 раза меньше</td><td><code>log2</code> (выбор по IG не меняется, но значения другие)</td></tr>
+    <tr><td>Выращивать дерево без ограничения глубины</td><td>100% на обучающей выборке, плохо на новых данных (overfitting)</td><td><code>max_depth</code>, <code>min_samples_leaf</code>, <code>ccp_alpha</code></td></tr>
+    <tr><td>Оставлять столбец ID или даты в качестве признака</td><td>Дерево «зазубривает», IG ложно высокий</td><td>Убирать идентификаторы</td></tr>
+    <tr><td>Не нормализовать перед K-NN</td><td>Признак в крупных единицах захватывает расстояние</td><td><code>StandardScaler</code> внутри pipeline</td></tr>
+    <tr><td>Делать <code>fit</code> scaler на всех данных</td><td>Тестовые данные «протекают» в модель (data leakage)</td><td>Fit только на обучающей части, на тесте — transform</td></tr>
+    <tr><td>Чётное k при двух классах</td><td>Ничьи в голосовании</td><td>Нечётное k или взвешенное голосование</td></tr>
   </tbody></table></div>
-  <div class="w-py" id="py-12" data-bug data-title="Паровая погоня: энтропия и ИГ" data-desc="Группы после разделения в одном ряду: каждая группа да/нет с запятой, группы - с пробелом (например, 2,3 4,0 3,2). Программа должна вывести ИГ с раундом (((..., 3) 3 ошибки." data-stdin="2,3 4,0 3,2">
+  <div class="w-py" id="py-12" data-bug data-title="Bug hunt: энтропия и IG" data-desc="В одной строке — группы после разбиения: каждая группа — количества «да/нет» через запятую, группы через пробел (например, «2,3 4,0 3,2»). Программа должна вывести IG с round(..., 3). В ней 3 ошибки." data-stdin="2,3 4,0 3,2">
   <script type="text/plain" class="kod">
 from math import log
 def H(ha, yoq):
@@ -1134,9 +1134,9 @@ print(round(H(HA, YOQ) - qol, 3))
 <section class="sec" data-toc="Boss level" data-sub="Проект">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>Уровень босса: дерево ID3</h3>
-    <p>Постройте рекурсивное дерево ID3 по 14 заявлениям: наибольшее из неиспользованных атрибутов в каждом узле - IG (в случае равенства предыдущий в списке A); если узел чистый или отсутствует атрибут - лист (большинство класса, при равенстве - ха). Затем классифицируйте новое заявление (в одиночном ряду: доход молодой рабочий долг). Вывод: строка 1 <code>daromad=past -&gt; ish=bor</code>, в строке 2 <code>Qaror: ha</code> либо <code>Qaror: yoq</code>. Если дерево не имеет ветвей для значения заявления , то большинство в этом узле является классом. <span class="xp">+ 70 ОК</span></p>
-    <p><b>Совет:</b> Сохранить как словарь: <code>{"atr": 0, "shox": {"past": ..., "orta": ...}, "kop": "ha"}</code> или просто для листа <code>"ha"</code>.</p>
+    <h3>Boss level: своё дерево ID3</h3>
+    <p>Постройте дерево ID3 по 14 заявкам рекурсивно: в каждом узле берите из неиспользованных атрибутов тот, у которого IG наибольший (при равенстве — более ранний в списке A); если узел чистый или атрибутов не осталось — лист (класс большинства, при равенстве «ha»). Затем классифицируйте введённую новую заявку (в одной строке: daromad yosh ish qarz). Выведите: в 1-й строке путь <code>daromad=past -&gt; ish=bor</code>, во 2-й — <code>Qaror: ha</code> или <code>Qaror: yoq</code>. Если в дереве нет ветви для значения из заявки — класс большинства в этом узле. <span class="xp">+70 XP</span></p>
+    <p><b>Совет:</b> храните дерево как словарь: <code>{"atr": 0, "shox": {"past": ..., "orta": ...}, "kop": "ha"}</code>, а для листа — просто <code>"ha"</code>.</p>
     <div class="w-py" id="py-13" data-title="ID3 + классификация" data-stdin="past katta bor yoq" data-rows="18">
     <script type="text/plain" class="kod">
 from math import log2
@@ -1211,20 +1211,20 @@ print("Qaror:", T)
 <section class="sec" data-toc="Контрольные вопросы" data-sub="Вопросы и ответы">
   <h2>Контрольные вопросы</h2>
   <div class="qa-list">
-    <details class="qa"><summary>Что измеряют энтропия и индекс Джини?</summary><p>Энтропия в битах, согласно теории информации, Gini вероятность неправильной классификации. На практике они дают почти одно и то же дерево; Gini быстрее, потому что это нелогирфим.</p></details>
-    <details class="qa"><summary>Как рассчитывается информационный прирост?</summary><p>IG ((A) = H (S)) − Σv (Sv S's / S's);H (Sv): вычитается средневзвешенное значение энтропий детей после деления на энтропию родительского узла.</p></details>
-    <details class="qa"><summary>Почему ИГ предпочитает многозначные атрибуты, и как C4.5 это исправляет?</summary><p>Многозначительный атрибут делит данные на мелкие чистые группы, и остаточная энтропия становится меньше. C4.5 использует соотношение прибыли = IG / SplitInfo: SplitInfo является собственной энтропией разделения, ограничивая распределение многоканального раздела.</p></details>
-    <details class="qa"><summary>Как выбрать границу для количественного атрибута?</summary><p>Значения отсортируются, средние из различных соседних значений являются кандидатами; для каждого кандидата вычисляется Gini/IG деления x ≤ t и выбирается лучший.</p></details>
-    <details class="qa"><summary>Как проявляется и как бороться с перенапряжением в дереве решений?</summary><p>Дерево выделяет каждый учебный пример на отдельный лист: 100% точность в обучении, низкая точность в тестировании. Применяется предыдущая остановка (max_depth, min_samples_leaf), а затем обрезка (cost-complexity pruning, ccp_alpha).</p></details>
-    <details class="qa"><summary>Перечислите шаги алгоритма K-NN.</summary><p>1) Нормирование знаков; 2) Расчет расстояния от нового объекта до всех учебных примеров; 3) Выбор ближайшего к; 4) Классификация большинством (или весомым) голосов.</p></details>
-    <details class="qa"><summary>Как выбираем k на K-NN?</summary><p>Крос-валидация сравнивает различные значения k; в двух классах используется нечетный k; √n как исходное предположение.</p></details>
-    <details class="qa"><summary>Сравните сильные и слабые стороны дерева решений и К-НН.</summary><p>Дерево: быстрое предсказание, безразличное к масштабам; но неустойчивое и склонное к переустройству. К-НН: простое, не обучающееся, удерживающее сложные границы; но медленное предсказание, чувствительное к масштабированию и многомерности (curse of dimensionality).</p></details>
+    <details class="qa"><summary>Что измеряют энтропия и индекс Джини? Чем они различаются?</summary><p>Обе величины измеряют перемешанность классов в узле. Энтропия — из теории информации (в битах), Джини — вероятность неверной классификации. На практике они дают почти одинаковое дерево; Джини быстрее, так как без логарифма.</p></details>
+    <details class="qa"><summary>Как вычисляется прирост информации?</summary><p>IG(A) = H(S) − Σᵥ (|Sᵥ|/|S|)·H(Sᵥ): из энтропии родительского узла вычитается взвешенное среднее энтропий дочерних узлов после разбиения.</p></details>
+    <details class="qa"><summary>Почему IG предпочитает многозначные атрибуты и как это исправляет C4.5?</summary><p>Многозначный атрибут дробит данные на мелкие чистые группы, и остаточная энтропия получается малой. C4.5 использует gain ratio = IG / SplitInfo: SplitInfo — собственная энтропия разбиения, она штрафует разбиения с большим числом ветвей.</p></details>
+    <details class="qa"><summary>Как выбирается порог для числового атрибута?</summary><p>Значения сортируются, кандидатами становятся середины соседних различных значений; для каждого кандидата считается Gini/IG разбиения x ≤ t и выбирается лучший.</p></details>
+    <details class="qa"><summary>Как проявляется overfitting в дереве решений и как с ним борются?</summary><p>Дерево выделяет каждый обучающий пример в отдельный лист: на обучении 100%, на тесте низкая точность. Применяют раннюю остановку (max_depth, min_samples_leaf) и последующую обрезку (cost-complexity pruning, ccp_alpha).</p></details>
+    <details class="qa"><summary>Перечислите шаги алгоритма K-NN.</summary><p>1) Нормализовать признаки; 2) вычислить расстояние от нового объекта до всех обучающих примеров; 3) выбрать k ближайших; 4) назначить класс голосованием большинства (или взвешенным).</p></details>
+    <details class="qa"><summary>Как выбирается k в K-NN?</summary><p>Разные значения k сравниваются кросс-валидацией; при двух классах берут нечётное k; в качестве начальной оценки используют √n.</p></details>
+    <details class="qa"><summary>Сравните сильные и слабые стороны дерева решений и K-NN.</summary><p>Дерево: понятные правила, безразлично к масштабу, быстрое предсказание; но неустойчиво и склонно к переобучению. K-NN: простой, без обучения, улавливает даже сложные границы; но предсказывает медленно и чувствителен к масштабу и многомерности (curse of dimensionality).</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Самостоятельная работа" data-sub="Задание">
   <h2>Самостоятельная работа</h2>
-  <p>Тема самостоятельного образования в программе предмета: <b>Классификационные методы в Data mining: создание программ с использованием методов Decision Tree и Naive Bayes.</b> (5 часов). Составьте таблицу из 40100 строк по вашему выбору (или возьмите из открытого набора); (1) Постройте и нарисуйте дерево решений (ID3 и склеарн , которые вы написали сами); (2) Напишите классификатор наивного Байеса (с частотами для категорических символов и Лапласовой скольжением) самостоятельно и <code>sklearn.naive_bayes.CategoricalNB</code> либо <code>GaussianNB</code> Сравнить три модели с одной таблицей; (3) Добавьте К-ННН для сравнения; (4) Приведите точность всех трех моделей в одну таблицу и объясните различия.</p>
+  <p>Тема самостоятельной работы из программы дисциплины: <b>«Методы классификации в data mining: составление программ с использованием методов Decision Tree и Naive Bayes.»</b> (5 часов). Согласно своему варианту составьте таблицу из 40–100 строк (или возьмите из открытого набора); (1) постройте Decision Tree (собственный ID3 и sklearn) и нарисуйте дерево; (2) самостоятельно напишите классификатор Naive Bayes (для категориальных признаков — частоты со сглаживанием Лапласа) и сравните с <code>sklearn.naive_bayes.CategoricalNB</code> или <code>GaussianNB</code>; (3) для сравнения добавьте и K-NN; (4) приведите точность всех трёх моделей в одной таблице и объясните различия.</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
   ["Узум Насия: подтверждение заявления о срочной выплате (доход, стаж, долг, возраст).",
    "Оплата: является ли транзакция мошеннической (изменение суммы, времени, устройства, местоположения).",
@@ -1241,23 +1241,23 @@ print("Qaror:", T)
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
-    <tr><td>Описание наборов данных и символов</td><td>1</td></tr>
-    <tr><td>Схема дерева ID3 + sklearn, написанная им самим</td><td>1.5</td></tr>
-    <tr><td>Сопоставление с Naive Bayes (с лапласским скольжением) + sklearn , написанным самим собой</td><td>1.5</td></tr>
-    <tr><td>Таблица результатов трех моделей (DT, NB, K-NN) и комментарии</td><td>1</td></tr>
+    <tr><td>Набор данных и описание признаков</td><td>1</td></tr>
+    <tr><td>Собственный ID3 + дерево sklearn, схема дерева</td><td>1.5</td></tr>
+    <tr><td>Собственный Naive Bayes (со сглаживанием Лапласа) + сравнение со sklearn</td><td>1.5</td></tr>
+    <tr><td>Таблица результатов трёх моделей (DT, NB, K-NN) с пояснениями</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Итоги" data-sub="Завершение">
   <h2>Итоги</h2>
   <div class="takeaways">
-    <div><b>Смешанность</b>Энтропия -Σp·log2p, Gini 1 − Σp2; в чистом узле оба 0.</div>
-    <div><b>ИГ и конкурс</b>Вопрос с наибольшим уменьшением энтропии первый.</div>
-    <div><b>Численные символы</b>Границы выбранные средние значения соседних значений; наилучшее по Gini/IG.</div>
-    <div><b>Оверфитинг</b>max_depth, min_samples_leaf, ccp_alpha.</div>
-    <div><b>К-НН</b>Ученик с тревогой: расстояние + k звуков соседей; нормализация обязательна.</div>
-    <div><b>выбор k</b>Маленький k чувствителен к шуму, большой k чрезвычайно гладкий; нечетный k и кросс-валидация.</div>
-    <div><b>Комментарийность</b>Правила дерева понятны банкиру это важное требование кредитного рейтинга.</div>
+    <div><b>Неоднородность</b>Энтропия −Σp·log₂p, Джини 1 − Σp²; в чистом узле обе равны 0.</div>
+    <div><b>IG и выбор</b>Первым идёт вопрос, сильнее всего уменьшающий энтропию. Для многозначных атрибутов — gain ratio.</div>
+    <div><b>Числовые признаки</b>Пороги — середины соседних отсортированных значений; лучший выбирается по Gini/IG.</div>
+    <div><b>Overfitting</b>Глубокое дерево зазубривает — max_depth, min_samples_leaf, ccp_alpha.</div>
+    <div><b>K-NN</b>Ленивый ученик: расстояние + голосование k соседей; нормализация обязательна.</div>
+    <div><b>Выбор k</b>Малое k чувствительно к шуму, большое — излишне сглаживает; нечётное k и кросс-валидация.</div>
+    <div><b>Интерпретируемость</b>Правила дерева понятны банкиру — в кредитном скоринге это важное требование.</div>
   </div>
 </section>
 <section class="final" id="natija">

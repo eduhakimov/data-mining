@@ -637,18 +637,18 @@ code{color:var(--accent)}
   <div class="meta">
     <span class="chip">:ik-kitob: <b>讲座 10</b></span>
     <span class="chip">⏱ <b>2 学时（80 分钟）</b></span>
-    <span class="chip">:ik-baza: <b>SQL 与 Python</b> · 在浏览器中</span>
-    <span class="chip">⚡ 判定类别，预测数值</span>
+    <span class="chip">:ik-baza: <b>SQL 和 Python</b> · 在浏览器中</span>
+    <span class="chip">⚡ 找出类别，预测数值</span>
   </div>
   <div class="num">10</div>
 </header>
-<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将…</h4><ul class="clean"><li>区分分类与预测（回归）任务，并能解释使用训练集和测试集的两阶段流程</li><li>计算熵、信息增益和基尼指数，并能手工构建决策树</li><li>在模拟器中演示 K-NN 对距离、k 的选择和归一化的敏感性</li><li>解释 SVM 的最大间隔（margin）、支持向量和核（kernel）思想</li><li>通过 sigmoid 计算逻辑回归的概率并解释系数</li><li>构建线性回归和多项式回归，并通过测试误差识别欠拟合和过拟合</li><li>用混淆矩阵、accuracy、precision、recall、F1、RMSE 和 R² 评估模型</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>使用决策树、SVM、K近邻（K-NN）、逻辑回归以及线性和多项式回归模型对数据进行分类与预测</li></ol></div></div><div class="pyto"><p>每个模型都有自己的“眼镜”：决策树提问，K-NN 看邻居，SVM 画边界，回归拟合直线。哪个最好？答案永远只有一个：在测试集上检验。</p></div></section>
+<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将能够…</h4><ul class="clean"><li>区分分类与预测（回归）任务，并能解释使用训练集和测试集的两阶段流程</li><li>计算熵、信息增益和基尼指数，并能手工构建决策树</li><li>在模拟器中演示 K-NN 对距离、k 的选择和归一化的敏感性</li><li>解释 SVM 的最大间隔（margin）、支持向量和核（kernel）思想</li><li>通过 sigmoid 计算逻辑回归的概率并解释系数</li><li>构建线性回归和多项式回归，并通过测试误差识别欠拟合和过拟合</li><li>用混淆矩阵、accuracy、precision、recall、F1、RMSE 和 R² 评估模型</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>使用决策树、SVM、K近邻（K-NN）、逻辑回归以及线性和多项式回归模型对数据进行分类与预测</li></ol></div></div><div class="pyto"><p>每个模型都有自己的“眼镜”：决策树提问，K-NN 看邻居，SVM 画边界，回归拟合直线。哪个最好？答案永远只有一个：在测试集上检验。</p></div></section>
 <div class="hook"><b class="q">银行如何在 2 秒内说“行”或“不行”？</b><p>当你用 Humo 卡在线申请小额贷款时，没有任何员工会阅读你的申请。评分模型会根据你的收入、信用记录、工龄等特征计算“还款概率”。这个模型是在数千名以往客户的数据上<b>训练</b>出来的：谁还了款，谁没还。今天我们就来看看这类模型的内部——从简单的决策树到 SVM。</p></div>
 
 <section class="sec" data-toc="关键术语" data-sub="术语表">
   <h2>关键术语</h2>
   <p class="lead-p">先自己回忆一下术语的含义，然后点击卡片核对。</p>
-  <div class="w-flip" data-title="10个基本术语"><script type="application/json">
+  <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
    {"t":"Tasniflash (classification)","d":"把对象归入事先已知的类别之一：“放贷 / 不放贷”“垃圾邮件 / 非垃圾邮件”。结果是类别。"},
    {"t":"Bashoratlash (regressiya)","d":"预先给出连续的数值：下个月的销量、房价、送达时间。"},
@@ -669,13 +669,13 @@ code{color:var(--accent)}
   <p class="lead-p">课程大纲中的这一主题包含六种模型。我们先看整体流程，然后在各自的小节中逐个学习每种模型——思想、公式、模拟器和 sklearn 代码。</p>
 
   <div class="grid c2">
-    <div class="card"><h4 style="margin-top:0;color:var(--accent)">分类</h4><p>结果是<b>类别</b>（离散值）。例如：Humo 交易是否为欺诈；hh.uz 上的候选人是否会被邀请面试；学生能否通过考试周；客户是否会流失（churn）。</p><p style="margin:0"><b>模型：</b>决策树、K-NN、SVM、逻辑回归。</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">分类</h4><p>结果是一个<b>类别</b>（离散值）。例如：某笔 Humo 交易是否为欺诈；hh.uz 上的候选人是否会被邀请面试；学生能否通过期末考试；客户是否会流失（churn）。</p><p style="margin:0"><b>模型：</b>决策树、K-NN、SVM、逻辑回归。</p></div>
     <div class="card"><h4 style="margin-top:0;color:var(--accent-2)">Bashoratlash (regressiya)</h4><p>结果是<b>数值</b>。例如：下个月的 Uzum 订单；塔什干的房价；地铁站每小时的客流量。</p><p style="margin:0"><b>模型：</b>线性回归和多项式回归（以及决策树、K-NN 和 SVM 的回归版本）。</p></div>
   </div>
 
   <h3>两阶段流程</h3>
   <ol class="steps">
-    <li><div class="st-title">训练（learning）</div><p>在类别标签已知的训练集上构建模型：<code>model.fit(X_train, y_train)</code>。这就是<b>监督学习</b>（supervised learning）。</p></li>
+    <li><div class="st-title">训练（learning）</div><p>模型在类别标签已知的训练集上构建：<code>model.fit(X_train, y_train)</code>。这就是<b>监督学习</b>（supervised learning）。</p></li>
     <li><div class="st-title">评估</div><p>在测试集上检验模型：把 <code>model.predict(X_test)</code> 的结果与真实的 <code>y_test</code> 比较。为了获得更可靠的评估，可使用 <b>k 折交叉验证</b>：数据分成 k 份，每一份都轮流当一次测试集。</p></li>
     <li><div class="st-title">应用</div><p>精度令人满意的模型被应用于类别未知的新对象：新的贷款申请、新的简历。</p></li>
   </ol>
@@ -723,7 +723,7 @@ code{color:var(--accent)}
       #m10-tree .msg{font-size:.9rem;color:var(--text-2);margin-top:8px}
     </style>
     <div class="g">
-      <div><table><thead><tr><th>#</th><th>收入</th><th>历史记录</th><th>工龄</th><th>年龄</th><th>贷款</th></tr></thead><tbody class="m10-tb"></tbody></table></div>
+      <div><table><thead><tr><th>#</th><th>收入</th><th>历史数据</th><th>工龄</th><th>年龄</th><th>贷款</th></tr></thead><tbody class="m10-tb"></tbody></table></div>
       <div><div class="gain"></div><div style="margin-top:8px"><button type="button" class="btn sm primary m10-auto">ID3 自动 ▸▸</button> <button type="button" class="btn sm m10-rst">↺ 重来</button></div>
         <div class="tr" style="margin-top:10px"></div><div class="msg"></div></div>
     </div>
@@ -731,7 +731,7 @@ code{color:var(--accent)}
   <script>
   (function(){
     var w=document.getElementById('m10-tree'); if(!w) return;
-    var A=['Daromad','历史记录','Staj','年龄'];
+    var A=['Daromad','历史数据','Staj','年龄'];
     var D=[['Past','Yomon','Kam','年龄','Yo‘q'],['Past','Yomon','Ko‘p','Katta','Yo‘q'],['Past','Yaxshi','Kam','O‘rta','Yo‘q'],['Past','Yaxshi','Ko‘p','Katta','Ha'],['O‘rta','Yomon','Kam','年龄','Yo‘q'],['O‘rta','Yomon','Ko‘p','O‘rta','Ha'],['O‘rta','Yaxshi','Kam','年龄','Ha'],['O‘rta','Yaxshi','Ko‘p','Katta','Ha'],['Yuqori','Yomon','Kam','O‘rta','Yo‘q'],['Yuqori','Yomon','Ko‘p','年龄','Ha'],['Yuqori','Yaxshi','Kam','Katta','Ha'],['Yuqori','Yaxshi','Ko‘p','O‘rta','Ha'],['O‘rta','Yaxshi','Kam','O‘rta','Ha'],['Past','Yaxshi','Kam','年龄','Yo‘q']];
     var root, act;
     function H(rows){ var n=rows.length, h=0, c={}; rows.forEach(function(i){ c[D[i][4]]=(c[D[i][4]]||0)+1; }); for(var k in c){ var p=c[k]/n; h-=p*Math.log2(p); } return h; }
@@ -989,7 +989,7 @@ for talaba in ([72, 17], [90, 12], [58, 25]):
 
 <section class="sec" data-toc="线性与多项式" data-sub="主题 10.1">
   <h2>线性回归与多项式回归</h2>
-  <p class="lead-p">回归预测数值结果。<b>线性</b>回归选取形如 ŷ = w₀ + w₁x₁ + … + w<sub>n</sub>x<sub>n</sub> 的模型，使误差平方和最小。<b>多项式</b>回归就是建立在新特征 x, x², …, x<sup>d</sup> 上的同一个线性模型：就系数而言，它仍然是线性的！</p>
+  <p class="lead-p">回归预测数值结果。<b>线性</b>回归选取形如 ŷ = w₀ + w₁x₁ + … + w<sub>n</sub>x<sub>n</sub> 的模型，使误差平方和最小。<b>多项式</b>回归就是在新特征 x, x², …, x<sup>d</sup> 上的同一个线性模型：相对于系数，它仍然是线性的！</p>
   <div class="callout def"><span class="ct">最小二乘法（OLS）</span><p>min Σ (y<sub>i</sub> − ŷ<sub>i</sub>)² → 解：<b>w = (XᵀX)<sup>−1</sup> Xᵀy</b>。评估：MSE = (1/n) Σ (y<sub>i</sub> − ŷ<sub>i</sub>)²，RMSE = √MSE，MAE = (1/n) Σ |y<sub>i</sub> − ŷ<sub>i</sub>|，<b>R² = 1 − Σ (y<sub>i</sub> − ŷ<sub>i</sub>)² / Σ (y<sub>i</sub> − ȳ)²</b> — 模型所解释的方差比例。</p></div>
 
   <h3>模拟器：多项式次数与过拟合</h3>
@@ -1202,7 +1202,7 @@ for nom, m in modellar.items():
   ["Humo：小额贷款是否会还款（类别）和贷款金额（数值）","Uzum：订单是否会被退回（类别）和送达时间（数值）","hh.uz: nomzod suhbatga chaqiriladimi (sinf) va taklif qilinadigan maosh (son)","大学：学生能否通过考试周（类别）和期末成绩（数值）","Payme：交易是否为欺诈（类别）和交易金额（数值）","移动运营商：用户是否会流失 — churn（类别）和月流量（数值）","综合门诊部：患者是否有糖尿病风险（类别）和血糖（数值）","Korzinka：顾客是否会响应促销（类别）和小票金额（数值）","塔什干地铁：车站是否会拥堵（类别）和每小时客流量（数值）","出租车：订单是否会被取消（类别）和行程价格（数值）","my.gov.uz: ariza rad etiladimi (sinf) va ko‘rib chiqish muddati (son)","房地产：公寓能否在 30 天内售出（类别）和价格（数值）"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
-  <table><thead><tr><th>标准</th><th>分数</th></tr></thead><tbody>
+  <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
     <tr><td>数据已准备好，训练/测试集划分正确</td><td>1</td></tr>
     <tr><td>手工计算了熵、Gain、Gini；Decision Tree 和 Naive Bayes 程序可运行</td><td>1</td></tr>
     <tr><td>已用交叉验证比较 K-NN、SVM 和逻辑回归</td><td>1</td></tr>
@@ -1215,12 +1215,12 @@ for nom, m in modellar.items():
   <h2>小结</h2>
   <div class="takeaways">
     <div><b>两类任务</b>分类——类别，回归——数值；训练 → 测试 → 应用。</div>
-    <div><b>决策树</b>熵/Gain（ID3）、增益率（C4.5）、Gini（CART）；必须剪枝。</div>
+    <div><b>决策树</b>熵/信息增益（ID3）、增益率（C4.5）、Gini（CART）；必须剪枝。</div>
     <div><b>K-NN</b>邻居投票；k 的选择和归一化起决定作用。</div>
     <div><b>SVM</b>最大 margin、支持向量、C 和核（RBF）。</div>
     <div><b>逻辑回归</b>p = σ(z)，系数是优势比的对数。</div>
     <div><b>线性 / 多项式</b>OLS；次数升高——过拟合；Ridge/Lasso。</div>
-    <div><b>评估</b>混淆矩阵、precision、recall、F1；RMSE、MAE、R²。</div>
+    <div><b>模型评估</b>混淆矩阵、precision、recall、F1；RMSE、MAE、R²。</div>
     <div><b>基本原则</b>只在没见过的数据上评估模型，并用 Pipeline 防止数据泄漏。</div>
   </div>
 </section>

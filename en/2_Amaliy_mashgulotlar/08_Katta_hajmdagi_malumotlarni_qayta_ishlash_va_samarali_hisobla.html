@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/08_Katta_hajmdagi_malumotlarni_qayta_ishlash_va_samarali_hisobla.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/08_Katta_hajmdagi_malumotlarni_qayta_ishlash_va_samarali_hisobla.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/08_Katta_hajmdagi_malumotlarni_qayta_ishlash_va_samarali_hisobla.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/08_Katta_hajmdagi_malumotlarni_qayta_ishlash_va_samarali_hisobla.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/08_Katta_hajmdagi_malumotlarni_qayta_ishlash_va_samarali_hisobla.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A08", "kind": "amaliy", "num": 8, "prog": "dwdm", "title": "Processing Large Volumes of Data and Efficient Computation", "lead": "In lecture 8 you saw the theory of shrinking a cube, the apex cuboid, BUC and iceberg ideas. Today we “dig” them out by hand: in SQLite in the browser we create an orders table with <b>200,000 rows</b>, check how much precomputed summary tables (materialization) and indexes help, then write <b>partitioned computation</b>, <b>MapReduce</b> and an <b>iceberg cube</b> ourselves in Python.", "duration": "2 academic hours (80 minutes)", "goals": ["No ROLLUP/CUBE You can build complete cubes and partial sets in SQLite with UNION ALL", "you can sharply reduce the size of a cube by applying the iceberg condition (HAVING COUNT(*) ≥ min_sup)", "you can prove the utility of storing (materializing) and indexing data tables by EXPLAIN QUERY PLAN", "you can chunk a large array and aggregate it correctly in MapReduce", "you can count cuboids (2ⁿ and Π(Lᵢ+1)) and explain the pruning logic of the BUC algorithm", "save memory and time with numpy vectorization and compact data types"], "plan": ["Processing Large Volumes of Data and Efficient Computation"], "file": "08_Katta_hajmdagi_malumotlarni_qayta_ishlash_va_samarali_hisobla.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A08", "kind": "amaliy", "num": 8, "prog": "dwdm", "title": "Processing Large Volumes of Data and Efficient Computation", "lead": "In lecture 8 you saw the theory of shrinking a cube, the apex cuboid, BUC and iceberg ideas. Today we “dig” them out by hand: in SQLite in the browser we create an orders table with <b>200,000 rows</b>, check how much precomputed summary tables (materialization) and indexes help, then write <b>partitioned computation</b>, <b>MapReduce</b> and an <b>iceberg cube</b> ourselves in Python.", "duration": "2 academic hours (80 minutes)", "goals": ["build a full cube and subtotals with UNION ALL in SQLite, which has no ROLLUP/CUBE", "sharply reduce the size of a cube by applying the iceberg condition (HAVING COUNT(*) ≥ min_sup)", "precompute and store summary tables (materialisation) and prove the benefit of an index with EXPLAIN QUERY PLAN", "aggregate a large array correctly in chunks and with the MapReduce scheme", "count cuboids (2ⁿ and Π(Lᵢ+1)) and explain the pruning logic of the BUC algorithm", "save memory and time with numpy vectorisation and compact data types"], "plan": ["Processing Large Volumes of Data and Efficient Computation"], "file": "08_Katta_hajmdagi_malumotlarni_qayta_ishlash_va_samarali_hisobla.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Contents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>Data Warehousing and Data Mining</span></a>
@@ -642,8 +642,8 @@ code{color:var(--accent)}
   </div>
   <div class="num">08</div>
 </header>
-<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>No ROLLUP/CUBE You can build complete cubes and partial sets in SQLite with UNION ALL</li><li>you can sharply reduce the size of a cube by applying the iceberg condition (HAVING COUNT(*) ≥ min_sup)</li><li>you can prove the utility of storing (materializing) and indexing data tables by EXPLAIN QUERY PLAN</li><li>you can chunk a large array and aggregate it correctly in MapReduce</li><li>you can count cuboids (2ⁿ and Π(Lᵢ+1)) and explain the pruning logic of the BUC algorithm</li><li>save memory and time with numpy vectorization and compact data types</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Processing Large Volumes of Data and Efficient Computation</li></ol></div></div><div class="pyto"><p>The golden rule in big data is: <b>count once read multiple times</b>. In each report, digging the raw table from scratch is like digging a shaft every day.</p></div></section>
-<div class="hook"><b class="q">Why is it that the "Today's Sales" panel of Vine opens in a second, but your 200,000-line table of contents stays on?</b><p>Because the dashboard doesn't have to re-add billions of orders every time, it has all the necessary summaries pre-computed, only the "most important" cells are stored, the data is broken down and processed in parallel. <b>and materialization</b>, <b>the iceberg</b> and <b>split-counting</b> We're going to do it manually with .</p></div>
+<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will be able to…</h4><ul class="clean"><li>build a full cube and subtotals with UNION ALL in SQLite, which has no ROLLUP/CUBE</li><li>sharply reduce the size of a cube by applying the iceberg condition (HAVING COUNT(*) ≥ min_sup)</li><li>precompute and store summary tables (materialisation) and prove the benefit of an index with EXPLAIN QUERY PLAN</li><li>aggregate a large array correctly in chunks and with the MapReduce scheme</li><li>count cuboids (2ⁿ and Π(Lᵢ+1)) and explain the pruning logic of the BUC algorithm</li><li>save memory and time with numpy vectorisation and compact data types</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Processing Large Volumes of Data and Efficient Computation</li></ol></div></div><div class="pyto"><p>The golden rule with big data: <b>compute once, read many times</b>. “Digging up” the raw table from scratch for every report is like digging the mine anew every day.</p></div></section>
+<div class="hook"><b class="q">Why does Uzum’s “today’s sales” panel open in a second, while a query on your 200,000-row table stops to “think”?</b><p>Because that panel does not add up billions of orders again every time. The required totals are computed in advance, only the “important” cells are stored, and the data is processed in parallel in chunks. Today we work by hand with these three tricks — <b>materialisation</b>, <b>iceberg</b> and <b>chunked computation</b>.</p></div>
 
 <section class="sec" data-toc="Key terms" data-sub="Glossary">
   <h2>Key terms</h2>
@@ -663,23 +663,23 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Theory notes" data-sub="Review">
   <h2>Theory notes</h2>
-  <p>When working with a data cube , it all comes down to one question: <b>What do we anticipate, what do we ask?</b> The following formulas show the cost of this decision.</p>
+  <p>When working with a data cube, everything comes down to one question: <b>what do we compute in advance, and what at query time?</b> The formulas below show the “price” of this decision.</p>
   <div class="grid c3">
-    <div class="feature"><div class="ic">2ⁿ</div><h4>Number of kuboids</h4><p>n measures, without hierarchy: <code>T = 2ⁿ</code>. 10 sizes 1024 units of GROUP BY .</p></div>
-    <div class="feature"><div class="ic">Π</div><h4>With the hierarchy</h4><p>degree Li in i-scale (day → month → year): <code>T = Π (Lᵢ + 1)</code>. +1 is the level of ALL.</p></div>
-    <div class="feature"><div class="ic">≥</div><h4>Condition of the Iceberg</h4><p>The cell is stored if <code>COUNT(*) ≥ min_sup</code> (or SUM ≥ threshold). The rest is discarded.</p></div>
+    <div class="feature"><div class="ic">2ⁿ</div><h4>Number of cuboids</h4><p>n dimensions without hierarchies: <code>T = 2ⁿ</code>. 10 dimensions — 1024 GROUP BY queries.</p></div>
+    <div class="feature"><div class="ic">Π</div><h4>With hierarchies</h4><p>Lᵢ levels in dimension i (day → month → year): <code>T = Π (Lᵢ + 1)</code>. The “+1” is the ALL level.</p></div>
+    <div class="feature"><div class="ic">≥</div><h4>Iceberg condition</h4><p>A cell is stored if <code>COUNT(*) ≥ min_sup</code> (or SUM ≥ a threshold). The rest are discarded.</p></div>
   </div>
-  <div class="table-wrap"><div class="cap">Table 8.1: Acceleration of big data Which saves what</div>
-  <table><thead><tr><th>Method</th><th>Idea</th><th>What it Saves</th><th>Price</th></tr></thead><tbody>
-    <tr><td>Materialisation (table of drawings)</td><td>Pre-save the result of GROUP BY</td><td>Time of the query</td><td>Disk + refresh effort</td></tr>
-    <tr><td>Iceberg kub</td><td>Do not save rare cells</td><td>Memory and calculation</td><td>Information about subgroups is lost</td></tr>
-    <tr><td>Index</td><td>Convert search from SCAN to SEARCH</td><td>Filter/JOIN time</td><td>Writing slows down, takes up space</td></tr>
-    <tr><td>Chunking</td><td>Read data in chunks</td><td>RAM</td><td>Aggregate must be assembled correctly</td></tr>
-    <tr><td>MapReduce or parallel</td><td>Calculating fractions on multiple machines</td><td>Total time</td><td>Cost of network, shuffle</td></tr>
-    <tr><td>Vectorization (numerically)</td><td>C-level action instead of Python loop</td><td>CPU time</td><td>The entire array must be in memory</td></tr>
-    <tr><td>The compact type, category</td><td>int64 → int32, text → category</td><td>Memory (2×10 times)</td><td>Focus on the range of values</td></tr>
+  <div class="table-wrap"><div class="cap">Table 8.1. Ways to speed up big data — what each one saves</div>
+  <table><thead><tr><th>Method</th><th>Idea</th><th>What it saves</th><th>Price</th></tr></thead><tbody>
+    <tr><td>Materialisation (summary table)</td><td>Storing the result of GROUP BY in advance</td><td>Query time</td><td>Disk + the work of refreshing</td></tr>
+    <tr><td>Iceberg kub</td><td>Not storing rarely occurring cells</td><td>Memory, computation</td><td>Information about small groups is lost</td></tr>
+    <tr><td>Index</td><td>Turning a search from SCAN into SEARCH</td><td>Filter/JOIN time</td><td>Writes get slower, takes space</td></tr>
+    <tr><td>Chunking</td><td>Reading the data in parts</td><td>RAM</td><td>The aggregate must be combined correctly</td></tr>
+    <tr><td>MapReduce / parallel</td><td>Processing the chunks on many machines</td><td>Total time</td><td>Network and “shuffle” cost</td></tr>
+    <tr><td>Vectorisation (numpy)</td><td>A C-level operation instead of a Python loop</td><td>CPU time</td><td>The whole array must be in memory</td></tr>
+    <tr><td>Compact type, category</td><td>int64 → int32, text → category</td><td>Memory (2–10 times)</td><td>Watch the range of values</td></tr>
   </tbody></table></div>
-  <div class="callout def"><span class="ct">Definition</span><p><strong>The distributive aggregate</strong> The function that can directly derive the total from the sum of its parts: <code>SUM</code>, <code>COUNT</code>, <code>MIN</code>, <code>MAX</code>. <strong>Algebraically</strong> is calculated from several distributable aggregates: <code>AVG = SUM / COUNT</code>. <strong>Holistic</strong> Cannot calculate accurately from chunks: <code>MEDIAN</code>, <code>MODE</code>The cube and the fraction are based on this classification.</p></div>
+  <div class="callout def"><span class="ct">Definition</span><p>A <strong>distributive</strong> aggregate is a function whose overall result can be obtained directly from the results of the chunks: <code>SUM</code>, <code>COUNT</code>, <code>MIN</code>, <code>MAX</code>. An <strong>algebraic</strong> one is computed from several distributive aggregates: <code>AVG = SUM / COUNT</code>. A <strong>holistic</strong> one cannot be computed exactly from chunks: <code>MEDIAN</code>, <code>MODE</code>. Cube computation and chunking rely on exactly this classification.</p></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
   [{"s":"A cube of 4 dimensions (without a hierarchy) has 16 cubes.","a":true,"e":"2⁴ = 16, apex va bazaviy kuboid ham shu songa kiradi."},
    {"s":"The mean can always be accurately calculated as the mean of the averages.","a":false,"e":"Only if the pieces are equal. The correct way is to take a pair of SUM, COUNT from each piece and end up with SUM/COUNT."},
@@ -690,17 +690,17 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Working with large volumes" data-sub="Topic 8.1">
   <h2>Processing Large Volumes of Data and Efficient Computation</h2>
-  <p class="lead-p">The four sample tasks are: (1) generate a 200,000-row table to test materialization and indexing; (2) construct ROLLUP/CUBE with UNION ALL and apply an iceberg filter; (3) see how pruning works in the BUC simulator; (4) use Python for fractionation, MapReduce, and numpy vectorization.</p>
+  <p class="lead-p">Four sample tasks: (1) generate a 200,000-row table and try materialisation and an index; (2) build ROLLUP/CUBE with UNION ALL and apply an iceberg filter; (3) see how pruning works in the BUC simulator; (4) chunked computation, MapReduce and numpy vectorisation in Python.</p>
 
-  <h3>Sample assignment 1.200 000 orders: raw table vs. the sword table</h3>
-  <p><b>Condition:</b> Artificially generate a simplified order table (region, category, month, amount) of the Grape Market with recursive CTE. Then take the region × month data from (a) the raw table each time, and (b) the one-time calculated stored table, and compare the query plans.</p>
+  <h3>Sample task 1. 200,000 orders: raw table vs summary table</h3>
+  <p><b>Task:</b> artificially generate a simplified Uzum Market order table (viloyat, toifa, oy, summa) with a recursive CTE. Then get the “viloyat × oy” summary (a) from the raw table every time and (b) from a table computed and stored once, and compare the query plans.</p>
   <ol class="steps">
-    <li><div class="st-title">Generate the data</div><p><code>WITH RECURSIVE g(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM g WHERE i &lt; 200000)</code> produces a number between 1 and 200,000. <code>i</code> to be residual and integer (<code>%</code>, <code>/</code>) with the region, category, month and sum make not random, but sufficiently mixed.</p></li>
-    <li><div class="st-title">Materialise the SwoD table</div><p><code>CREATE TABLE svod_vil_oy AS SELECT viloyat, oy, SUM(summa) AS jami, COUNT(*) AS soni FROM buyurtma GROUP BY viloyat, oy;</code> 200,000 rows are reduced to 14 × 12 = 168 rows.</p></li>
-    <li><div class="st-title">Add an index</div><p>Svod to <code>(viloyat, oy)</code> search for a single province when index is added <b>SCAN</b> (Full reading) not <b>SEARCH</b> (Jumps by index)</p></li>
-    <li><div class="st-title">Proof the plan</div><p><code>EXPLAIN QUERY PLAN</code> will not execute the query, but SQLite will <b>how</b> Replace the last row and compare it to the raw table and the plan for the swap.</p></li>
+    <li><div class="st-title">Generate the data</div><p><code>WITH RECURSIVE g(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM g WHERE i &lt; 200000)</code> “produces” the numbers from 1 to 200,000. From each <code>i</code>, remainder and integer division (<code>%</code>, <code>/</code>) create the viloyat, toifa, oy and summa — not random, but “mixed” enough.</p></li>
+    <li><div class="st-title">Materialise the summary table</div><p><code>CREATE TABLE svod_vil_oy AS SELECT viloyat, oy, SUM(summa) AS jami, COUNT(*) AS soni FROM buyurtma GROUP BY viloyat, oy;</code> 200,000 rows are reduced to 14 × 12 = 168 rows.</p></li>
+    <li><div class="st-title">Add an index</div><p>If an index on <code>(viloyat, oy)</code> is added to the summary, looking up one viloyat becomes a <b>SEARCH</b> (jumping by the index) instead of a <b>SCAN</b> (full read).</p></li>
+    <li><div class="st-title">Prove the plan</div><p><code>EXPLAIN QUERY PLAN</code> does not execute the query; it shows <b>how</b> SQLite will execute it. Change the last line and compare the plans for the raw table and the summary.</p></li>
   </ol>
-  <div class="w-sql" data-title="Sample 1: 200,000 rows, column and index" data-desc="Perform (first time 13 seconds). Then replace the last query with any other options that are excluded from the comment." data-rows="24">
+  <div class="w-sql" data-title="Sample 1: 200,000 rows, summary and index" data-desc="Run it (1–3 seconds the first time). Then try replacing the last query with the other commented-out variants." data-rows="24">
   <script type="text/plain" class="kod">
 CREATE TABLE buyurtma (id INTEGER PRIMARY KEY, viloyat INTEGER, toifa INTEGER, oy INTEGER, summa INTEGER);
 WITH RECURSIVE g(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM g WHERE i < 200000)
@@ -722,16 +722,16 @@ SELECT oy, jami, soni FROM svod_vil_oy WHERE viloyat = 3 ORDER BY oy;
 -- EXPLAIN QUERY PLAN SELECT jami FROM svod_vil_oy WHERE viloyat = 3;
 -- EXPLAIN QUERY PLAN SELECT SUM(summa) FROM buyurtma WHERE viloyat = 3 GROUP BY oy;
   </script></div>
-  <div class="callout info"><span class="ct">What can we see?</span><p>Questions 1 and 2 <b>the same</b> The result is proof that the swap was calculated correctly. in item 3 , a plan for the swap <code>SEARCH svod_vil_oy USING INDEX ix_svod (viloyat=?)</code>and for raw table <code>SCAN buyurtma</code> and <code>USE TEMP B-TREE FOR GROUP BY</code> In real repositories (ClickHouse, BigQuery, Snowflake), the same idea is called materialized view and aggregate projection.</p></div>
+  <div class="callout info"><span class="ct">What can be seen?</span><p>Queries 1 and 2 give <b>the same</b> result — proof that the summary was computed correctly. In item 3 the plan for the summary is <code>SEARCH svod_vil_oy USING INDEX ix_svod (viloyat=?)</code>, while for the raw table it is <code>SCAN buyurtma</code> and <code>USE TEMP B-TREE FOR GROUP BY</code>: reading 200,000 rows + temporary sorting. In real warehouses (ClickHouse, BigQuery, Snowflake) the same idea is called a “materialized view” and an “aggregate projection”.</p></div>
 
-  <h3>Model assignment 2 . Build the ROLLUP and CUBE by hand + iceberg</h3>
-  <p><b>Condition:</b> 17 sales records were issued in three branches of Korzinka (Chilonzor, Yunusabad and Andijan). <code>GROUP BY ROLLUP(filial, toifa)</code> generate the result in SQLite (no ROLLUP in SQLite!), then apply the iceberg condition.</p>
+  <h3>Sample task 2. Building ROLLUP and CUBE by hand + iceberg</h3>
+  <p><b>Task:</b> 17 sales records are given for three Korzinka branches (Chilonzor, Yunusobod, Andijon). Produce the result of <code>GROUP BY ROLLUP(filial, toifa)</code> in SQLite (SQLite has no ROLLUP!), then apply the iceberg condition.</p>
   <ol class="steps">
-    <li><div class="st-title">ROLLUP = three GROUP BYs</div><p><code>ROLLUP(filial, toifa)</code> (branch, category), (branch), () groupings. by SELECTing each of them separately <code>UNION ALL</code> We can replace the ungrouped column with <code>'JAMI'</code> It says,</p></li>
-    <li><div class="st-title">CUBE = 2n groups of BY</div><p><code>CUBE(filial, toifa)</code> This is why the cube explodes as it increases in size.</p></li>
-    <li><div class="st-title">Filter by Iceberg</div><p>For each SELECT <code>HAVING COUNT(*) &gt;= 3</code> This is the simplest SQL representation of iceberg cube.</p></li>
+    <li><div class="st-title">ROLLUP = 3 GROUP BY queries</div><p><code>ROLLUP(filial, toifa)</code> is the groupings (filial, toifa), (filial), (). We write each as a separate SELECT and join them with <code>UNION ALL</code>. <code>'JAMI'</code> is written in place of an ungrouped column.</p></li>
+    <li><div class="st-title">CUBE = 2ⁿ GROUP BY queries</div><p><code>CUBE(filial, toifa)</code> additionally has (toifa): 4 SELECTs in total. With 3 dimensions there are 8. This is why a cube “explodes” as dimensions increase.</p></li>
+    <li><div class="st-title">Iceberg filter</div><p>If <code>HAVING COUNT(*) &gt;= 3</code> is added to each SELECT, only cells with at least 3 sales remain. This is the simplest SQL form of an iceberg cube.</p></li>
   </ol>
-  <div class="w-sql" data-title="Example 2: with ROLLUP UNION ALL" data-desc="Run. Then HAVING COUNT at the end of each SELECT () &gt;= 3 and see which cells go underwater." data-rows="16">
+  <div class="w-sql" data-title="Sample 2: ROLLUP with UNION ALL" data-desc="Run it. Then add HAVING COUNT(*) &gt;= 3 to the end of each SELECT and watch which cells “sink under water”." data-rows="16">
   <script type="text/plain" class="baza">
 CREATE TABLE sotuvlar (id INTEGER PRIMARY KEY, filial TEXT, toifa TEXT, oy INTEGER, summa INTEGER);
 INSERT INTO sotuvlar VALUES
@@ -752,10 +752,10 @@ SELECT 'JAMI', 'JAMI', COUNT(*), SUM(summa)
 FROM sotuvlar
 ORDER BY 1, 2;
   </script></div>
-  <div class="callout tip"><span class="ct">Tip</span><p>In PostgreSQL, SQL Server, Oracle and ClickHouse this is a single row: <code>GROUP BY ROLLUP(filial, toifa)</code> or <code>GROUP BY CUBE(filial, toifa)</code>, and JAMI <code>NULL</code> and then it <code>GROUPING(filial)</code> The UNION ALL method works on any SQL engine and provides an open cube.</p></div>
+  <div class="callout tip"><span class="ct">Tip</span><p>In PostgreSQL, SQL Server, Oracle and ClickHouse this is one line: <code>GROUP BY ROLLUP(filial, toifa)</code> or <code>GROUP BY CUBE(filial, toifa)</code>; instead of “JAMI” they output <code>NULL</code>, which can be told apart with the <code>GROUPING(filial)</code> function. The UNION ALL method works on any SQL engine and shows the essence of a cube openly.</p></div>
 
-  <h3>Model assignment 3 Simulator of the BUC: The floating part of an iceberg</h3>
-  <p>The following simulator shows the three-dimensional cube of the above 17 sales <b>the lattice</b> He draws. <code>min_sup</code> change the number of cells in each cubic foot that passes through the iceberg condition, so a naive approach would calculate how many cells and consider how many BUCs are left. <b>cutting</b> I'm going to watch it.</p>
+  <h3>Sample task 3. BUC simulator: the part of the iceberg above water</h3>
+  <p>The simulator below draws the <b>lattice</b> of a 3-dimensional cube over the 17 sales above. Change <code>min_sup</code>: watch how many cells in each cuboid pass the iceberg condition, how many cells the naive method computes, and how many BUC examines while <b>pruning</b> the rest.</p>
   <div class="card" id="a08-buc">
     <style>
       #a08-buc .a08-top{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
@@ -772,9 +772,9 @@ ORDER BY 1, 2;
     </style>
     <h4 style="margin-top:0">:ik-kubik: Iceberg cube and BUC pruning</h4>
     <div class="a08-top"><span>min_sup =</span><span class="a08-ms">2</span><input type="range" min="1" max="7" value="2" aria-label="min_sup">
-      <label><input type="checkbox" class="a08-sum"> SUM (sum) instead of COUNT ≥ min_sup × 100</label></div>
-    <svg viewBox="0 0 640 300" role="img" aria-label="3 dimensional cube grid"></svg>
-    <div class="a08-st"><div><b class="a08-nv">0</b><small>cells calculated by naive method</small></div><div><b class="a08-bv">0</b><small>BUC previewed fragments</small></div><div><b class="a08-ic">0</b><small>iceberg cells are stored</small></div></div>
+      <label><input type="checkbox" class="a08-sum"> SUM(summa) ≥ min_sup × 100 instead of COUNT</label></div>
+    <svg viewBox="0 0 640 300" role="img" aria-label="Lattice of a 3-dimensional cube"></svg>
+    <div class="a08-st"><div><b class="a08-nv">0</b><small>cells computed by the naive method</small></div><div><b class="a08-bv">0</b><small>partitions examined by BUC</small></div><div><b class="a08-ic">0</b><small>iceberg cells (stored)</small></div></div>
     <div class="a08-log"></div>
   </div>
   <script>
@@ -819,7 +819,7 @@ ORDER BY 1, 2;
     sl.addEventListener('input',calc); cb.addEventListener('change',calc); calc();
   })();
   </script>
-  <div class="callout note"><span class="ct">Observe</span><p>at min_sup = 1 BUC sees all cells, and the naïve method does not cut. at min_sup = 45 BUC sees a small piece like filial=Andijon once and its descendants (Andijon × category, Andijon × month, ...) <b>not calculated at all</b>. This is <b>property of a priori</b>This is how COUNT looks in the cube: if a more general cell doesn't pass through the condition, then a more specific cell won't either (COUNT decreases).</p></div>
+  <div class="callout note"><span class="ct">Observe</span><p>With min_sup = 1, both BUC and the naive method look at all cells — there is no pruning. With min_sup = 4–5, BUC looks at a small partition such as “filial=Andijon” once and <b>does not compute at all</b> any of its descendants (Andijon × toifa, Andijon × oy, …). This is how the <b>apriori property</b> appears in a cube: if a more general cell fails the condition, a more specific one fails too (COUNT only decreases). In Practical class 10 you will see the same property in the Apriori algorithm.</p></div>
   <div class="card" id="a08-calc">
     <style>
       #a08-calc .a08-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0}
@@ -827,9 +827,9 @@ ORDER BY 1, 2;
       #a08-calc .a08-out{font:600 .95rem/1.7 var(--f-mono);background:var(--surface-2);border-radius:12px;padding:10px 14px;margin-top:8px}
     </style>
     <h4 style="margin-top:0">:ik-kalkulyator: Cube “explosion” calculator</h4>
-    <p style="margin:.2rem 0">For each dimension: <b>cardinality</b> (number of different values) and <b>hierarchical levels</b> the number.</p>
+    <p style="margin:.2rem 0">For each dimension: the <b>cardinality</b> (number of distinct values) and the number of <b>hierarchy levels</b>.</p>
     <div class="a08-dims"></div>
-    <div class="a08-row"><button class="btn sm a08-add" type="button">+ size</button><button class="btn sm a08-del" type="button">- measurement</button></div>
+    <div class="a08-row"><button class="btn sm a08-add" type="button">+ dimension</button><button class="btn sm a08-del" type="button">− dimension</button></div>
     <div class="a08-out"></div>
   </div>
   <script>
@@ -853,15 +853,15 @@ ORDER BY 1, 2;
   })();
   </script>
 
-  <h3>Python: fractional computing, MapReduce and vectorization</h3>
-  <p><b>Condition:</b> Assuming that the payroll transaction file is too large for RAM, calculate the average payment by fractions and then vector the same thing with a numeral to compare time and memory.</p>
+  <h3>Sample task 4. Python: chunked computation, MapReduce and vectorisation</h3>
+  <p><b>Task:</b> suppose a file of Payme transactions does not fit into RAM. Calculate the average payment in chunks, then vectorise the same work with numpy and compare time and memory.</p>
   <ol class="steps">
-    <li><div class="st-title">Read with Generator</div><p>Without creating the entire list, <code>yield</code> We're going to pass the pieces back and forth between each other, so that only one piece will be in memory.</p></li>
-    <li><div class="st-title">The partial result (SUM, COUNT)</div><p>We're going to take two numbers from each piece. <b>algebraic</b> aggregate: at the end <code>umumiy_sum / umumiy_son</code>.</p></li>
-    <li><div class="st-title">Vectorization</div><p><code>np.sum(massiv)</code> It runs on a C-based cycle and is written in Python <code>for</code> It's about a hundred times faster than the human brain.</p></li>
-    <li><div class="st-title">Compact type</div><p>If it's less than 2 billion, <code>int64</code> instead of (8 bytes) <code>int32</code> (4 bytes) Saves twice as much memory.</p></li>
+    <li><div class="st-title">Reading with a generator</div><p>Without building the whole list, we supply the chunks one by one with <code>yield</code> — only one chunk is in memory at a time.</p></li>
+    <li><div class="st-title">Partial result — (SUM, COUNT)</div><p>Two numbers are taken from each chunk. The average is an <b>algebraic</b> aggregate: at the end, <code>umumiy_sum / umumiy_son</code>.</p></li>
+    <li><div class="st-title">Vectorisation</div><p><code>np.sum(massiv)</code> runs in a loop written in C and is dozens of times faster than a Python <code>for</code> loop.</p></li>
+    <li><div class="st-title">Compact type</div><p>If the amounts are less than 2 billion, <code>int32</code> (4 bytes) is enough instead of <code>int64</code> (8 bytes) — half the memory is saved.</p></li>
   </ol>
-  <div class="w-py" id="py-1" data-title="Sample 4a: fractional mean" data-desc="Change the fraction size (1000, 7, 333 333) The result should not change.">
+  <div class="w-py" id="py-1" data-title="Sample 4a: average by chunks" data-desc="Change the chunk size (1000, 7, 333,333) — the result should not change.">
   <script type="text/plain" class="kod">
 def tranzaksiyalar(n):
     # "fayl"dan qator-qator o‘qishning o‘rnini bosuvchi generator
@@ -885,7 +885,7 @@ print("Bo‘laklar soni:", k)
 print("Tranzaksiyalar:", N)
 print("O‘rtacha to‘lov:", round(S / N, 2), "so‘m")
   </script></div>
-  <div class="w-py" id="py-2" data-tez data-title="Sample 4b: numpy time and memory" data-desc="Numpy is loaded on the first run. Compare Python cycle time to numpy.">
+  <div class="w-py" id="py-2" data-tez data-title="Sample 4b: numpy — time and memory" data-desc="numpy is loaded on the first run. Compare the time of the Python loop and numpy.">
   <script type="text/plain" class="kod">
 import numpy as np, time
 rng = np.random.default_rng(42)
@@ -907,7 +907,7 @@ print("dtype:", summa.dtype, "| xotira:", summa.nbytes // 1024, "KB")
 kichik = summa.astype(np.int32)
 print("int32 ga o‘tkazilgach:", kichik.nbytes // 1024, "KB, yig‘indi o‘zgardimi:", int(kichik.sum(dtype=np.int64)) != s2)
   </script></div>
-  <div class="w-py" id="py-3" data-title="Example 4c: MapReduce schema" data-desc="my.gov.uz search query logs. see the Map, Shuffle, Reduce steps separately" data-trace>
+  <div class="w-py" id="py-3" data-title="Sample 4c: the MapReduce scheme" data-desc="A log of my.gov.uz search queries. Look at the Map, Shuffle and Reduce stages separately." data-trace>
   <script type="text/plain" class="kod">
 log = ["pasport", "soliq", "pasport", "nikoh", "soliq", "pasport", "pensiya"]
 # MAP: har bir yozuv -> (kalit, 1)
@@ -921,7 +921,7 @@ natija = {k: sum(v) for k, v in savat.items()}
 for k in sorted(natija, key=lambda x: (-natija[x], x)):
     print(k, natija[k])
   </script></div>
-  <div class="w-py" id="py-4" data-title="Example 4d: pandas category type" data-desc="How many times does categorizing a column of text reduce the memory?">
+  <div class="w-py" id="py-4" data-title="Sample 4d: pandas — the category type" data-desc="pandas loads slowly the first time. How many times less memory is used after converting a text column to category?">
   <script type="text/plain" class="kod">
 import numpy as np
 import pandas as pd
@@ -950,9 +950,9 @@ print(df.groupby("viloyat", observed=True)["summa"].agg(["count", "sum"]).head(3
 
 <section class="sec" data-toc="Independent tasks" data-sub="Practice">
   <h2>Independent tasks</h2>
-  <p class="lead-p">8 tasks: 4 in SQL (17 in the Korzinka Sales Database), and 4 in Python. Write column names exactly as they are conditional. <code>input()</code> You're not invited.</p>
+  <p class="lead-p">8 tasks: 4 in SQL (on a database of 17 Korzinka sales), 4 in Python. Write column names exactly as in the task. In the Python tasks, use <code>input()</code> without a prompt.</p>
 
-  <div class="w-sql" data-title="1 . Rating of branches" data-desc="For each branch: branch, total (SUM(sum)), number (COUNT ((*)). Sort by decreasing the sum." data-rows="5">
+  <div class="w-sql" data-title="1. Branch ranking" data-desc="For each branch: filial, jami (SUM(summa)), soni (COUNT(*)). Sort by jami, descending." data-rows="5">
   <script type="text/plain" class="baza">
 CREATE TABLE sotuvlar (id INTEGER PRIMARY KEY, filial TEXT, toifa TEXT, oy INTEGER, summa INTEGER);
 INSERT INTO sotuvlar VALUES
@@ -973,7 +973,7 @@ GROUP BY filial
 ORDER BY jami DESC;
   </script></div>
 
-  <div class="w-sql" data-title="This is the second ROLLUP (month, category)" data-desc="ROLLUP ((month, category) with UNION ALL: columns month, category, total. Category = 'Total' in the subset by month, and category = 'Total' for the total sum of months. The order is irrelevant." data-rows="9">
+  <div class="w-sql" data-title="2. ROLLUP(oy, toifa)" data-desc="Produce the result of ROLLUP(oy, toifa) with UNION ALL: columns oy, toifa, jami. In the subtotal by month toifa = 'JAMI', in the grand total oy = 'JAMI' and toifa = 'JAMI'. The order does not matter." data-rows="9">
   <script type="text/plain" class="baza">
 CREATE TABLE sotuvlar (id INTEGER PRIMARY KEY, filial TEXT, toifa TEXT, oy INTEGER, summa INTEGER);
 INSERT INTO sotuvlar VALUES
@@ -999,7 +999,7 @@ SELECT 'JAMI', 'JAMI', SUM(summa)
 FROM sotuvlar;
   </script></div>
 
-  <div class="w-sql" data-title="3 , the iceberg cell" data-desc="Group by (branch, category) and leave only the cells with at least 2 sales (min_sup = 2). Columns: branch, category, n (number), total." data-rows="6">
+  <div class="w-sql" data-title="3. Iceberg cell" data-desc="Group by (filial, toifa) and keep only cells with at least 2 sales (min_sup = 2). Columns: filial, toifa, n (count), jami. The order does not matter." data-rows="6">
   <script type="text/plain" class="baza">
 CREATE TABLE sotuvlar (id INTEGER PRIMARY KEY, filial TEXT, toifa TEXT, oy INTEGER, summa INTEGER);
 INSERT INTO sotuvlar VALUES
@@ -1021,7 +1021,7 @@ GROUP BY filial, toifa
 HAVING COUNT(*) >= 2;
   </script></div>
 
-  <div class="w-sql" data-title="4 . Materialisation of the water table" data-desc="create a monthly_svod table: month, category, total (SUM(sum)), number (COUNT(*)) one row for each pair of (month, category). Then add the index of month by (month, category) to it" data-rows="7" data-tekshir="SELECT oy, toifa, jami, soni, (SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = 'ix_oylik') AS indeks FROM oylik_svod ORDER BY oy, toifa">
+  <div class="w-sql" data-title="4. Materialising a summary table" data-desc="Create the table oylik_svod: oy, toifa, jami (SUM(summa)), soni (COUNT(*)) — one row for each (oy, toifa) pair. Then add the index ix_oylik on (oy, toifa) to it." data-rows="7" data-tekshir="SELECT oy, toifa, jami, soni, (SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = 'ix_oylik') AS indeks FROM oylik_svod ORDER BY oy, toifa">
   <script type="text/plain" class="baza">
 CREATE TABLE sotuvlar (id INTEGER PRIMARY KEY, filial TEXT, toifa TEXT, oy INTEGER, summa INTEGER);
 INSERT INTO sotuvlar VALUES
@@ -1043,7 +1043,7 @@ GROUP BY oy, toifa;
 CREATE INDEX ix_oylik ON oylik_svod (oy, toifa);
   </script></div>
 
-  <div class="w-sql" data-title="5 . Branch share (mirror function)" data-desc="For each branch: Branch, total and share Percentage of the total sales of a branch set, rounded to 1 room (ROUND(..., 1)). Tip: SUM(SUM(sum)) OVER (). Sort by decreasing share." data-rows="6">
+  <div class="w-sql" data-title="5. Branch share (window function)" data-desc="For each branch: filial, jami and ulush — the branch total as a percentage of all sales, rounded to 1 decimal (ROUND(..., 1)). Hint: SUM(SUM(summa)) OVER (). Sort by ulush, descending." data-rows="6">
   <script type="text/plain" class="baza">
 CREATE TABLE sotuvlar (id INTEGER PRIMARY KEY, filial TEXT, toifa TEXT, oy INTEGER, summa INTEGER);
 INSERT INTO sotuvlar VALUES
@@ -1066,7 +1066,7 @@ GROUP BY filial
 ORDER BY ulush DESC;
   </script></div>
 
-  <div class="w-py" id="py-5" data-title="6. fractional mean" data-desc="In row 1, the integers (with spaces), in row 2, the partition size is k. Divide the list into k parts, taking only (sum, number) from each piece. Subtract: Parts: B and Mean: X ((round..., 2))." data-stdin="10 20 30 40 50\n2">
+  <div class="w-py" id="py-5" data-title="6. Average by chunks" data-desc="Line 1 holds integers (separated by spaces), line 2 the chunk size k. Split the list into chunks of k and take only (sum, count) from each chunk. Print “Bo‘laklar: B” and “O‘rtacha: X” (round(..., 2))." data-stdin="10 20 30 40 50\n2">
   <script type="text/plain" class="kod">
 sonlar = list(map(int, input().split()))
 k = int(input())
@@ -1085,7 +1085,7 @@ print("Bo‘laklar:", B)
 print("O‘rtacha:", round(S / N, 2))
   </script></div>
 
-  <div class="w-py" id="py-6" data-title="7 . MapReduce: the top-3 query" data-desc="Small-letter words (search queries) in one row. Count Map → Shuffle → Reduce and extract the 3 most common ones as word:number: decreasing number, equal to alphabetically." data-stdin="non sut non meva sut non choy">
+  <div class="w-py" id="py-6" data-title="7. MapReduce: top 3 queries" data-desc="One line holds lower-case words (search queries). Count them with the Map → Shuffle → Reduce scheme and print the 3 most frequent as “so‘z: soni”: by count descending, ties broken alphabetically." data-stdin="non sut non meva sut non choy">
   <script type="text/plain" class="kod">
 sozlar = input().split()
   </script>
@@ -1101,7 +1101,7 @@ for k in sorted(natija, key=lambda x: (-natija[x], x))[:3]:
     print(f"{k}: {natija[k]}")
   </script></div>
 
-  <div class="w-py" id="py-7" data-title="8. number of kuboids" data-desc="The number of hierarchical levels for each measure in a row is Li (e.g., 2 3 1)." data-stdin="2 3 1">
+  <div class="w-py" id="py-7" data-title="8. Number of cuboids" data-desc="One line holds the number of hierarchy levels Lᵢ of each dimension (for example, “2 3 1”). Print “Ierarxiyasiz: 2ⁿ qiymati” and “Ierarxiya bilan: Π(Lᵢ+1) qiymati”." data-stdin="2 3 1">
   <script type="text/plain" class="kod">
 L = list(map(int, input().split()))
   </script>
@@ -1119,15 +1119,15 @@ print("Ierarxiya bilan:", T)
 <section class="sec" data-toc="Common mistakes" data-sub="Warning">
   <h2>Common mistakes</h2>
   <div class="table-wrap"><table><thead><tr><th>Error</th><th>Consequence</th><th>Correct answer</th></tr></thead><tbody>
-    <tr><td>The median of the fraction means</td><td>The last (smallest) piece takes the wrong weight</td><td>Combining the pairs (SUM, COUNT)</td></tr>
-    <tr><td>Forget the last incomplete segment</td><td>Some of the data will be lost</td><td>After the cycle <code>if bolak: yield bolak</code></td></tr>
-    <tr><td>Getting the median from the medians of the fractions</td><td>Estimated (incorrect) result</td><td>Median Integrated aggregate; sort or approximate algorithm for the exact calculation (t-digest)</td></tr>
-    <tr><td>UNION ALL parts have different column counts/orders</td><td>Wrong or missing columns</td><td>Same columns in each SELECT, instead of ungrouped <code>'JAMI'</code></td></tr>
-    <tr><td><code>WHERE COUNT(*) &gt;= 3</code></td><td>misuse of aggregate</td><td>Aggregate condition <code>HAVING</code> in the</td></tr>
-    <tr><td>Do not create and update a svod table</td><td>Obsolete numbers in the report</td><td>Refresh (or incremental update) at the end of ETL</td></tr>
-    <tr><td>Apply BUC intersection to the AVG ≥ boundary condition</td><td>Some valid cells are missing</td><td>Cut only <b>anti-monotonically</b> conditions (COUNT ≥, SUM ≥ with positive values)</td></tr>
+    <tr><td>Average of the chunk averages</td><td>The last (small) chunk gets the wrong weight</td><td>Combine the (SUM, COUNT) pairs</td></tr>
+    <tr><td>Forgetting the last incomplete chunk</td><td>Part of the data “disappears”</td><td><code>if bolak: yield bolak</code> after the loop</td></tr>
+    <tr><td>Taking the median of the chunk medians</td><td>An approximate (wrong) result</td><td>The median is a holistic aggregate; for an exact result, sort or use an approximate algorithm (t-digest)</td></tr>
+    <tr><td>Different number or order of columns in the UNION ALL parts</td><td>An error or “shifted” columns</td><td>The same columns in every SELECT, with <code>'JAMI'</code> in place of the ungrouped one</td></tr>
+    <tr><td><code>WHERE COUNT(*) &gt;= 3</code></td><td>A “misuse of aggregate” error</td><td>Put an aggregate condition in <code>HAVING</code></td></tr>
+    <tr><td>Creating a summary table and not refreshing it</td><td>Outdated figures in the report</td><td>Refresh (or incremental update) at the end of ETL</td></tr>
+    <tr><td>Applying BUC pruning to the condition AVG ≥ threshold</td><td>Some correct cells are lost</td><td>Prune only with <b>anti-monotone</b> conditions (COUNT ≥; SUM ≥ on positive values)</td></tr>
   </tbody></table></div>
-  <div class="w-py" id="py-8" data-bug data-title="Bug hunt: Average cost of clicks" data-desc="Line 1 is the sums, line 2 is the fraction size. The program should produce a common mean with round (((..., 2). There are two logical errors in the code." data-stdin="10 20 30\n2">
+  <div class="w-py" id="py-8" data-bug data-title="Bug hunt: average of Click payments" data-desc="Line 1 holds the amounts, line 2 the chunk size. The program should print the overall average with round(..., 2). The code has 2 logic errors." data-stdin="10 20 30\n2">
   <script type="text/plain" class="kod">
 sonlar = list(map(int, input().split()))
 k = int(input())
@@ -1154,8 +1154,8 @@ print(round(S / N, 2))
   <h2>Boss level</h2>
   <div class="boss">
     <h3>Boss level: your own iceberg cube</h3>
-    <p>17 sales (branch, category, month) are given in the code. <code>min_sup</code>. For 8 cubes of a 3-dimensional cube , extract in the following order: <code>ALL</code>, <code>filial</code>, <code>toifa</code>, <code>oy</code>, <code>filial,toifa</code>, <code>filial,oy</code>, <code>toifa,oy</code>, <code>filial,toifa,oy</code> Number of cells each with COUNT ≥ min_sup, format: <code>branch , class: 7</code>. Finally <code>Jami: N</code>. <span class="xp">+ 60 XP</span></p>
-    <p><b>Suggestion:</b> <code>itertools.combinations(range(3), r)</code> For r = 0, 1, 2, 3, it returns the cuboids in exactly the order that they should be. The key for each cuboid in the dictionary is , which is a cortex of measurement values. Optional: Add the BUC cut and count how many pieces have been checked.</p>
+    <p>17 sales (filial, toifa, oy) are given in the code. The input is <code>min_sup</code>. For the 8 cuboids of the 3-dimensional cube, output in this order: <code>ALL</code>, <code>filial</code>, <code>toifa</code>, <code>oy</code>, <code>filial,toifa</code>, <code>filial,oy</code>, <code>toifa,oy</code>, <code>filial,toifa,oy</code> — for each, the number of cells with COUNT ≥ min_sup, in the format <code>filial,toifa: 7</code>. At the end, <code>Jami: N</code>. <span class="xp">+60 XP</span></p>
+    <p><b>Hint:</b> <code>itertools.combinations(range(3), r)</code> for r = 0, 1, 2, 3 gives the cuboids in exactly the required order. For each cuboid, the dictionary key is a tuple of dimension values. Extra (optional): add BUC pruning and count how many partitions were checked.</p>
     <div class="w-py" id="py-9" data-title="Iceberg kub" data-stdin="3" data-rows="16">
     <script type="text/plain" class="kod">
 from itertools import combinations
@@ -1208,20 +1208,20 @@ print("Jami:", jami)
 <section class="sec" data-toc="Review questions" data-sub="Q&A">
   <h2>Review questions</h2>
   <div class="qa-list">
-    <details class="qa"><summary>How many cuboids are there in an n-dimensional cube?</summary><p>Without a hierarchy 2n. If the degree Li in each dimension is Π(Li + 1), then +1 ALL (non-clustered) level.</p></details>
-    <details class="qa"><summary>What is the apex and base cuboid?</summary><p>Apex is the most common cuboid, with all data in a single cell (aggregate without GROUP BY).</p></details>
-    <details class="qa"><summary>What's the difference between total, partial and zero materialization?</summary><p>Complete all cubes are calculated in advance (fast, but very large). Zero nothing is stored (small, but slow). Partial the most requested cubes and iceberg cells are stored: this is what is selected in practice.</p></details>
-    <details class="qa"><summary>What is an iceberg cube, and how is it represented in SQL?</summary><p>A cube in which only cells that satisfy a condition (such as COUNT ≥ min_sup) are stored. <code>HAVING COUNT(*) &gt;= min_sup</code> is added.</p></details>
-    <details class="qa"><summary>How does the BUC algorithm work?</summary><p>From Apex, it slices the data by first-dimensional values; if each slice is less than min_sup, it's discarded and any combinations deeper than that are not counted; otherwise, the cell is removed and the slice is recursively sliced over subsequent dimensions.</p></details>
-    <details class="qa"><summary>Why does the mean of the fractions give an error?</summary><p>If the pieces are not of equal size, each piece will have an equal weight. is taken from each piece (SUM, COUNT), and then we end up with a total SUM/total COUNT.</p></details>
-    <details class="qa"><summary>Explain the steps of MapReduce using Grape.</summary><p>Map: pairs from each order (region, sum). Shuffle: pairs of the same region are sent to a single reduser. Reduce: sums are collected for each region. Steps are executed in parallel on multiple servers.</p></details>
-    <details class="qa"><summary>What is the difference between SCAN and SEARCH in EXPLAIN QUERY PLAN?</summary><p>SCAN Read all rows of a table in sequence. SEARCH Jump to only the required rows using index. COVERING INDEX All columns needed for query are indexed, no need to reference the table.</p></details>
+    <details class="qa"><summary>How many cuboids does a cube with n dimensions have? And with hierarchies?</summary><p>Without hierarchies — 2ⁿ. If each dimension has Lᵢ levels — Π(Lᵢ + 1), where “+1” is the ALL (ungrouped) level.</p></details>
+    <details class="qa"><summary>What are the apex and the base cuboid?</summary><p>The apex is the most general cuboid, with all the data in one cell (an aggregate without GROUP BY). The base is the most detailed cuboid, grouped by all dimensions.</p></details>
+    <details class="qa"><summary>What is the difference between full, partial and zero materialisation?</summary><p>Full — all cuboids are computed in advance (fast, but very large). Zero — nothing is stored (small, but slow). Partial — the most frequently requested cuboids and iceberg cells are stored: this is what is chosen in practice.</p></details>
+    <details class="qa"><summary>What is an iceberg cube and how is it expressed in SQL?</summary><p>A cube in which only the cells satisfying a condition (for example, COUNT ≥ min_sup) are stored. In SQL, <code>HAVING COUNT(*) &gt;= min_sup</code> is added to each GROUP BY.</p></details>
+    <details class="qa"><summary>How does the BUC algorithm work?</summary><p>Starting from the apex, it partitions the data by the values of the first dimension; if a partition is smaller than min_sup, it is discarded and no deeper combinations of it are computed; otherwise the cell is output and the partition is recursively split by the following dimensions.</p></details>
+    <details class="qa"><summary>Why does the average of chunk averages give a wrong result?</summary><p>If the chunks are not the same size, each chunk still gets equal weight. The correct way is to take (SUM, COUNT) from each chunk and finish with total SUM / total COUNT.</p></details>
+    <details class="qa"><summary>Explain the stages of MapReduce using the Uzum example.</summary><p>Map: from each order, a (viloyat, summa) pair. Shuffle: pairs with the same viloyat are sent to one reducer. Reduce: the amounts are summed for each viloyat. The stages run in parallel on many servers.</p></details>
+    <details class="qa"><summary>What is the difference between SCAN and SEARCH in EXPLAIN QUERY PLAN?</summary><p>SCAN means reading all rows of a table one after another. SEARCH means using an index to jump only to the needed rows. COVERING INDEX means that all the columns the query needs are in the index, so the table is not even accessed.</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Independent work" data-sub="Assignment">
   <h2>Independent work</h2>
-  <p>The subject of independent education in the science program is: <b>Big Data and data mining: challenges and opportunities. Implementing the integration of data warehouse and cloud computing.</b> (5 hours). Depending on your option: (1) generate a table with at least 100,000 rows in SQLite; (2) materialize 23 tables of data and <code>EXPLAIN QUERY PLAN</code> (3) Calculate the iceberg cube in SQL or Python; (4) Describe on 1 page (storage, calculation, pricing) how the solution will fit into a cloud storage (BigQuery, Snowflake, Yandex ClickHouse, etc.)</p>
+  <p>Independent study topic from the course syllabus: <b>“Big Data and data mining: problems and opportunities. Implementing the integration of a data warehouse and cloud computing.”</b> (5 hours). According to your variant: (1) generate an artificial table of at least 100,000 rows in SQLite; (2) materialise 2–3 summary tables and show their benefit with <code>EXPLAIN QUERY PLAN</code>; (3) compute an iceberg cube in SQL or Python; (4) describe on 1 page how the solution would be placed in a cloud warehouse (BigQuery, Snowflake, Yandex ClickHouse, etc.): storage, computation, price.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
   ["Uzum Market buyurtmalari: viloyat × toifa × oy; iceberg sharti COUNT ≥ 50.",
    "Korzinka chek pozitsiyalari: filial × mahsulot guruhi × hafta kuni; SUM(summa) ≥ 1 mln so‘m.",
@@ -1238,23 +1238,23 @@ print("Jami:", jami)
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
-    <tr><td>100 000+ row table generation and 23 straight rows of tables</td><td>2</td></tr>
-    <tr><td>Proof of index/sword profit with an EXPLAIN QUERY PLAN</td><td>1</td></tr>
-    <tr><td>Iceberg cube (SQL or Python) correctly calculated, number of cubes explained</td><td>1</td></tr>
-    <tr><td>Description of the cloud storage integration (storage, compute, cost and security)</td><td>1</td></tr>
+    <tr><td>Generation of a table with 100,000+ rows and 2–3 correct summary tables</td><td>2</td></tr>
+    <tr><td>Proof of the benefit of an index/summary with EXPLAIN QUERY PLAN</td><td>1</td></tr>
+    <tr><td>Iceberg cube (SQL or Python) computed correctly, with the number of cuboids explained</td><td>1</td></tr>
+    <tr><td>Description of cloud warehouse integration (storage, computation, price, security)</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Summary" data-sub="Wrap-up">
   <h2>Summary</h2>
   <div class="takeaways">
-    <div><b>The cube explodes</b>The number of cuboids is 2n or Π(Li+1) times two and more as the dimension increases.</div>
-    <div><b>The materialization</b>The cost: space and renewal.</div>
-    <div><b>The Iceberg</b>HAVING COUNT(*) ≥ min_sup throws out the unnecessary small cells.</div>
-    <div><b>BUC cutting</b>In an anti-monotonic condition, if a common cell does not pass through, all of its descendants will be cut off.</div>
-    <div><b>ROLLUP or CUBE</b>In SQLite with UNION ALL; in other DBMSs one GROUP BY ROLLUP/CUBE.</div>
-    <div><b>Split up</b>Divisible and algebraic aggregates are defined in fractions; median is absent.</div>
-    <div><b>Vector and type</b>numpy is dozens of times faster than the cycle; it saves int32 and category memory several times.</div>
+    <div><b>The cube explodes</b>The number of cuboids is 2ⁿ or Π(Lᵢ+1) — each added dimension multiplies it by two or more.</div>
+    <div><b>Materialisation</b>A summary computed once and stored — hundreds of fast queries. The price: space and refreshing.</div>
+    <div><b>Iceberg</b>HAVING COUNT(*) ≥ min_sup discards unnecessary small cells.</div>
+    <div><b>BUC pruning</b>With an anti-monotone condition, if a general cell fails, all its descendants are pruned.</div>
+    <div><b>ROLLUP / CUBE</b>With UNION ALL in SQLite; in other DBMSs, a single GROUP BY ROLLUP/CUBE.</div>
+    <div><b>Chunking</b>Distributive and algebraic aggregates are computed exactly from chunks; the median is not.</div>
+    <div><b>Vectors and types</b>numpy is dozens of times faster than a loop; int32 and category save memory several times over.</div>
   </div>
 </section>
 <section class="final" id="natija">
