@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"Graf G = (V, E)","d":"The set of vertices (vertex, node) V and the set of edges between them (edge) E. It can be linear or nonlinear, weighted or unweighted."},
-   {"t":"Adjacency list","d":"Har bir tugun uchun qo‘shnilari ro‘yxati: <code>{\"Chorsu\": [\"Tinchlik\", \"G‘afur G‘ulom\"]}</code>. Siyrak graflar uchun tejamkor — xotira O(V + E)."},
-   {"t":"Adjacency matrix","d":"n×n matritsa A, A[i][j] = 1 agar i–j qirra bo‘lsa. Xotira O(n²), lekin chiziqli algebra imkoniyati: A² — 2 qadamli yo‘llar soni."},
-   {"t":"Daraja (degree)","d":"The number of edges that the curve has. In-degree and out-degree are different in a directed graph."},
-   {"t":"BFS / Dijkstra","d":"BFS — vaznsiz grafda eng kam qadamli yo‘l; Dijkstra — manfiy bo‘lmagan vaznli grafda eng qisqa (eng arzon) yo‘l, ustuvor navbat (heap) bilan."},
-   {"t":"Center of closeness","d":"<code>C(v) = (n−1) / Σ d(v, u)</code> — tugun boshqalarga o‘rtacha qanchalik yaqin. Katta qiymat — markazda joylashgan."},
-   {"t":"Betweenness","d":"<code>B(v) = Σ σ<sub>st</sub>(v)/σ<sub>st</sub></code> — v orqali o‘tadigan eng qisqa yo‘llar ulushi yig‘indisi. «Ko‘prik» tugunlarni topadi (Brandes algoritmi)."},
-   {"t":"Klaster koeffitsienti","d":"Tugun qo‘shnilari orasidagi mavjud qirralar ulushi: <code>C(v) = 2L / (k(k−1))</code>. «Do‘stlarimning do‘stlari ham do‘stmi?»"}
+   {"t":"Graf G = (V, E)","d":"A set V of vertices (nodes) and a set E of edges between them. It can be directed (following) or undirected (friendship), weighted (time, amount) or unweighted."},
+   {"t":"Adjacency list","d":"For each vertex, a list of its neighbours: <code>{\"Chorsu\": [\"Tinchlik\", \"G‘afur G‘ulom\"]}</code>. Economical for sparse graphs — O(V + E) memory."},
+   {"t":"Adjacency matrix","d":"An n×n matrix A, A[i][j] = 1 if there is an edge i–j. O(n²) memory, but it enables linear algebra: A² gives the number of 2-step paths."},
+   {"t":"Degree","d":"The number of edges attached to a vertex. In a directed graph, in-degree and out-degree are distinguished."},
+   {"t":"BFS / Dijkstra","d":"BFS gives the path with the fewest steps in an unweighted graph; Dijkstra gives the shortest (cheapest) path in a graph with non-negative weights, using a priority queue (heap)."},
+   {"t":"Closeness centrality","d":"<code>C(v) = (n−1) / Σ d(v, u)</code> — how close a vertex is to the others on average. A large value means it is in the centre."},
+   {"t":"Betweenness centrality","d":"<code>B(v) = Σ σ<sub>st</sub>(v)/σ<sub>st</sub></code> — the sum of the shares of shortest paths passing through v. It finds “bridge” vertices (Brandes algorithm)."},
+   {"t":"Klaster koeffitsienti","d":"The share of existing edges among a vertex's neighbours: <code>C(v) = 2L / (k(k−1))</code>. “Are my friends' friends also friends?”"}
   ]
   </script></div>
 </section>
@@ -689,10 +689,10 @@ code{color:var(--accent)}
     <figcaption><b>Figure 18.1.</b> One graph, two representations in memory. The matrix is symmetric: the graph is undirected</figcaption>
   </figure>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"In an undirected graph, the sum of all degree nodes is twice the number of edges.","a":true,"e":"Each edge adds one degree to each of the two ends (the handshake lemma)."},
-   {"s":"For a social network with a million users, the neighborhood matrix is the most cost-effective look.","a":false,"e":"Almost all of the 1012 cells require a list or sparse matrix (CSR) for 0 sparse graphs."},
-   {"s":"BFS also finds the shortest (least time) path in a weighted graph.","a":false,"e":"BFS reduces the number of steps if weights are different."},
-   {"s":"A node with a cluster coefficient of 1 has all its neighbors interconnected.","a":true,"e":"That is, the node and its neighbors form a complete subgraph."}]
+  [{"s":"In an undirected graph the sum of all vertex degrees equals twice the number of edges.","a":true,"e":"Each edge adds one degree to each of its two ends (the handshaking lemma)."},
+   {"s":"For a social network with a million users, an adjacency matrix is the most economical representation.","a":false,"e":"Almost all of the 10¹² cells are 0 — sparse graphs need a list or a sparse matrix (CSR)."},
+   {"s":"BFS finds the shortest (least time) path in a weighted graph too.","a":false,"e":"BFS minimises the number of steps. If the weights differ, use Dijkstra."},
+   {"s":"All neighbours of a vertex with clustering coefficient 1 are connected to each other.","a":true,"e":"That is, the vertex and its neighbours form a complete subgraph (a clique)."}]
   </script></div>
 </section>
 
@@ -831,12 +831,12 @@ for i, c in enumerate(komponentlar(graf(yollar, yopiq)), 1):
   (function(){
     var w=document.getElementById('a18-mt'); if(!w) return;
     var NS='http://www.w3.org/2000/svg', svg=w.querySelector('svg');
-    var L={C:['#FB7185',[['Olmazor',55,420],['Chilonzor',95,392],['Mirzo Ulug‘bek',135,364],['Novza',175,336],['Milliy bog‘',215,308],['Bunyodkor',258,280],['Paxtakor',305,250],['Mustaqillik maydoni',365,222],['Square of Amir Temur',430,200],['Hamid Olimjon',525,178],['Pushkin',585,160],['The Great Silk Road',645,142]]],
+    var L={C:['#FB7185',[['Olmazor',55,420],['Chilonzor',95,392],['Mirzo Ulug‘bek',135,364],['Novza',175,336],['National park',215,308],['Bunyodkor',258,280],['Paxtakor',305,250],['Mustaqillik maydoni',365,222],['Amir Temur xiyoboni',430,200],['Hamid Olimjon',525,178],['Pushkin',585,160],['Buyuk Ipak Yo‘li',645,142]]],
            O:['#60A5FA',[['Beruniy',40,70],['Tinchlik',95,100],['Chorsu',150,130],['G‘afur G‘ulom',205,160],['Alisher Navoiy',265,205],['O‘zbekiston',330,300],['Kosmonavtlar',385,325],['Oybek',445,345],['Toshkent',510,365],['Mashinasozlar',570,385],['Do‘stlik',630,405]]],
            Y:['#34D399',[['Turkiston',480,18],['Yunusobod',480,44],['Shahriston',480,70],['Bodomzor',480,96],['Minor',480,122],['Abdulla Qodiriy',480,150],['Yunus Rajabiy',470,228],['Ming O‘rik',465,318]]]};
     var N=[],idx={},E=[],k;
     for(k in L){ L[k][1].forEach(function(s,i){ idx[s[0]]=N.length; N.push({n:s[0],x:s[1],y:s[2],c:L[k][0]}); if(i>0) E.push([idx[L[k][1][i-1][0]],idx[s[0]],0]); }); }
-    [['Paxtakor','Alisher Navoiy'],['Square of Amir Temur','Yunus Rajabiy'],['Oybek','Ming O‘rik']].forEach(function(p){E.push([idx[p[0]],idx[p[1]],1]);});
+    [['Paxtakor','Alisher Navoiy'],['Amir Temur xiyoboni','Yunus Rajabiy'],['Oybek','Ming O‘rik']].forEach(function(p){E.push([idx[p[0]],idx[p[1]],1]);});
     var closed={}, metric='deg', mode='info', sel=[], path=[];
     function adj(){var A=N.map(function(){return [];}); E.forEach(function(e){ if(closed[e[0]]||closed[e[1]]) return; A[e[0]].push(e[1]); A[e[1]].push(e[0]); }); return A;}
     function bfs(A,s){var d=N.map(function(){return -1;}),p=N.map(function(){return -1;}),q=[s];d[s]=0;while(q.length){var v=q.shift();A[v].forEach(function(u){if(d[u]<0){d[u]=d[v]+1;p[u]=v;q.push(u);}});}return [d,p];}
@@ -869,20 +869,20 @@ for i, c in enumerate(komponentlar(graf(yollar, yopiq)), 1):
       var ord=N.map(function(_,i){return i;}).filter(function(i){return !closed[i];}).sort(function(a,b){return v[b]-v[a]||(N[a].n<N[b].n?-1:1);}).slice(0,5);
       var nm={deg:'Degree',clo:'Yaqinlik',bet:'Betweenness'}[metric];
       w.querySelector('.a18-side').innerHTML='<b>Top-5: '+nm+'</b><br>'+ord.map(function(i,j){return (j+1)+'. '+N[i].n+' — '+(metric==='clo'?v[i].toFixed(3):v[i].toFixed(metric==='bet'?1:0));}).join('<br>')+
-        '<br><br><b>The network</b><br>Open stations are: '+N.filter(function(_,i){return !closed[i];}).length+'<br>Qirralar: '+E.filter(function(e){return !closed[e[0]]&&!closed[e[1]];}).length+'<br>Komponentlar: '+comps(A)+'<br>O‘rtacha yo‘l: '+avgpath(A).toFixed(2)+' bekat';
+        '<br><br><b>Network</b><br>Open stations: '+N.filter(function(_,i){return !closed[i];}).length+'<br>Edges: '+E.filter(function(e){return !closed[e[0]]&&!closed[e[1]];}).length+'<br>Components: '+comps(A)+'<br>Average path: '+avgpath(A).toFixed(2)+' bekat';
     }
     function msg(s){w.querySelector('.a18-msg').textContent=s;}
     function click(i){
       if(mode==='yop'){ closed[i]=!closed[i]; path=[]; sel=[]; var A=adj(); msg(N[i].n+(closed[i]?' yopildi.':' ochildi.')+' Komponentlar: '+comps(A)+'.'); draw(); return; }
       if(mode==='yol'){ if(closed[i]) return; sel.push(i); if(sel.length>2) sel=[i]; path=[];
-        if(sel.length===2){ var r=bfs(adj(),sel[0]); if(r[0][sel[1]]<0){msg('There are no roads: the stops are in different components.');} else { var x=sel[1]; while(x>=0){path.unshift(x); x=r[1][x];} msg('Minimum number of stops ('+(path.length-1)+' oraliq): '+path.map(function(j){return N[j].n;}).join(' → ')); } }
-        else msg('Select the second stop. Start: '+N[i].n);
+        if(sel.length===2){ var r=bfs(adj(),sel[0]); if(r[0][sel[1]]<0){msg('No path: the stations are in different components.');} else { var x=sel[1]; while(x>=0){path.unshift(x); x=r[1][x];} msg('Path with fewest stations ('+(path.length-1)+' interval): '+path.map(function(j){return N[j].n;}).join(' → ')); } }
+        else msg('Choose the second station. Start: '+N[i].n);
         draw(); return; }
-      var M=metrics(adj()); msg(N[i].n+': daraja '+M.deg[i]+', yaqinlik '+M.clo[i].toFixed(3)+', oraliq '+M.bet[i].toFixed(1));
+      var M=metrics(adj()); msg(N[i].n+': daraja '+M.deg[i]+', closeness '+M.clo[i].toFixed(3)+', interval '+M.bet[i].toFixed(1));
     }
     w.querySelectorAll('[data-m]').forEach(function(b){b.addEventListener('click',function(){w.querySelectorAll('[data-m]').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); metric=b.getAttribute('data-m'); draw();});});
-    w.querySelectorAll('[data-r]').forEach(function(b){b.addEventListener('click',function(){w.querySelectorAll('[data-r]').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); mode=b.getAttribute('data-r'); sel=[]; path=[]; msg({info:'Click on the stop and its indicators will appear.',yol:'Click on the start stop.',yop:'Click the stop you want to close.'}[mode]); draw();});});
-    w.querySelector('.a18-rs').addEventListener('click',function(){closed={};sel=[];path=[];msg('All stops are open.');draw();});
+    w.querySelectorAll('[data-r]').forEach(function(b){b.addEventListener('click',function(){w.querySelectorAll('[data-r]').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); mode=b.getAttribute('data-r'); sel=[]; path=[]; msg({info:'Click a station to see its metrics.',yol:'Click the start station.',yop:'Click the station you want to close.'}[mode]); draw();});});
+    w.querySelector('.a18-rs').addEventListener('click',function(){closed={};sel=[];path=[];msg('All stations are open.');draw();});
     draw();
   })();
   </script>
@@ -919,10 +919,10 @@ for ism, c in zip(ismlar, lokal):
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"Darajalar yig‘indisi","task":"<p>What's the sum of all the vertices in an undirected graph with 14 edges?</p>","predict":{"q":"Javob?","o":["28","14","7","196"],"a":0},"result":"<code>28</code>","why":"Har qirra ikki tugun darajasiga 1 dan qo‘shadi: Σdeg = 2|E|.","more":"Shuning uchun SQL’dagi UNION ALL dan keyingi qatorlar soni ham 2|E|."},
-   {"t":"A² diagonali","task":"<p>For matrix A of an undirected graph (A2)<sub>and ii</sub> is equal to what?</p>","predict":{"q":"Javob?","o":["i tugunning darajasiga","0 ga","uchburchaklar soniga","1 ga"],"a":0},"result":"daraja(i)","why":"The number of 2-step paths from i to a neighbor and back to i is the number of neighbors.","more":"(A³)<sub>ii</sub> esa i qatnashgan uchburchaklar sonining 2 barobari."},
-   {"t":"Zanjirning o‘rtasi","task":"<p>A B C D E is the graph of a chain.</p>","predict":{"q":"Javob?","o":["C, 4","B, 3","C, 6","barchasi teng"],"a":0},"result":"C: 4 (A–D, A–E, B–D, B–E juftliklari)","why":"C orqali o‘tadigan juftliklar: chap tomondagi {A, B} × o‘ng tomondagi {D, E} = 4 ta.","more":"For B and D: 3 (for example, B: AC, AD, AE)."},
-   {"t":"Dijkstra and negative weight","task":"<p>The graph has a negative-weighted edge (for example, the cube is −5).</p>","predict":{"q":"Javob?","o":["May be incorrect","Always true","Xato beradi","Cheksiz sikl"],"a":0},"result":"Kafolatlanmaydi","why":"Dijkstra assumes that there is no cheaper way to find a closed node.","more":"The Bellman-Ford algorithm is used for negative weights."}]
+  [{"t":"Sum of degrees","task":"<p>An undirected graph has 14 edges. What is the sum of all degrees?</p>","predict":{"q":"Answer?","o":["28","14","7","196"],"a":0},"result":"<code>28</code>","why":"Each edge adds 1 to the degree of two vertices: Σdeg = 2|E|.","more":"That is why the number of rows after UNION ALL in SQL is also 2|E|."},
+   {"t":"The diagonal of A²","task":"<p>For the matrix A of an undirected graph, what does (A²)<sub>ii</sub> equal?</p>","predict":{"q":"Answer?","o":["The degree of vertex i","0 ga","The number of triangles","1 ga"],"a":0},"result":"daraja(i)","why":"The number of 2-step paths that leave i, go to a neighbour and return to i, that is, the number of neighbours.","more":"(A³)<sub>ii</sub>, meanwhile, is twice the number of triangles that include i."},
+   {"t":"The middle of a chain","task":"<p>A – B – C – D – E is a chain graph. Which vertex has the highest betweenness centrality, and what does it equal?</p>","predict":{"q":"Answer?","o":["C, 4","B, 3","C, 6","all are equal"],"a":0},"result":"C: 4 (A–D, A–E, B–D, B–E juftliklari)","why":"Pairs passing through C: {A, B} on the left × {D, E} on the right = 4.","more":"For B and D: 3 each (for example, B: A–C, A–D, A–E)."},
+   {"t":"Dijkstra and negative weights","task":"<p>The graph has an edge with a negative weight (for example, cashback −5). What about Dijkstra's result?</p>","predict":{"q":"Answer?","o":["It may be wrong","Always correct","It raises an error","Infinite loop"],"a":0},"result":"Kafolatlanmaydi","why":"Dijkstra assumes that no cheaper path will later be found to a closed vertex.","more":"For negative weights the Bellman–Ford algorithm is used."}]
   </script></div>
 </section>
 
@@ -1304,11 +1304,11 @@ for v in sorted(CB, key=lambda v: (-CB[v], v))[:3]:
     <div><span class="e">:ik-tarmoq:</span><b>Telecom</b>Central subscribers in the call graph matter for tariff offers and churn analysis.</div>
   </div>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"Which algorithm finds the fastest path on a time-weighted metro graph?","o":["Dijkstra","BFS","DFS","Apriori"],"a":0,"e":"Dijkstra for the non-negative weights."},
-   {"q":"What is the midpoint of the center (non-normalized) in a star graph (center + 5 leaves)?","o":["10","5","4","0"],"a":0,"e":"Barglar juftliklari C(5,2) = 10, barchasi markaz orqali o‘tadi."},
-   {"q":"A cluster has 4 neighbors, and 3 of them are edges.","o":["0.5","0.75","0.25","1"],"a":0,"e":"2·3 / (4·3) = 0.5."},
-   {"q":"If the neighborhood matrix is A, (A2)<sub>and</sub> what does it mean?","o":["the number of 2-step paths from i to j","the distance between i and j","j ning darajasini","uchburchaklar sonini"],"a":0,"e":"The number of common neighbors of i and j in an undirected graph."},
-   {"q":"In a cyclic graph, what do you do to make sure that the recursive CTE doesn't go on forever?","o":["Depth threshold (WHERE hop &lt; k) or UNION","ORDER BY","LIMIT 1","DISTINCT in an external query"],"a":0,"e":"Eliminating a boundary or repeating rows stops recursion."}]
+  [{"q":"Which algorithm finds the fastest route in a metro graph weighted by time (minutes)?","o":["Dijkstra","BFS","DFS","Apriori"],"a":0,"e":"Dijkstra, for non-negative weights."},
+   {"q":"In a star graph (centre + 5 leaves), what is the betweenness centrality of the centre (not normalised)?","o":["10","5","4","0"],"a":0,"e":"The number of leaf pairs is C(5,2) = 10, and all of them pass through the centre."},
+   {"q":"A vertex has 4 neighbours with 3 edges among them. What is the clustering coefficient?","o":["0.5","0.75","0.25","1"],"a":0,"e":"2·3 / (4·3) = 0.5."},
+   {"q":"If A is the adjacency matrix, what does (A²)<sub>ij</sub> mean?","o":["The number of 2-step paths from i to j","The distance between i and j","The degree of vertex j","The number of triangles"],"a":0,"e":"In an undirected graph, it is the number of common neighbours of i and j."},
+   {"q":"What is done in a graph with cycles to stop a recursive CTE from looping forever?","o":["A depth limit (WHERE hop &lt; k) or UNION","ORDER BY","LIMIT 1","DISTINCT in the outer query"],"a":0,"e":"A limit, or discarding repeated rows, stops the recursion."}]
   </script></div>
 </section>
 
@@ -1331,18 +1331,18 @@ for v in sorted(CB, key=lambda v: (-CB[v], v))[:3]:
   <p>Independent study topic from the course syllabus: <b>“Social network analysis (SNA) in data mining. Eliminating data privacy and security problems in data mining.”</b> (5 hours).</p>
   <p>Model the graph in your variant (table + Python dictionary), compute the main measures (degree, components, closeness, betweenness, clustering coefficient) and interpret the result. Cover <b>privacy</b> in a separate section: the risk of re-identifying people (de-anonymization) in graph data, pseudonymizing names, generalizing low-degree nodes, the requirements of the Law of the Republic of Uzbekistan “On Personal Data” and protective measures.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Tashkent metro (three lines): the 5 most important stops and articulation points by weight.",
-   "The peer friendship graph (25 people, synthetic): cluster coefficient and leaders students.",
-   "Graph of click transfers (targeted): suspicious hub cards by incoming/outgoing level.",
-   "Repost graph between Telegram channels: the most influential channels (level, closeness).",
-   "Graph of county centre highways (weight km): Shortest roads matrix with Dijkstra.",
-   "Co-authorship graph of faculty members: components and scientific bridges.",
-   "Electrical grid (substations): which node fails the most consumers will be disconnected.",
-   "Grape Market: graph of combined products (weight frequency), central products.",
-   "hh.uz: ko‘nikmalar grafi (bir vakansiyada uchragan ko‘nikmalar bog‘lanadi), eng markaziy ko‘nikmalar.",
-   "Graph of city bus routes: transit stops and average route length.",
-   "Graph of links between 30 Wikipedia articles in English (directed): entry-level ranking.",
-   "The internal company email graph (synthetic, anonymized): inter-departmental communication and privacy risks."]
+  ["Tashkent metro (three lines): the 5 most important stations by betweenness, and articulation points.",
+   "Friendship graph of groupmates (25 people, synthetic): clustering coefficient and “leader” students.",
+   "Click transfer graph (directed): suspicious hub cards by in-degree/out-degree.",
+   "Repost graph between Telegram channels: the most influential channels (degree, closeness).",
+   "Road graph of regional centres (weight in km): a shortest path matrix with Dijkstra.",
+   "Co-authorship graph of a department's lecturers: components and research “bridges”.",
+   "Power grid (substations): which node's failure cuts off the most consumers.",
+   "Uzum Market: a graph of “products bought together” (weight is frequency), central products.",
+   "hh.uz: a skills graph (skills found in the same vacancy are linked), the most central skills.",
+   "Graph of city bus routes: transfer stops and average path length.",
+   "Link graph between 30 Uzbek Wikipedia articles (directed): ranking by in-degree.",
+   "A company's internal email graph (synthetic, anonymised): cross-department communication and privacy risks."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1574,7 +1574,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Memorize the keyboard shortcuts');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' or ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1685,7 +1685,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

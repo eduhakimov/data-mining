@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/11_Malumotlarni_intellektual_tahlil_qilishda_klasterlash_usullar.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/1_Maruza_darslari/11_Malumotlarni_intellektual_tahlil_qilishda_klasterlash_usullar.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/1_Maruza_darslari/11_Malumotlarni_intellektual_tahlil_qilishda_klasterlash_usullar.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/1_Maruza_darslari/11_Malumotlarni_intellektual_tahlil_qilishda_klasterlash_usullar.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/11_Malumotlarni_intellektual_tahlil_qilishda_klasterlash_usullar.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "M11", "kind": "maruza", "num": 11, "prog": "dwdm", "title": "智能数据分析中的聚类方法与数据细分", "lead": "像 Uzum Market 这样的电商平台有数百万客户，但没有人给他们贴上“节俭学生”“VIP 买家”或“即将流失客户”的标签。尽管如此，营销部门仍想给每个群体发送不同的优惠。本课中，你将学习能从无标签数据中自行发现群组的<b>聚类</b>方法——K-means、层次聚类和 DBSCAN——及其公式、复杂度和弱点，并用手肘法和 silhouette 方法确定簇的数量。模拟器和 Python 代码就在本页面运行。", "duration": "2 个学时（80 分钟）", "goals": ["区分监督学习与无监督学习，并论证聚类在实践中的优势与局限", "选择距离度量（欧氏距离、曼哈顿距离、余弦距离），并证明特征缩放的必要性", "手工和用 numpy 实现 K-means（Lloyd）算法，并解释惯性（WCSS）目标函数", "理解层次聚类中的连接方式（linkage）类型并读懂树状图", "选择 DBSCAN 的 eps 和 minPts 参数，并区分核心点、边界点和噪声点", "借助肘部法、轮廓系数和 Davies–Bouldin 指标有理有据地选择簇的数量", "通过画像表和二维投影，用业务语言解释聚类结果"], "plan": ["聚类无监督特性的优势", "K-means、Hierarchical、DBSCAN算法", "确定聚类数量与可视化分析"], "file": "11_Malumotlarni_intellektual_tahlil_qilishda_klasterlash_usullar.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M11", "kind": "maruza", "num": 11, "prog": "dwdm", "title": "智能数据分析中的聚类方法与数据细分", "lead": "像 Uzum Market 这样的电商平台有数百万客户，但没有人给他们贴上“节俭学生”“VIP 买家”或“即将流失客户”的标签。尽管如此，营销部门仍想给每个群体发送不同的优惠。本课中，你将学习能从无标签数据中自行发现群组的<b>聚类</b>方法——K-means、层次聚类和 DBSCAN——及其公式、复杂度和弱点，并用手肘法和 silhouette 方法确定簇的数量。模拟器和 Python 代码就在本页面运行。", "duration": "2课时（80分钟）", "goals": ["区分监督学习与无监督学习，并论证聚类在实践中的优势与局限", "选择距离度量（欧氏距离、曼哈顿距离、余弦距离），并证明特征缩放的必要性", "手工和用 numpy 实现 K-means（Lloyd）算法，并解释惯性（WCSS）目标函数", "理解层次聚类中的连接方式（linkage）类型并读懂树状图", "选择 DBSCAN 的 eps 和 minPts 参数，并区分核心点、边界点和噪声点", "借助肘部法、轮廓系数和 Davies–Bouldin 指标有理有据地选择簇的数量", "通过画像表和二维投影，用业务语言解释聚类结果"], "plan": ["聚类无监督特性的优势", "K-means、Hierarchical、DBSCAN算法", "确定聚类数量与可视化分析"], "file": "11_Malumotlarni_intellektual_tahlil_qilishda_klasterlash_usullar.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
@@ -652,14 +652,14 @@ code{color:var(--accent)}
   [
    {"t":"Klasterlash (clustering)","d":"在没有预先给定标签的情况下，把对象分成若干组，使组内对象彼此相似、不同组的对象彼此不同。"},
    {"t":"无监督学习（unsupervised learning）","d":"从没有给出正确答案（target、标签）的数据中发现结构：聚类、降维、异常检测。"},
-   {"t":"Markaz (centroid)","d":"Klaster nuqtalarining o‘rtacha qiymati: <code>μ = (1/|C|)·Σ x</code>. K-means har bir klasterni o‘z markazi bilan ifodalaydi."},
-   {"t":"Inertia (WCSS)","d":"Klaster ichidagi kvadratik chetlanishlar yig‘indisi: <code>J = Σ Σ ‖x − μ<sub>j</sub>‖²</code>. K-means aynan shuni kamaytiradi."},
-   {"t":"Evklid masofasi","d":"<code>d(x,y) = √Σ(x<sub>i</sub> − y<sub>i</sub>)²</code> — «to‘g‘ri chiziq bo‘yicha» masofa. Masshtabga juda sezgir."},
+   {"t":"质心（centroid）","d":"簇内各点的均值：<code>μ = (1/|C|)·Σ x</code>。K-means 用中心代表每个簇。"},
+   {"t":"Inertia (WCSS)","d":"簇内偏差平方和：<code>J = Σ Σ ‖x − μ<sub>j</sub>‖²</code>。K-means 最小化的正是它。"},
+   {"t":"欧几里得距离","d":"<code>d(x,y) = √Σ(x<sub>i</sub> − y<sub>i</sub>)²</code>——“直线”距离。对尺度非常敏感。"},
    {"t":"Dendrogramma","d":"表示层次聚类结果的树：高度表示合并距离。水平切开它，就能选出簇的数量。"},
-   {"t":"Bog‘lanish (linkage)","d":"度量两个簇之间距离的规则：single（最近）、complete（最远）、average（平均）、Ward（方差增量）。"},
+   {"t":"连接方式（linkage）","d":"度量两个簇之间距离的规则：single（最近）、complete（最远）、average（平均）、Ward（方差增量）。"},
    {"t":"eps 和 minPts","d":"DBSCAN 的参数：<code>eps</code>——邻域半径，<code>minPts</code>——一个点成为“核心点”所需的半径内最少点数。"},
-   {"t":"Shovqin (noise)","d":"DBSCAN 没有归入任何簇的低密度点。它们往往是异常的候选对象。"},
-   {"t":"Silhouette koeffitsienti","d":"<code>s = (b − a) / max(a, b)</code>, [−1; 1] oralig‘ida. 1 ga yaqin — nuqta o‘z klasteriga yaxshi tushgan, 0 atrofida — chegarada, manfiy — noto‘g‘ri klasterda."}
+   {"t":"噪声（noise）","d":"DBSCAN 没有归入任何簇的低密度点。它们往往是异常的候选对象。"},
+   {"t":"Silhouette koeffitsienti","d":"<code>s = (b − a) / max(a, b)</code>，取值范围 [−1; 1]。接近 1 表示点很适合所在簇，0 附近表示位于边界，负值表示分错了簇。"}
   ]
   </script></div>
 </section>
@@ -860,42 +860,42 @@ ORDER BY mijoz_id;
       cx.lineWidth=1;
       q('.m11-it').textContent=it;
       q('.m11-in').textContent=(C.length&&L.some(function(l){return l>=0;}))?inertia().toFixed(3):'—';
-      q('.m11-hl').textContent={bosh:'markazlarni tashlash',assign:'1) biriktirish',update:'2) markazni yangilash',done:'tugadi (konvergensiya)'}[phase];
+      q('.m11-hl').textContent={bosh:'放置质心',assign:'1）分配',update:'2) 更新质心',done:'已结束（收敛）'}[phase];
     }
     function msg(t){q('.m11-msg').textContent=t;}
     function stop(){if(timer){clearInterval(timer);timer=null;q('[data-a=auto]').textContent='Avto';}}
     function reset(t){stop();L=P.map(function(){return -1;});C=[];prevC=null;it=0;phase='bosh';q('.m11-ch').textContent='—';draw();msg(t||'数据已就绪。请点击“放置中心”。');}
     function doSeed(){if(!P.length)return;stop();L=P.map(function(){return -1;});seedC();prevC=null;it=0;phase='assign';q('.m11-ch').textContent='—';draw();
-      msg(C.length+'个中心已放置（'+(q('.m11-init').value==='pp'?'k-means++：每个后续中心从离已有中心较远的点中选取，概率与 D² 成正比':'随机点：两个中心可能落在同一个簇里')+').\nEndi «1) Biriktirish».');}
+      msg(C.length+'个中心已放置（'+(q('.m11-init').value==='pp'?'k-means++：每个后续中心从离已有中心较远的点中选取，概率与 D² 成正比':'随机点：两个中心可能落在同一个簇里')+').\n现在请点“1）分配”。');}
     function doAssign(){
       if(phase==='bosh'){msg('请先点击“放置中心”。');return false;}
       if(phase==='update'){msg('分配已完成。接下来是“2) 更新中心”。');return false;}
       if(phase==='done'){msg('算法已经停止。请用新的中心重新开始。');return false;}
       var ch=0;for(var i=0;i<P.length;i++){var b=nearest(P[i])[0];if(L[i]!==b)ch++;L[i]=b;}
       prevC=null;q('.m11-ch').textContent=ch;
-      if(ch===0&&it>0){phase='done';draw();msg('Biriktirish o‘zgarmadi — algoritm konvergensiyaga erishdi.\nInertia = '+inertia().toFixed(3)+'. Bu LOKAL minimum: «Markazlarni tashlash» ni yana bosib, natija o‘zgarishini tekshiring.');return false;}
-      phase='update';draw();msg(ch+' ta nuqta o‘z rangini oldi/almashtirdi. Har bir nuqta eng yaqin markazga biriktirildi.\nEndi «2) Markazni yangilash».');return true;
+      if(ch===0&&it>0){phase='done';draw();msg('分配没有变化——算法已收敛。\nInertia = '+inertia().toFixed(3)+'。这是局部最小值：请再按一次“撒放中心点”，看看结果是否变化。');return false;}
+      phase='update';draw();msg(ch+' 个点获得或改变了颜色。每个点都分配给了最近的中心。\n现在请点“2）更新中心”。');return true;
     }
     function doUpdate(){
-      if(phase!=='update'){msg(phase==='assign'?'需要先执行“1) 分配”。':(phase==='bosh'?'请先放置中心。':'Algoritm to‘xtagan.'));return false;}
+      if(phase!=='update'){msg(phase==='assign'?'需要先执行“1) 分配”。':(phase==='bosh'?'请先放置中心。':'算法已停止。'));return false;}
       prevC=C.map(function(c){return c.slice();});var s=C.map(function(){return [0,0,0];});
       for(var i=0;i<P.length;i++){var l=L[i];if(l>=0){s[l][0]+=P[i][0];s[l][1]+=P[i][1];s[l][2]++;}}
       var mv=0,emp=0;C=C.map(function(c,j){if(!s[j][2]){emp++;return c;}var n=[s[j][0]/s[j][2],s[j][1]/s[j][2]];mv=Math.max(mv,Math.hypot(n[0]-c[0],n[1]-c[1]));return n;});
-      it++;phase='assign';draw();msg('中心已移动到各自所含点的平均位置（虚线为移动路径）。最大位移：'+(mv*S).toFixed(1)+' px.'+(emp?'\nDiqqat: '+emp+'个中心没有分到任何点（空簇）——它保持在原位。':'')+'\nEndi yana «1) Biriktirish».');return true;
+      it++;phase='assign';draw();msg('中心已移动到各自所含点的平均位置（虚线为移动路径）。最大位移：'+(mv*S).toFixed(1)+' px.'+(emp?'\nDiqqat: '+emp+'个中心没有分到任何点（空簇）——它保持在原位。':'')+'\n现在再点“1）分配”。');return true;
     }
-    q('.m11-k').addEventListener('input',function(){q('.m11-kv').textContent=this.value;reset('k = '+this.value+'. Markazlarni qayta tashlang.');});
+    q('.m11-k').addEventListener('input',function(){q('.m11-kv').textContent=this.value;reset('k = '+this.value+'。请重新放置质心。');});
     q('.m11-init').addEventListener('change',function(){reset('初始化方式已更改。请点击“放置中心”。');});
     q('.m11-ds').addEventListener('change',function(){make(this.value);var v=this.value;
-      reset(v==='moon'||v==='ring'?'这些形状不是球形的。K-means 把簇看作围绕质心的“球”——请观察结果，并与 DBSCAN 对比。':(v==='uneq'?'Bitta katta va ikkita kichik to‘da. K-means katta to‘dani «bo‘lib», kichiklarni birlashtirib yuborishga moyil — k = 3 bilan sinang.':'数据已就绪。请点击“放置中心”。'));});
+      reset(v==='moon'||v==='ring'?'这些形状不是球形的。K-means 把簇看作围绕质心的“球”——请观察结果，并与 DBSCAN 对比。':(v==='uneq'?'一个大团和两个小团。K-means 往往会把大团“拆开”，把小团合并——用 k = 3 试一试。':'数据已就绪。请点击“放置中心”。'));});
     w.addEventListener('click',function(e){var a=e.target.getAttribute&&e.target.getAttribute('data-a');if(!a)return;
       if(a==='new'){seed++;make(q('.m11-ds').value);reset();}
       else if(a==='seed')doSeed();
       else if(a==='as'){stop();doAssign();}
       else if(a==='up'){stop();doUpdate();}
-      else if(a==='auto'){if(timer){stop();return;}if(phase==='bosh'||phase==='done')doSeed();e.target.textContent='To‘xtatish';
+      else if(a==='auto'){if(timer){stop();return;}if(phase==='bosh'||phase==='done')doSeed();e.target.textContent='停止';
         timer=setInterval(function(){var r=phase==='assign'?doAssign():doUpdate();if(!r&&phase==='done')stop();if(it>60)stop();},420);}
     });
-    cv.addEventListener('click',function(e){var b=cv.getBoundingClientRect(),x=(e.clientX-b.left)*W/b.width/S,y=(e.clientY-b.top)*H/b.height/S;P.push([x,y]);L.push(-1);if(phase!=='bosh')phase='assign';prevC=null;draw();msg('Nuqta qo‘shildi ('+P.length+' ta). '+(C.length?'要分配它，请点击“1) 分配”。':''));});
+    cv.addEventListener('click',function(e){var b=cv.getBoundingClientRect(),x=(e.clientX-b.left)*W/b.width/S,y=(e.clientY-b.top)*H/b.height/S;P.push([x,y]);L.push(-1);if(phase!=='bosh')phase='assign';prevC=null;draw();msg('已添加点（'+P.length+' ta). '+(C.length?'要分配它，请点击“1) 分配”。':''));});
     make('b3');draw();
   })();
   </script>
@@ -1126,7 +1126,7 @@ for usul in ["single", "complete", "average", "ward"]:
       kx.fillStyle='#C8BEA8';kx.font='12px JetBrains Mono, monospace';kx.fillText((mp-1)+'近邻距离（已排序）',44,14);kx.fillStyle='#F5B83D';kx.fillText('eps',8,ye+4);
     }
     function msgFor(i){var mp=+q('.m11-m').value,t=core[i]?'YADRO':(lab[i]===-1?'SHOVQIN':'CHEGARA');
-      q('.m11-msg').textContent='Tanlangan nuqta: '+t+'. eps-doirada '+nb[i].length+' ta nuqta (o‘zi bilan), minPts = '+mp+'.\n'+(core[i]?'邻居数 ≥ minPts——它会让簇“生长”。':(lab[i]===-1?'邻居很少，且不靠近任何核心点——不属于任何簇。':'自己不是核心点，但属于某个核心点的邻居——位于簇的边缘。'));}
+      q('.m11-msg').textContent='所选点： '+t+'. eps-doirada '+nb[i].length+' 个点（含自身），minPts = '+mp+'.\n'+(core[i]?'邻居数 ≥ minPts——它会让簇“生长”。':(lab[i]===-1?'邻居很少，且不靠近任何核心点——不属于任何簇。':'自己不是核心点，但属于某个核心点的邻居——位于簇的边缘。'));}
     q('.m11-e').addEventListener('input',function(){q('.m11-ev').textContent=(+this.value).toFixed(3);run();if(sel>=0)msgFor(sel);});
     q('.m11-m').addEventListener('input',function(){q('.m11-mv').textContent=this.value;run();if(sel>=0)msgFor(sel);});
     q('.m11-ds').addEventListener('change',function(){make(this.value);sel=-1;run();q('.m11-msg').textContent=this.value==='dens'?'两个簇的密度不同：同一个 eps 无法同时适合两者。这是 DBSCAN 的主要弱点（解决办法：OPTICS、HDBSCAN）。':'请点击任意一个点。';});
@@ -1168,9 +1168,9 @@ print("Shovqin nuqtalar soni:", int((db == -1).sum()))
 
   <div class="w-quiz" data-title="11.2 节：选择算法"><script type="application/json">
   [{"q":"需要从 Yandex Go 订单的 GPS 点中找出城市里任意形状的“热点”，并剔除随机订单。哪种算法最合适？","o":["DBSCAN","K-means","使用 Ward linkage 的层次聚类","都不行——只能用分类"],"a":0,"e":"能识别任意形状并分离噪声——这正是基于密度的方法的强项。"},
-   {"q":"在 K-means 的迭代中，inertia 如何变化？","o":["永远不会增大","每次至少下降 10%","Tasodifiy o‘zgaradi","第一次迭代时增大，之后下降"],"a":0,"e":"分配和更新都不会使 J 增大——所以算法会在有限步内（在局部最小值处）停止。"},
+   {"q":"在 K-means 的迭代中，inertia 如何变化？","o":["永远不会增大","每次至少下降 10%","随机变化","第一次迭代时增大，之后下降"],"a":0,"e":"分配和更新都不会使 J 增大——所以算法会在有限步内（在局部最小值处）停止。"},
    {"q":"Single linkage 的著名“毛病”是什么？","o":["链式效应：两个簇通过一条细细的点链被合并在一起","只能找出球形的簇","需要事先指定 k","单独标记噪声"],"a":0,"e":"最近点对的距离可能通过一个“桥梁”点把两个大群体连在一起。"},
-   {"q":"在 DBSCAN 中，一个点不是核心点，但属于某个核心点的 eps 邻域。它是什么点？","o":["Chegara (border)","Shovqin","Markaz","Medoid"],"a":0,"e":"边界点属于该簇，但不会让簇再向外“生长”。"}]
+   {"q":"在 DBSCAN 中，一个点不是核心点，但属于某个核心点的 eps 邻域。它是什么点？","o":["Chegara (border)","噪声","中心","Medoid"],"a":0,"e":"边界点属于该簇，但不会让簇再向外“生长”。"}]
   </script></div>
 </section>
 
@@ -1234,16 +1234,16 @@ print("Shovqin nuqtalar soni:", int((db == -1).sum()))
       var sb=2;for(var k=3;k<=8;k++)if(res[k].s>res[sb].s)sb=k;
       cx.fillStyle='#0E0B07';cx.fillRect(0,0,640,260);cx.font='12px JetBrains Mono, monospace';
       var Lb=res[sb].L;P.forEach(function(p,i){cx.beginPath();cx.arc(10+p[0]*190,30+p[1]*200,2.6,0,7);cx.fillStyle=COL[Lb[i]];cx.fill();});
-      cx.fillStyle='#C8BEA8';cx.fillText('ma’lumot (k='+sb+')',10,16);
+      cx.fillStyle='#C8BEA8';cx.fillText('数据（k='+sb+')',10,16);
       cx.strokeStyle='rgba(255,255,255,.15)';cx.strokeRect(220,30,195,200);cx.strokeRect(440,30,190,200);
       cx.fillStyle='#C8BEA8';cx.fillText('inertia J(k)',224,16);cx.fillText('silhouette s(k)',444,16);
       function px(k){return 232+(k-1)/7*172;} function py(J){return 222-(J/J1)*184;}
       cx.strokeStyle='#F5B83D';cx.lineWidth=2;cx.beginPath();for(var k=1;k<=8;k++){if(k===1)cx.moveTo(px(k),py(res[k].J));else cx.lineTo(px(k),py(res[k].J));}cx.stroke();cx.lineWidth=1;
       for(var k=1;k<=8;k++){cx.beginPath();cx.arc(px(k),py(res[k].J),k===el?6:3.5,0,7);cx.fillStyle=k===el?'#4FD1C5':'#F5B83D';cx.fill();cx.fillStyle='#8C836F';cx.fillText(k,px(k)-4,246);}
       var mxs=Math.max(.05,res[sb].s);for(var k=2;k<=8;k++){var x=452+(k-2)*25,h=Math.max(0,res[k].s)/Math.max(.8,mxs)*180;cx.fillStyle=k===sb?'#F5B83D':'rgba(79,209,197,.55)';cx.fillRect(x,222-h,18,h);cx.fillStyle='#8C836F';cx.fillText(k,x+5,246);}
-      q('.m11-msg').textContent='Haqiqiy to‘dalar: '+K+'.  Tirsak: k = '+el+'.  Silhouette maksimumi: k = '+sb+' (s = '+res[sb].s.toFixed(3)+').\n'+
+      q('.m11-msg').textContent='真实的团： '+K+'.  Tirsak: k = '+el+'.  Silhouette maksimumi: k = '+sb+' (s = '+res[sb].s.toFixed(3)+').\n'+
         (el===K&&sb===K?'两个指标都找到了真实值——簇分得很开。':'指标与真实值不一致：簇相互重叠，或肘部不明显。这种情况下，要把多个指标 + 业务逻辑 + 可视化分析结合起来使用。')+
-        (res[sb].s<.25?'\nOgohlantirish: s < 0.25 — ma’lumotda kuchli klaster tuzilmasi yo‘q.':'');
+        (res[sb].s<.25?'\n警告：s < 0.25——数据中没有明显的簇结构。':'');
     }
     q('.m11-t').addEventListener('input',function(){q('.m11-tv').textContent=this.value;run();});
     q('.m11-s').addEventListener('input',function(){q('.m11-sv').textContent=(+this.value).toFixed(3);run();});
@@ -1320,7 +1320,7 @@ print("+" + "-" * W + "+")
   <div class="callout info"><span class="ct">聚类与数据仓库</span><p>找到的细分群体作为新属性 <code>segment</code> 写入数据仓库的<b>客户维度表</b>（dim_mijoz）。细分会随时间变化，因此适合作为缓慢变化维（SCD 类型 2）保存：“该客户 3 月是 VIP，8 月处于沉睡状态”。此后任何 OLAP 报表都可以按细分群体来构建。</p></div>
 
   <div class="w-match" data-title="指标及其解读"><script type="application/json">
-  [["Inertia (WCSS)","随着 k 增大总是下降——仅凭它自己无法选出 k"],["Silhouette = 0.71","簇分得清楚且紧凑"],["Silhouette ≈ 0","该点位于两个簇的边界上"],["Davies–Bouldin","越小越好"],["Calinski–Harabasz","簇间方差与簇内方差之比，越大越好"],["t-SNE proyeksiyasi","faqat vizual tekshiruv uchun; masofalarini so‘zma-so‘z talqin qilmang"]]
+  [["Inertia (WCSS)","随着 k 增大总是下降——仅凭它自己无法选出 k"],["Silhouette = 0.71","簇分得清楚且紧凑"],["Silhouette ≈ 0","该点位于两个簇的边界上"],["Davies–Bouldin","越小越好"],["Calinski–Harabasz","簇间方差与簇内方差之比，越大越好"],["t-SNE proyeksiyasi","仅用于目视检查；不要按字面解读其中的距离"]]
   </script></div>
 </section>
 
@@ -1353,7 +1353,7 @@ print("+" + "-" * W + "+")
     <div><span class="e">:ik-avtobus:</span><b>城市交通</b>对地铁和公交乘客的进出站时间做聚类，区分出“通勤者”“学生”“游客”等客流。</div>
   </div>
   <div class="w-tf" data-title="对还是错？"><script type="application/json">
-  [{"s":"在 K-means 中，增大 k 时，最佳 inertia 永远不会增大。","a":true,"e":"Ko‘proq markaz — har nuqtaga yaqinroq markaz. k = n bo‘lsa, inertia 0 ga teng. Shu sabab inertia yolg‘iz o‘zi k ni tanlay olmaydi."},
+  [{"s":"在 K-means 中，增大 k 时，最佳 inertia 永远不会增大。","a":true,"e":"中心越多，每个点离中心越近。当 k = n 时，inertia 等于 0。因此仅凭 inertia 无法选出 k。"},
    {"s":"DBSCAN 需要事先给定簇的数量。","a":false,"e":"簇的数量由 eps 和 minPts 的结果自然得出。"},
    {"s":"Ward linkage 在合并两个簇时使 WCSS 的增量最小。","a":true,"e":"因此 Ward 的结果与 K-means 相似。"},
    {"s":"如果 silhouette 值接近 −1，说明该点很好地归入了自己的簇。","a":false,"e":"负值——该点离其他簇更近，也就是被错误地分配了。"},
@@ -1437,15 +1437,15 @@ print(f"s = {s:.3f}")
   <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 11 结业测试"><script type="application/json">
   [{"q":"为什么聚类属于无监督学习？","o":["训练时不使用正确答案（标签）","模型没有任何参数","只处理文本","结果无需人来检查"],"a":0,"e":"在无监督学习中只给出 x，没有 y（标签）。"},
-   {"q":"K-means 最小化的目标函数是哪个？","o":["Σ Σ ‖x − μ<sub>j</sub>‖²（簇内平方偏差之和）","簇之间的最小距离","Silhouette koeffitsienti","Klasterlar soni"],"a":0,"e":"即 inertia 或 WCSS。"},
+   {"q":"K-means 最小化的目标函数是哪个？","o":["Σ Σ ‖x − μ<sub>j</sub>‖²（簇内平方偏差之和）","簇之间的最小距离","Silhouette koeffitsienti","簇的数量"],"a":0,"e":"即 inertia 或 WCSS。"},
    {"q":"一个特征以 soum 计量（几十万），另一个以件数计量（1–20）。运行 K-means 之前该怎么做？","o":["缩放（z-score 或 min-max）","什么都不用做——算法会自己适应","交换列的顺序","把 k 增大一倍"],"a":0,"e":"否则欧氏距离会完全被以 soum 计量的特征主导。"},
-   {"q":"k-means++ 的核心思想是什么？","o":["每个后续的初始质心，以 D² 为概率，从离已有质心较远的点中选取","质心总是从坐标原点开始","每次迭代 k 加 1","把 medoid 作为中心"],"a":0,"e":"Bu boshlanish sifatini oshiradi va O(log k) yaqinlik kafolatini beradi."},
+   {"q":"k-means++ 的核心思想是什么？","o":["每个后续的初始质心，以 D² 为概率，从离已有质心较远的点中选取","质心总是从坐标原点开始","每次迭代 k 加 1","把 medoid 作为中心"],"a":0,"e":"这能提高初始化质量，并提供 O(log k) 的近似保证。"},
    {"q":"在高度 h 处水平切开树状图，会得到什么？","o":["由合并距离小于 h 的那些组构成的簇集合","最佳的 linkage 类型","每个点的 silhouette 值","Klaster markazlarini"],"a":0,"e":"切割线所穿过的竖线数量——就是簇的数量。"},
    {"q":"哪种 linkage 最容易出现“链式效应”？","o":["Single","Complete","Ward","Average"],"a":0,"e":"Single linkage 会通过一个最近点对把两个群体连接起来。"},
-   {"q":"在 DBSCAN 中，如果 eps 选得太小，通常会怎样？","o":["很多点被标记为噪声，并出现许多小簇","所有点合并为一个簇","算法会询问 k","Natija o‘zgarmaydi"],"a":0,"e":"eps 太大则相反——所有点会合并成一个簇。"},
-   {"q":"Silhouette uchun a(i) = 2 va b(i) = 5. s(i) = ?","o":["0.6","0.4","−0.6","2.5"],"a":0,"e":"(5 − 2) / max(2, 5) = 3/5 = 0.6."},
-   {"q":"按 Davies–Bouldin 指数，哪个 k 更优？","o":["指数最小的","指数最大的","指数最接近 1 的","Indeks 0.5 bo‘lgan"],"a":0,"e":"DB 度量的是簇内离散度与质心间距离之比——越小越好。"},
-   {"q":"哪种方法能正确分开两个同心环形的簇？","o":["DBSCAN（配合合适的 eps）","K-means","使用 Ward linkage 的层次聚类","K-medoids"],"a":0,"e":"Markazga asoslangan usullar qavariq klaster faraz qiladi; zichlik usuli shaklga bog‘liq emas."}]
+   {"q":"在 DBSCAN 中，如果 eps 选得太小，通常会怎样？","o":["很多点被标记为噪声，并出现许多小簇","所有点合并为一个簇","算法会询问 k","结果不变"],"a":0,"e":"eps 太大则相反——所有点会合并成一个簇。"},
+   {"q":"轮廓系数中 a(i) = 2，b(i) = 5。s(i) = ?","o":["0.6","0.4","−0.6","2.5"],"a":0,"e":"(5 − 2) / max(2, 5) = 3/5 = 0.6."},
+   {"q":"按 Davies–Bouldin 指数，哪个 k 更优？","o":["指数最小的","指数最大的","指数最接近 1 的","指数为 0.5 的"],"a":0,"e":"DB 度量的是簇内离散度与质心间距离之比——越小越好。"},
+   {"q":"哪种方法能正确分开两个同心环形的簇？","o":["DBSCAN（配合合适的 eps）","K-means","使用 Ward linkage 的层次聚类","K-medoids"],"a":0,"e":"基于中心的方法假定簇是凸形的；基于密度的方法不受形状限制。"}]
   </script></div>
 </section>
 
@@ -1474,7 +1474,7 @@ print(f"s = {s:.3f}")
     <li>针对选定的 k，提交画像表、PCA 投影（文本形式或图形均可）和树状图；为每个细分群体命名，并写出一条业务建议。</li>
   </ol>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["Uzum Market 顾客：按 R、F、M 和退货订单占比进行细分。","Korzinka 门店：按每日小票数、平均客单价、面积和晚间销售占比分组。","Payme 用户：按每月支付次数以及公共事业 / 手机 / P2P 的占比划分行为细分群体。","Tashkent 地铁站：按每小时客流量画像（早晨、中午、傍晚）进行聚类。","hh.uz vakansiyalari: maosh, talab qilingan tajriba, masofaviy ish belgisi bo‘yicha guruhlar.","大学生：基于 6 门课程的成绩划分学习画像（理工型、人文型、混合型）。","Humo 银行卡交易：按金额、时间、MCC 类别聚类，并用 DBSCAN 把噪声作为异常来分析。","Makro 门店商品：按价格、销售速度、毛利率和季节性划分品类组合。","my.gov.uz xizmatlari: murojaatlar soni, o‘rtacha bajarilish vaqti va rad etish ulushi bo‘yicha guruhlash.","移动运营商用户：按通话分钟数、短信、流量（GB）和漫游划分套餐细分群体。","Andijan 州各区：按人口、学校、医疗机构和互联网覆盖情况划分社会聚类。","Yandex Go / 打车订单坐标：用 DBSCAN 找出“热点”，并与 K-means 作比较。"]
+  ["Uzum Market 顾客：按 R、F、M 和退货订单占比进行细分。","Korzinka 门店：按每日小票数、平均客单价、面积和晚间销售占比分组。","Payme 用户：按每月支付次数以及公共事业 / 手机 / P2P 的占比划分行为细分群体。","Tashkent 地铁站：按每小时客流量画像（早晨、中午、傍晚）进行聚类。","hh.uz 职位：按薪资、经验要求、是否远程办公分组。","大学生：基于 6 门课程的成绩划分学习画像（理工型、人文型、混合型）。","Humo 银行卡交易：按金额、时间、MCC 类别聚类，并用 DBSCAN 把噪声作为异常来分析。","Makro 门店商品：按价格、销售速度、毛利率和季节性划分品类组合。","my.gov.uz 服务：按申请数量、平均办结时间和驳回率分组。","移动运营商用户：按通话分钟数、短信、流量（GB）和漫游划分套餐细分群体。","Andijan 州各区：按人口、学校、医疗机构和互联网覆盖情况划分社会聚类。","Yandex Go / 打车订单坐标：用 DBSCAN 找出“热点”，并与 K-means 作比较。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1673,7 +1673,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1687,7 +1687,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1819,7 +1819,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

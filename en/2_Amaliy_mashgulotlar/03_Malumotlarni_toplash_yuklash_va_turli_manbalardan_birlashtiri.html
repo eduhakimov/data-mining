@@ -653,10 +653,10 @@ code{color:var(--accent)}
    {"t":"JSON","d":"A semi-structured format made of key-value pairs and arrays. The standard in API responses and NoSQL databases. It can have a nested structure."},
    {"t":"Log fayl","d":"Text in which system events are written in time order: web server requests, application errors, turnstile passes. Usually parsed with regex."},
    {"t":"UNION ALL","d":"Appends the results of queries with the same structure one after another (does not remove duplicates). UNION removes duplicates and is therefore slower."},
-   {"t":"JOIN kaliti","d":"Ikki jadvalni bog‘lovchi ustun(lar): buyurtma raqami, karta ID, JShShIR. Kalit sifati — birlashtirish sifati."},
-   {"t":"Anti-join","d":"Bir jadvalda bor, ikkinchisida juftsiz qolgan qatorlarni topish: LEFT JOIN … WHERE o‘ng.kalit IS NULL yoki NOT EXISTS."},
+   {"t":"JOIN key","d":"The column(s) linking two tables: order number, card ID, personal ID number (JShShIR). The quality of the key is the quality of the merge."},
+   {"t":"Anti-join","d":"Finding rows that exist in one table but have no match in the other: LEFT JOIN … WHERE right.key IS NULL or NOT EXISTS."},
    {"t":"Lineage (origin)","d":"A marker showing which source a record came from and when (for example, the source and loaded_at columns). It lets you trace errors back to the source."},
-   {"t":"Kodirovka (encoding)","d":"Belgilarni baytlarga aylantirish qoidasi: UTF-8, Windows-1251 va h.k. Noto‘g‘ri kodirovka «Ð¢Ð¾ÑˆÐºÐµÐ½Ñ‚» kabi «krakozyabra» beradi."}
+   {"t":"Kodirovka (encoding)","d":"The rule for converting characters into bytes: UTF-8, Windows-1251, etc. A wrong encoding produces gibberish like “Ð¢Ð¾ÑˆÐºÐµÐ½Ñ‚”."}
   ]
   </script></div>
 </section>
@@ -815,11 +815,11 @@ print("\nSumma farqi bor:", m.loc[(m["_merge"] == "both") & (m["summa_uzum"] != 
     var SQL={inner:'SELECT b.*, t.* FROM buyurtma b\nJOIN tolov t ON t.buyurtma = b.id;',
       left:'SELECT b.*, t.* FROM buyurtma b\nLEFT JOIN tolov t ON t.buyurtma = b.id;',
       right:'SELECT b.*, t.* FROM buyurtma b\nRIGHT JOIN tolov t ON t.buyurtma = b.id;   -- SQLite 3.39+',
-      full:'SELECT b.*, t.* FROM buyurtma b\nFULL OUTER JOIN tolov t ON t.buyurtma = b.id;   -- SQLite 3.39+\n-- eski versiyalarda: LEFT JOIN … UNION ALL (o‘ngdagi juftsizlar)',
+      full:'SELECT b.*, t.* FROM buyurtma b\nFULL OUTER JOIN tolov t ON t.buyurtma = b.id;   -- SQLite 3.39+\n-- in older versions: LEFT JOIN … UNION ALL (unmatched rows on the right)',
       anti:'SELECT b.* FROM buyurtma b\nLEFT JOIN tolov t ON t.buyurtma = b.id\nWHERE t.buyurtma IS NULL;'};
     var NOTE={inner:'Only orders present in both sources. The unpaid 1002, 1004 and the “orderless” C-79 are lost — dangerous for a report!',
-      left:'Barcha buyurtmalar saqlandi; to‘lanmaganlarda to‘lov ustunlari NULL. «Buyurtmalar bo‘yicha» hisobotlar uchun standart tanlov.',
-      right:'Barcha to‘lovlar saqlandi; C-79 (1005-buyurtma) — tizimda buyurtmasi yo‘q to‘lov. Moliya buni albatta tekshirishi kerak.',
+      left:'All orders are kept; for unpaid ones the payment columns are NULL. The standard choice for “by orders” reports.',
+      right:'All payments are kept; C-79 (order 1005) is a payment with no order in the system. Finance must definitely check it.',
       full:'Everything: all records from both sources. The basis of a reconciliation report.',
       anti:'Only unmatched left rows — unpaid orders. The answer to “Who owes us?”.'};
     function run(){
@@ -840,10 +840,10 @@ print("\nSumma farqi bor:", m.loc[(m["_merge"] == "both") & (m["summa_uzum"] != 
       w.querySelector('.a03-sql').textContent=SQL[cur];
       var on={inner:['zb'],left:['zl','zb'],right:['zb','zr'],full:['zl','zb','zr'],anti:['zl']}[cur];
       ['zl','zb','zr'].forEach(function(z){ w.querySelector('.'+z).setAttribute('fill-opacity', on.indexOf(z)>=0?'.85':'.08'); });
-      w.querySelector('.a03-note').innerHTML='Natija: <b>'+out.length+'</b> qator. '+NOTE[cur]+(dup&&cur!=='anti'?' <b>Warning:</b> order 1003 is now in two rows — its amount (440 000) is counted twice! First GROUP BY the payments by order, then JOIN.':'');
+      w.querySelector('.a03-note').innerHTML='Result: <b>'+out.length+'</b> qator. '+NOTE[cur]+(dup&&cur!=='anti'?' <b>Warning:</b> order 1003 is now in two rows — its amount (440 000) is counted twice! First GROUP BY the payments by order, then JOIN.':'');
     }
     w.querySelectorAll('.a03-btns button[data-j]').forEach(function(b){ b.addEventListener('click',function(){ cur=b.dataset.j; run(); }); });
-    w.querySelector('.a03-dup').addEventListener('click',function(){ dup=!dup; this.textContent='Takroriy kalit: '+(dup?'yoqiq':'o‘chiq'); run(); });
+    w.querySelector('.a03-dup').addEventListener('click',function(){ dup=!dup; this.textContent='Duplicate key: '+(dup?'yoqiq':'removed'); run(); });
     run();
   })();
   </script>
@@ -877,9 +877,9 @@ ORDER BY buyurtma;
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
   [{"t":"UNION or UNION ALL","task":"<pre class=\"code\">SELECT 'Non', 4000\nUNION\nSELECT 'Non', 4000;</pre>","predict":{"q":"How many rows are returned?","o":["1","2","0","Error"],"a":0},"result":"<b>1</b> qator","why":"UNION removes duplicates. If two shops sold the same bread at the same price, one sale “disappears”.","more":"When collecting data you almost always need <code>UNION ALL</code>."},
-   {"t":"JOIN and a duplicate key","task":"<p>buyurtma: 3 qator (id 1, 2, 3). tolov: 4 qator, buyurtma ustunida 1, 1, 2, 9.</p><pre class=\"code\">SELECT COUNT(*) FROM buyurtma b JOIN tolov t ON t.buyurtma = b.id;</pre>","predict":{"q":"Natija?","o":["2","3","4","6"],"a":1},"result":"<code>3</code>","why":"1-buyurtma ikki to‘lov bilan (2 qator), 2-buyurtma bitta bilan (1 qator); 3 va 9 juftsiz.","more":"With LEFT JOIN it would be 4 (order 3 is added with NULL)."},
-   {"t":"WHERE “breaks” LEFT JOIN","task":"<pre class=\"code\">SELECT b.id FROM buyurtma b\nLEFT JOIN tolov t ON t.buyurtma = b.id\nWHERE t.karta = 'Humo';</pre>","predict":{"q":"Do the unpaid orders remain in the result?","o":["Yes, with NULL","No — WHERE removes them","Faqat birinchisi","Error"],"a":1},"result":"To‘lanmaganlar <b>yo‘qoladi</b>","why":"Ularda <code>t.karta</code> NULL, <code>NULL = 'Humo'</code> esa rost emas. LEFT JOIN amalda INNER JOIN ga aylandi.","more":"Shartni <code>ON t.buyurtma = b.id AND t.karta = 'Humo'</code> ga ko‘chiring."},
-   {"t":"Kalit turi","task":"<pre class=\"code\">import pandas as pd\na = pd.DataFrame({\"id\": [1, 2]})\nb = pd.DataFrame({\"id\": [\"1\", \"2\"], \"x\": [10, 20]})\na.merge(b, on=\"id\")</pre>","predict":{"q":"Nima bo‘ladi?","o":["2 qator","0 qator","ValueError: cannot merge int and object columns","1 qator"],"a":2},"result":"<b>ValueError</b>: You are trying to merge on int64 and object columns…","why":"pandas does not allow merging keys of different types (while SQLite may silently find 0 matches).","more":"<code>b[\"id\"] = b[\"id\"].astype(int)</code> — kalit turlarini oldindan moslang."}]
+   {"t":"JOIN and a duplicate key","task":"<p>buyurtma: 3 qator (id 1, 2, 3). tolov: 4 qator, buyurtma ustunida 1, 1, 2, 9.</p><pre class=\"code\">SELECT COUNT(*) FROM buyurtma b JOIN tolov t ON t.buyurtma = b.id;</pre>","predict":{"q":"Natija?","o":["2","3","4","6"],"a":1},"result":"<code>3</code>","why":"Order 1 with two payments (2 rows), order 2 with one (1 row); 3 and 9 have no match.","more":"With LEFT JOIN it would be 4 (order 3 is added with NULL)."},
+   {"t":"WHERE “breaks” LEFT JOIN","task":"<pre class=\"code\">SELECT b.id FROM buyurtma b\nLEFT JOIN tolov t ON t.buyurtma = b.id\nWHERE t.karta = 'Humo';</pre>","predict":{"q":"Do the unpaid orders remain in the result?","o":["Yes, with NULL","No — WHERE removes them","Only the first","Error"],"a":1},"result":"The unpaid ones <b>disappear</b>","why":"In them <code>t.karta</code> is NULL, and <code>NULL = 'Humo'</code> is not true. The LEFT JOIN has effectively turned into an INNER JOIN.","more":"Move the condition into <code>ON t.buyurtma = b.id AND t.karta = 'Humo'</code>."},
+   {"t":"Key type","task":"<pre class=\"code\">import pandas as pd\na = pd.DataFrame({\"id\": [1, 2]})\nb = pd.DataFrame({\"id\": [\"1\", \"2\"], \"x\": [10, 20]})\na.merge(b, on=\"id\")</pre>","predict":{"q":"What happens?","o":["2 qator","0 qator","ValueError: cannot merge int and object columns","1 qator"],"a":2},"result":"<b>ValueError</b>: You are trying to merge on int64 and object columns…","why":"pandas does not allow merging keys of different types (while SQLite may silently find 0 matches).","more":"<code>b[\"id\"] = b[\"id\"].astype(int)</code> — align the key types beforehand."}]
   </script></div>
 </section>
 
@@ -1175,8 +1175,8 @@ print("Yaroqsiz:", yaroqsiz)
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
   [{"q":"Which operator is correct for merging three branch tables into one?","o":["UNION ALL","UNION","INNER JOIN","CROSS JOIN"],"a":0,"e":"Appending rows one after another and keeping duplicates — UNION ALL."},
    {"q":"Which query finds orders for which no payment has arrived?","o":["LEFT JOIN … WHERE t.buyurtma IS NULL","INNER JOIN … WHERE t.summa = 0","RIGHT JOIN … WHERE b.id IS NULL","UNION … EXCEPT"],"a":0,"e":"Anti-join: present on the left, no match on the right."},
-   {"q":"If orders (100 rows) and payments (120 rows; one order may be paid in several parts) are joined with an INNER JOIN, how many rows can the result have?","o":["It can also be more than 100","Har doim 100","Har doim 120","Always fewer than 100"],"a":0,"e":"Every matching pair is a separate row — partial payments multiply the result."},
-   {"q":"pd.merge(..., indicator=True) qo‘shadigan _merge ustunining qiymatlari qaysilar?","o":["both, left_only, right_only","True, False","0, 1, 2","inner, outer"],"a":0,"e":"It shows which source each row is present in — convenient for reconciliation."},
+   {"q":"If orders (100 rows) and payments (120 rows; one order may be paid in several parts) are joined with an INNER JOIN, how many rows can the result have?","o":["It can also be more than 100","Always 100","Always 120","Always fewer than 100"],"a":0,"e":"Every matching pair is a separate row — partial payments multiply the result."},
+   {"q":"What values can the _merge column added by pd.merge(..., indicator=True) take?","o":["both, left_only, right_only","True, False","0, 1, 2","inner, outer"],"a":0,"e":"It shows which source each row is present in — convenient for reconciliation."},
    {"q":"Why is a source (lineage) column added to the staging table?","o":["To trace which system an error came from","To speed up the query","To remove duplicates","To make the key unique"],"a":0,"e":"Lineage is the basis of data quality and auditing."}]
   </script></div>
 </section>
@@ -1203,9 +1203,9 @@ print("Yaroqsiz:", yaroqsiz)
    "Korzinka: cash register exports of 3 branches (different delimiters) + product catalog (JSON) — sales by category.",
    "Tashkent metro: turnstile logs (2 formats) + station reference — hourly flow.",
    "Payme: transactions (JSON) + list of merchants (CSV) — turnover by merchant, unknown merchants.",
-   "hh.uz: vakansiyalar (JSON API) + kompaniyalar reestri (CSV) — tarmoqlar bo‘yicha vakansiyalar, reestrda yo‘q kompaniyalar.",
+   "hh.uz: vacancies (JSON API) + company register (CSV) — vacancies by industry, companies missing from the register.",
    "University: dean’s office list (CSV) + LMS grades (JSON) + attendance (log) — student card.",
-   "my.gov.uz: arizalar (JSON) + vazirliklar javoblari (CSV) — javobsiz qolgan arizalar.",
+   "my.gov.uz: applications (JSON) + ministry replies (CSV) — applications left without a reply.",
    "Yandex Go: trips (JSON) + drivers (CSV) + payments (CSV) — unpaid trips.",
    "Makro: warehouse stock (CSV) + supplier waybills (JSON) — receipt and stock discrepancies.",
    "Polyclinic: appointments (CSV) + laboratory results (JSON) — appointments without results.",
@@ -1553,7 +1553,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

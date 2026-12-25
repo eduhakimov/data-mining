@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/08_Katta_hajmdagi_malumotlarni_qayta_ishlash_va_samarali_hisobla.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/08_Katta_hajmdagi_malumotlarni_qayta_ishlash_va_samarali_hisobla.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/08_Katta_hajmdagi_malumotlarni_qayta_ishlash_va_samarali_hisobla.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/08_Katta_hajmdagi_malumotlarni_qayta_ishlash_va_samarali_hisobla.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/08_Katta_hajmdagi_malumotlarni_qayta_ishlash_va_samarali_hisobla.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A08", "kind": "amaliy", "num": 8, "prog": "dwdm", "title": "处理大规模数据与高效计算", "lead": "在第 8 讲中，你从理论上了解了缩小立方体、顶点方体、BUC 和冰山立方体的思想。今天我们动手把它们“挖”出来：在浏览器的 SQLite 中创建一个有 <b>200 000 行</b>的订单表，检验预先计算的汇总表（物化）和索引到底有多大作用，然后用 Python 亲手编写<b>分块计算</b>、<b>MapReduce</b> 和<b>冰山立方体</b>。", "duration": "2 个学时（80 分钟）", "goals": ["在没有 ROLLUP/CUBE 的 SQLite 中用 UNION ALL 构建完整立方体和小计", "应用 iceberg 条件（HAVING COUNT(*) ≥ min_sup）大幅缩小立方体规模", "预先计算并保存汇总表（物化），并用 EXPLAIN QUERY PLAN 证明索引的效果", "用分块（chunk）和 MapReduce 模式正确地聚合大型数组", "计算方体数量（2ⁿ 和 Π(Lᵢ+1)），并解释 BUC 算法的剪枝（pruning）逻辑", "用 numpy 向量化和紧凑数据类型节省内存和时间"], "plan": ["处理大规模数据与高效计算"], "file": "08_Katta_hajmdagi_malumotlarni_qayta_ishlash_va_samarali_hisobla.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A08", "kind": "amaliy", "num": 8, "prog": "dwdm", "title": "处理大规模数据与高效计算", "lead": "在第 8 讲中，你从理论上了解了缩小立方体、顶点方体、BUC 和冰山立方体的思想。今天我们动手把它们“挖”出来：在浏览器的 SQLite 中创建一个有 <b>200 000 行</b>的订单表，检验预先计算的汇总表（物化）和索引到底有多大作用，然后用 Python 亲手编写<b>分块计算</b>、<b>MapReduce</b> 和<b>冰山立方体</b>。", "duration": "2课时（80分钟）", "goals": ["在没有 ROLLUP/CUBE 的 SQLite 中用 UNION ALL 构建完整立方体和小计", "应用 iceberg 条件（HAVING COUNT(*) ≥ min_sup）大幅缩小立方体规模", "预先计算并保存汇总表（物化），并用 EXPLAIN QUERY PLAN 证明索引的效果", "用分块（chunk）和 MapReduce 模式正确地聚合大型数组", "计算方体数量（2ⁿ 和 Π(Lᵢ+1)），并解释 BUC 算法的剪枝（pruning）逻辑", "用 numpy 向量化和紧凑数据类型节省内存和时间"], "plan": ["处理大规模数据与高效计算"], "file": "08_Katta_hajmdagi_malumotlarni_qayta_ishlash_va_samarali_hisobla.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"Kuboid (cuboid)","d":"Kubning bitta «guruhlash darajasi»: o‘lchovlar to‘plamining bitta qism-to‘plami bo‘yicha GROUP BY. 3 o‘lchovda 2³ = 8 ta kuboid bor."},
-   {"t":"Apex kuboid","d":"Eng yuqori, umuman guruhlanmagan kuboid — butun jadval bitta katakka yig‘iladi (ALL, ALL, ALL). SQL’da: GROUP BY’siz SELECT SUM(...)."},
-   {"t":"基本立方体 （base cuboid）","d":"最低的立方体，按所有尺寸分组：GROUP BY 分支，类别，月."},
-   {"t":"Iceberg kub","d":"Faqat sharti bajarilgan kataklarni (masalan, COUNT(*) ≥ min_sup) saqlaydigan qisman kub. «Aysbergning suv ustidagi qismi»."},
-   {"t":"底层计算 （BUC）","d":"计算冰山立方体的算法：按尺寸分类数据，直接抛出小于 min_sup 的片段不包括它的所有子代."},
-   {"t":"Materializatsiya","d":"预先计算总和结果并将其存储在单独的表格中 （svod table， materialized view）. 有Full/Partial/None选项."},
-   {"t":"Bo‘lak (chunk)","d":"大数据的存储空间. 部分结果 （总和，数） 被计算出来然后被组合在一起."},
-   {"t":"MapReduce","d":"Katta hisoblash sxemasi: Map — har bir yozuvdan (kalit, qiymat) juftligi; Shuffle — kalit bo‘yicha guruhlash; Reduce — har guruhni agregatlash."}
+   {"t":"Kuboid (cuboid)","d":"立方体的一个“分组层级”：按维度集合的某个子集做 GROUP BY。3 个维度有 2³ = 8 个方体。"},
+   {"t":"Apex kuboid","d":"最顶层、完全不分组的方体——整张表汇总为一个单元格（ALL, ALL, ALL）。SQL 写法：不带 GROUP BY 的 SELECT SUM(...)。"},
+   {"t":"基本方体（base cuboid）","d":"按所有维度分组的最底层方体：GROUP BY filial, toifa, oy。"},
+   {"t":"Iceberg kub","d":"只保存满足条件（如 COUNT(*) ≥ min_sup）的单元格的部分立方体。即“冰山露出水面的部分”。"},
+   {"t":"BUC（Bottom-Up Computation）","d":"计算冰山立方体的算法：按维度对数据分区，并立即丢弃小于 min_sup 的分区——它的所有“后代”也不再计算。"},
+   {"t":"Materializatsiya","d":"预先计算聚合结果并存入单独的表（汇总表、物化视图）。有 full / partial / none 三种方案。"},
+   {"t":"数据块（chunk）","d":"大数据中能放入内存的一部分。先按块计算部分结果（求和、计数），再合并。"},
+   {"t":"MapReduce","d":"大规模计算模型：Map——由每条记录生成（键, 值）对；Shuffle——按键分组；Reduce——对每组做聚合。"}
   ]
   </script></div>
 </section>
@@ -681,10 +681,10 @@ code{color:var(--accent)}
   </tbody></table></div>
   <div class="callout def"><span class="ct">定义</span><p><strong>分布式</strong>（distributive）聚合是指可以直接由各分块结果得到总结果的函数：<code>SUM</code>、<code>COUNT</code>、<code>MIN</code>、<code>MAX</code>。<strong>代数型</strong>聚合由若干分布式聚合计算得出：<code>AVG = SUM / COUNT</code>。<strong>整体型</strong>（holistic）无法由分块精确算出：<code>MEDIAN</code>、<code>MODE</code>。立方体计算和分块处理依据的正是这一分类。</p></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"一个四维的立方体 （没有等级） 有16个立方体.","a":true,"e":"2⁴ = 16, apex va bazaviy kuboid ham shu songa kiradi."},
-   {"s":"总是可以准确地计算出平均值，即分数中位数的平均值.","a":false,"e":"只有这些块是相同的. 正确方法是从每一个块中取出SUM，COUNT的对数，最后得到SUM/COUNT."},
-   {"s":"中位数是整体的积分.","a":true,"e":"没有办法从中位数精确地推断出总的中位数."},
-   {"s":"如果我们增加每块冰山的 min_sup，那么存储细胞的数量就会增加.","a":false,"e":"相反，条件变得更加硬化，因此在水面上留下的细胞数量减少."}]
+  [{"s":"4 维立方体（无层级）有 16 个方体。","a":true,"e":"2⁴ = 16，其中包括顶点方体和基本方体。"},
+   {"s":"均值总能通过各数据块均值的均值精确算出。","a":false,"e":"仅当各块大小相等时。正确做法是从每块取（SUM, COUNT）对，最后计算 SUM/COUNT。"},
+   {"s":"中位数是整体型（holistic）聚合。","a":true,"e":"无法从各块的中位数精确推出总体中位数。"},
+   {"s":"在冰山立方体中提高 min_sup，保存的单元格数量会增加。","a":false,"e":"恰恰相反：条件更严格，“露出水面”的单元格更少。"}]
   </script></div>
 </section>
 
@@ -804,14 +804,14 @@ ORDER BY 1, 2;
           });
         }
       }
-      visited=1; var apexOk=ok(R,ms); if(apexOk){ ice=1; buc(R,0,[]); log.unshift('<span class="y">✓ ALL ('+R.length+' ta)</span>'); } else log.unshift('<span class="n">ALL 甚至没有通过顶峰</span>');
+      visited=1; var apexOk=ok(R,ms); if(apexOk){ ice=1; buc(R,0,[]); log.unshift('<span class="y">✓ ALL ('+R.length+' ta)</span>'); } else log.unshift('<span class="n">✕ ALL——连顶点方体都没通过</span>');
       var h='';
       edges.forEach(function(e){ var a=pos[e[0]], b=pos[e[1]]; h+='<line x1="'+a[0]+'" y1="'+(a[1]+16)+'" x2="'+b[0]+'" y2="'+(b[1]-16)+'" stroke="rgba(255,255,255,.22)" stroke-width="1.5"/>'; });
       cub.forEach(function(c,ci){ var p=pos[ci], f=per[ci]/Math.max(1,tot[ci]);
         var col=per[ci]===0?'#FB7185':(f===1?'#34D399':'#F5B83D');
         h+='<rect x="'+(p[0]-78)+'" y="'+(p[1]-18)+'" width="156" height="36" rx="10" fill="rgba(20,17,12,.9)" stroke="'+col+'" stroke-width="2"/>';
         h+='<text x="'+p[0]+'" y="'+(p[1]-2)+'" fill="#F4EEE2" font-size="12" text-anchor="middle" font-family="JetBrains Mono,monospace">'+nom(c)+'</text>';
-        h+='<text x="'+p[0]+'" y="'+(p[1]+13)+'" fill="'+col+'" font-size="11" text-anchor="middle" font-family="JetBrains Mono,monospace">'+per[ci]+' / '+tot[ci]+' katak</text>'; });
+        h+='<text x="'+p[0]+'" y="'+(p[1]+13)+'" fill="'+col+'" font-size="11" text-anchor="middle" font-family="JetBrains Mono,monospace">'+per[ci]+' / '+tot[ci]+' 个单元格</text>'; });
       svg.innerHTML=h;
       w.querySelector('.a08-nv').textContent=naive; w.querySelector('.a08-bv').textContent=visited; w.querySelector('.a08-ic').textContent=ice;
       w.querySelector('.a08-log').innerHTML=log.join('<br>')+(log.length>=60?'<br>…':'');
@@ -835,19 +835,19 @@ ORDER BY 1, 2;
   <script>
   (function(){
     var w=document.getElementById('a08-calc'); if(!w) return;
-    var dims=[['Viloyat',14,1],['Toifa',9,2],['Sana',365,3]], box=w.querySelector('.a08-dims'), out=w.querySelector('.a08-out');
+    var dims=[['Viloyat',14,1],['类别',9,2],['日期',365,3]], box=w.querySelector('.a08-dims'), out=w.querySelector('.a08-out');
     function fmt(x){ return x>=1e15? x.toExponential(2) : Math.round(x).toLocaleString('ru-RU'); }
     function draw(){
-      box.innerHTML=dims.map(function(d,i){ return '<div class="a08-row"><b style="min-width:90px">'+d[0]+'</b> kardinallik <input type="number" min="1" value="'+d[1]+'" data-i="'+i+'" data-k="1"> darajalar <input type="number" min="1" max="6" value="'+d[2]+'" data-i="'+i+'" data-k="2"></div>'; }).join('');
+      box.innerHTML=dims.map(function(d,i){ return '<div class="a08-row"><b style="min-width:90px">'+d[0]+'</b> 基数 <input type="number" min="1" value="'+d[1]+'" data-i="'+i+'" data-k="1"> 层级数 <input type="number" min="1" max="6" value="'+d[2]+'" data-i="'+i+'" data-k="2"></div>'; }).join('');
       box.querySelectorAll('input').forEach(function(inp){ inp.addEventListener('input',function(){ dims[+inp.dataset.i][+inp.dataset.k]=Math.max(1,+inp.value||1); calc(); }); });
       calc();
     }
     function calc(){
       var n=dims.length, t1=Math.pow(2,n), t2=1, cells=1;
       dims.forEach(function(d){ t2*=(d[2]+1); cells*=(d[1]+1); });
-      out.innerHTML='O‘lchovlar: '+n+'<br>Kuboidlar (ierarxiyasiz) 2<sup>n</sup> = <b>'+fmt(t1)+'</b><br>Kuboidlar (ierarxiya bilan) Π(L<sub>i</sub>+1) = <b>'+fmt(t2)+'</b><br>Bazaviy + barcha agregat kataklarning yuqori chegarasi Π(c<sub>i</sub>+1) = <b>'+fmt(cells)+'</b>'+(cells>1e7?'<br><span style="color:var(--bad)">完全的物质化实际上是不可能的冰山，或者需要部分物质化.</span>':'');
+      out.innerHTML='维度： '+n+'<br>方体数（无层级）2<sup>n</sup> = <b>'+fmt(t1)+'</b><br>方体数（有层级）Π(L<sub>i</sub>+1) = <b>'+fmt(t2)+'</b><br>基本单元格加全部聚合单元格的上界 Π(c<sub>i</sub>+1) = <b>'+fmt(cells)+'</b>'+(cells>1e7?'<br><span style="color:var(--bad)">完全物化实际上不可行——需要冰山立方体或部分物化。</span>':'');
     }
-    w.querySelector('.a08-add').addEventListener('click',function(){ if(dims.length<12){ dims.push(['O‘lchov '+(dims.length+1),20,1]); draw(); } });
+    w.querySelector('.a08-add').addEventListener('click',function(){ if(dims.length<12){ dims.push(['维度 '+(dims.length+1),20,1]); draw(); } });
     w.querySelector('.a08-del').addEventListener('click',function(){ if(dims.length>1){ dims.pop(); draw(); } });
     draw();
   })();
@@ -941,10 +941,10 @@ print(df.groupby("viloyat", observed=True)["summa"].agg(["count", "sum"]).head(3
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"CUBE hajmi","task":"<p>Jadvalda 5 ta o‘lchov bor, ierarxiya yo‘q. <code>GROUP BY CUBE(a,b,c,d,e)</code> nechta guruhlashni hisoblaydi?</p>","predict":{"q":"Nechta?","o":["5","10","32","120"],"a":2},"result":"<b>32</b> 图形分组 （方体）","why":"Har bir o‘lchov guruhlashda bor yoki yo‘q: 2⁵ = 32, shulardan biri — apex (), biri — bazaviy (a,b,c,d,e).","more":"按照等级：如果一个日期是天，月和年 （三位数），那么它将会分为4而不是2."},
-   {"t":"Bo‘laklar o‘rtachasi","task":"<p>Ma’lumot: [10, 20, 30]. Bo‘lak hajmi 2. Bo‘laklar o‘rtachalari: 15 va 30. Ularning o‘rtachasi = ?</p>","predict":{"q":"这是否是总平均值？","o":["Ha, 20","Yo‘q: 22.5 chiqadi, to‘g‘risi 20","Yo‘q: 15","Ha, 22.5"],"a":1},"result":"(15 + 30) / 2 = <b>22.5</b>, haqiqiy o‘rtacha — <b>20</b>","why":"最后一块只有一个元素，但中间的部分重量与两块相同.","more":"总是把 （SUM，COUNT） 的对结合在一起."},
-   {"t":"冰山和先验属性","task":"<p>(filial=Andijon) katagida 4 ta sotuv. min_sup = 5. (filial=Andijon, toifa=Sut) katagi iceberg’ga kiradimi?</p>","predict":{"q":"Javob?","o":["Albatta kirmaydi","Kirishi mumkin","Albatta kiradi","Toifaga bog‘liq"],"a":0},"result":"<b>没有输入</b> 不需要计算","why":"Aniqroq katak umumiyroq katakning qism-to‘plami: COUNT(Andijon, Sut) ≤ COUNT(Andijon) = 4 &lt; 5.","more":"BUC会依赖它来切断整个角，但对于 AVG ≥ 极限这样的条件，这个特性就不起作用了！"},
-   {"t":"索引和GROUP BY","task":"<p><code>EXPLAIN QUERY PLAN SELECT SUM(summa) FROM buyurtma WHERE viloyat = 3;</code> — buyurtma jadvalida viloyat bo‘yicha indeks yo‘q.</p>","predict":{"q":"计划是什么？","o":["搜索 ... 在USING INDEX中","SCAN buyurtma","Hech narsa","错误"],"a":1},"result":"<code>SCAN buyurtma</code>","why":"如果没有索引，SQLite将读取并过所有 200，000 行.","more":"<code>CREATE INDEX ix_v ON buyurtma(viloyat, summa);</code> dan keyin reja <code>SEARCH ... USING COVERING INDEX</code> ga o‘zgaradi."}]
+  [{"t":"CUBE 的规模","task":"<p>表中有 5 个维度，没有层级。<code>GROUP BY CUBE(a,b,c,d,e)</code> 会计算多少个分组？</p>","predict":{"q":"有多少个？","o":["5","10","32","120"],"a":2},"result":"<b>32</b> 个分组（方体）","why":"每个维度要么在分组中，要么不在：2⁵ = 32，其中一个是顶点方体 ()，一个是基本方体 (a,b,c,d,e)。","more":"有层级时：例如日期维度为日-月-年（3 层），它的贡献是 4 而不是 2。"},
+   {"t":"分块均值","task":"<p>数据：[10, 20, 30]。块大小 2。各块均值：15 和 30。它们的均值 = ？</p>","predict":{"q":"它等于正确的总体均值吗？","o":["Ha, 20","不等：算出 22.5，正确值是 20","否：15","Ha, 22.5"],"a":1},"result":"(15 + 30) / 2 = <b>22.5</b>，真实均值是 <b>20</b>","why":"最后一块只有 1 个元素，其均值却与 2 个元素的块获得了相同权重。","more":"始终合并（SUM, COUNT）对。"},
+   {"t":"冰山立方体与 Apriori 性质","task":"<p>单元格 (filial=Andijon) 有 4 笔销售。min_sup = 5。单元格 (filial=Andijon, toifa=Sut) 会进入冰山立方体吗？</p>","predict":{"q":"答案是？","o":["肯定不包含","可能包含","一定会进入","取决于类别"],"a":0},"result":"<b>不会进入</b>——甚至无需计算它","why":"更具体的单元格是更一般单元格的子集：COUNT(Andijon, Sut) ≤ COUNT(Andijon) = 4 &lt; 5。","more":"BUC 正是依靠这一点剪掉整个分支。但对于 AVG ≥ 阈值之类的条件，这一性质不成立！"},
+   {"t":"索引与 GROUP BY","task":"<p><code>EXPLAIN QUERY PLAN SELECT SUM(summa) FROM buyurtma WHERE viloyat = 3;</code>——buyurtma 表在 viloyat 上没有索引。</p>","predict":{"q":"执行计划中会显示什么？","o":["SEARCH ... USING INDEX","SCAN buyurtma","什么都没有","错误"],"a":1},"result":"<code>SCAN buyurtma</code>","why":"没有索引时，SQLite 要读取全部 200,000 行再过滤。","more":"执行 <code>CREATE INDEX ix_v ON buyurtma(viloyat, summa);</code> 之后，计划变为 <code>SEARCH ... USING COVERING INDEX</code>。"}]
   </script></div>
 </section>
 
@@ -1197,11 +1197,11 @@ print("Jami:", jami)
 <section class="sec" data-toc="巩固" data-sub="练习">
   <h2>巩固</h2>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"3个尺度：日期 （日 → 月 → 年），产品 （产品 → 类别），分支机构 （无序）.","o":["(3+1)(2+1)(1+1) = 24","2³ = 8","3 × 2 × 1 = 6","3 + 2 + 1 = 6"],"a":0,"e":"Har o‘lchov uchun Lᵢ daraja + ALL: 4 · 3 · 2 = 24."},
-   {"q":"下面哪一个是分布式的？","o":["SUM","AVG","MEDIAN","MODE"],"a":0,"e":"总的部分是直接从SUM得到的. AVG代数，MEDIAN/MODE整体."},
-   {"q":"SQLite’da <code>GROUP BY ROLLUP(a, b)</code> o‘rniga nima yoziladi?","o":["(a,b), (a), () guruhlashlarining UNION ALL i","只有GROUP BY a，b","GROUP BY a UNION GROUP BY b","使用 WINDOW 函数的 PARTITION BY"],"a":0,"e":"ROLLUP 等级的集合：n+1个组."},
-   {"q":"什么特征使得BUC算法无法计算整数？","o":["COUNT ≥ min_sup条件的反单调性","Indekslar tufayli","对于已选数据","对于Apex立方体的小"],"a":0,"e":"如果一个更普通的单元格没有经过条件，那么一个更具体的单元格也不会."},
-   {"q":"什么是Svod表的主要缺点？","o":["需要更新源代码","So‘rovlar sekinlashadi","不能添加索引","仅存储COUNT"],"a":0,"e":"预计的结果可能会过时，在ETL过程中更新."}]
+  [{"q":"3 个维度：日期（日 → 月 → 年）、商品（商品 → 类别）、分店（无层级）。方体数是多少？","o":["(3+1)(2+1)(1+1) = 24","2³ = 8","3 × 2 × 1 = 6","3 + 2 + 1 = 6"],"a":0,"e":"每个维度为 Lᵢ 个层级 + ALL：4 · 3 · 2 = 24。"},
+   {"q":"下列哪个是分布型（distributive）聚合？","o":["SUM","AVG","MEDIAN","MODE"],"a":0,"e":"SUM 可直接由各块的 SUM 得到。AVG 是代数型，MEDIAN/MODE 是整体型。"},
+   {"q":"在 SQLite 中用什么代替 <code>GROUP BY ROLLUP(a, b)</code>？","o":["(a,b)、(a)、() 三种分组的 UNION ALL","只写 GROUP BY a, b","GROUP BY a UNION GROUP BY b","用 WINDOW 函数加 PARTITION BY a"],"a":0,"e":"ROLLUP 给出层级小计：n+1 个分组。"},
+   {"q":"BUC 算法依靠什么性质跳过整个分支的计算？","o":["条件 COUNT ≥ min_sup 的反单调性","靠索引","因为数据已排序","因为顶点方体很小"],"a":0,"e":"如果更一般的单元格不满足条件，更具体的单元格也不会满足。"},
+   {"q":"汇总表（物化）的主要缺点是什么？","o":["源数据变化时需要刷新（refresh）","查询变慢","无法建索引","只能保存 COUNT"],"a":0,"e":"预先算好的结果可能过时——在 ETL 过程中更新。"}]
   </script></div>
 </section>
 
@@ -1224,17 +1224,17 @@ print("Jami:", jami)
   <p>课程大纲中的自主学习题目：<b>“Big Data 与数据挖掘：问题与机遇。实现数据仓库与云计算的集成。”</b>（5 学时）。按照你的选题：(1) 在 SQLite 中生成一张至少 10 万行的人造表；(2) 物化 2–3 张汇总表，并用 <code>EXPLAIN QUERY PLAN</code> 展示其效果；(3) 用 SQL 或 Python 计算 iceberg 立方体；(4) 用 1 页篇幅描述该方案在云数据仓库（BigQuery、Snowflake、Yandex ClickHouse 等）中如何部署（存储、计算、价格）。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
   ["Uzum Market buyurtmalari: viloyat × toifa × oy; iceberg sharti COUNT ≥ 50.",
-   "Korzinka chek pozitsiyalari: filial × mahsulot guruhi × hafta kuni; SUM(summa) ≥ 1 mln so‘m.",
-   "Payme tranzaksiyalari: xizmat turi × soat × kun; har soat bo‘yicha svod jadval.",
-   "Click to‘lovlari: provayder × viloyat × oy; ROLLUP(viloyat, oy) ni UNION ALL bilan.",
-   "Humo karta operatsiyalari: bank × terminal turi × sana; 3 ta svod va ularning indekslari.",
-   "Toshkent metrosi turniketlari: bekat × soat × hafta kuni; tig‘iz soatlar iceberg’i (COUNT ≥ 1000).",
-   "my.gov.uz murojaatlari: xizmat × viloyat × oy; MapReduce bilan xizmatlar reytingi.",
-   "hh.uz vakansiyalari: soha × shahar × tajriba; CUBE(soha, shahar) ni UNION ALL bilan.",
-   "Universitet baholari: fakultet × fan × semestr; o‘rtacha ballni bo‘laklab hisoblash.",
-   "Makro savdosi: do‘kon × brend × oy; Python’da BUC kesishi bilan iceberg kub.",
-   "Yandex Go safarlari: tuman × soat × tarif; numpy bilan 1 mln safar ustida vektorlashtirish.",
-   "Elektr energiyasi hisoblagichlari (smart meter): tuman × soat × iste’molchi turi; int64 → int32 xotira tejamkorligi tahlili."]
+   "Korzinka 小票条目：分店 × 商品组 × 星期几；SUM(summa) ≥ 100万苏姆。",
+   "Payme 交易：服务类型 × 小时 × 日；按每小时建汇总表。",
+   "Click 支付：服务商 × 州 × 月；用 UNION ALL 实现 ROLLUP(viloyat, oy)。",
+   "Humo 卡交易：银行 × 终端类型 × 日期；3 个汇总表及其索引。",
+   "塔什干地铁闸机：车站 × 小时 × 星期几；高峰时段冰山立方体（COUNT ≥ 1000）。",
+   "my.gov.uz 申请：服务 × 州 × 月；用 MapReduce 做服务排名。",
+   "hh.uz 职位：行业 × 城市 × 经验；用 UNION ALL 实现 CUBE(soha, shahar)。",
+   "大学成绩：院系 × 课程 × 学期；分块计算平均分。",
+   "Makro 销售：门店 × 品牌 × 月；用 Python 实现带 BUC 剪枝的冰山立方体。",
+   "Yandex Go 行程：区 × 小时 × 费率；用 numpy 对 100万次行程做向量化。",
+   "电表（smart meter）：区 × 小时 × 用户类型；分析 int64 → int32 的内存节省。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1431,7 +1431,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1445,7 +1445,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1466,7 +1466,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','记住快捷键');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' 或 ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1577,7 +1577,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

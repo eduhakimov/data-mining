@@ -729,9 +729,9 @@ print(f"Iceberg (min_sup={MIN_SUP}) to‘liq kubning {jami_ice / jami_hay:.1%} q
   <div class="callout info"><span class="ct">Closed cell example</span><p>The data has only 2 rows: (a1, b1, c1) and (a1, b1, c2). Then the cells (a1, *, *), (a1, b1, *), (*, b1, *) all have COUNT = 2 — they repeat the same information. A closed cube stores just one closed cell (a1, b1, *) instead of them and restores the rest from it.</p></div>
 
   <div class="w-trials" data-title="Predict"><script type="application/json">
-  [{"t":"O‘lchov qo‘shildi","task":"<p>The cube had 6 dimensions without hierarchies. 1 more dimension was added.</p>","predict":{"q":"How does the number of cuboids change?","o":["1 taga ko‘payadi","2 barobar ko‘payadi (64 → 128)","6 taga ko‘payadi","O‘zgarmaydi"],"a":1},"result":"64 → 128","why":"2ⁿ: every new dimension splits each existing cuboid in two — with the dimension and without it."},
-   {"t":"Iceberg chegarasi","task":"<p>min_sup = 1 dan min_sup = 10 ga oshirildi.</p>","predict":{"q":"Apex kuboiddagi hujayra nima bo‘ladi (N = 2000)?","o":["Yo‘qoladi","Saqlanadi, chunki COUNT = 2000 ≥ 10","Ikkiga bo‘linadi","Bo‘sh bo‘ladi"],"a":1},"result":"Saqlanadi","why":"Apex — barcha qatorlar; u shartni har doim bajaradi (N ≥ min_sup bo‘lsa). Eng ko‘p kesiladigani — batafsil kuboidlar."},
-   {"t":"AVG and iceberg","task":"<p>Shart: <code>AVG(summa) ≥ 500 000</code>. Hujayra (Q1, Toshkent, *) shartni bajarmadi.</p>","predict":{"q":"Will its descendant (Q1, Toshkent, Elektronika) certainly fail too?","o":["Ha, albatta","No, it may satisfy it","Only if it is SUM","Faqat min_sup = 1 bo‘lsa"],"a":1},"result":"Bajarishi mumkin","why":"AVG is not anti-monotone: even if the overall average is low, the average of one group inside (electronics) can be high. That is why pruning in BUC works correctly only with anti-monotone conditions (COUNT ≥ k, SUM ≥ k for non-negative values)."}]
+  [{"t":"A dimension was added","task":"<p>The cube had 6 dimensions without hierarchies. 1 more dimension was added.</p>","predict":{"q":"How does the number of cuboids change?","o":["Increases by 1","Doubles (64 → 128)","Increases by 6","Does not change"],"a":1},"result":"64 → 128","why":"2ⁿ: every new dimension splits each existing cuboid in two — with the dimension and without it."},
+   {"t":"Iceberg threshold","task":"<p>min_sup was raised from 1 to 10.</p>","predict":{"q":"What happens to the cell in the apex cuboid (N = 2000)?","o":["It disappears","It is kept, because COUNT = 2000 ≥ 10","It splits in two","It becomes empty"],"a":1},"result":"It is kept","why":"The apex is all the rows; it always satisfies the condition (if N ≥ min_sup). The detailed cuboids are pruned the most."},
+   {"t":"AVG and iceberg","task":"<p>Condition: <code>AVG(summa) ≥ 500 000</code>. Cell (Q1, Tashkent, *) did not satisfy the condition.</p>","predict":{"q":"Will its descendant (Q1, Toshkent, Elektronika) certainly fail too?","o":["Yes, of course","No, it may satisfy it","Only if it is SUM","Only if min_sup = 1"],"a":1},"result":"Can perform it","why":"AVG is not anti-monotone: even if the overall average is low, the average of one group inside (electronics) can be high. That is why pruning in BUC works correctly only with anti-monotone conditions (COUNT ≥ k, SUM ≥ k for non-negative values)."}]
   </script></div>
 </section>
 
@@ -788,7 +788,7 @@ print(f"Iceberg (min_sup={MIN_SUP}) to‘liq kubning {jami_ice / jami_hay:.1%} q
   <script>
   (function(){
     var w=document.getElementById('m08-buc'); if(!w) return;
-    var R=[['Q1','Toshkent','Elektronika'],['Q1','Toshkent','Kiyim'],['Q1','Andijon','Elektronika'],['Q2','Toshkent','Elektronika'],['Q2','Andijon','Kiyim'],['Q2','Samarqand','Elektronika'],['Q1','Toshkent','Elektronika'],['Q2','Toshkent','Kiyim']];
+    var R=[['Q1','Tashkent','Elektronika'],['Q1','Tashkent','Kiyim'],['Q1','Andijon','Elektronika'],['Q2','Tashkent','Elektronika'],['Q2','Andijon','Kiyim'],['Q2','Samarkand','Elektronika'],['Q1','Tashkent','Elektronika'],['Q2','Tashkent','Kiyim']];
     var ev=[], pos=0, full=0;
     function run(ms){
       var out=[];
@@ -819,7 +819,7 @@ print(f"Iceberg (min_sup={MIN_SUP}) to‘liq kubning {jami_ice / jami_hay:.1%} q
       var d=document.createElement('div'); d.className=(e.t==='o'?'o':'p')+' cur';
       d.textContent=new Array(e.d+1).join('   ')+(e.t==='o'?'✓ yozildi  ':'✗ kesildi  ')+cs(e.cell)+'  count = '+e.n+(e.t==='p'?'  < min_sup':'');
       box.appendChild(d); box.scrollTop=1e9; table(e.rows); pos++; stats();
-      if(pos===ev.length){ var f=document.createElement('div'); f.textContent='— Tugadi: '+ev.filter(function(x){return x.t==='o';}).length+' iceberg cells (in the full cube '+full+' ta).'; box.appendChild(f); }
+      if(pos===ev.length){ var f=document.createElement('div'); f.textContent='— Finished: '+ev.filter(function(x){return x.t==='o';}).length+' iceberg cells (in the full cube '+full+' ta).'; box.appendChild(f); }
       return true;
     }
     w.querySelector('.m08-step').addEventListener('click',step);
@@ -867,7 +867,7 @@ print(f"\nIceberg hujayralar: {len(chiqish)}, kesilgan bo‘laklar: {kesildi}")
   <div class="callout tip"><span class="ct">Practical tips</span><p>BUC efficiency depends on the order of dimensions: putting the <b>high-cardinality</b> (many-valued) dimension first helps — partitions shrink faster and are pruned earlier. Also, partitioning with <b>counting sort</b> or a hash instead of sorting speeds things up. Later developments of BUC: <i>Star-Cubing</i> (combines top-down and bottom-up ideas), <i>MM-Cubing</i>.</p></div>
 
   <div class="w-order" data-title="Put the BUC steps in order" data-desc="The order of operations inside one recursive call."><script type="application/json">
-  ["Aggregate the input partition (COUNT, SUM)","If count ≥ min_sup, write the current cell","Partition the data by the next dimension","Compare the size of each partition with min_sup","Yetarli bo‘lak uchun rekursiv BUC(bo‘lak, d + 1) chaqirish","Prune the small partitions and move on to the next value"]
+  ["Aggregate the input partition (COUNT, SUM)","If count ≥ min_sup, write the current cell","Partition the data by the next dimension","Compare the size of each partition with min_sup","For a large enough partition, call BUC(bo‘lak, d + 1) recursively","Prune the small partitions and move on to the next value"]
   </script></div>
 </section>
 
@@ -949,7 +949,7 @@ HAVING COUNT(*) >= 2;
           '<text x="'+u.x+'" y="'+(u.y-3)+'" text-anchor="middle" font-family="JetBrains Mono" font-size="13" font-weight="700" fill="'+(on?'#14110C':'#F4EEE2')+'">'+u.id+'</text>'+
           '<text x="'+u.x+'" y="'+(u.y+13)+'" text-anchor="middle" font-family="Work Sans" font-size="10" fill="'+(on?'#14110C':'#C8BEA8')+'">|v| = '+f(u.s)+'k · narx '+f(per[u.id])+'</text></g>'; });
       s.innerHTML=h;
-      [].forEach.call(s.querySelectorAll('.nd'),function(g){ g.addEventListener('click',function(){ var id=g.dataset.id; if(id==='THM'){ w.querySelector('.lg').textContent='The base cuboid is always stored: everything else is computed from it.'; return; } mat[id]=!mat[id]; upd('Qo‘lda: '+id+(mat[id]?' saqlandi.':' olib tashlandi.')); }); });
+      [].forEach.call(s.querySelectorAll('.nd'),function(g){ g.addEventListener('click',function(){ var id=g.dataset.id; if(id==='THM'){ w.querySelector('.lg').textContent='The base cuboid is always stored: everything else is computed from it.'; return; } mat[id]=!mat[id]; upd('By hand: '+id+(mat[id]?' saqlandi.':' removed.')); }); });
     }
     function upd(msg){ var c=cost(mat), sp=0; N.forEach(function(u){ if(mat[u.id]) sp+=u.s; }); w.querySelector('.m08-sp').textContent=f(sp)+'k'; w.querySelector('.m08-c').textContent=f(c.tot); draw(c.per); if(msg) w.querySelector('.lg').textContent=msg; }
     w.querySelector('.m08-clr').addEventListener('click',function(){ mat={'THM':true}; upd('Base cuboid only: each query reads 6 000k rows.'); });
@@ -957,8 +957,8 @@ HAVING COUNT(*) >= 2;
       mat={'THM':true}; var k=+w.querySelector('.m08-k').value, log='';
       for(var r=1;r<=k;r++){ var cur=cost(mat).per, best=null, bb=-1, rows=[];
         N.forEach(function(v){ if(mat[v.id]) return; var b=0; N.forEach(function(u){ if(anc(u.id,v.id)) b+=Math.max(0,cur[u.id]-v.s); }); rows.push(v.id+'='+f(b)); if(b>bb){bb=b;best=v.id;} });
-        mat[best]=true; log+=r+'-qadam: foydalar ['+rows.join(', ')+']\n   -> tanlandi: '+best+' (foyda '+f(bb)+')\n'; }
-      upd(log+'Result: total cost '+f(cost(mat).tot)+' (48 000 o‘rniga).'); });
+        mat[best]=true; log+=r+'-step: benefits ['+rows.join(', ')+']\n   -> tanlandi: '+best+' (foyda '+f(bb)+')\n'; }
+      upd(log+'Result: total cost '+f(cost(mat).tot)+' (instead of 48,000).'); });
     upd();
   })();
   </script>
@@ -997,7 +997,7 @@ HAVING COUNT(*) >= 2;
   <div class="w-tf" data-title="True or false?"><script type="application/json">
   [{"s":"The condition COUNT ≥ min_sup is anti-monotone.","a":true,"e":"The number of rows in a more detailed cell does not exceed that of its ancestor."},
    {"s":"BUC computes starting from the base cuboid.","a":false,"e":"BUC starts from the apex and descends to more detailed cuboids by partitioning."},
-   {"s":"Multiway array aggregation is very convenient for pruning under an iceberg condition.","a":false,"e":"U top-down usul; kichik hujayralarni ham hisoblab qo‘yadi. Iceberg uchun BUC qulayroq."},
+   {"s":"Multiway array aggregation is very convenient for pruning under an iceberg condition.","a":false,"e":"It is a top-down method; it computes the small cells too. For an iceberg cube BUC is more convenient."},
    {"s":"In the HRU algorithm the base cuboid is always assumed to be materialized.","a":true,"e":"Otherwise some queries could not be answered at all."},
    {"s":"A closed cube compresses data with loss.","a":false,"e":"A closed cube is lossless: the dropped cells are restored from the closed cell."}]
   </script></div>
@@ -1009,13 +1009,13 @@ HAVING COUNT(*) >= 2;
   [{"q":"How many cuboids are there in a 6-dimensional cube without hierarchies?","o":["64","36","12","720"],"a":0,"e":"2⁶ = 64."},
    {"q":"The dimensions have 3, 2 and 1 levels respectively. How many cuboids?","o":["4 × 3 × 2 = 24","3 × 2 × 1 = 6","2³ = 8","3 + 2 + 1 = 6"],"a":0,"e":"T = ∏(L_i + 1)."},
    {"q":"What is the apex cuboid?","o":["A cuboid with all dimensions at «all», having a single cell","The most detailed cuboid","The cuboid with the largest size","A cuboid that failed the iceberg condition"],"a":0,"e":"(*, *, …, *) — umumiy jami."},
-   {"q":"Thanks to which property can BUC prune partitions?","o":["The anti-monotonicity of the condition COUNT ≥ min_sup","The distributivity of SUM","Ma’lumotning saralanganligi","Materialization of the base cuboid"],"a":0,"e":"If an ancestor fails the condition, its descendants fail too."},
-   {"q":"How is an iceberg cube expressed in SQL?","o":["GROUP BY CUBE(...) HAVING COUNT(*) >= min_sup","SELECT DISTINCT ...","GROUP BY ... ORDER BY COUNT(*)","WHERE COUNT(*) >= min_sup"],"a":0,"e":"Agregatga shart — HAVING; WHERE agregatdan oldin ishlaydi."},
-   {"q":"Which condition is NOT safe for pruning in BUC?","o":["AVG(summa) >= 500","COUNT(*) >= 10","Manfiy bo‘lmagan summa uchun SUM(summa) >= 1000","COUNT(*) >= 2"],"a":0,"e":"AVG is not anti-monotone."},
-   {"q":"In the HRU algorithm, how is the benefit of cuboid v computed?","o":["v dan hisoblanadigan har bir w uchun max(0, C(w) − |v|) yig‘indisi","|v| ning o‘zi","The number of ancestors of v","Bazaviy kuboid hajmidan |v| ni ayirish"],"a":0,"e":"In the linear cost model."},
-   {"q":"Why is storing a cuboid of the same size as the base cuboid useless?","o":["Computing from it costs the same as computing from the base","It cannot answer queries","U siyrak emas","U apex’ga teng"],"a":0,"e":"In the linear model the cost is the number of rows."},
-   {"q":"What is a closed cell?","o":["A cell none of whose descendants has the same measure as it","COUNT = 0 bo‘lgan hujayra","Apex hujayrasi","A cell that is not materialized"],"a":0,"e":"A closed cube stores only these cells."},
-   {"q":"Which approach suits data with hundreds of dimensions?","o":["Cube shell / shell fragments","To‘liq materializatsiya","Only a MOLAP array","Choosing all cuboids with HRU"],"a":0,"e":"Low-dimensional fragments are stored; the rest is assembled at query time."}]
+   {"q":"Thanks to which property can BUC prune partitions?","o":["The anti-monotonicity of the condition COUNT ≥ min_sup","The distributivity of SUM","Whether the data is sorted","Materialization of the base cuboid"],"a":0,"e":"If an ancestor fails the condition, its descendants fail too."},
+   {"q":"How is an iceberg cube expressed in SQL?","o":["GROUP BY CUBE(...) HAVING COUNT(*) >= min_sup","SELECT DISTINCT ...","GROUP BY ... ORDER BY COUNT(*)","WHERE COUNT(*) >= min_sup"],"a":0,"e":"A condition on an aggregate is HAVING; WHERE works before aggregation."},
+   {"q":"Which condition is NOT safe for pruning in BUC?","o":["AVG(summa) >= 500","COUNT(*) >= 10","SUM(summa) >= 1000 for non-negative amounts","COUNT(*) >= 2"],"a":0,"e":"AVG is not anti-monotone."},
+   {"q":"In the HRU algorithm, how is the benefit of cuboid v computed?","o":["The sum of max(0, C(w) − |v|) over every w computable from v","|v| itself","The number of ancestors of v","Subtracting |v| from the size of the base cuboid"],"a":0,"e":"In the linear cost model."},
+   {"q":"Why is storing a cuboid of the same size as the base cuboid useless?","o":["Computing from it costs the same as computing from the base","It cannot answer queries","It is not sparse","It equals the apex"],"a":0,"e":"In the linear model the cost is the number of rows."},
+   {"q":"What is a closed cell?","o":["A cell none of whose descendants has the same measure as it","A cell with COUNT = 0","Apex hujayrasi","A cell that is not materialized"],"a":0,"e":"A closed cube stores only these cells."},
+   {"q":"Which approach suits data with hundreds of dimensions?","o":["Cube shell / shell fragments","Full materialization","Only a MOLAP array","Choosing all cuboids with HRU"],"a":0,"e":"Low-dimensional fragments are stored; the rest is assembled at query time."}]
   </script></div>
 </section>
 
@@ -1045,7 +1045,7 @@ HAVING COUNT(*) >= 2;
     <li>For your own lattice of cuboids, choose k = 3 views with HRU greedy. In 1 page, explain how these views can be created and refreshed as materialized views in a cloud warehouse (BigQuery, Snowflake or ClickHouse Cloud), and the problems and opportunities in a Big Data setting.</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment: data cube"><script type="application/json">
-  ["Uzum Market: day × seller × product × province × delivery type","Korzinka: hour × store × product × promotion","Payme: day × provider × region × channel × device type","Humo: day × bank × MCC × region × card type","Toshkent metro: hour × station × line × payment type","hh.uz: oy × soha × shahar × tajriba × ish shakli","University: semester × faculty × group × subject × grade type","my.gov.uz: kun × xizmat × hudud × kanal × holat","Polyclinic: date × department × doctor × diagnosis × age group","Mobile operator: hour × tariff × region × service × device","Makro: week × warehouse × supplier × category","Taxi: hour × district × tariff × payment method × weather"]
+  ["Uzum Market: day × seller × product × province × delivery type","Korzinka: hour × store × product × promotion","Payme: day × provider × region × channel × device type","Humo: day × bank × MCC × region × card type","Toshkent metro: hour × station × line × payment type","hh.uz: month × industry × city × experience × employment type","University: semester × faculty × group × subject × grade type","my.gov.uz: day × service × region × channel × status","Polyclinic: date × department × doctor × diagnosis × age group","Mobile operator: hour × tariff × region × service × device","Makro: week × warehouse × supplier × category","Taxi: hour × district × tariff × payment method × weather"]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1390,7 +1390,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/14_Grafik_malumotlar_va_ijtimoiy_tarmoq_tahlili.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/1_Maruza_darslari/14_Grafik_malumotlar_va_ijtimoiy_tarmoq_tahlili.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/1_Maruza_darslari/14_Grafik_malumotlar_va_ijtimoiy_tarmoq_tahlili.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/1_Maruza_darslari/14_Grafik_malumotlar_va_ijtimoiy_tarmoq_tahlili.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/14_Grafik_malumotlar_va_ijtimoiy_tarmoq_tahlili.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "M14", "kind": "maruza", "num": 14, "prog": "dwdm", "title": "图数据与社交网络分析", "lead": "Telegram 群里哪位学生能最快把消息传给整个年级？Payme 的 P2P 转账中，哪个“圈子”是欺诈团伙？回答这类问题靠的不是表格里的行，而是<b>连接关系</b>。本课你将学习把数据看作图，计算中心性指标（度、接近、中介、PageRank）和聚类系数，在图上建模用户行为（链接预测、社区、影响力传播），并了解网络拓扑和影响力指标。", "duration": "2 个学时（80 分钟）", "goals": ["用图来表示数据（邻接表、邻接矩阵、SQL 边表），并识别子图、自我网络（ego 网络）和连通分量", "按公式计算度、接近度、介数、特征向量和 PageRank 中心性，并区分它们的含义", "计算局部和全局聚类系数，并解释三元闭包与同质性现象", "运用链接预测（Jaccard、Adamic–Adar）和社区发现（模块度、标签传播、Louvain）方法", "在独立级联模型和线性阈值模型中模拟影响传播", "借助拓扑指标区分随机网络、小世界网络和无标度网络", "比较识别有影响力用户的策略（k-shell、PageRank、覆盖范围）"], "plan": ["子图、中心性、接近度和聚类系数", "在社交图中对用户行为建模", "网络拓扑与影响力指标"], "file": "14_Grafik_malumotlar_va_ijtimoiy_tarmoq_tahlili.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M14", "kind": "maruza", "num": 14, "prog": "dwdm", "title": "图数据与社交网络分析", "lead": "Telegram 群里哪位学生能最快把消息传给整个年级？Payme 的 P2P 转账中，哪个“圈子”是欺诈团伙？回答这类问题靠的不是表格里的行，而是<b>连接关系</b>。本课你将学习把数据看作图，计算中心性指标（度、接近、中介、PageRank）和聚类系数，在图上建模用户行为（链接预测、社区、影响力传播），并了解网络拓扑和影响力指标。", "duration": "2课时（80分钟）", "goals": ["用图来表示数据（邻接表、邻接矩阵、SQL 边表），并识别子图、自我网络（ego 网络）和连通分量", "按公式计算度、接近度、介数、特征向量和 PageRank 中心性，并区分它们的含义", "计算局部和全局聚类系数，并解释三元闭包与同质性现象", "运用链接预测（Jaccard、Adamic–Adar）和社区发现（模块度、标签传播、Louvain）方法", "在独立级联模型和线性阈值模型中模拟影响传播", "借助拓扑指标区分随机网络、小世界网络和无标度网络", "比较识别有影响力用户的策略（k-shell、PageRank、覆盖范围）"], "plan": ["子图、中心性、接近度和聚类系数", "在社交图中对用户行为建模", "网络拓扑与影响力指标"], "file": "14_Grafik_malumotlar_va_ijtimoiy_tarmoq_tahlili.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
@@ -652,13 +652,13 @@ code{color:var(--accent)}
   [
    {"t":"Graf G = (V, E)","d":"节点（vertex, node）集合 V，以及节点之间的边（edge, link）集合 E。可以是有向的（关注）或无向的（好友），有权的或无权的。"},
    {"t":"Subgraf","d":"图的节点和边的子集。导出子图 — 选定的节点以及它们之间的<b>所有</b>边。自我网络（ego 网络）— 一个节点、它的邻居以及邻居之间的边。"},
-   {"t":"Daraja markazligi","d":"<code>C<sub>D</sub>(v) = deg(v) / (n − 1)</code> — tugunning bevosita aloqalari ulushi. «Mashhurlik» o‘lchovi."},
-   {"t":"接近中心性（closeness）","d":"<code>C<sub>C</sub>(v) = (n − 1) / Σ<sub>u</sub> d(v, u)</code> — boshqalargacha o‘rtacha qisqa yo‘l qanchalik kichik bo‘lsa, shuncha katta. Ma’lumotni tez tarqatish qobiliyati."},
-   {"t":"介数中心性（betweenness）","d":"<code>C<sub>B</sub>(v) = Σ σ<sub>st</sub>(v) / σ<sub>st</sub></code> — boshqa juftliklar orasidagi eng qisqa yo‘llarning qancha qismi v orqali o‘tadi. «Ko‘prik» va vositachilar o‘lchovi."},
-   {"t":"PageRank","d":"<code>PR(v) = (1 − d)/n + d Σ<sub>u→v</sub> PR(u)/out(u)</code>, d ≈ 0.85. Muhim tugunlar havola bergan tugun muhim — rekursiv ta’rif (Brin va Page, 1998)."},
-   {"t":"Klaster koeffitsienti","d":"<code>C<sub>i</sub> = 2T<sub>i</sub> / (k<sub>i</sub>(k<sub>i</sub> − 1))</code> — tugun qo‘shnilarining o‘zaro bog‘langan ulushi (T<sub>i</sub> — uchburchaklar soni). «Do‘stimning do‘stlari bir-birini taniydimi?»"},
+   {"t":"Daraja markazligi","d":"<code>C<sub>D</sub>(v) = deg(v) / (n − 1)</code>——节点直接连接所占的比例。衡量“受欢迎程度”。"},
+   {"t":"接近中心性（closeness）","d":"<code>C<sub>C</sub>(v) = (n − 1) / Σ<sub>u</sub> d(v, u)</code>——到其他节点的平均最短路径越小，该值越大。反映快速传播信息的能力。"},
+   {"t":"介数中心性（betweenness）","d":"<code>C<sub>B</sub>(v) = Σ σ<sub>st</sub>(v) / σ<sub>st</sub></code>——其他节点对之间的最短路径有多少比例经过 v。衡量“桥梁”和中介作用。"},
+   {"t":"PageRank","d":"<code>PR(v) = (1 − d)/n + d Σ<sub>u→v</sub> PR(u)/out(u)</code>，d ≈ 0.85。被重要节点链接的节点也重要——这是一个递归定义（Brin 和 Page，1998）。"},
+   {"t":"Klaster koeffitsienti","d":"<code>C<sub>i</sub> = 2T<sub>i</sub> / (k<sub>i</sub>(k<sub>i</sub> − 1))</code>——节点的邻居之间相互连接的比例（T<sub>i</sub> 为三角形个数）。“我朋友的朋友们彼此认识吗？”"},
    {"t":"Gomofiliya (homophily)","d":"相似的人倾向于彼此连接：年龄、城市、兴趣相同。这是基于图预测行为的基础。"},
-   {"t":"Modularlik Q","d":"Jamoalarga bo‘linish sifati: jamoalar ichidagi qirralar ulushining tasodifiy graf kutilmasidan ortishi. 0.3–0.7 — sezilarli jamoaviy tuzilma."},
+   {"t":"Modularlik Q","d":"社区划分质量：社区内部边的比例超出随机图期望值的程度。0.3–0.7 表示存在明显的社区结构。"},
    {"t":"独立级联（IC）","d":"影响传播模型：新被激活的节点以概率 p 对每个未激活的邻居尝试激活一次（Kempe、Kleinberg、Tardos，2003）。"}
   ]
   </script></div>
@@ -725,7 +725,7 @@ code{color:var(--accent)}
     var XY=[[80,90],[175,55],[160,170],[70,205],[245,240],[120,295],[330,190],[420,120],[490,55],[430,260],[540,165],[535,290],[615,225],[620,330]];
     var E=[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3],[3,4],[3,5],[4,5],[2,4],[4,6],[6,7],[6,9],[7,8],[7,9],[8,9],[8,10],[9,10],[9,11],[10,11],[11,12],[10,12],[12,13],[11,13]];
     var n=N.length,del={},metric='deg',sel=-1,delMode=false;
-    var NOM={deg:'Daraja markazligi',clo:'Yaqinlik markazligi',bet:'中介中心性',pr:'PageRank',cc:'Klaster koeffitsienti'};
+    var NOM={deg:'Daraja markazligi',clo:'接近中心性',bet:'中介中心性',pr:'PageRank',cc:'Klaster koeffitsienti'};
     function adj(){var A=[];for(var i=0;i<n;i++)A.push([]);E.forEach(function(e){if(del[e[0]]||del[e[1]])return;A[e[0]].push(e[1]);A[e[1]].push(e[0]);});return A;}
     function bfs(A,s){var d=new Array(n).fill(-1),Q=[s];d[s]=0;while(Q.length){var u=Q.shift();A[u].forEach(function(v){if(d[v]<0){d[v]=d[u]+1;Q.push(v);}});}return d;}
     function compute(){
@@ -757,19 +757,19 @@ code{color:var(--accent)}
         h+='<g class="m14-node" data-i="'+i+'"><circle cx="'+x+'" cy="'+y+'" r="'+r.toFixed(1)+'" fill="'+col(t)+'" stroke="'+(i===sel?'#F4EEE2':'#14110C')+'" stroke-width="'+(i===sel?3:1.5)+'"/><text x="'+x+'" y="'+(y+r+14)+'" fill="#F4EEE2" font-size="12" text-anchor="middle" font-family="Work Sans, sans-serif">'+N[i]+'</text></g>';}
       h+='</svg>';w.querySelector('.m14-svg').innerHTML=h;
       var rk=M.alive.slice().sort(function(a,b){return M[metric][b]-M[metric][a];}).slice(0,5);
-      w.querySelector('.m14-side').innerHTML='<b>'+NOM[metric]+'</b> — top 5:<ol>'+rk.map(function(v){return '<li>'+N[v]+': '+M[metric][v].toFixed(3)+'</li>';}).join('')+'</ol><p style="margin:8px 0 0">Komponentlar: <b>'+M.comp+'</b><br>Global samaradorlik: <b>'+M.eff.toFixed(3)+'</b>'+(base?' ('+(M.eff/base*100).toFixed(0)+'%)':'')+'</p>';
+      w.querySelector('.m14-side').innerHTML='<b>'+NOM[metric]+'</b> — top 5:<ol>'+rk.map(function(v){return '<li>'+N[v]+': '+M[metric][v].toFixed(3)+'</li>';}).join('')+'</ol><p style="margin:8px 0 0">连通分量：<b>'+M.comp+'</b><br>全局效率：<b>'+M.eff.toFixed(3)+'</b>'+(base?' ('+(M.eff/base*100).toFixed(0)+'%)':'')+'</p>';
       w.querySelectorAll('.m14-node').forEach(function(g){g.addEventListener('click',function(){click(+g.getAttribute('data-i'));});});
     }
     function click(i){
       var msg=w.querySelector('.m14-msg');
       if(delMode){del[i]=!del[i];sel=-1;M=compute();draw();
-        msg.textContent=(del[i]?N[i]+' 已从网络中移除。':N[i]+' qaytarildi.')+' Komponentlar: '+M.comp+', global samaradorlik: '+M.eff.toFixed(3)+' (boshlang‘ich '+base.toFixed(3)+').'+(M.comp>1&&del[i]?'\nTarmoq parchalandi! Bu tugun «ko‘prik» edi — uning oraliq markazligini eslang.':'');return;}
+        msg.textContent=(del[i]?N[i]+' 已从网络中移除。':N[i]+' qaytarildi.')+' 连通分量： '+M.comp+'，全局效率： '+M.eff.toFixed(3)+' （初始值 '+base.toFixed(3)+').'+(M.comp>1&&del[i]?'\n网络分裂了！这个节点是“桥梁”——请回想它的中介中心性。':'');return;}
       if(del[i])return;sel=i;draw();
-      msg.textContent=N[i]+': daraja = '+M.A[i].length+' (C_D = '+M.deg[i].toFixed(3)+'), yaqinlik = '+M.clo[i].toFixed(3)+', oraliq = '+M.bet[i].toFixed(3)+', PageRank = '+M.pr[i].toFixed(3)+', klaster koeff. = '+M.cc[i].toFixed(3)+'\nQo‘shnilari (ego-tarmoq): '+M.A[i].map(function(v){return N[v];}).join(', ');
+      msg.textContent=N[i]+': daraja = '+M.A[i].length+' (C_D = '+M.deg[i].toFixed(3)+'），接近度 = '+M.clo[i].toFixed(3)+', oraliq = '+M.bet[i].toFixed(3)+', PageRank = '+M.pr[i].toFixed(3)+', klaster koeff. = '+M.cc[i].toFixed(3)+'\n邻居（自我中心网络）： '+M.A[i].map(function(v){return N[v];}).join(', ');
     }
     w.addEventListener('click',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-k'),a=e.target.getAttribute&&e.target.getAttribute('data-a');
       if(k){metric=k;w.querySelectorAll('[data-k]').forEach(function(b){b.classList.toggle('on',b===e.target);});draw();}
-      if(a==='del'){delMode=!delMode;e.target.textContent='移除模式：'+(delMode?'yoniq':'o‘chiq');e.target.classList.toggle('on',delMode);w.querySelector('.m14-msg').textContent=delMode?'现在点击的节点会从网络中移除（再点一次则恢复）。先试试 Timur，再试试 Dilnoza。':'查看模式：请点击一个节点。';}
+      if(a==='del'){delMode=!delMode;e.target.textContent='移除模式：'+(delMode?'yoniq':'已删除');e.target.classList.toggle('on',delMode);w.querySelector('.m14-msg').textContent=delMode?'现在点击的节点会从网络中移除（再点一次则恢复）。先试试 Timur，再试试 Dilnoza。':'查看模式：请点击一个节点。';}
       if(a==='reset'){del={};sel=-1;M=compute();draw();w.querySelector('.m14-msg').textContent='Tarmoq tiklandi.';}
     });
     draw();
@@ -903,7 +903,7 @@ ORDER BY masofa, ism;
   <div class="w-tf" data-title="快速检测：主题 14.1"><script type="application/json">
   [{"s":"度最大的节点按介数中心性也总是排第一。","a":false,"e":"模拟器里的 Timur：度为 3，但介数排第一。不同指标回答的是不同的问题。"},
    {"s":"当聚类系数等于 1 时，该节点的所有邻居之间都相互连接。","a":true,"e":"自我网络是一个团。"},
-   {"s":"存储稀疏的社交图，邻接矩阵是最省空间的方式。","a":false,"e":"Matritsa O(n²) joy oladi; siyrak graflar uchun qo‘shnilik ro‘yxati yoki qirralar jadvali O(n + m)."},
+   {"s":"存储稀疏的社交图，邻接矩阵是最省空间的方式。","a":false,"e":"矩阵占用 O(n²) 空间；稀疏图用邻接表或边表只需 O(n + m)。"},
    {"s":"在 PageRank 中，节点的重要性取决于链接到它的节点的重要性。","a":true,"e":"递归定义：被重要页面链接的页面就重要。"}]
   </script></div>
 </section>
@@ -1052,7 +1052,7 @@ for nom, urug in [("Timur (ko‘prik)", [6]), ("Dilnoza (daraja 5)", [3]),
   <div class="callout info"><span class="ct">实际应用</span><p><b>电信客户流失：</b>如果用户在通话图上的邻居转到了其他运营商，他离开的概率会显著上升——“邻居中的流失比例”成为模型中最强的特征之一。<b>欺诈：</b>在 Payme/Click 的 P2P 转账以及共用设备/IP 的图中，密集且新建的子图是“洗钱团伙”的候选。<b>推荐：</b>Uzum 的“与你相似的买家”同样来自客户–商品二部图（bipartite）。</p></div>
 
   <div class="w-match" data-title="现象及其模型"><script type="application/json">
-  [["有两个共同好友的人会认识","triadik yopilish"],["同城的人更容易成为朋友","gomofiliya"],["每个新激活的朋友以概率 p 一次性“感染”其邻居","mustaqil kaskad"],["当足够比例的朋友换了以后，我也跟着换","chiziqli chegara"],["社区划分质量","modularlik Q"],["好友少的共同熟人是更强的信号","Adamic–Adar"]]
+  [["有两个共同好友的人会认识","三元闭包"],["同城的人更容易成为朋友","gomofiliya"],["每个新激活的朋友以概率 p 一次性“感染”其邻居","独立级联"],["当足够比例的朋友换了以后，我也跟着换","线性阈值"],["社区划分质量","modularlik Q"],["好友少的共同熟人是更强的信号","Adamic–Adar"]]
   </script></div>
 </section>
 
@@ -1164,21 +1164,21 @@ for nom, urug in [("Timur (ko‘prik)", [6]), ("Dilnoza (daraja 5)", [3]),
     function run(){if(timer)clearTimeout(timer);var p=+q('.m14-p').value,str=q('.m14-str').value,R=rng(Date.now()&0xffff),S=seeds(str,R);
       if(!S.length){q('.m14-msg').textContent='在手动模式下，请先点击节点选择种子。';return;}
       state=new Array(n).fill(0);S.forEach(function(s){state[s]=3;});var front=S.slice(),round=0,total=S.length;draw();
-      q('.m14-msg').textContent='Urug‘lar (qizil): '+S.map(function(s){return '#'+s+' (k='+A[s].length+')';}).join(', ')+'. Kaskad boshlanmoqda…';
+      q('.m14-msg').textContent='种子节点（红色）： '+S.map(function(s){return '#'+s+' (k='+A[s].length+')';}).join(', ')+'。级联开始……';
       function step(){var nx=[];front.forEach(function(u){A[u].forEach(function(v){if(state[v]===0&&R()<p){state[v]=2;nx.push(v);}});});
         for(var i=0;i<n;i++)if(state[i]===2&&nx.indexOf(i)<0)state[i]=1;round++;total+=nx.length;draw();q('.m14-q').textContent=total+' ('+Math.round(total/n*100)+'%)';
-        if(nx.length){front=nx;q('.m14-msg').textContent=round+'-to‘lqin: +'+nx.length+' 个新激活节点。总计：'+total+' / '+n+'.';timer=setTimeout(step,550);}
+        if(nx.length){front=nx;q('.m14-msg').textContent=round+'波扩散：+'+nx.length+' 个新激活节点。总计：'+total+' / '+n+'.';timer=setTimeout(step,550);}
         else{for(var i=0;i<n;i++)if(state[i]===2)state[i]=1;draw();q('.m14-msg').textContent='Kaskad '+round+' 波停止。覆盖范围：'+total+' / '+n+' ('+Math.round(total/n*100)+'%)。这是随机过程——再点一次，或使用“比较策略”。';}}
       timer=setTimeout(step,550);}
     function mc(){var p=+q('.m14-p').value,R=rng(seed*13+7),res=[];[['deg','度最高的前 3 个'],['ks','top-3 k-shell'],['rnd','随机 3 个']].forEach(function(s){var tot=0;for(var t=0;t<200;t++){tot+=cascade(seeds(s[0],R),p,R);}res.push(s[1]+': '+(tot/200).toFixed(1)+' ('+Math.round(tot/200/n*100)+'%)');});
-      q('.m14-msg').textContent='200 ta simulyatsiya, p = '+p.toFixed(2)+', o‘rtacha qamrov:\n'+res.join('\n')+'\n'+(q('.m14-mod').value==='ba'?'在无标度网络中，选择枢纽会带来很大的优势。':'在没有枢纽的网络中，各策略之间的差别较小。');}
+      q('.m14-msg').textContent='200 次模拟，p = '+p.toFixed(2)+'，平均覆盖范围：\n'+res.join('\n')+'\n'+(q('.m14-mod').value==='ba'?'在无标度网络中，选择枢纽会带来很大的优势。':'在没有枢纽的网络中，各策略之间的差别较小。');}
     w.addEventListener('click',function(e){var a=e.target.getAttribute&&e.target.getAttribute('data-a');if(!a)return;if(a==='new'){seed++;build();}if(a==='run')run();if(a==='mc')mc();});
     q('.m14-mod').addEventListener('change',function(){if(timer)clearTimeout(timer);build();q('.m14-msg').textContent={ba:'Barabási–Albert：有几个大枢纽（大节点），度分布“重尾”。',ws:'Watts–Strogatz：环 + 少量随机“捷径”边——聚类性高，路径短。',er:'Erdős–Rényi：度围绕平均值分布（泊松），聚类性低。'}[this.value];});
     q('.m14-p').addEventListener('input',function(){q('.m14-pv').textContent=(+this.value).toFixed(2);});
     q('.m14-str').addEventListener('change',function(){manual=[];draw();if(this.value==='man')q('.m14-msg').textContent='在画布上点击 1–5 个节点选择种子，然后点“开始级联”。';});
     cv.addEventListener('click',function(e){if(q('.m14-str').value!=='man')return;var b=cv.getBoundingClientRect(),x=(e.clientX-b.left)*680/b.width,y=(e.clientY-b.top)*400/b.height,bi=-1,bd=1e9;
       P.forEach(function(p,i){var d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;bi=i;}});if(bd>18)return;var k=manual.indexOf(bi);if(k>=0)manual.splice(k,1);else if(manual.length<5)manual.push(bi);draw();
-      q('.m14-msg').textContent='Tanlangan urug‘lar: '+(manual.length?manual.map(function(s){return '#'+s+' (k='+A[s].length+')';}).join(', '):'yo‘q');});
+      q('.m14-msg').textContent='所选种子节点： '+(manual.length?manual.map(function(s){return '#'+s+' (k='+A[s].length+')';}).join(', '):'否');});
     build();
   })();
   </script>
@@ -1210,8 +1210,8 @@ print("\nBA daraja taqsimoti dumi: k >= 10:", int((k >= 10).sum()),
   </script></div>
 
   <div class="w-quiz" data-title="第14.3节：你能认出这个网络吗？"><script type="application/json">
-  [{"q":"网络的聚类系数高，而平均路径长度很小（≈ log n）。这是哪种性质？","o":["小世界（small world）","Faqat masshtabsizlik","Tasodifiy graf","Panjara (lattice)"],"a":0,"e":"Watts–Strogatz 模型解释的正是这一性质。"},
-   {"q":"Daraja taqsimoti P(k) ~ k<sup>−3</sup> bo‘lgan tarmoq qanday quriladi?","o":["增长与优先连接（Barabási–Albert）","每一对节点以概率 p 独立相连","环形与重连","To‘liq graf"],"a":0,"e":"优先连接产生“富者愈富”的效应。"},
+  [{"q":"网络的聚类系数高，而平均路径长度很小（≈ log n）。这是哪种性质？","o":["小世界（small world）","仅无标度性","随机图","Panjara (lattice)"],"a":0,"e":"Watts–Strogatz 模型解释的正是这一性质。"},
+   {"q":"度分布为 P(k) ~ k<sup>−3</sup> 的网络是如何构建的？","o":["增长与优先连接（Barabási–Albert）","每一对节点以概率 p 独立相连","环形与重连","完全图"],"a":0,"e":"优先连接产生“富者愈富”的效应。"},
    {"q":"无标度网络最容易受到哪种攻击？","o":["针对最大枢纽的定向攻击","随机节点失效","删除边缘节点","删除一条边"],"a":0,"e":"移除几个枢纽，网络就会分裂。"}]
   </script></div>
 </section>
@@ -1248,7 +1248,7 @@ print("\nBA daraja taqsimoti dumi: k >= 10:", int((k >= 10).sum()),
   [{"s":"移除介数中心性高的节点后，网络可能会分裂。","a":true,"e":"这样的节点可能是各组之间唯一的桥梁（如模拟器中的 Timur）。"},
    {"s":"在 Adamic–Adar 分数中，有名气（好友很多）的共同熟人给出更强的信号。","a":false,"e":"恰恰相反：1/log k——好友少的共同熟人信号更强。"},
    {"s":"模块度 Q ≈ 0 时，存在明确的社区结构。","a":false,"e":"Q ≈ 0 — 这样的划分与随机图没有区别。"},
-   {"s":"Erdős–Rényi 随机图的聚类系数通常远低于真实社交网络。","a":true,"e":"ER’da C ≈ p — juda kichik; real tarmoqlarda triadik yopilish uni oshiradi."},
+   {"s":"Erdős–Rényi 随机图的聚类系数通常远低于真实社交网络。","a":true,"e":"ER 图中 C ≈ p，非常小；真实网络中三元闭包会使它增大。"},
    {"s":"在独立级联模型中，已激活的节点会对每个邻居无限次尝试激活。","a":false,"e":"只有一次——在其被激活后的下一步。"}]
   </script></div>
 </section>
@@ -1343,16 +1343,16 @@ print(f"Yaqinlik: {(n - 1) / sum(d.values()):.3f}")
 <section class="sec" data-toc="总测验" data-sub="考核">
   <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 14 结业测试"><script type="application/json">
-  [{"q":"n = 10 tugun va m = 9 qirrali yo‘naltirilmagan grafning zichligi qancha?","o":["0.2","0.1","0.9","1.8"],"a":0,"e":"2·9 / (10·9) = 0.2."},
+  [{"q":"一个有 n = 10 个节点、m = 9 条边的无向图，密度是多少？","o":["0.2","0.1","0.9","1.8"],"a":0,"e":"2·9 / (10·9) = 0.2."},
    {"q":"哪种中心性回答的是“节点在其他节点之间的最短路径上出现得有多频繁”这个问题？","o":["中介中心性（betweenness）","度","Yaqinlik","Klaster koeffitsienti"],"a":0,"e":"C<sub>B</sub>(v) = Σ σ<sub>st</sub>(v)/σ<sub>st</sub>."},
    {"q":"某节点有 4 个邻居，它们之间有 3 条边。局部聚类系数是多少？","o":["0.5","0.75","0.25","1.0"],"a":0,"e":"2·3 / (4·3) = 0.5."},
-   {"q":"PageRank formulasidagi d ≈ 0.85 nimani ifodalaydi?","o":["随机游走者沿链接继续前进的概率（阻尼系数）","Graf zichligini","Tugunlar sonini","Klasterlar sonini"],"a":0,"e":"游走者以 1 − d 的概率随机“跳转”到某个页面。"},
-   {"q":"Ego-tarmoq nima?","o":["由一个节点、它的邻居以及邻居之间的边构成的子图","图中最大的连通分量","边数最多的团","从一个节点出发的路径"],"a":0,"e":"一个人直接的社交环境。"},
+   {"q":"PageRank 公式中的 d ≈ 0.85 表示什么？","o":["随机游走者沿链接继续前进的概率（阻尼系数）","Graf zichligini","节点数量","簇的数量"],"a":0,"e":"游走者以 1 − d 的概率随机“跳转”到某个页面。"},
+   {"q":"什么是自我中心网络？","o":["由一个节点、它的邻居以及邻居之间的边构成的子图","图中最大的连通分量","边数最多的团","从一个节点出发的路径"],"a":0,"e":"一个人直接的社交环境。"},
    {"q":"在 Adamic–Adar 分数中，共同邻居 z 的贡献是多少？","o":["1 / log(deg z)","deg z","1 / deg z²","log(deg z)"],"a":0,"e":"好友少的共同熟人信号更强。"},
    {"q":"Louvain 算法优化的是哪个量？","o":["Modularlik Q","中介中心性","Graf diametri","PageRank"],"a":0,"e":"通过贪心移动和聚合来提高 Q。"},
-   {"q":"在独立级联模型中，影响最大化的贪心算法提供什么保证？","o":["至少达到最优解的 (1 − 1/e) ≈ 63%","总是恰好达到最优","Optimalning 50% i","没有任何保证"],"a":0,"e":"Kempe、Kleinberg、Tardos（2003）：覆盖函数是次模的。"},
-   {"q":"哪种模型能同时给出高聚类性和较短的平均路径长度？","o":["Watts–Strogatz","Erdős–Rényi","纯环形格点","Yulduz graf"],"a":0,"e":"小世界性质。"},
-   {"q":"Barabási–Albert 模型中的度分布是怎样的？","o":["Daraja qonuni (masshtabsiz), P(k) ~ k<sup>−3</sup>","Puasson","Bir tekis","Normal"],"a":0,"e":"优先连接会形成“枢纽”。"}]
+   {"q":"在独立级联模型中，影响最大化的贪心算法提供什么保证？","o":["至少达到最优解的 (1 − 1/e) ≈ 63%","总是恰好达到最优","最优值的 50%","没有任何保证"],"a":0,"e":"Kempe、Kleinberg、Tardos（2003）：覆盖函数是次模的。"},
+   {"q":"哪种模型能同时给出高聚类性和较短的平均路径长度？","o":["Watts–Strogatz","Erdős–Rényi","纯环形格点","星形图"],"a":0,"e":"小世界性质。"},
+   {"q":"Barabási–Albert 模型中的度分布是怎样的？","o":["幂律（无标度），P(k) ~ k<sup>−3</sup>","Puasson","均匀分布","Normal"],"a":0,"e":"优先连接会形成“枢纽”。"}]
   </script></div>
 </section>
 
@@ -1381,7 +1381,7 @@ print(f"Yaqinlik: {(n - 1) / sum(d.values()):.3f}")
     <li>至少针对两种种子策略进行独立级联的蒙特卡洛模拟。另设一节，写出该分析中的隐私风险（重新识别、敏感关系）及降低风险的措施（匿名化、聚合、访问控制、知情同意）。</li>
   </ol>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["你们小组 Telegram 聊天的回复（reply）图——使用匿名 ID。","大学各教研室之间合作发表论文（合著）的图。","Payme P2P 转账的合成图：识别欺诈团伙（密集子图）。","Tashkent 地铁站与换乘线路图：哪个站是“桥梁”？","Uzum Market：客户–商品二部图及其“一起购买”的投影。","hh.uz: kasblar va ko‘nikmalar grafi — qaysi ko‘nikma ko‘p kasblarni bog‘laydi?","移动运营商用户通话图（合成）：客户流失的扩散。","Instagram 上本地品牌与博主的关注图：按 PageRank 找出有影响力者。","Andijan 州各区公路图：按接近中心性找物流中心。","学生宿舍房间与友谊关系图：社区发现。","Wikipedia 乌兹别克语条目之间的链接（小样本）：PageRank。","Korzinka 购物篮：商品共现图及其中的社区（品类）。"]
+  ["你们小组 Telegram 聊天的回复（reply）图——使用匿名 ID。","大学各教研室之间合作发表论文（合著）的图。","Payme P2P 转账的合成图：识别欺诈团伙（密集子图）。","Tashkent 地铁站与换乘线路图：哪个站是“桥梁”？","Uzum Market：客户–商品二部图及其“一起购买”的投影。","hh.uz：职业与技能图谱——哪项技能连接了最多的职业？","移动运营商用户通话图（合成）：客户流失的扩散。","Instagram 上本地品牌与博主的关注图：按 PageRank 找出有影响力者。","Andijan 州各区公路图：按接近中心性找物流中心。","学生宿舍房间与友谊关系图：社区发现。","Wikipedia 乌兹别克语条目之间的链接（小样本）：PageRank。","Korzinka 购物篮：商品共现图及其中的社区（品类）。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1580,7 +1580,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1594,7 +1594,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1726,7 +1726,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

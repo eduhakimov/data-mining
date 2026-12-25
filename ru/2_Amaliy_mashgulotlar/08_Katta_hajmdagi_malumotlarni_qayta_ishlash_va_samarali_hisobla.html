@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"Kuboid (cuboid)","d":"Kubning bitta «guruhlash darajasi»: o‘lchovlar to‘plamining bitta qism-to‘plami bo‘yicha GROUP BY. 3 o‘lchovda 2³ = 8 ta kuboid bor."},
-   {"t":"Apex kuboid","d":"Eng yuqori, umuman guruhlanmagan kuboid — butun jadval bitta katakka yig‘iladi (ALL, ALL, ALL). SQL’da: GROUP BY’siz SELECT SUM(...)."},
-   {"t":"Базовый кубоид (base cuboid)","d":"Самый низкий кубоид, сгруппированный по всем измерениям: GROUP BY филиал, категория, месяц."},
-   {"t":"Iceberg kub","d":"Faqat sharti bajarilgan kataklarni (masalan, COUNT(*) ≥ min_sup) saqlaydigan qisman kub. «Aysbergning suv ustidagi qismi»."},
-   {"t":"BUC (Bottom-Up Computation) - вычислительные системы","d":"Алгоритм вычисления кубика айсберга: делит данные по размеру, сразу же отбрасывает фрагмент меньше min_sup все его поколения не считаются."},
-   {"t":"Materializatsiya","d":"Вычислить суммарный результат заранее и сохранить его в отдельной таблице (сводная таблица, материализованный вид)."},
-   {"t":"Bo‘lak (chunk)","d":"Часть больших данных, которая может храниться в памяти."},
-   {"t":"MapReduce","d":"Katta hisoblash sxemasi: Map — har bir yozuvdan (kalit, qiymat) juftligi; Shuffle — kalit bo‘yicha guruhlash; Reduce — har guruhni agregatlash."}
+   {"t":"Kuboid (cuboid)","d":"Один «уровень группировки» куба: GROUP BY по одному подмножеству набора измерений. При 3 измерениях 2³ = 8 кубоидов."},
+   {"t":"Apex kuboid","d":"Самый верхний, вообще не сгруппированный кубоид — вся таблица сворачивается в одну ячейку (ALL, ALL, ALL). В SQL: SELECT SUM(...) без GROUP BY."},
+   {"t":"Базовый кубоид (base cuboid)","d":"Самый нижний кубоид, сгруппированный по всем измерениям: GROUP BY filial, toifa, oy."},
+   {"t":"Iceberg kub","d":"Частичный куб, хранящий только ячейки, выполняющие условие (например, COUNT(*) ≥ min_sup). «Надводная часть айсберга»."},
+   {"t":"BUC (Bottom-Up Computation)","d":"Алгоритм вычисления iceberg-куба: разбивает данные по измерению и сразу отбрасывает часть меньше min_sup — все её «потомки» тоже не вычисляются."},
+   {"t":"Materializatsiya","d":"Заранее вычислить агрегат и сохранить в отдельной таблице (сводная таблица, materialized view). Варианты: full / partial / none."},
+   {"t":"Порция (chunk)","d":"Часть больших данных, помещающаяся в память. По порциям вычисляют частичный результат (сумма, количество), затем объединяют."},
+   {"t":"MapReduce","d":"Схема больших вычислений: Map — из каждой записи пара (ключ, значение); Shuffle — группировка по ключу; Reduce — агрегация каждой группы."}
   ]
   </script></div>
 </section>
@@ -681,10 +681,10 @@ code{color:var(--accent)}
   </tbody></table></div>
   <div class="callout def"><span class="ct">Определение</span><p><strong>Дистрибутивный</strong> агрегат — функция, общий результат которой можно получить прямо из результатов по частям: <code>SUM</code>, <code>COUNT</code>, <code>MIN</code>, <code>MAX</code>. <strong>Алгебраический</strong> — вычисляется из нескольких дистрибутивных: <code>AVG = SUM / COUNT</code>. <strong>Холистический</strong> — по частям точно не вычисляется: <code>MEDIAN</code>, <code>MODE</code>. Вычисление куба и разбиение на части опираются именно на эту классификацию.</p></div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
-  [{"s":"Куб в 4 измерениях (без иерархии) имеет 16 кубоидов.","a":true,"e":"2⁴ = 16, apex va bazaviy kuboid ham shu songa kiradi."},
-   {"s":"Среднее значение всегда можно точно рассчитать как среднюю из средних частей.","a":false,"e":"Правильный путь - взять пару (SUM, COUNT) из каждого куска и получить SUM/COUNT в конце."},
-   {"s":"Медиан целостный агрегат.","a":true,"e":"Вы не можете точно вывести общую медиану из медиан частей."},
-   {"s":"Если мы увеличим min_sup в кубе айсберга, то количество хранимых ячеек возрастет.","a":false,"e":"Наоборот: условия становятся жестче, меньше клеток остаются на поверхности."}]
+  [{"s":"В 4-мерном кубе (без иерархий) 16 кубоидов.","a":true,"e":"2⁴ = 16, в это число входят и apex, и базовый кубоид."},
+   {"s":"Среднее всегда можно точно вычислить как среднее средних по порциям.","a":false,"e":"Только если порции равны. Правильно — брать из каждой порции пару (SUM, COUNT) и в конце считать SUM/COUNT."},
+   {"s":"Медиана — холистический (целостный) агрегат.","a":true,"e":"Из медиан порций нельзя точно получить общую медиану."},
+   {"s":"Если в iceberg-кубе увеличить min_sup, число сохраняемых ячеек вырастет.","a":false,"e":"Наоборот: условие ужесточается, «над водой» остаётся меньше ячеек."}]
   </script></div>
 </section>
 
@@ -804,14 +804,14 @@ ORDER BY 1, 2;
           });
         }
       }
-      visited=1; var apexOk=ok(R,ms); if(apexOk){ ice=1; buc(R,0,[]); log.unshift('<span class="y">✓ ALL ('+R.length+' ta)</span>'); } else log.unshift('<span class="n">ALL даже не прошел apex</span>');
+      visited=1; var apexOk=ok(R,ms); if(apexOk){ ice=1; buc(R,0,[]); log.unshift('<span class="y">✓ ALL ('+R.length+' ta)</span>'); } else log.unshift('<span class="n">✕ ALL — не прошёл даже apex</span>');
       var h='';
       edges.forEach(function(e){ var a=pos[e[0]], b=pos[e[1]]; h+='<line x1="'+a[0]+'" y1="'+(a[1]+16)+'" x2="'+b[0]+'" y2="'+(b[1]-16)+'" stroke="rgba(255,255,255,.22)" stroke-width="1.5"/>'; });
       cub.forEach(function(c,ci){ var p=pos[ci], f=per[ci]/Math.max(1,tot[ci]);
         var col=per[ci]===0?'#FB7185':(f===1?'#34D399':'#F5B83D');
         h+='<rect x="'+(p[0]-78)+'" y="'+(p[1]-18)+'" width="156" height="36" rx="10" fill="rgba(20,17,12,.9)" stroke="'+col+'" stroke-width="2"/>';
         h+='<text x="'+p[0]+'" y="'+(p[1]-2)+'" fill="#F4EEE2" font-size="12" text-anchor="middle" font-family="JetBrains Mono,monospace">'+nom(c)+'</text>';
-        h+='<text x="'+p[0]+'" y="'+(p[1]+13)+'" fill="'+col+'" font-size="11" text-anchor="middle" font-family="JetBrains Mono,monospace">'+per[ci]+' / '+tot[ci]+' katak</text>'; });
+        h+='<text x="'+p[0]+'" y="'+(p[1]+13)+'" fill="'+col+'" font-size="11" text-anchor="middle" font-family="JetBrains Mono,monospace">'+per[ci]+' / '+tot[ci]+' яч.</text>'; });
       svg.innerHTML=h;
       w.querySelector('.a08-nv').textContent=naive; w.querySelector('.a08-bv').textContent=visited; w.querySelector('.a08-ic').textContent=ice;
       w.querySelector('.a08-log').innerHTML=log.join('<br>')+(log.length>=60?'<br>…':'');
@@ -835,19 +835,19 @@ ORDER BY 1, 2;
   <script>
   (function(){
     var w=document.getElementById('a08-calc'); if(!w) return;
-    var dims=[['Viloyat',14,1],['Toifa',9,2],['Sana',365,3]], box=w.querySelector('.a08-dims'), out=w.querySelector('.a08-out');
+    var dims=[['Viloyat',14,1],['Категория',9,2],['Дата',365,3]], box=w.querySelector('.a08-dims'), out=w.querySelector('.a08-out');
     function fmt(x){ return x>=1e15? x.toExponential(2) : Math.round(x).toLocaleString('ru-RU'); }
     function draw(){
-      box.innerHTML=dims.map(function(d,i){ return '<div class="a08-row"><b style="min-width:90px">'+d[0]+'</b> kardinallik <input type="number" min="1" value="'+d[1]+'" data-i="'+i+'" data-k="1"> darajalar <input type="number" min="1" max="6" value="'+d[2]+'" data-i="'+i+'" data-k="2"></div>'; }).join('');
+      box.innerHTML=dims.map(function(d,i){ return '<div class="a08-row"><b style="min-width:90px">'+d[0]+'</b> кардинальность <input type="number" min="1" value="'+d[1]+'" data-i="'+i+'" data-k="1"> уровни <input type="number" min="1" max="6" value="'+d[2]+'" data-i="'+i+'" data-k="2"></div>'; }).join('');
       box.querySelectorAll('input').forEach(function(inp){ inp.addEventListener('input',function(){ dims[+inp.dataset.i][+inp.dataset.k]=Math.max(1,+inp.value||1); calc(); }); });
       calc();
     }
     function calc(){
       var n=dims.length, t1=Math.pow(2,n), t2=1, cells=1;
       dims.forEach(function(d){ t2*=(d[2]+1); cells*=(d[1]+1); });
-      out.innerHTML='O‘lchovlar: '+n+'<br>Kuboidlar (ierarxiyasiz) 2<sup>n</sup> = <b>'+fmt(t1)+'</b><br>Kuboidlar (ierarxiya bilan) Π(L<sub>i</sub>+1) = <b>'+fmt(t2)+'</b><br>Bazaviy + barcha agregat kataklarning yuqori chegarasi Π(c<sub>i</sub>+1) = <b>'+fmt(cells)+'</b>'+(cells>1e7?'<br><span style="color:var(--bad)">Полная материализация практически невозможна айсберг или нужна частичная материализация.</span>':'');
+      out.innerHTML='Измерения: '+n+'<br>Кубоиды (без иерархий) 2<sup>n</sup> = <b>'+fmt(t1)+'</b><br>Кубоиды (с иерархиями) Π(L<sub>i</sub>+1) = <b>'+fmt(t2)+'</b><br>Верхняя граница числа базовых и всех агрегатных ячеек Π(c<sub>i</sub>+1) = <b>'+fmt(cells)+'</b>'+(cells>1e7?'<br><span style="color:var(--bad)">Полная материализация практически невозможна — нужен iceberg или частичная материализация.</span>':'');
     }
-    w.querySelector('.a08-add').addEventListener('click',function(){ if(dims.length<12){ dims.push(['O‘lchov '+(dims.length+1),20,1]); draw(); } });
+    w.querySelector('.a08-add').addEventListener('click',function(){ if(dims.length<12){ dims.push(['Измерение '+(dims.length+1),20,1]); draw(); } });
     w.querySelector('.a08-del').addEventListener('click',function(){ if(dims.length>1){ dims.pop(); draw(); } });
     draw();
   })();
@@ -941,10 +941,10 @@ print(df.groupby("viloyat", observed=True)["summa"].agg(["count", "sum"]).head(3
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
-  [{"t":"CUBE hajmi","task":"<p>Jadvalda 5 ta o‘lchov bor, ierarxiya yo‘q. <code>GROUP BY CUBE(a,b,c,d,e)</code> nechta guruhlashni hisoblaydi?</p>","predict":{"q":"Nechta?","o":["5","10","32","120"],"a":2},"result":"<b>32</b> ta группировка (кубоид)","why":"Har bir o‘lchov guruhlashda bor yoki yo‘q: 2⁵ = 32, shulardan biri — apex (), biri — bazaviy (a,b,c,d,e).","more":"Иерархия: например, если дата измеряется днем-месяцем-годом (3 степени), то её доля будет не 2, а 4."},
-   {"t":"Bo‘laklar o‘rtachasi","task":"<p>Ma’lumot: [10, 20, 30]. Bo‘lak hajmi 2. Bo‘laklar o‘rtachalari: 15 va 30. Ularning o‘rtachasi = ?</p>","predict":{"q":"Является ли это средним значением?","o":["Ha, 20","Yo‘q: 22.5 chiqadi, to‘g‘risi 20","Yo‘q: 15","Ha, 22.5"],"a":1},"result":"(15 + 30) / 2 = <b>22.5</b>, haqiqiy o‘rtacha — <b>20</b>","why":"Последний кусочек имеет один элемент, но его середина набирает вес двухэлементной частицы.","more":"Всегда соединяйте SUM, COUNT."},
-   {"t":"Характер Айсберга и априори","task":"<p>(filial=Andijon) katagida 4 ta sotuv. min_sup = 5. (filial=Andijon, toifa=Sut) katagi iceberg’ga kiradimi?</p>","predict":{"q":"Javob?","o":["Albatta kirmaydi","Kirishi mumkin","Albatta kiradi","Toifaga bog‘liq"],"a":0},"result":"<b>Не входит</b> не обязательно его подсчитывать","why":"Aniqroq katak umumiyroq katakning qism-to‘plami: COUNT(Andijon, Sut) ≤ COUNT(Andijon) = 4 &lt; 5.","more":"BUC использует это, чтобы отрезать всю ветвь. но для условий AVG ≥ предел это не работает!"},
-   {"t":"Индекс и GROUP BY","task":"<p><code>EXPLAIN QUERY PLAN SELECT SUM(summa) FROM buyurtma WHERE viloyat = 3;</code> — buyurtma jadvalida viloyat bo‘yicha indeks yo‘q.</p>","predict":{"q":"Какой будет план?","o":["SEARCH ... USING INDEX (поиск по запросу)","SCAN buyurtma","Hech narsa","Ошибка"],"a":1},"result":"<code>SCAN buyurtma</code>","why":"Если индекс отсутствует, SQLite прочитывает и фильтрует все 200 000 строк.","more":"<code>CREATE INDEX ix_v ON buyurtma(viloyat, summa);</code> dan keyin reja <code>SEARCH ... USING COVERING INDEX</code> ga o‘zgaradi."}]
+  [{"t":"Объём CUBE","task":"<p>В таблице 5 измерений, иерархий нет. Сколько группировок вычислит <code>GROUP BY CUBE(a,b,c,d,e)</code>?</p>","predict":{"q":"Сколько?","o":["5","10","32","120"],"a":2},"result":"<b>32</b> группировки (кубоида)","why":"Каждое измерение либо есть в группировке, либо нет: 2⁵ = 32, из них один — apex (), один — базовый (a,b,c,d,e).","more":"С иерархией: например, если измерение даты — день-месяц-год (3 уровня), его вклад будет не 2, а 4."},
+   {"t":"Среднее по порциям","task":"<p>Данные: [10, 20, 30]. Размер порции 2. Средние по порциям: 15 и 30. Их среднее = ?</p>","predict":{"q":"Равно ли это верному общему среднему?","o":["Ha, 20","Нет: выходит 22.5, а верно 20","Нет: 15","Ha, 22.5"],"a":1},"result":"(15 + 30) / 2 = <b>22.5</b>, истинное среднее — <b>20</b>","why":"В последней порции 1 элемент, но её среднее получило такой же вес, как порция из 2 элементов.","more":"Всегда объединяйте пары (SUM, COUNT)."},
+   {"t":"Iceberg и свойство Apriori","task":"<p>В ячейке (filial=Andijon) 4 продажи. min_sup = 5. Попадёт ли ячейка (filial=Andijon, toifa=Sut) в iceberg?</p>","predict":{"q":"Ответ?","o":["Точно не входит","Может входить","Обязательно попадёт","Зависит от категории"],"a":0},"result":"<b>Не попадёт</b> — её даже не нужно вычислять","why":"Более точная ячейка — подмножество более общей: COUNT(Andijon, Sut) ≤ COUNT(Andijon) = 4 &lt; 5.","more":"Именно на это опирается BUC, отсекая целую ветвь. Но для условий вроде AVG ≥ порог это свойство не работает!"},
+   {"t":"Индекс и GROUP BY","task":"<p><code>EXPLAIN QUERY PLAN SELECT SUM(summa) FROM buyurtma WHERE viloyat = 3;</code> — в таблице buyurtma нет индекса по viloyat.</p>","predict":{"q":"Что будет в плане?","o":["SEARCH ... USING INDEX","SCAN buyurtma","Ничего","Ошибка"],"a":1},"result":"<code>SCAN buyurtma</code>","why":"Без индекса SQLite читает все 200 000 строк и фильтрует их.","more":"После <code>CREATE INDEX ix_v ON buyurtma(viloyat, summa);</code> план меняется на <code>SEARCH ... USING COVERING INDEX</code>."}]
   </script></div>
 </section>
 
@@ -1197,11 +1197,11 @@ print("Jami:", jami)
 <section class="sec" data-toc="Закрепление" data-sub="Упражнения">
   <h2>Закрепление</h2>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"3 измерения: дата (день → месяц → год), продукт (продукт → категория), филиал (без иерархии).","o":["(3+1)(2+1)(1+1) = 24","2³ = 8","3 × 2 × 1 = 6","3 + 2 + 1 = 6"],"a":0,"e":"Har o‘lchov uchun Lᵢ daraja + ALL: 4 · 3 · 2 = 24."},
-   {"q":"Какая из следующих составляющих является дистрибутивной?","o":["SUM","AVG","MEDIAN","MODE"],"a":0,"e":"SUM выделяется непосредственно из SUM. AVG алгебраический, MEDIAN/MODE целостный."},
-   {"q":"SQLite’da <code>GROUP BY ROLLUP(a, b)</code> o‘rniga nima yoziladi?","o":["(a,b), (a), () guruhlashlarining UNION ALL i","Только GROUP BY a, b","GROUP BY a UNION GROUP BY b","PARTITION BY с функцией WINDOW"],"a":0,"e":"ROLLUP иерархические части-совокупности: n+1 группировки."},
-   {"q":"Какое свойство алгоритма BUC не позволяет считать целые ветви?","o":["Антимонотонность условия COUNT ≥ min_sup","Indekslar tufayli","Сведения для отбора","Для кубоида Apex"],"a":0,"e":"Если более общая ячейка не проходит через условие, то и более конкретные ячейки тоже не пройдут."},
-   {"q":"Основной недостаток таблицы свод (материализации)?","o":["Необходимо обновить при изменении источника","So‘rovlar sekinlashadi","Индекс не может быть вставлен","Сохранить только COUNT"],"a":0,"e":"Предварительно рассчитанный результат может устареть Обновляется в процессе ETL."}]
+  [{"q":"3 измерения: дата (день → месяц → год), товар (товар → категория), филиал (без иерархии). Число кубоидов?","o":["(3+1)(2+1)(1+1) = 24","2³ = 8","3 × 2 × 1 = 6","3 + 2 + 1 = 6"],"a":0,"e":"Для каждого измерения Lᵢ уровней + ALL: 4 · 3 · 2 = 24."},
+   {"q":"Какой из следующих агрегатов дистрибутивный?","o":["SUM","AVG","MEDIAN","MODE"],"a":0,"e":"SUM получается прямо из SUM порций. AVG — алгебраический, MEDIAN/MODE — холистические."},
+   {"q":"Что пишут в SQLite вместо <code>GROUP BY ROLLUP(a, b)</code>?","o":["UNION ALL группировок (a,b), (a), ()","Просто GROUP BY a, b","GROUP BY a UNION GROUP BY b","PARTITION BY a с WINDOW-функцией"],"a":0,"e":"ROLLUP — иерархические подытоги: n+1 группировка."},
+   {"q":"Благодаря какому свойству алгоритм BUC не вычисляет целые ветви?","o":["Антимонотонность условия COUNT ≥ min_sup","Благодаря индексам","Из-за отсортированности данных","Из-за малого размера apex-кубоида"],"a":0,"e":"Если более общая ячейка не проходит условие, более точные тоже не пройдут."},
+   {"q":"Главный недостаток сводной таблицы (материализации)?","o":["Нужно обновление (refresh) при изменении источника","Запросы замедляются","Нельзя создать индекс","Хранится только COUNT"],"a":0,"e":"Заранее вычисленный результат может устареть — он обновляется в процессе ETL."}]
   </script></div>
 </section>
 
@@ -1224,17 +1224,17 @@ print("Jami:", jami)
   <p>Тема самостоятельной работы по программе дисциплины: <b>«Big Data и Data mining: проблемы и возможности. Реализация интеграции data warehouse и cloud computing.»</b> (5 часов). По своему варианту: (1) сгенерируйте в SQLite искусственную таблицу не менее чем на 100 000 строк; (2) материализуйте 2–3 сводные таблицы и покажите их пользу с помощью <code>EXPLAIN QUERY PLAN</code>; (3) вычислите iceberg-куб на SQL или Python; (4) опишите на 1 странице, как решение разместится в облачном хранилище (BigQuery, Snowflake, Yandex ClickHouse и т. п.): хранение, вычисления, цена.</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
   ["Uzum Market buyurtmalari: viloyat × toifa × oy; iceberg sharti COUNT ≥ 50.",
-   "Korzinka chek pozitsiyalari: filial × mahsulot guruhi × hafta kuni; SUM(summa) ≥ 1 mln so‘m.",
-   "Payme tranzaksiyalari: xizmat turi × soat × kun; har soat bo‘yicha svod jadval.",
-   "Click to‘lovlari: provayder × viloyat × oy; ROLLUP(viloyat, oy) ni UNION ALL bilan.",
-   "Humo karta operatsiyalari: bank × terminal turi × sana; 3 ta svod va ularning indekslari.",
-   "Toshkent metrosi turniketlari: bekat × soat × hafta kuni; tig‘iz soatlar iceberg’i (COUNT ≥ 1000).",
-   "my.gov.uz murojaatlari: xizmat × viloyat × oy; MapReduce bilan xizmatlar reytingi.",
-   "hh.uz vakansiyalari: soha × shahar × tajriba; CUBE(soha, shahar) ni UNION ALL bilan.",
-   "Universitet baholari: fakultet × fan × semestr; o‘rtacha ballni bo‘laklab hisoblash.",
-   "Makro savdosi: do‘kon × brend × oy; Python’da BUC kesishi bilan iceberg kub.",
-   "Yandex Go safarlari: tuman × soat × tarif; numpy bilan 1 mln safar ustida vektorlashtirish.",
-   "Elektr energiyasi hisoblagichlari (smart meter): tuman × soat × iste’molchi turi; int64 → int32 xotira tejamkorligi tahlili."]
+   "Позиции чеков Korzinka: филиал × группа товаров × день недели; SUM(summa) ≥ 1 млн сум.",
+   "Транзакции Payme: тип услуги × час × день; сводная таблица по каждому часу.",
+   "Платежи Click: провайдер × область × месяц; ROLLUP(viloyat, oy) через UNION ALL.",
+   "Операции по картам Humo: банк × тип терминала × дата; 3 сводные таблицы и их индексы.",
+   "Турникеты Ташкентского метро: станция × час × день недели; iceberg часов пик (COUNT ≥ 1000).",
+   "Обращения my.gov.uz: услуга × область × месяц; рейтинг услуг с помощью MapReduce.",
+   "Вакансии hh.uz: отрасль × город × опыт; CUBE(soha, shahar) через UNION ALL.",
+   "Оценки университета: факультет × предмет × семестр; вычисление среднего балла по порциям.",
+   "Продажи Makro: магазин × бренд × месяц; iceberg-куб с отсечением BUC на Python.",
+   "Поездки Yandex Go: район × час × тариф; векторизация на numpy по 1 млн поездок.",
+   "Счётчики электроэнергии (smart meter): район × час × тип потребителя; анализ экономии памяти int64 → int32."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1466,7 +1466,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Запомните горячие клавиши');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' или ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1577,7 +1577,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

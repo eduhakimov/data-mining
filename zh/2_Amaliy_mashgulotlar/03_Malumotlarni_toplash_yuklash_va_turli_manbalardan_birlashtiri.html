@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/03_Malumotlarni_toplash_yuklash_va_turli_manbalardan_birlashtiri.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/03_Malumotlarni_toplash_yuklash_va_turli_manbalardan_birlashtiri.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/03_Malumotlarni_toplash_yuklash_va_turli_manbalardan_birlashtiri.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/03_Malumotlarni_toplash_yuklash_va_turli_manbalardan_birlashtiri.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/03_Malumotlarni_toplash_yuklash_va_turli_manbalardan_birlashtiri.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A03", "kind": "amaliy", "num": 3, "prog": "dwdm", "title": "收集、加载数据并合并来自不同来源的数据", "lead": "黄金并不只在一条矿脉里——它散布在矿井的不同矿层中。数据也一样：订单在 Uzum 的数据库里，支付在 Click 的 JSON 响应里，进出记录在地铁闸机日志里，而各分店的销售额在不同的表里。今天你将学习<b>读取</b>、<b>加载</b>它们，并<b>把它们合并成一张表</b>：CSV、JSON、日志、UNION ALL、各种 JOIN，以及追查“无法匹配”的记录。", "duration": "2 个学时（80 分钟）", "goals": ["用纯Python和pandas读取CSV、JSON和文本日志格式的数据", "用UNION ALL把不同分店（来源）的表合并成一张表，并保留来源标记（lineage）", "区分INNER、LEFT、RIGHT、FULL和anti-join，并选择合适的类型", "用SQL找出各来源之间的不一致（未付款订单、金额差异、多付款）", "把嵌套（nested）的JSON转换为扁平表", "编写程序，把三种不同格式的来源统一为同一结构，并输出汇总报告"], "plan": ["收集、加载数据并合并来自不同来源的数据"], "file": "03_Malumotlarni_toplash_yuklash_va_turli_manbalardan_birlashtiri.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A03", "kind": "amaliy", "num": 3, "prog": "dwdm", "title": "收集、加载数据并合并来自不同来源的数据", "lead": "黄金并不只在一条矿脉里——它散布在矿井的不同矿层中。数据也一样：订单在 Uzum 的数据库里，支付在 Click 的 JSON 响应里，进出记录在地铁闸机日志里，而各分店的销售额在不同的表里。今天你将学习<b>读取</b>、<b>加载</b>它们，并<b>把它们合并成一张表</b>：CSV、JSON、日志、UNION ALL、各种 JOIN，以及追查“无法匹配”的记录。", "duration": "2课时（80分钟）", "goals": ["用纯Python和pandas读取CSV、JSON和文本日志格式的数据", "用UNION ALL把不同分店（来源）的表合并成一张表，并保留来源标记（lineage）", "区分INNER、LEFT、RIGHT、FULL和anti-join，并选择合适的类型", "用SQL找出各来源之间的不一致（未付款订单、金额差异、多付款）", "把嵌套（nested）的JSON转换为扁平表", "编写程序，把三种不同格式的来源统一为同一结构，并输出汇总报告"], "plan": ["收集、加载数据并合并来自不同来源的数据"], "file": "03_Malumotlarni_toplash_yuklash_va_turli_manbalardan_birlashtiri.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
@@ -653,10 +653,10 @@ code{color:var(--accent)}
    {"t":"JSON","d":"由键值对和数组构成的半结构化格式。是API响应和NoSQL数据库中的标准格式。可以有嵌套（nested）结构。"},
    {"t":"Log fayl","d":"按时间顺序记录系统事件的文本：Web服务器请求、应用程序错误、闸机通行。通常用正则表达式解析。"},
    {"t":"UNION ALL","d":"依次追加结构相同的查询结果（不删除重复）。而UNION会删除重复，因此更慢。"},
-   {"t":"JOIN kaliti","d":"Ikki jadvalni bog‘lovchi ustun(lar): buyurtma raqami, karta ID, JShShIR. Kalit sifati — birlashtirish sifati."},
-   {"t":"Anti-join","d":"Bir jadvalda bor, ikkinchisida juftsiz qolgan qatorlarni topish: LEFT JOIN … WHERE o‘ng.kalit IS NULL yoki NOT EXISTS."},
+   {"t":"JOIN 键","d":"连接两张表的列：订单号、卡 ID、个人识别号（JShShIR）。键的质量决定合并的质量。"},
+   {"t":"Anti-join","d":"查找一张表中有、另一张表中无匹配的行：LEFT JOIN … WHERE 右表.键 IS NULL 或 NOT EXISTS。"},
    {"t":"Lineage（来源）","d":"表明每条记录来自哪个来源、何时到达的标记（例如来源、加载时间两列）。可以把错误追溯到源头。"},
-   {"t":"Kodirovka (encoding)","d":"Belgilarni baytlarga aylantirish qoidasi: UTF-8, Windows-1251 va h.k. Noto‘g‘ri kodirovka «Ð¢Ð¾ÑˆÐºÐµÐ½Ñ‚» kabi «krakozyabra» beradi."}
+   {"t":"Kodirovka (encoding)","d":"把字符转换为字节的规则：UTF-8、Windows-1251 等。编码错误会产生像“Ð¢Ð¾ÑˆÐºÐµÐ½Ñ‚”这样的乱码。"}
   ]
   </script></div>
 </section>
@@ -815,11 +815,11 @@ print("\nSumma farqi bor:", m.loc[(m["_merge"] == "both") & (m["summa_uzum"] != 
     var SQL={inner:'SELECT b.*, t.* FROM buyurtma b\nJOIN tolov t ON t.buyurtma = b.id;',
       left:'SELECT b.*, t.* FROM buyurtma b\nLEFT JOIN tolov t ON t.buyurtma = b.id;',
       right:'SELECT b.*, t.* FROM buyurtma b\nRIGHT JOIN tolov t ON t.buyurtma = b.id;   -- SQLite 3.39+',
-      full:'SELECT b.*, t.* FROM buyurtma b\nFULL OUTER JOIN tolov t ON t.buyurtma = b.id;   -- SQLite 3.39+\n-- eski versiyalarda: LEFT JOIN … UNION ALL (o‘ngdagi juftsizlar)',
+      full:'SELECT b.*, t.* FROM buyurtma b\nFULL OUTER JOIN tolov t ON t.buyurtma = b.id;   -- SQLite 3.39+\n-- 旧版本中：LEFT JOIN … UNION ALL（右表无匹配的行）',
       anti:'SELECT b.* FROM buyurtma b\nLEFT JOIN tolov t ON t.buyurtma = b.id\nWHERE t.buyurtma IS NULL;'};
     var NOTE={inner:'只有两个来源中都有的订单。未付款的1002、1004和“无订单”的C-79都丢了——对报表来说很危险！',
-      left:'Barcha buyurtmalar saqlandi; to‘lanmaganlarda to‘lov ustunlari NULL. «Buyurtmalar bo‘yicha» hisobotlar uchun standart tanlov.',
-      right:'Barcha to‘lovlar saqlandi; C-79 (1005-buyurtma) — tizimda buyurtmasi yo‘q to‘lov. Moliya buni albatta tekshirishi kerak.',
+      left:'保留了所有订单；未付款订单的付款列为 NULL。这是“按订单”报表的标准选择。',
+      right:'保留了所有付款；C-79（订单 1005）是系统中没有对应订单的付款。财务部门必须核查。',
       full:'全部：两个来源的所有记录。对账（reconciliation）报告的基础。',
       anti:'只有没有配对的左表行——未付款订单。回答“谁欠我们钱？”。'};
     function run(){
@@ -840,10 +840,10 @@ print("\nSumma farqi bor:", m.loc[(m["_merge"] == "both") & (m["summa_uzum"] != 
       w.querySelector('.a03-sql').textContent=SQL[cur];
       var on={inner:['zb'],left:['zl','zb'],right:['zb','zr'],full:['zl','zb','zr'],anti:['zl']}[cur];
       ['zl','zb','zr'].forEach(function(z){ w.querySelector('.'+z).setAttribute('fill-opacity', on.indexOf(z)>=0?'.85':'.08'); });
-      w.querySelector('.a03-note').innerHTML='Natija: <b>'+out.length+'</b> qator. '+NOTE[cur]+(dup&&cur!=='anti'?' <b>注意：</b>订单1003现在占两行——它的金额（440 000）被计算了两次！先把支付按订单GROUP BY，再JOIN。':'');
+      w.querySelector('.a03-note').innerHTML='结果：<b>'+out.length+'</b> qator. '+NOTE[cur]+(dup&&cur!=='anti'?' <b>注意：</b>订单1003现在占两行——它的金额（440 000）被计算了两次！先把支付按订单GROUP BY，再JOIN。':'');
     }
     w.querySelectorAll('.a03-btns button[data-j]').forEach(function(b){ b.addEventListener('click',function(){ cur=b.dataset.j; run(); }); });
-    w.querySelector('.a03-dup').addEventListener('click',function(){ dup=!dup; this.textContent='Takroriy kalit: '+(dup?'yoqiq':'o‘chiq'); run(); });
+    w.querySelector('.a03-dup').addEventListener('click',function(){ dup=!dup; this.textContent='重复的键： '+(dup?'yoqiq':'已删除'); run(); });
     run();
   })();
   </script>
@@ -876,10 +876,10 @@ ORDER BY buyurtma;
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"UNION或UNION ALL","task":"<pre class=\"code\">SELECT 'Non', 4000\nUNION\nSELECT 'Non', 4000;</pre>","predict":{"q":"会输出几行？","o":["1","2","0","错误"],"a":0},"result":"<b>1</b> qator","why":"UNION会删除重复。如果两家店以相同价格卖了同样的馕，就会有一笔销售“消失”。","more":"收集数据时几乎总是需要<code>UNION ALL</code>。"},
-   {"t":"JOIN与重复键","task":"<p>buyurtma: 3 qator (id 1, 2, 3). tolov: 4 qator, buyurtma ustunida 1, 1, 2, 9.</p><pre class=\"code\">SELECT COUNT(*) FROM buyurtma b JOIN tolov t ON t.buyurtma = b.id;</pre>","predict":{"q":"Natija?","o":["2","3","4","6"],"a":1},"result":"<code>3</code>","why":"1-buyurtma ikki to‘lov bilan (2 qator), 2-buyurtma bitta bilan (1 qator); 3 va 9 juftsiz.","more":"如果是LEFT JOIN则为4（订单3以NULL加入）。"},
-   {"t":"WHERE会“破坏”LEFT JOIN","task":"<pre class=\"code\">SELECT b.id FROM buyurtma b\nLEFT JOIN tolov t ON t.buyurtma = b.id\nWHERE t.karta = 'Humo';</pre>","predict":{"q":"未付款订单还会留在结果中吗？","o":["会，带NULL","不会——WHERE会把它们去掉","Faqat birinchisi","错误"],"a":1},"result":"To‘lanmaganlar <b>yo‘qoladi</b>","why":"Ularda <code>t.karta</code> NULL, <code>NULL = 'Humo'</code> esa rost emas. LEFT JOIN amalda INNER JOIN ga aylandi.","more":"Shartni <code>ON t.buyurtma = b.id AND t.karta = 'Humo'</code> ga ko‘chiring."},
-   {"t":"Kalit turi","task":"<pre class=\"code\">import pandas as pd\na = pd.DataFrame({\"id\": [1, 2]})\nb = pd.DataFrame({\"id\": [\"1\", \"2\"], \"x\": [10, 20]})\na.merge(b, on=\"id\")</pre>","predict":{"q":"Nima bo‘ladi?","o":["2 qator","0 qator","ValueError：无法合并int和object列","1 qator"],"a":2},"result":"<b>ValueError</b>: You are trying to merge on int64 and object columns…","why":"pandas不允许合并不同类型的键（而SQLite可能会悄悄地找到0个匹配）。","more":"<code>b[\"id\"] = b[\"id\"].astype(int)</code> — kalit turlarini oldindan moslang."}]
+  [{"t":"UNION 或 UNION ALL","task":"<pre class=\"code\">SELECT 'Non', 4000\nUNION\nSELECT 'Non', 4000;</pre>","predict":{"q":"会输出几行？","o":["1","2","0","错误"],"a":0},"result":"<b>1</b> qator","why":"UNION会删除重复。如果两家店以相同价格卖了同样的馕，就会有一笔销售“消失”。","more":"收集数据时几乎总是需要<code>UNION ALL</code>。"},
+   {"t":"JOIN与重复键","task":"<p>buyurtma: 3 qator (id 1, 2, 3). tolov: 4 qator, buyurtma ustunida 1, 1, 2, 9.</p><pre class=\"code\">SELECT COUNT(*) FROM buyurtma b JOIN tolov t ON t.buyurtma = b.id;</pre>","predict":{"q":"Natija?","o":["2","3","4","6"],"a":1},"result":"<code>3</code>","why":"订单 1 有两笔付款（2 行），订单 2 有一笔（1 行）；3 和 9 无匹配。","more":"如果是LEFT JOIN则为4（订单3以NULL加入）。"},
+   {"t":"WHERE会“破坏”LEFT JOIN","task":"<pre class=\"code\">SELECT b.id FROM buyurtma b\nLEFT JOIN tolov t ON t.buyurtma = b.id\nWHERE t.karta = 'Humo';</pre>","predict":{"q":"未付款订单还会留在结果中吗？","o":["是，以 NULL 填充","不会——WHERE会把它们去掉","仅第一个","错误"],"a":1},"result":"未付款的订单会<b>消失</b>","why":"它们的 <code>t.karta</code> 为 NULL，而 <code>NULL = 'Humo'</code> 并不为真。LEFT JOIN 实际上变成了 INNER JOIN。","more":"把条件移到 <code>ON t.buyurtma = b.id AND t.karta = 'Humo'</code> 中。"},
+   {"t":"键的类型","task":"<pre class=\"code\">import pandas as pd\na = pd.DataFrame({\"id\": [1, 2]})\nb = pd.DataFrame({\"id\": [\"1\", \"2\"], \"x\": [10, 20]})\na.merge(b, on=\"id\")</pre>","predict":{"q":"会发生什么？","o":["2 qator","0 qator","ValueError：无法合并int和object列","1 qator"],"a":2},"result":"<b>ValueError</b>: You are trying to merge on int64 and object columns…","why":"pandas不允许合并不同类型的键（而SQLite可能会悄悄地找到0个匹配）。","more":"<code>b[\"id\"] = b[\"id\"].astype(int)</code>——请事先统一键的类型。"}]
   </script></div>
 </section>
 
@@ -1175,8 +1175,8 @@ print("Yaroqsiz:", yaroqsiz)
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
   [{"q":"把三家分店的表汇总成一张表，哪个运算符是正确的？","o":["UNION ALL","UNION","INNER JOIN","CROSS JOIN"],"a":0,"e":"依次追加行并保留重复——UNION ALL。"},
    {"q":"哪个查询能找出没有收到支付的订单？","o":["LEFT JOIN … WHERE t.buyurtma IS NULL","INNER JOIN … WHERE t.summa = 0","RIGHT JOIN … WHERE b.id IS NULL","UNION … EXCEPT"],"a":0,"e":"Anti-join：左边有，右边没有配对。"},
-   {"q":"如果把订单（100行）和支付（120行，一个订单可能分几次付款）做INNER JOIN，结果可能有多少行？","o":["也可能超过100行","Har doim 100","Har doim 120","始终少于100行"],"a":0,"e":"每个匹配的配对都是单独一行——部分付款会使结果增多。"},
-   {"q":"pd.merge(..., indicator=True) qo‘shadigan _merge ustunining qiymatlari qaysilar?","o":["both, left_only, right_only","True, False","0, 1, 2","inner, outer"],"a":0,"e":"显示每一行存在于哪个来源——便于对账。"},
+   {"q":"如果把订单（100行）和支付（120行，一个订单可能分几次付款）做INNER JOIN，结果可能有多少行？","o":["也可能超过100行","总是 100","总是 120","始终少于100行"],"a":0,"e":"每个匹配的配对都是单独一行——部分付款会使结果增多。"},
+   {"q":"pd.merge(..., indicator=True) 添加的 _merge 列有哪些取值？","o":["both, left_only, right_only","True, False","0, 1, 2","inner, outer"],"a":0,"e":"显示每一行存在于哪个来源——便于对账。"},
    {"q":"为什么要在staging表中添加来源（lineage）列？","o":["为了追溯错误来自哪个系统","为了加快查询","为了删除重复","为了让键唯一"],"a":0,"e":"Lineage是数据质量和审计的基础。"}]
   </script></div>
 </section>
@@ -1203,9 +1203,9 @@ print("Yaroqsiz:", yaroqsiz)
    "Korzinka：3家分店的收银机导出（分隔符各不相同）+ 商品目录（JSON）——按类别统计销售。",
    "塔什干地铁：闸机日志（2种格式）+ 车站参考表——每小时客流。",
    "Payme：交易（JSON）+ 商户清单（CSV）——按商户统计营业额，未知商户。",
-   "hh.uz: vakansiyalar (JSON API) + kompaniyalar reestri (CSV) — tarmoqlar bo‘yicha vakansiyalar, reestrda yo‘q kompaniyalar.",
+   "hh.uz：职位（JSON API）+ 公司登记册（CSV）——按行业统计职位、找出登记册中没有的公司。",
    "大学：教务处名单（CSV）+ LMS成绩（JSON）+ 考勤（日志）——学生档案卡。",
-   "my.gov.uz: arizalar (JSON) + vazirliklar javoblari (CSV) — javobsiz qolgan arizalar.",
+   "my.gov.uz：申请（JSON）+ 各部委回复（CSV）——未获答复的申请。",
    "Yandex Go：行程（JSON）+ 司机（CSV）+ 支付（CSV）——未付款的行程。",
    "Makro：仓库库存（CSV）+ 供应商送货单（JSON）——入库和库存差异。",
    "诊所：就诊（CSV）+ 化验结果（JSON）——没有结果的就诊。",
@@ -1407,7 +1407,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1421,7 +1421,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1553,7 +1553,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

@@ -649,13 +649,13 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"Повторяющаяся запись (duplicate)","d":"Bir obyektni ifodalovchi bir nechta qator. Aniq takror — barcha ustunlar bir xil; yashirin takror — format farqi tufayli («+998 90 123 45 67» va «901234567»)."},
+   {"t":"Повторяющаяся запись (duplicate)","d":"Несколько строк, описывающих один объект. Точный дубликат — все столбцы одинаковы; скрытый дубликат — из-за разницы форматов («+998 90 123 45 67» и «901234567»)."},
    {"t":"Пустое значение (missing value)","d":"NULL / NaN. Виды: MCAR (полностью случайные), MAR (зависят от других столбцов), MNAR (зависят от самого значения — например, люди с высоким доходом не указывают его)."},
    {"t":"Imputatsiya","d":"Заполнение пустого значения оценённым: средним, медианой, модой, значением по группе, регрессией или k-NN."},
-   {"t":"IQR и границы Тьюки","d":"IQR = Q3 − Q1. Pastki to‘siq Q1 − 1.5·IQR, yuqori to‘siq Q3 + 1.5·IQR. Ulardan tashqaridagi qiymatlar — ehtimoliy anomaliya."},
+   {"t":"IQR и границы Тьюки","d":"IQR = Q3 − Q1. Нижняя граница Q1 − 1.5·IQR, верхняя Q3 + 1.5·IQR. Значения за их пределами — вероятные аномалии."},
    {"t":"Винзоризация (усечение, clipping)","d":"Вместо удаления значений, вышедших за границу, приравнивание их к самой границе. Строка сохраняется, влияние ограничивается."},
-   {"t":"Min-max normalizatsiya","d":"x' = (x − min) / (max − min) → [0, 1] oralig‘i. Anomaliyalarga sezgir: bitta katta qiymat qolganlarini 0 ga yaqin «siqib» qo‘yadi."},
-   {"t":"z-ball standartlashtirish","d":"x' = (x − x̄) / s → o‘rtacha 0, std 1. Masofaga asoslangan algoritmlar (k-NN, K-means, SVM) uchun zarur."},
+   {"t":"Min-max normalizatsiya","d":"x' = (x − min) / (max − min) → интервал [0, 1]. Чувствительна к аномалиям: одно большое значение «прижимает» остальные к 0."},
+   {"t":"Стандартизация по z-оценке","d":"x' = (x − x̄) / s → среднее 0, std 1. Необходима для алгоритмов, основанных на расстоянии (k-NN, K-means, SVM)."},
    {"t":"One-hot-кодирование","d":"Превращение номинального столбца в отдельный столбец 0/1 для каждого значения: город → город_Андижан, город_Ташкент… Там, где порядка нет, не создаёт искусственного порядка."}
   ]
   </script></div>
@@ -684,9 +684,9 @@ code{color:var(--accent)}
     <tr><td>Столбец-признак + заполнение</td><td>Сама «пустота» — информация (MNAR)</td><td>Число столбцов растёт</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
-  [{"s":"Для заполнения пустых значений в столбце зарплаты среднее всегда лучше медианы.","a":false,"e":"Maosh odatda o‘ngga qiyshiq; o‘rtacha yuqori maoshlar tomon siljiydi. Mediana ishonchliroq."},
+  [{"s":"Для заполнения пустых значений в столбце зарплаты среднее всегда лучше медианы.","a":false,"e":"Зарплата обычно скошена вправо; среднее смещается в сторону высоких зарплат. Медиана надёжнее."},
    {"s":"Аномалия — всегда ошибка, и её нужно удалять.","a":false,"e":"Аномалия может быть и настоящим редким событием (мошенничество, VIP-клиент). Сначала выясните причину."},
-   {"s":"После min-max нормализации все значения лежат в диапазоне [0, 1].","a":true,"e":"Lekin faqat o‘qitish to‘plami uchun; yangi ma’lumotda min/max’dan tashqari qiymatlar chiqishi mumkin."},
+   {"s":"После min-max нормализации все значения лежат в диапазоне [0, 1].","a":true,"e":"Но только для обучающей выборки; в новых данных могут появиться значения вне min/max."},
    {"s":"Закодировать столбец «город» числами 1, 2, 3 — хорошая идея для k-NN.","a":false,"e":"Это создаёт искусственный порядок и расстояние («расстояние» между Андижаном и Ташкентом равно 2). Для номинального столбца нужно one-hot кодирование."}]
   </script></div>
 </section>
@@ -826,10 +826,10 @@ print("\nOne-hot:\n", pd.get_dummies(toza["shahar"], prefix="sh", dtype=int).hea
     var m='iqr', cv=w.querySelector('canvas'), cx=cv.getContext('2d'), K=w.querySelector('.a04-k');
     function q(s,p){ var pos=(s.length-1)*p, lo=Math.floor(pos), hi=Math.ceil(pos); return s[lo]+(s[hi]-s[lo])*(pos-lo); }
     function stat(a){ var n=a.length, mu=a.reduce(function(x,y){return x+y;},0)/n, sd=Math.sqrt(a.reduce(function(x,y){return x+(y-mu)*(y-mu);},0)/(n-1)); var s=a.slice().sort(function(x,y){return x-y;}); return {mu:mu,sd:sd,med:q(s,.5),q1:q(s,.25),q3:q(s,.75),s:s}; }
-    function fmt(x){ return x>=1e6? (x/1e6).toFixed(2)+' mlrd' : x>=1000? (x/1000).toFixed(1)+' mln' : Math.round(x)+' ming'; }
+    function fmt(x){ return x>=1e6? (x/1e6).toFixed(2)+' mlrd' : x>=1000? (x/1000).toFixed(1)+' mln' : Math.round(x)+' тыс.'; }
     function draw(){
       var k=K.value/10; w.querySelector('.a04-kv').textContent=k.toFixed(1);
-      w.querySelector('.a04-kl').textContent=m==='iqr'?'k (IQR koeff.)':'|z| chegarasi';
+      w.querySelector('.a04-kl').textContent=m==='iqr'?'k (IQR koeff.)':'Порог |z|';
       var d=base.slice(); if(w.querySelector('.a04-big').checked) d.push(2000000);
       var S=stat(d), lo, hi;
       if(m==='iqr'){ var iqr=S.q3-S.q1; lo=S.q1-k*iqr; hi=S.q3+k*iqr; } else { lo=S.mu-k*S.sd; hi=S.mu+k*S.sd; }
@@ -840,15 +840,15 @@ print("\nOne-hot:\n", pd.get_dummies(toza["shahar"], prefix="sh", dtype=int).hea
       function X(v){ return L+(Math.log10(Math.max(v,30))-mn)/(mx-mn)*(R-L); }
       cx.clearRect(0,0,W,H); cx.font='11px JetBrains Mono, monospace';
       cx.strokeStyle='rgba(200,190,168,.3)'; cx.fillStyle='#8C836F';
-      [30,100,300,1000,10000,100000,1000000].forEach(function(t){ var x=X(t); cx.beginPath(); cx.moveTo(x,20); cx.lineTo(x,H-28); cx.stroke(); cx.fillText(t>=1000000?(t/1e6)+' mlrd':t>=1000?(t/1000)+' mln':t+' ming',x-14,H-12); });
+      [30,100,300,1000,10000,100000,1000000].forEach(function(t){ var x=X(t); cx.beginPath(); cx.moveTo(x,20); cx.lineTo(x,H-28); cx.stroke(); cx.fillText(t>=1000000?(t/1e6)+' mlrd':t>=1000?(t/1000)+' mln':t+' тыс.',x-14,H-12); });
       cx.fillStyle='rgba(79,209,197,.12)'; cx.fillRect(X(Math.max(lo,30)),20,X(Math.max(hi,30))-X(Math.max(lo,30)),H-48);
       cx.strokeStyle='#4FD1C5'; cx.lineWidth=2; [lo,hi].forEach(function(v){ if(v>30){ cx.beginPath(); cx.moveTo(X(v),18); cx.lineTo(X(v),H-28); cx.stroke(); } });
       d.forEach(function(v,i){ var y=45+((i*37)%90); cx.beginPath(); cx.arc(X(v),y,5,0,7); cx.fillStyle=flag[i]?'#FB7185':'#F5B83D'; cx.fill(); });
       cx.fillStyle='#C8BEA8'; cx.fillText('логарифмическая ось, тысяч сумов', L, 13);
-      w.querySelector('.a04-st').innerHTML='<div>n<b>'+d.length+'</b></div><div>chegaralar<b>'+fmt(Math.max(lo,0))+' … '+fmt(hi)+'</b></div><div>anomaliyalar<b>'+nf+'</b></div><div>o‘rtacha (keyin)<b>'+fmt(A.mu)+'</b></div><div>mediana<b>'+fmt(A.med)+'</b></div><div>std (keyin)<b>'+fmt(A.sd)+'</b></div>';
+      w.querySelector('.a04-st').innerHTML='<div>n<b>'+d.length+'</b></div><div>границы<b>'+fmt(Math.max(lo,0))+' … '+fmt(hi)+'</b></div><div>аномалии<b>'+nf+'</b></div><div>среднее (после)<b>'+fmt(A.mu)+'</b></div><div>mediana<b>'+fmt(A.med)+'</b></div><div>std (после)<b>'+fmt(A.sd)+'</b></div>';
       var msg='';
       if(w.querySelector('.a04-big').checked && m==='z') msg='Ошибочная строка так раздула среднее и std, что z-граница тоже сильно расширилась: эффект «маскировки» (masking) — большая аномалия скрывает остальные. IQR опирается на квартили и устойчив к этому.';
-      else if(m==='iqr') msg='IQR to‘siqlari kvartillarga asoslanadi — anomaliyalarning o‘zi chegarani deyarli siljitmaydi. Qiyshiq taqsimotlarda (to‘lov summalari) k = 1.5 ko‘p «yolg‘on» signal berishi mumkin — k = 3 «ekstremal» anomaliyalarni ajratadi.';
+      else if(m==='iqr') msg='Границы IQR основаны на квартилях — сами аномалии почти не сдвигают границу. В скошенных распределениях (суммы платежей) k = 1.5 может давать много «ложных» сигналов — k = 3 выделяет «экстремальные» аномалии.';
       else msg='Метод z-оценки предполагает, что распределение близко к нормальному. Платежи же скошены вправо, поэтому малые суммы никогда не помечаются.';
       w.querySelector('.a04-msg').textContent=msg;
     }
@@ -860,10 +860,10 @@ print("\nOne-hot:\n", pd.get_dummies(toza["shahar"], prefix="sh", dtype=int).hea
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
-  [{"t":"Сравнение с NULL","task":"<pre class=\"code\">SELECT COUNT(*) FROM talaba WHERE ball = NULL;</pre><p>Jadvalda 2 ta bali NULL talaba bor.</p>","predict":{"q":"Natija?","o":["2","0","Ошибка","Число всех строк"],"a":1},"result":"<code>0</code>","why":"Любое сравнение с NULL даёт NULL (неизвестно), а не истину.","more":"To‘g‘risi: <code>WHERE ball IS NULL</code>. pandas’da: <code>df[\"ball\"].isna()</code>."},
-   {"t":"Заполнение медианой","task":"<pre class=\"code\">import pandas as pd\ns = pd.Series([10, None, 30, 1000])\nprint(s.fillna(s.median()).tolist())</pre>","predict":{"q":"Что попадёт на пустое место?","o":["30.0","346.67","10.0","0"],"a":0,"e":""},"result":"<code>[10.0, 30.0, 30.0, 1000.0]</code>","why":"Mediana [10, 30, 1000] → 30. O‘rtacha esa 346.67 bo‘lardi — 1000 ta’sirida.","more":"В скошенных столбцах заполнять медианой безопаснее."},
-   {"t":"Min-max и аномалия","task":"<pre class=\"code\">x = [10, 20, 30, 40, 1000]\n# min-max dan keyin 40 qanday qiymat oladi?</pre>","predict":{"q":"Javob?","o":["≈ 0.03","0.8","1.0","0.04"],"a":0},"result":"<code>(40 − 10) / (1000 − 10) ≈ 0.0303</code>","why":"Одно большое значение растянуло диапазон и «сжало» все остальные значения до окрестности 0.","more":"Сначала разберитесь с аномалией или используйте робастное масштабирование (по медиане и IQR: <code>RobustScaler</code>)."},
-   {"t":"drop_duplicates","task":"<pre class=\"code\">import pandas as pd\ndf = pd.DataFrame({\"fio\": [\"Aziz\", \"aziz \", \"Aziz\"]})\nprint(len(df.drop_duplicates()))</pre>","predict":{"q":"Сколько строк останется?","o":["1","2","3","0"],"a":1},"result":"<code>2</code>","why":"\"aziz \" boshqa satr (kichik harf va bo‘sh joy). Faqat aynan bir xil qatorlar o‘chiriladi.","more":"Avval normallashtiring: <code>df[\"fio\"].str.strip().str.lower()</code>, keyin takrorlarni o‘chiring."}]
+  [{"t":"Сравнение с NULL","task":"<pre class=\"code\">SELECT COUNT(*) FROM talaba WHERE ball = NULL;</pre><p>В таблице 2 студента с баллом NULL.</p>","predict":{"q":"Natija?","o":["2","0","Ошибка","Число всех строк"],"a":1},"result":"<code>0</code>","why":"Любое сравнение с NULL даёт NULL (неизвестно), а не истину.","more":"Правильно: <code>WHERE ball IS NULL</code>. В pandas: <code>df[\"ball\"].isna()</code>."},
+   {"t":"Заполнение медианой","task":"<pre class=\"code\">import pandas as pd\ns = pd.Series([10, None, 30, 1000])\nprint(s.fillna(s.median()).tolist())</pre>","predict":{"q":"Что попадёт на пустое место?","o":["30.0","346.67","10.0","0"],"a":0,"e":""},"result":"<code>[10.0, 30.0, 30.0, 1000.0]</code>","why":"Медиана [10, 30, 1000] → 30. А среднее было бы 346.67 — из-за влияния 1000.","more":"В скошенных столбцах заполнять медианой безопаснее."},
+   {"t":"Min-max и аномалия","task":"<pre class=\"code\">x = [10, 20, 30, 40, 1000]\n# какое значение получит 40 после min-max?</pre>","predict":{"q":"Ответ?","o":["≈ 0.03","0.8","1.0","0.04"],"a":0},"result":"<code>(40 − 10) / (1000 − 10) ≈ 0.0303</code>","why":"Одно большое значение растянуло диапазон и «сжало» все остальные значения до окрестности 0.","more":"Сначала разберитесь с аномалией или используйте робастное масштабирование (по медиане и IQR: <code>RobustScaler</code>)."},
+   {"t":"drop_duplicates","task":"<pre class=\"code\">import pandas as pd\ndf = pd.DataFrame({\"fio\": [\"Aziz\", \"aziz \", \"Aziz\"]})\nprint(len(df.drop_duplicates()))</pre>","predict":{"q":"Сколько строк останется?","o":["1","2","3","0"],"a":1},"result":"<code>2</code>","why":"\"aziz \" — другая строка (строчная буква и пробел). Удаляются только полностью одинаковые строки.","more":"Сначала нормализуйте: <code>df[\"fio\"].str.strip().str.lower()</code>, затем удалите дубликаты."}]
   </script></div>
 </section>
 
@@ -1150,11 +1150,11 @@ print(f"Takrorlar: {takror}, xato ball: {xato}, to‘ldirildi: {toldi}")
     <div><span class="e">:ik-karta:</span><b>Платёжные системы</b>Ошибки вроде путаницы тийинов и сумов автоматически ловятся с помощью IQR и доменных правил.</div>
   </div>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"Q1 = 80, Q3 = 100. k = 1.5 da yuqori to‘siq qancha?","o":["130","120","150","115"],"a":0,"e":"IQR = 20; 100 + 1.5·20 = 130."},
+  [{"q":"Q1 = 80, Q3 = 100. Чему равна верхняя граница при k = 1.5?","o":["130","120","150","115"],"a":0,"e":"IQR = 20; 100 + 1.5·20 = 130."},
    {"q":"Какая статистика лучше всего подходит для заполнения пустых значений в столбце зарплаты?","o":["Mediana","Средне","Moda","Maksimum"],"a":0,"e":"Зарплата скошена вправо, медиана устойчива к отклонениям."},
    {"q":"Почему параметры нормализации берутся только из обучающей выборки?","o":["Чтобы тестовые данные не «просочились» в модель","Чтобы расчёт был быстрее","Потому что тестовая выборка мала","sklearn иначе не позволит"],"a":0,"e":"Иначе модель заранее «узнает» о тесте, и оценка получится чрезмерно оптимистичной (data leakage)."},
-   {"q":"Если столбец «город» (12 значений) закодировать one-hot, сколько получится столбцов?","o":["12 (или 11, если отбросить один)","1","2","24"],"a":0,"e":"Har bir qiymat — alohida ustun; chiziqli modellarda multikollinearlikdan qochish uchun bittasi tashlanishi mumkin (drop_first)."},
-   {"q":"Что делает винзоризация?","o":["Приравнивает значения за границей к значению границы","Удаляет строки с аномалиями","Заполняет пустые значения средним","Takrorlarni o‘chiradi"],"a":0,"e":"Строка сохраняется, но влияние экстремального значения ограничивается."}]
+   {"q":"Если столбец «город» (12 значений) закодировать one-hot, сколько получится столбцов?","o":["12 (или 11, если отбросить один)","1","2","24"],"a":0,"e":"Каждое значение — отдельный столбец; в линейных моделях один из них можно отбросить, чтобы избежать мультиколлинеарности (drop_first)."},
+   {"q":"Что делает винзоризация?","o":["Приравнивает значения за границей к значению границы","Удаляет строки с аномалиями","Заполняет пустые значения средним","Удаляет дубликаты"],"a":0,"e":"Строка сохраняется, но влияние экстремального значения ограничивается."}]
   </script></div>
 </section>
 
@@ -1178,14 +1178,14 @@ print(f"Takrorlar: {takror}, xato ball: {xato}, to‘ldirildi: {toldi}")
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
   ["Платежи Payme: путаница тийинов и сумов, повторяющиеся транзакции, форматы номеров карт.",
    "База клиентов Korzinka: форматы телефонов, названия городов, пустые даты рождения.",
-   "Universitet kontingenti: F.I.Sh. registri, fakultet nomlari, 0–100 dan tashqari ballar.",
-   "hh.uz vakansiyalari: maosh «dan-gacha» matnda, valyutalar (so‘m/USD), bo‘sh tajriba.",
+   "Контингент университета: реестр Ф.И.О., названия факультетов, баллы вне диапазона 0–100.",
+   "Вакансии hh.uz: зарплата «от–до» в тексте, валюты (сум/USD), пустой опыт.",
    "Ташкентское метро: показания турникетов — отрицательные значения, нули из-за неисправности датчиков, повторяющиеся записи.",
    "Заказы Uzum Market: форматы адресов, время доставки (даты в будущем), повторяющиеся заказы.",
    "Приёмы в поликлинике: противоречие между возрастом и датой рождения, аномалии значений давления.",
    "Склад Makro: единицы измерения (кг/г/шт.), отрицательные остатки, варианты названий товаров.",
    "Поездки Yandex Go: скачки GPS (поездка в 1000 км), нулевая цена, повторяющиеся поездки.",
-   "my.gov.uz arizalari: viloyat nomlari (lotin/kirill), bo‘sh holatlar, muddat anomaliyalari.",
+   "Заявления на my.gov.uz: названия областей (латиница/кириллица), пустые статусы, аномалии сроков.",
    "Метеостанция: ошибки датчика температуры (−99), пустые часы, единицы (°C/°F).",
    "Библиотека: форматы ISBN, имена авторов, дата возврата раньше даты выдачи."]
   </script></div>
@@ -1419,7 +1419,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Запомните горячие клавиши');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' или ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1530,7 +1530,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

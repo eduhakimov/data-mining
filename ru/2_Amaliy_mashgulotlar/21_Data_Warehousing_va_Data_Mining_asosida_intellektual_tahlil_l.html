@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"CRISP-DM","d":"Стандарт проектов Data Mining: понимание бизнеса → понимание данных → подготовка → моделирование → оценка → внедрение."},
-   {"t":"Staging area","d":"Это промежуточный слой, в котором хранятся исходные данные из источников, где происходит очистка и трансформация без вмешательства операционных систем."},
-   {"t":"Surrogat kalit","d":"Ombor o‘zi beradigan sun’iy butun son kalit (mijoz_key). Manba kalitlari o‘zgarsa yoki to‘qnashsa ham ombor barqaror qoladi; SCD uchun zarur."},
-   {"t":"SCD Type 2","d":"Sekin o‘zgaruvchan o‘lcham: atribut o‘zgarganda eski yozuv yopiladi (amal_oxiri, joriy = 0) va yangi versiya qo‘shiladi — tarix saqlanadi."},
-   {"t":"ROLLUP","d":"Промежуточные и общие по иерархии группировки: область × месяц → Общая область → Общая сумма. Эмулируется UNION ALL в SQLite"},
-   {"t":"RFM tahlili","d":"Сегментация клиентов по Recency (дней с последней покупки), Frequency (количество покупок) и Monetary (сумма)."},
-   {"t":"Lift","d":"<code>lift(A→B) = confidence(A→B) / support(B)</code>. 1 dan katta — A va B birga tasodifdan ko‘ra ko‘proq uchraydi."},
-   {"t":"Качество данных (data quality)","d":"Полнота, единство (без дублирования), точность (соответствие диапазону), последовательность (форматы), своевременность. В ETL проверяются правилами."}
+   {"t":"CRISP-DM","d":"Стандарт проектов data mining: понимание бизнеса → понимание данных → подготовка → моделирование → оценка → внедрение. Этапы повторяются (итеративны)."},
+   {"t":"Staging area","d":"Промежуточный слой, где временно размещаются сырые данные из источников. Очистка и преобразование выполняются здесь, не затрагивая рабочие системы."},
+   {"t":"Surrogat kalit","d":"Искусственный целочисленный ключ, который выдаёт само хранилище (mijoz_key). Хранилище остаётся устойчивым, даже если ключи источников меняются или пересекаются; нужен для SCD."},
+   {"t":"SCD Type 2","d":"Медленно меняющееся измерение: при изменении атрибута старая запись закрывается (amal_oxiri, joriy = 0) и добавляется новая версия — история сохраняется."},
+   {"t":"ROLLUP","d":"Промежуточные и общие итоги по иерархии группировки: область × месяц → итог области → общий итог. В SQLite эмулируется через UNION ALL."},
+   {"t":"RFM-анализ","d":"Сегментация клиентов по оценкам Recency (дни с последней покупки), Frequency (число покупок), Monetary (сумма)."},
+   {"t":"Lift","d":"<code>lift(A→B) = confidence(A→B) / support(B)</code>. Больше 1 — A и B встречаются вместе чаще, чем случайно."},
+   {"t":"Качество данных (data quality)","d":"Полнота, уникальность (без дубликатов), корректность (в допустимом диапазоне), согласованность (форматы), своевременность. Проверяется правилами в ETL."}
   ]
   </script></div>
 </section>
@@ -692,7 +692,7 @@ code{color:var(--accent)}
     <tr><td>6. Внедрение</td><td>Кому и как доставляется результат?</td><td>дашборд, автоматическое обновление, презентация</td></tr>
   </tbody></table></div>
   <div class="w-order" data-title="Восстановите порядок ETL" data-desc="Каков правильный порядок ночной загрузки в хранилище?"><script type="application/json">
-  ["Загрузка исходных данных из источников в таблицы стажировки (Extract)","Проверка качества: дубликат, NULL, исключение недействительных значений","Обновление таблиц измерений (новые клиенты, версии SCD 2)","Запись в таблицу фактов с помощью суррогатных ключей","Перерасчет агрегатов марта данных","Обновление кэша панели и запись журнала загрузки"]
+  ["Загрузка сырых данных из источников в staging-таблицы (Extract)","Проверка качества: отделение дубликатов, NULL, неверных значений","Обновление таблиц измерений (новые клиенты, версии SCD 2)","Запись в таблицу фактов с суррогатными ключами","Пересчёт агрегатов data mart","Обновление кеша дашборда и запись журнала загрузки"]
   </script></div>
 </section>
 
@@ -801,7 +801,7 @@ SELECT (SELECT COUNT(*) FROM stg_savdo) AS stagingda,
     var w=document.getElementById('a21-pl'); if(!w) return;
     function q(s){return w.querySelector(s);}
     var NS='http://www.w3.org/2000/svg', svg=q('svg'), busy=false;
-    var ST=[['Manbalar','#4FD1C5'],['Staging','#F5B83D'],['Sifat','#FB7185'],['Ombor','#F5B83D'],['Mart','#A78BFA'],['Dashboard','#34D399']];
+    var ST=[['Источники','#4FD1C5'],['Staging','#F5B83D'],['Качество','#FB7185'],['Ombor','#F5B83D'],['Mart','#A78BFA'],['Dashboard','#34D399']];
     var MIJ=['Aziz','Malika','Bek','Dilnoza','Sardor','Zarina','Olim','Nodira','Jasur','Kamola','Umid','Laylo'];
     function gen(){
       var seed=21; function r(){seed=(seed*16807)%2147483647;return seed/2147483647;}
@@ -822,7 +822,7 @@ SELECT (SELECT COUNT(*) FROM stg_savdo) AS stagingda,
         svg.appendChild(el('rect',{x:x,y:30,width:105,height:80,rx:10,fill:on?'rgba(245,184,61,.14)':'rgba(255,255,255,.04)',stroke:on?s[1]:'rgba(255,255,255,.2)','stroke-width':on?2:1}));
         svg.appendChild(el('text',{x:x+52,y:55,'text-anchor':'middle',fill:s[1]},s[0]));
         svg.appendChild(el('text',{x:x+52,y:85,'text-anchor':'middle',style:'font-size:18px;fill:#F4EEE2'},cnt&&cnt[i]!==undefined&&act>=i?cnt[i]:'·'));
-        svg.appendChild(el('text',{x:x+52,y:102,'text-anchor':'middle'},i===0||i===1||i===3?'qator':(i===2?'rad etildi':(i===4?'mijoz':'mln so‘m'))));
+        svg.appendChild(el('text',{x:x+52,y:102,'text-anchor':'middle'},i===0||i===1||i===3?'qator':(i===2?'отклонено':(i===4?'mijoz':'млн сумов'))));
       });
     }
     function fmt(x){return (x/1000).toFixed(2);}
@@ -839,17 +839,17 @@ SELECT (SELECT COUNT(*) FROM stg_savdo) AS stagingda,
         seen[r.id]=1; keep.push(r);
       });
       var truth=0; G.D.forEach(function(r){truth+=r.s;});
-      var tot=0, mj={}; keep.forEach(function(r){tot+=r.s; mj[r.m===null?'(bo‘sh)':r.m]=1;});
+      var tot=0, mj={}; keep.forEach(function(r){tot+=r.s; mj[r.m===null?'(пусто)':r.m]=1;});
       var nrej=rej.dub+rej.nul+rej.neg+rej.out, cnt=[rows.length,rows.length,nrej,keep.length,Object.keys(mj).length,fmt(tot)];
-      log.push('Manbalardan: '+rows.length+' qator (toza: 60).');
-      log.push('Отказано дубликат: '+rej.dub+', bo‘sh mijoz: '+rej.nul+', narx ≤ 0: '+rej.neg+', ulkan summa: '+rej.out+'.');
-      var leak=[]; ['dub','nul','neg','out'].forEach(function(k){ if(on[k]&&!rule[k]) leak.push({dub:'дубликаты рассчитали выручку дважды',nul:'(пустые) клиенты вошли в сегменты',neg:'отрицательные цены снизили выручку',out:'огромные суммы , внесенные неправильно , резко увеличили выручку'}[k]); });
-      log.push(leak.length?'Проблемы с проникновением в склад: '+leak.join('; ')+'.':'Все включенные проблемы были обнаружены в ETL.');
+      log.push('Из источников: '+rows.length+' строк (чистых: 60).');
+      log.push('Отклонено — дубликаты: '+rej.dub+', пустой клиент: '+rej.nul+', narx ≤ 0: '+rej.neg+', огромная сумма: '+rej.out+'.');
+      var leak=[]; ['dub','nul','neg','out'].forEach(function(k){ if(on[k]&&!rule[k]) leak.push({dub:'дубликаты дважды учли выручку',nul:'клиент «(bo‘sh)» попал в сегменты',neg:'отрицательные цены уменьшили выручку',out:'ошибочно введённые огромные суммы резко завысили выручку'}[k]); });
+      log.push(leak.length?'Проблемы, просочившиеся в хранилище: '+leak.join('; ')+'.':'Все включённые проблемы перехвачены в ETL.');
       var st=0; draw(cnt,-1);
       (function nx(){ draw(cnt,st); st++; if(st<ST.length) setTimeout(nx,420); else {
         busy=false; q('.a21-t1').textContent=fmt(truth)+' mln'; q('.a21-t2').textContent=fmt(tot)+' mln';
         var e=100*(tot-truth)/truth; q('.a21-t3').textContent=(e>=0?'+':'')+e.toFixed(1)+'%'; q('.a21-t3').style.color=Math.abs(e)<0.05?'var(--ok)':'var(--bad)';
-        q('.a21-t4').textContent=Object.keys(mj).length+(mj['(bo‘sh)']?' (bo‘sh ham!)':''); q('.a21-log').textContent=log.join('\n'); } })();
+        q('.a21-t4').textContent=Object.keys(mj).length+(mj['(пусто)']?' (и пустой!)':''); q('.a21-log').textContent=log.join('\n'); } })();
     }
     q('.a21-run').addEventListener('click',run);
     q('.a21-all').addEventListener('click',function(){[].forEach.call(w.querySelectorAll('.a21-r'),function(c){c.checked=false;}); run();});
@@ -910,10 +910,10 @@ for k in range(3):
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
-  [{"t":"Обычный UPDATE и история","task":"<p>SCD 2 o‘rniga <code>UPDATE dim_mijoz SET viloyat='Toshkent' WHERE mijoz_id=101</code> qilindi. Aziz’ning 2025-yildagi xaridlari dashboardda qaysi viloyatda ko‘rinadi?</p>","predict":{"q":"Javob?","o":["Toshkent","Andijon","ikkalasida","hech qayerda"],"a":0},"result":"Toshkent","why":"Fakt mijoz_key orqali o‘lchovga bog‘langan; kalit o‘zgarmadi, atribut esa ustiga yozildi.","more":"Этот SCD Type 1 history оптимален для атрибутов, которые не нужны (например, исправление ошибки имени)."},
-   {"t":"ROLLUP qatorlari","task":"<p>Есть 3 области и 3 месяца, в каждой комбинации есть торговля. область умноженная на месяц + область плюс общая сумма - это сколько строк?</p>","predict":{"q":"Javob?","o":["13","9","12","16"],"a":0},"result":"9 + 3 + 1 = 13","why":"Каждый уровень иерархии добавляет свои строки.","more":"CUBE esa oy bo‘yicha jamilarni ham qo‘shardi: 9 + 3 + 3 + 1 = 16."},
-   {"t":"NTILE","task":"<p>7 ta mijozga <code>NTILE(3) OVER (ORDER BY m)</code> qo‘llandi. Guruhlardagi mijozlar soni?</p>","predict":{"q":"Javob?","o":["3, 2, 2","2, 2, 3","3, 3, 1","2, 3, 2"],"a":0},"result":"3, 2, 2","why":"Qoldiq birinchi guruhlarga bittadan qo‘shiladi: 7 = 3·2 + 1.","more":"Если значения равны, добавьте дополнительный ключ (клиент) к ORDER BY для детерминированного результата."},
-   {"t":"Lift","task":"<p>support(non, sut) = 0.3, support(non) = 0.6, support(sut) = 0.5. lift(non → sut) = ?</p>","predict":{"q":"Javob?","o":["1.0","0.5","2.0","0.6"],"a":0},"result":"confidence = 0.3/0.6 = 0.5; lift = 0.5/0.5 = 1.0","why":"lift = 1 — non va sut bir-biriga bog‘liq emas (mustaqil).","more":"Это правило не помогает при кросс-продажах, даже если поддержка высока."}]
+  [{"t":"Обычный UPDATE и история","task":"<p>Вместо SCD 2 выполнили <code>UPDATE dim_mijoz SET viloyat='Toshkent' WHERE mijoz_id=101</code>. В какой области на дашборде окажутся покупки Aziz за 2025 год?</p>","predict":{"q":"Ответ?","o":["Ташкент","Andijon","ikkalasida","нигде"],"a":0},"result":"Ташкент","why":"Факт связан с измерением через mijoz_key; ключ не изменился, а атрибут перезаписан.","more":"Это SCD Type 1 — допустимо для атрибутов, не требующих истории (например, исправление опечатки в имени)."},
+   {"t":"Строки ROLLUP","task":"<p>Есть 3 области и 3 месяца, продажи есть в каждой комбинации. Сколько строк дадут область×месяц + итоги областей + общий итог?</p>","predict":{"q":"Ответ?","o":["13","9","12","16"],"a":0},"result":"9 + 3 + 1 = 13","why":"Каждый уровень иерархии добавляет свои строки.","more":"CUBE добавил бы ещё и итоги по месяцам: 9 + 3 + 3 + 1 = 16."},
+   {"t":"NTILE","task":"<p>К 7 клиентам применили <code>NTILE(3) OVER (ORDER BY m)</code>. Сколько клиентов в группах?</p>","predict":{"q":"Ответ?","o":["3, 2, 2","2, 2, 3","3, 3, 1","2, 3, 2"],"a":0},"result":"3, 2, 2","why":"Остаток добавляется по одному первым группам: 7 = 3·2 + 1.","more":"Если есть равные значения, для детерминированного результата добавьте в ORDER BY дополнительный ключ (mijoz)."},
+   {"t":"Lift","task":"<p>support(non, sut) = 0.3, support(non) = 0.6, support(sut) = 0.5. lift(non → sut) = ?</p>","predict":{"q":"Ответ?","o":["1.0","0.5","2.0","0.6"],"a":0},"result":"confidence = 0.3/0.6 = 0.5; lift = 0.5/0.5 = 1.0","why":"lift = 1 — хлеб и молоко не связаны друг с другом (независимы).","more":"Такое правило бесполезно для кросс-продаж, даже если support высокий."}]
   </script></div>
 </section>
 
@@ -1225,11 +1225,11 @@ WHERE o_rin = 1;
     <div><span class="e">:ik-bino:</span><b>Государственный сектор</b>Хранилище обращений и дашборд — контроль сроков оказания услуг.</div>
   </div>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"Какой первый этап CRISP-DM?","o":["Biznesni tushunish","Modellashtirish","Ma’lumotni tozalash","Joriy etish"],"a":0,"e":"Во-первых, задавайте вопросы и определяйте критерии успеха."},
-   {"q":"Что сохранится вместо имени источника при записи факта?","o":["Суррогатный ключ измерения","Первичный ключ источника","Matnli nom","Hech narsa"],"a":0,"e":"Заместительный ключ необходим для стабильности хранилища и SCD."},
-   {"q":"Что происходит в SCD Type 2, когда изменяется атрибут?","o":["Закрыть старую запись, добавить новую версию","Удалить старую запись","Написать над атрибутом","Воссоздание таблицы фактов"],"a":0,"e":"История сохраняется Факты прошлого остаются зависимыми от старой версии."},
-   {"q":"Что означает R в РЦП?","o":["Время с момента последней покупки","Xaridlar soni","Daromad","Reyting"],"a":0,"e":"Recency — yaqinlik; F — chastota, M — pul."},
-   {"q":"Что делать с отвергнутыми строками в ETL?","o":["Запись в журнале ошибок и отображение в отчете о качестве","Indamay o‘chirish","Все равно записывать в хранилище","Вернуть в исходный код"],"a":0,"e":"Прозрачность: владелец данных может увидеть проблему и исправить её у источника."}]
+  [{"q":"Какой первый этап CRISP-DM?","o":["Понимание бизнеса","Modellashtirish","Очистка имеющихся данных","Внедрение"],"a":0,"e":"Сначала определяют вопрос и критерий успеха."},
+   {"q":"Что сохраняют при записи факта вместо названия из источника?","o":["Суррогатный ключ измерения","Первичный ключ источника","Текстовое название","Ничего"],"a":0,"e":"Суррогатный ключ нужен для устойчивости хранилища и для SCD."},
+   {"q":"Что делают в SCD Type 2 при изменении атрибута?","o":["Старая запись закрывается, добавляется новая версия","Старая запись удаляется","Атрибут перезаписывается","Таблица фактов создаётся заново"],"a":0,"e":"История сохраняется — прошлые факты остаются привязаны к старой версии."},
+   {"q":"Что означает R в RFM?","o":["Время с момента последней покупки","Количество покупок","Daromad","Рейтинг"],"a":0,"e":"Recency — давность; F — частота, M — деньги."},
+   {"q":"Как правильно поступать со строками, отклонёнными в ETL?","o":["Записать в журнал ошибок и показать в отчёте о качестве","Молча удалить","Всё равно записать в хранилище","Записать обратно в источник"],"a":0,"e":"Прозрачность: владелец данных видит проблему и может исправить её в источнике."}]
   </script></div>
 </section>
 
@@ -1252,18 +1252,18 @@ WHERE o_rin = 1;
   <p>Тема самостоятельной работы из программы дисциплины: <b>«Разработка программных продуктов с использованием современных программных средств data warehousing и data mining (Oracle, Microsoft SSAS, IBM InfoSphere и т. д.)»</b> (4 часа).</p>
   <p>Выполните <b>итоговый проект</b> по своему варианту, следуя шаблону сегодняшних этапов. Основной прототип постройте на SQLite + Python, затем повторите одну часть в промышленном инструменте и сравните: например, хранилище — в PostgreSQL или Oracle XE, куб — в Microsoft SSAS (или семантической модели Power BI), ETL — в IBM InfoSphere DataStage, SSIS или Apache Airflow, mining — в KNIME или RapidMiner. В отчёте сравните инструменты по возможностям, цене (лицензии), сложности освоения и скорости работы.</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Onlayn do‘kon (Uzum uslubida): savdo ombori, RFM segmentatsiya va kross-sotuv qoidalari; SSAS yoki Power BI kubi.",
-   "Supermarketlar tarmog‘i (Korzinka uslubida): filiallar ombori, savat tahlili va 14 kunlik prognoz; Oracle XE ombori.",
-   "To‘lov tizimi (Payme uslubida): tranzaksiyalar ombori, anomaliya detektori va real vaqt dashboardi; Airflow ETL.",
-   "Universitet: talabalar baholari ombori (SCD 2: guruh o‘zgarishi), «xavf guruhi» klassifikatori; KNIME workflow.",
-   "Toshkent metrosi: yo‘lovchilar oqimi ombori, soatlik prognoz va bekatlar graf tahlili; PostgreSQL + Superset.",
-   "Telekom operatori: abonentlar ombori, churn modeli va tarif segmentlari; RapidMiner bilan solishtirma.",
-   "Shifoxona: qabul va tashxislar ombori (anonimlashtirilgan), mavsumiy yuklama prognozi; Power BI dashboard.",
-   "hh.uz uslubidagi vakansiyalar ombori: ko‘nikmalar assotsiatsiyasi, maosh klasterlari; IBM InfoSphere yoki SSIS ETL.",
-   "my.gov.uz murojaatlari: xizmatlar ombori, bajarilish muddatini bashorat qilish va hududlar dashboardi.",
-   "Avtosalon: sotuv ombori, narx segmentlari (K-means) va oylik prognoz; SSAS kubi bilan drill-down.",
-   "Сеть кафе-ресторанов: хранилище заказов, комбинации меню (Apriori) и почасовая загрузка heatmap.",
-   "Aqlli energetika: hisoblagichlar ombori, iste’mol klasterlari va o‘g‘irlik anomaliyalari; Oracle + Python mining."]
+  ["Интернет-магазин (в стиле Uzum): хранилище продаж, RFM-сегментация и правила кросс-продаж; куб SSAS или Power BI.",
+   "Сеть супермаркетов (в стиле Korzinka): хранилище по филиалам, анализ корзины и прогноз на 14 дней; хранилище на Oracle XE.",
+   "Платёжная система (в стиле Payme): хранилище транзакций, детектор аномалий и дашборд реального времени; ETL на Airflow.",
+   "Университет: хранилище оценок студентов (SCD 2: смена группы), классификатор «группы риска»; workflow в KNIME.",
+   "Ташкентское метро: хранилище пассажиропотока, почасовой прогноз и графовый анализ станций; PostgreSQL + Superset.",
+   "Телеком-оператор: хранилище абонентов, модель оттока и тарифные сегменты; сравнение с RapidMiner.",
+   "Больница: хранилище приёмов и диагнозов (анонимизированное), прогноз сезонной нагрузки; дашборд Power BI.",
+   "Хранилище вакансий в стиле hh.uz: ассоциации навыков, кластеры зарплат; ETL на IBM InfoSphere или SSIS.",
+   "Обращения my.gov.uz: хранилище услуг, прогноз срока исполнения и дашборд по регионам.",
+   "Автосалон: хранилище продаж, ценовые сегменты (K-means) и месячный прогноз; drill-down с кубом SSAS.",
+   "Сеть кафе и ресторанов: хранилище заказов, сочетания блюд меню (Apriori) и heatmap почасовой нагрузки.",
+   "Умная энергетика: хранилище показаний счётчиков, кластеры потребления и аномалии краж; Oracle + mining на Python."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценки (итоговый проект)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1615,7 +1615,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

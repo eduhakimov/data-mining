@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"ETL (Extract, Transform and Load)","d":"The process of extracting, modifying (cleaning, adapting, aggregating) and uploading to a repository. The transformation is done outside the repository on a separate server."},
-   {"t":"ELT","d":"The raw data is first uploaded to a repository (or data lake), and the transformation is performed by SQL in the repository itself."},
-   {"t":"Schema mapping","d":"Manba ustunlarini maqsad ustunlariga bog‘lash qoidalari: «summa_usd» → «summa_som» (× kurs), «sana (DD.MM.YYYY)» → «sana (ISO)»."},
-   {"t":"Mapping table","d":"Manbadagi kod yoki nomni yagona (master) identifikatorga bog‘lovchi jadval: «GURUCH LAZER 5 KG» → mahsulot_id = 17."},
-   {"t":"Diskretizatsiya (binning)","d":"Divide the continuous value into intervals: age → 1824, 2534... Equal width (equal interval) or equal frequency (the same number of entries in each interval)."},
-   {"t":"Pivot (spread to columns)","d":"Qator qiymatlarini ustunlarga aylantirish: oylar → «yan», «fev», «mar» ustunlari. SQL’da SUM(CASE WHEN …), pandas’da pivot_table."},
-   {"t":"Incremental loading and UPSERT","d":"Load only the new/changed rows each time, not all of them. UPSERT: INSERT if no key is specified, or UPDATE if it is (SQLite: INSERT ... ON CONFLICT DO UPDATE)."},
-   {"t":"Rejected log","d":"A table that is written because of rows that have not been validated. The source owner can edit and resubmit it."}
+   {"t":"ETL (Extract, Transform, Load)","d":"The process of extracting data from the sources, transforming it (cleaning, aligning, aggregating) and loading it into the warehouse. The transformation is performed outside the warehouse, on a separate server."},
+   {"t":"ELT","d":"The raw data is first loaded into the warehouse (or a data lake), and the transformation is performed with SQL inside the warehouse itself. Widespread in cloud warehouses (BigQuery, Snowflake) and with dbt."},
+   {"t":"Schema mapping","d":"Rules linking source columns to target columns: “summa_usd” → “summa_som” (× rate), “sana (DD.MM.YYYY)” → “sana (ISO)”."},
+   {"t":"Mapping table","d":"A table linking a code or name in the source to a single (master) identifier: “GURUCH LAZER 5 KG” → mahsulot_id = 17."},
+   {"t":"Discretization (binning)","d":"Splitting a continuous value into intervals: age → “18–24”, “25–34”… Equal width (the same interval) or equal frequency (the same number of records in each interval)."},
+   {"t":"Pivot (spreading into columns)","d":"Turning row values into columns: months → the columns “yan”, “fev”, “mar”. In SQL with SUM(CASE WHEN …), in pandas with pivot_table."},
+   {"t":"Incremental loading and UPSERT","d":"Loading only new or changed rows rather than everything each time. UPSERT: if the key is absent, INSERT; if present, UPDATE (SQLite: INSERT … ON CONFLICT DO UPDATE)."},
+   {"t":"Reject log","d":"A table where rows that fail validation are written together with the reason. The source owner can fix them and resend."}
   ]
   </script></div>
 </section>
@@ -692,10 +692,10 @@ code{color:var(--accent)}
     <figcaption>Figure 5.1. ETL and ELT: where is the transformation performed?</figcaption>
   </figure>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"In ELT, the transformation is done in a store, typically using SQL.","a":true,"e":"Cloud storage has a lot of computing power, so raw data is loaded first."},
-   {"s":"It's best to use a single, current exchange rate when converting dollar trades into soums.","a":false,"e":"Each transaction must be converted at the exchange rate on its date The exchange rate table JOINs by date."},
-   {"s":"In equal-frequency discretization, each interval receives approximately the same number of records.","a":true,"e":"Oraliq chegaralari kvantillar bo‘yicha tanlanadi; kengliklar har xil bo‘ladi."},
-   {"s":"In incremental loading, you have to delete and reload the entire table each time.","a":false,"e":"This is a full load. Incremental only new and changed rows (UPSERT, CDC)."}]
+  [{"s":"In ELT, the transformation is done inside the warehouse, usually with SQL.","a":true,"e":"Cloud warehouses have large computing power, so the raw data is loaded first."},
+   {"s":"When converting dollar sales into soum, it is right to use a single rate — today’s.","a":false,"e":"Each transaction must be converted at the rate on its own date — the rate table is JOINed by date."},
+   {"s":"In equal-frequency discretization each interval gets roughly the same number of records.","a":true,"e":"The interval boundaries are chosen by quantiles; the widths differ."},
+   {"s":"In incremental loading you have to delete the whole table and reload it every time.","a":false,"e":"That is a full load. Incremental means only new and changed rows (UPSERT, CDC)."}]
   </script></div>
 </section>
 
@@ -738,15 +738,15 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('a05-etl'); if(!w) return;
     var KURS={'2026-04-01':12650,'2026-04-02':12700,'2026-04-03':12720};
-    var MAP={'rice laser 5kg or':'Guruch 5kg','rice laser 5 kg or':'Guruch 5kg','rice 5kg':'Guruch 5kg','yog‘ 1l':'Yog‘ 1L','oil 1l':'Yog‘ 1L','yog‘ 1 l':'Yog‘ 1L'};
+    var MAP={'guruch lazer 5kg':'Guruch 5kg','guruch lazer 5 kg':'Guruch 5kg','rice 5kg':'Guruch 5kg','yog‘ 1l':'Yog‘ 1L','oil 1l':'Yog‘ 1L','yog‘ 1 l':'Yog‘ 1L'};
     var SRC=[
-      {m:'k',t:'kassa',sana:'01.04.2026',mah:'Rice Laser with 5kg',sum:78000,val:'UZS'},
+      {m:'k',t:'kassa',sana:'01.04.2026',mah:'Guruch Lazer 5kg',sum:78000,val:'UZS'},
       {m:'i',t:'internet',sana:'2026-04-01',mah:'Rice 5kg',sum:6.2,val:'USD'},
-      {m:'h',t:'hamkor',sana:'20260402',mah:'GURUCH LAZER 5 KG is',sum:1560000,val:'UZS'},
+      {m:'h',t:'hamkor',sana:'20260402',mah:'GURUCH LAZER 5 KG',sum:1560000,val:'UZS'},
       {m:'k',t:'kassa',sana:'02.04.2026',mah:'Yog‘ 1L',sum:21000,val:'UZS'},
       {m:'i',t:'internet',sana:'2026-04-02',mah:'Oil 1L',sum:1.7,val:'USD'},
       {m:'h',t:'hamkor',sana:'20260403',mah:'Yog‘ 1 L',sum:-420000,val:'UZS'},
-      {m:'k',t:'kassa',sana:'31.04.2026',mah:'Rice Laser with 5kg',sum:78000,val:'UZS'},
+      {m:'k',t:'kassa',sana:'31.04.2026',mah:'Guruch Lazer 5kg',sum:78000,val:'UZS'},
       {m:'i',t:'internet',sana:'2026-04-03',mah:'Rice 5kg',sum:12.4,val:'USD'},
       {m:'k',t:'kassa',sana:'03.04.2026',mah:'Yog‘ 1L',sum:42000,val:'UZS'}];
     var i=0, out=[], rej=0;
@@ -764,17 +764,17 @@ code{color:var(--accent)}
       w.querySelector('.a05-dw').innerHTML=out.map(function(o){ return rec(o.r,o.rej?'rej':'',o.txt); }).join('');
       var tot=out.filter(function(o){return !o.rej;}).reduce(function(a,o){return a+o.som;},0);
       var mah={}; out.forEach(function(o){ if(!o.rej) mah[o.mah]=1; });
-      w.querySelector('.a05-sum').innerHTML='Jami tushum: '+Math.round(tot).toLocaleString('ru-RU')+' so‘m<br><small style="color:var(--muted);font-weight:400">mahsulotlar: '+Object.keys(mah).length+' · rad etildi: '+rej+'</small>';
+      w.querySelector('.a05-sum').innerHTML='Jami tushum: '+Math.round(tot).toLocaleString('ru-RU')+' soum<br><small style="color:var(--muted);font-weight:400">products: '+Object.keys(mah).length+' · rejected: '+rej+'</small>';
     }
     function step(){
-      if(i>=SRC.length){ w.querySelector('.a05-log').textContent='All records have been reworked. To change the rules, click Restart'; return; }
+      if(i>=SRC.length){ w.querySelector('.a05-log').textContent='All records have been processed. Change the rules and press “Start over”.'; return; }
       var r=SRC[i], log=[], sana=r.sana, som=r.sum, mah=r.mah, why='';
       if(on('sana')){ sana=iso(r.sana); if(sana!==r.sana) log.push('sana '+r.sana+' → '+sana); }
-      if(r.val==='USD'){ if(on('val')){ var k=KURS[sana]; if(k){ som=r.sum*k; log.push(r.sum+' USD × '+k+' = '+Math.round(som)); } else log.push('kurs topilmadi'); } else log.push('USD added without conversion!'); }
+      if(r.val==='USD'){ if(on('val')){ var k=KURS[sana]; if(k){ som=r.sum*k; log.push(r.sum+' USD × '+k+' = '+Math.round(som)); } else log.push('rate not found'); } else log.push('USD was added without conversion!'); }
       if(on('map')){ var key=r.mah.toLowerCase(); if(MAP[key]){ mah=MAP[key]; log.push('«'+r.mah+'» → «'+mah+'»'); } }
-      if(on('vld')){ if(som<=0) why='summa ≤ 0'; else if(!okDate(sana)) why='sana noto‘g‘ri ('+sana+')'; }
-      w.querySelector('.a05-tr').innerHTML=rec(r,'cur',(log.join('<br>')||'o‘zgarishsiz')+(why?'<br><b style="color:#FB7185">RAD: '+why+'</b>':''));
-      w.querySelector('.a05-log').textContent=why?'The record was rejected returned to the source owner.':'Record uploaded to storage.';
+      if(on('vld')){ if(som<=0) why='summa ≤ 0'; else if(!okDate(sana)) why='wrong date ('+sana+')'; }
+      w.querySelector('.a05-tr').innerHTML=rec(r,'cur',(log.join('<br>')||'unchanged')+(why?'<br><b style="color:#FB7185">RAD: '+why+'</b>':''));
+      w.querySelector('.a05-log').textContent=why?'The record went into the reject table — it is returned to the source owner.':'The record was loaded into the warehouse.';
       if(why) rej++;
       out.push({r:r,rej:!!why,som:som,mah:mah,txt:sana+' · '+mah+' · '+Math.round(som).toLocaleString('ru-RU')+(why?' · '+why:'')});
       i++; render();
@@ -864,10 +864,10 @@ print(pv.reset_index().melt(id_vars="yosh_guruh", var_name="oy", value_name="sum
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"Sort dates as text","task":"<pre class=\"code\">SELECT s FROM t ORDER BY s;\n-- qiymatlar: '03.04.2026', '15.03.2026', '01.05.2025'</pre>","predict":{"q":"Which one comes first?","o":["01.05.2025","15.03.2026","03.04.2026"],"a":0},"result":"<code>01.05.2025, 03.04.2026, 15.03.2026</code>","why":"The text is sorted alphabetically: 01 &lt; «03» &lt; 15. Coincidentally, the first one turned out to be correct, but April 2026 is before March disordered.","more":"The ISO format (YYYY-MM-DD) is also correctly sorted as text so the date will always be stored in ISO."},
-   {"t":"INNER JOIN and no course date","task":"<p>onlayn: 4 ta savdo, kurs jadvalida 4-aprel kursi yo‘q (Namuna 1).</p><pre class=\"code\">SELECT COUNT(*) FROM onlayn o JOIN kurs k ON …;</pre>","predict":{"q":"Natija?","o":["4","3","0","Error"],"a":1},"result":"<code>3</code>","why":"The April 4th trade single INNER JOIN quietly dropped it.","more":"Compare the number of entries / exits / rejections at each ETL step (row count reconciliation)."},
-   {"t":"pd.cut chegarasi","task":"<pre class=\"code\">pd.cut([24, 25], bins=[17, 24, 34]).astype(str).tolist()</pre>","predict":{"q":"How far does 24 go?","o":["(17, 24]","(24, 34]","NaN","[17, 24)"],"a":0},"result":"<code>['(17, 24]', '(24, 34]']</code>","why":"pd.cut sukut bo‘yicha o‘ngdan yopiq (right=True) oraliqlar yasaydi: 24 birinchi oraliqqa kiradi.","more":"Chap tomondan yopiq kerak bo‘lsa — <code>right=False</code>."},
-   {"t":"UPSERT","task":"<pre class=\"code\">CREATE TABLE m(id INTEGER PRIMARY KEY, tel TEXT);\nINSERT INTO m VALUES (1, '901');\nINSERT INTO m VALUES (1, '902')\n  ON CONFLICT(id) DO UPDATE SET tel = excluded.tel;\nSELECT * FROM m;</pre>","predict":{"q":"Natija?","o":["1 | 902","1 | 901","Ikki qator","The UNIQUE constraint is wrong"],"a":0},"result":"<code>1 | 902</code>","why":"Kalit to‘qnashganda INSERT o‘rniga UPDATE bajarildi; <code>excluded</code> — kiritilmoqchi bo‘lgan qator.","more":"This is SCD 1 (overwrites the old value). Save history (SCD 2) in the next practice."}]
+  [{"t":"Sorting dates stored as text","task":"<pre class=\"code\">SELECT s FROM t ORDER BY s;\n-- values: '03.04.2026', '15.03.2026', '01.05.2025'</pre>","predict":{"q":"Which one comes out first?","o":["01.05.2025","15.03.2026","03.04.2026"],"a":0},"result":"<code>01.05.2025, 03.04.2026, 15.03.2026</code>","why":"Text is sorted character by character: “01” &lt; “03” &lt; “15”. By chance the first one came out right, but the April 2026 date stands before the March one — the order is broken.","more":"The ISO format (YYYY-MM-DD) sorts correctly even as text — that is why dates are always stored in ISO in the warehouse."},
+   {"t":"INNER JOIN and a date without a rate","task":"<p>onlayn: 4 sales, the rate table has no rate for 4 April (Sample 1).</p><pre class=\"code\">SELECT COUNT(*) FROM onlayn o JOIN kurs k ON …;</pre>","predict":{"q":"Natija?","o":["4","3","0","Error"],"a":1},"result":"<code>3</code>","why":"The sale on 4 April has no match — INNER JOIN silently dropped it. No error appeared at all!","more":"At every ETL stage, compare the “in / out / rejected” counts (row count reconciliation)."},
+   {"t":"pd.cut boundary","task":"<pre class=\"code\">pd.cut([24, 25], bins=[17, 24, 34]).astype(str).tolist()</pre>","predict":{"q":"Which interval does 24 fall into?","o":["(17, 24]","(24, 34]","NaN","[17, 24)"],"a":0},"result":"<code>['(17, 24]', '(24, 34]']</code>","why":"By default pd.cut creates right-closed intervals (right=True): 24 goes into the first interval.","more":"If you need left-closed ones, use <code>right=False</code>."},
+   {"t":"UPSERT","task":"<pre class=\"code\">CREATE TABLE m(id INTEGER PRIMARY KEY, tel TEXT);\nINSERT INTO m VALUES (1, '901');\nINSERT INTO m VALUES (1, '902')\n  ON CONFLICT(id) DO UPDATE SET tel = excluded.tel;\nSELECT * FROM m;</pre>","predict":{"q":"Natija?","o":["1 | 902","1 | 901","Two rows","UNIQUE constraint error"],"a":0},"result":"<code>1 | 902</code>","why":"When the key collided, an UPDATE was executed instead of an INSERT; <code>excluded</code> is the row that was about to be inserted.","more":"This is SCD type 1 (the old value is overwritten). Keeping history (SCD 2) comes in the next practical class."}]
   </script></div>
 </section>
 
@@ -1163,11 +1163,11 @@ for t, sabab in rad:
     <div><span class="e">:ik-bino:</span><b>Government statistics</b>Reports from the regions are combined through common classifiers (SOATO, OKED).</div>
   </div>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"What's the main difference between ELT and ETL?","o":["The transformation is done inside the warehouse, after loading","No extract step","Data will never be changed","Works only in NoSQL"],"a":0,"e":"In ELT, the raw data is first loaded and then transformed in SQL using the compute power of the repository."},
-   {"q":"What is used to link the same product names from different sources to a single product?","o":["Mapping table / master data","UNION","Diskretizatsiya","Pivot"],"a":0,"e":"Source name → master ID matching table"},
-   {"q":"What are the advantages of equal-frequency discretization?","o":["Even in complex data , there will be enough entries in each space","Spaces of the same width","Fastest to calculate","Boundaries are integers"],"a":0,"e":"Most of the equally wide narrow data falls into one range (Task 7: 7 1 1)."},
-   {"q":"<code>INSERT … ON CONFLICT(id) DO UPDATE SET tel = excluded.tel</code> nima qiladi?","o":["Updates the phone on an existing id, adds a new id","Always add a new row","The duplicate id also returns an error","Jadvalni tozalaydi"],"a":0,"e":"UPSERT is the primary means of incremental loading."},
-   {"q":"How is the exchange rate table used to convert dollar trades into soums?","o":["Each trade is JOINed with the exchange rate on its date","Last course to all trades","Average annual course","No course required"],"a":0,"e":"Otherwise, the historical record changes every day."}]
+  [{"q":"What is the main difference between ELT and ETL?","o":["Transformation happens inside the warehouse, after loading","There is no Extract stage","The data is never changed","It works only with NoSQL"],"a":0,"e":"In ELT the raw data is loaded first and then transformed in SQL using the warehouse’s computing power."},
+   {"q":"What is used to link the names of one product from different sources to a single product?","o":["A mapping table / master data","UNION","Diskretizatsiya","Pivot"],"a":0,"e":"A table matching the source name → master ID."},
+   {"q":"What is the advantage of equal-frequency discretization?","o":["Each interval has enough records even for skewed data","All intervals have the same width","It is the fastest to compute","The boundaries are whole numbers"],"a":0,"e":"With equal width, most of skewed data falls into one interval (task 7: 7 1 1)."},
+   {"q":"What does <code>INSERT … ON CONFLICT(id) DO UPDATE SET tel = excluded.tel</code> do?","o":["Updates the phone for an existing id and adds a new id","Always adds a new row","Raises an error on a duplicate id","Cleans the table"],"a":0,"e":"UPSERT is the main tool of incremental loading."},
+   {"q":"How is the rate table used when converting dollar sales into soum?","o":["Each sale is JOINed with the rate on its date","The latest rate is applied to all sales","The average annual rate","No rate is needed"],"a":0,"e":"Otherwise historical reports would “change” every day."}]
   </script></div>
 </section>
 
@@ -1189,18 +1189,18 @@ for t, sabab in rad:
   <h2>Independent work</h2>
   <p>Independent study topic from the course syllabus: <b>“Studying the stages and tools of the ETL (Extract, Transform, Load) process.”</b> (5 hours). According to your variant: (1) present the ETL stages as a diagram; (2) compare two industrial tools (for example, Apache Airflow, SSIS, Talend, Informatica, Pentaho, dbt, NiFi): architecture, licence, advantages and disadvantages; (3) write a mini-ETL in Python for the two sources in your variant: at least 3 transformation rules, validation and a log of rejected records; load the result into an SQLite warehouse.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Korzinka kassasi (DD.MM.YYYY, so‘m) + internet-do‘kon (ISO, USD) → kunlik savdo fakti.",
-   "Uzum Market orders + delivery service statuses → fact of order status",
-   "Pay and Click transactions (various JSON schemes) → single payment fact.",
-   "Tourniquets of the Tashkent metro (2 format) + directory of stations → hourly flow fact.",
-   "hh.uz va boshqa ish portali vakansiyalari (maosh matnda, valyutalar) → yagona vakansiyalar jadvali.",
-   "University: HEMIS grades + LMS test scores → student-faculty score is the fact.",
-   "Macro: supplier shipments (kg/box) + warehouse residues → fact of product movement.",
-   "Polyclinic: admissions + laboratory (various units mg/dL and mmol/L) → fact of patient visits.",
-   "Yandex Go and other taxi services trips (km/mile, soums/USD) → fact of trips.",
-   "my.gov.uz arizalari + vazirlik javoblari (turli sana formatlari) → xizmat ko‘rsatish fakti.",
-   "The weather: 3 stations (°C/°F, different time zones) → hourly temperature fact.",
-   "Library: ARM system + e-library downloads → the fact of using the book."]
+  ["Korzinka checkout (DD.MM.YYYY, soum) + online store (ISO, USD) → daily sales fact.",
+   "Uzum Market orders + delivery service statuses → order status fact.",
+   "Payme and Click transactions (different JSON schemas) → a single payments fact.",
+   "Tashkent metro turnstiles (2 formats) + station directory → hourly passenger flow fact.",
+   "Vacancies from hh.uz and another job portal (salary in text, currencies) → a single vacancy table.",
+   "University: HEMIS grades + LMS test results → student–course results fact.",
+   "Makro: supplier waybills (kg/box) + warehouse stock → goods movement fact.",
+   "Outpatient clinic: appointments + laboratory (different units mg/dL and mmol/L) → patient visits fact.",
+   "Trips of Yandex Go and another taxi service (km/mile, soum/USD) → trips fact.",
+   "my.gov.uz applications + ministry replies (different date formats) → service delivery fact.",
+   "Weather: 3 stations (°C/°F, different time zones) → hourly temperature fact.",
+   "Library: library information system + e-library downloads → book usage fact."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1543,7 +1543,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

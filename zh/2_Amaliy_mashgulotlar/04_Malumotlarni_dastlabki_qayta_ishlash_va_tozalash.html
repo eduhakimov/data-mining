@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/04_Malumotlarni_dastlabki_qayta_ishlash_va_tozalash.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/04_Malumotlarni_dastlabki_qayta_ishlash_va_tozalash.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/04_Malumotlarni_dastlabki_qayta_ishlash_va_tozalash.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/04_Malumotlarni_dastlabki_qayta_ishlash_va_tozalash.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/04_Malumotlarni_dastlabki_qayta_ishlash_va_tozalash.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A04", "kind": "amaliy", "num": 4, "prog": "dwdm", "title": "数据预处理与清洗", "lead": "矿井里出来的矿石还不是黄金：里面混着泥土、石块和“愚人金”（黄铁矿）。数据也一样——重复的客户，同一个电话号码分别写成 <code>+998 90 123-45-67</code> 和 <code>901234567</code>，空白的分数，250 岁的学生，还有价值 20 亿的“咖啡”。今天你将学习<b>清洗</b>数据：重复值、缺失值、异常值、归一化和编码——用 SQL 也用 Python。", "duration": "2 个学时（80 分钟）", "goals": ["通过规范化找出并删除明显的和“隐藏的”（格式不同的）重复记录", "有理有据地在删除空值与用平均值/中位数/众数或按组填充之间做出选择", "用IQR（Tukey围栏）和z分数方法识别异常，并决定删除、截断还是标记", "把文本值（城市名称、电话）统一为同一标准", "应用min-max和z分数归一化，以及one-hot编码和有序编码", "把清洗步骤组装成一个可重复的流水线（pipeline）"], "plan": ["数据预处理与清洗"], "file": "04_Malumotlarni_dastlabki_qayta_ishlash_va_tozalash.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A04", "kind": "amaliy", "num": 4, "prog": "dwdm", "title": "数据预处理与清洗", "lead": "矿井里出来的矿石还不是黄金：里面混着泥土、石块和“愚人金”（黄铁矿）。数据也一样——重复的客户，同一个电话号码分别写成 <code>+998 90 123-45-67</code> 和 <code>901234567</code>，空白的分数，250 岁的学生，还有价值 20 亿的“咖啡”。今天你将学习<b>清洗</b>数据：重复值、缺失值、异常值、归一化和编码——用 SQL 也用 Python。", "duration": "2课时（80分钟）", "goals": ["通过规范化找出并删除明显的和“隐藏的”（格式不同的）重复记录", "有理有据地在删除空值与用平均值/中位数/众数或按组填充之间做出选择", "用IQR（Tukey围栏）和z分数方法识别异常，并决定删除、截断还是标记", "把文本值（城市名称、电话）统一为同一标准", "应用min-max和z分数归一化，以及one-hot编码和有序编码", "把清洗步骤组装成一个可重复的流水线（pipeline）"], "plan": ["数据预处理与清洗"], "file": "04_Malumotlarni_dastlabki_qayta_ishlash_va_tozalash.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
@@ -649,13 +649,13 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"重复记录（duplicate）","d":"Bir obyektni ifodalovchi bir nechta qator. Aniq takror — barcha ustunlar bir xil; yashirin takror — format farqi tufayli («+998 90 123 45 67» va «901234567»)."},
+   {"t":"重复记录（duplicate）","d":"表示同一对象的多行记录。完全重复——所有列都相同；隐性重复——由于格式不同（“+998 90 123 45 67”和“901234567”）。"},
    {"t":"空值（missing value）","d":"NULL / NaN。类型：MCAR（完全随机）、MAR（取决于其他列）、MNAR（取决于值本身——例如高收入者不填写收入）。"},
    {"t":"Imputatsiya","d":"用估计值填充空值：平均值、中位数、众数、按组取值、回归或k-NN。"},
-   {"t":"IQR与Tukey围栏","d":"IQR = Q3 − Q1. Pastki to‘siq Q1 − 1.5·IQR, yuqori to‘siq Q3 + 1.5·IQR. Ulardan tashqaridagi qiymatlar — ehtimoliy anomaliya."},
+   {"t":"IQR与Tukey围栏","d":"IQR = Q3 − Q1。下界 Q1 − 1.5·IQR，上界 Q3 + 1.5·IQR。超出界限的值可能是异常值。"},
    {"t":"缩尾处理（截断，clipping）","d":"对超出界限的值不删除，而是把它们设为界限本身。保留该行，限制其影响。"},
-   {"t":"Min-max normalizatsiya","d":"x' = (x − min) / (max − min) → [0, 1] oralig‘i. Anomaliyalarga sezgir: bitta katta qiymat qolganlarini 0 ga yaqin «siqib» qo‘yadi."},
-   {"t":"z-ball standartlashtirish","d":"x' = (x − x̄) / s → o‘rtacha 0, std 1. Masofaga asoslangan algoritmlar (k-NN, K-means, SVM) uchun zarur."},
+   {"t":"Min-max normalizatsiya","d":"x' = (x − min) / (max − min) → 区间 [0, 1]。对异常值敏感：一个很大的值会把其余值“挤”到接近 0。"},
+   {"t":"z 分数标准化","d":"x' = (x − x̄) / s → 均值 0，标准差 1。基于距离的算法（k-NN、K-means、SVM）必需。"},
    {"t":"独热编码","d":"把名义列转换为每个取值各一列的0/1列：城市 → 城市_Andijon、城市_Toshkent……在没有顺序的地方不会制造人为的顺序。"}
   ]
   </script></div>
@@ -684,9 +684,9 @@ code{color:var(--accent)}
     <tr><td>标记列 + 填充</td><td>“空缺”本身就是信息（MNAR）</td><td>列数增加</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"填充薪资列的空值时，平均值总是比中位数更好。","a":false,"e":"Maosh odatda o‘ngga qiyshiq; o‘rtacha yuqori maoshlar tomon siljiydi. Mediana ishonchliroq."},
+  [{"s":"填充薪资列的空值时，平均值总是比中位数更好。","a":false,"e":"薪资通常右偏；均值会被高薪拉高。中位数更可靠。"},
    {"s":"异常总是错误，必须删除。","a":false,"e":"异常也可能是真实的罕见事件（欺诈、VIP客户）。先查明原因。"},
-   {"s":"min-max归一化之后所有值都在区间[0, 1]内。","a":true,"e":"Lekin faqat o‘qitish to‘plami uchun; yangi ma’lumotda min/max’dan tashqari qiymatlar chiqishi mumkin."},
+   {"s":"min-max归一化之后所有值都在区间[0, 1]内。","a":true,"e":"但仅对训练集成立；新数据中可能出现超出 min/max 的值。"},
    {"s":"用数字1、2、3给“城市”列编码，对k-NN来说是个好主意。","a":false,"e":"这会制造人为的顺序和距离（Andijon与Toshkent之间的“距离”为2）。名义列需要one-hot编码。"}]
   </script></div>
 </section>
@@ -826,10 +826,10 @@ print("\nOne-hot:\n", pd.get_dummies(toza["shahar"], prefix="sh", dtype=int).hea
     var m='iqr', cv=w.querySelector('canvas'), cx=cv.getContext('2d'), K=w.querySelector('.a04-k');
     function q(s,p){ var pos=(s.length-1)*p, lo=Math.floor(pos), hi=Math.ceil(pos); return s[lo]+(s[hi]-s[lo])*(pos-lo); }
     function stat(a){ var n=a.length, mu=a.reduce(function(x,y){return x+y;},0)/n, sd=Math.sqrt(a.reduce(function(x,y){return x+(y-mu)*(y-mu);},0)/(n-1)); var s=a.slice().sort(function(x,y){return x-y;}); return {mu:mu,sd:sd,med:q(s,.5),q1:q(s,.25),q3:q(s,.75),s:s}; }
-    function fmt(x){ return x>=1e6? (x/1e6).toFixed(2)+' mlrd' : x>=1000? (x/1000).toFixed(1)+' mln' : Math.round(x)+' ming'; }
+    function fmt(x){ return x>=1e6? (x/1e6).toFixed(2)+' mlrd' : x>=1000? (x/1000).toFixed(1)+' mln' : Math.round(x)+' 千'; }
     function draw(){
       var k=K.value/10; w.querySelector('.a04-kv').textContent=k.toFixed(1);
-      w.querySelector('.a04-kl').textContent=m==='iqr'?'k (IQR koeff.)':'|z| chegarasi';
+      w.querySelector('.a04-kl').textContent=m==='iqr'?'k (IQR koeff.)':'|z| 阈值';
       var d=base.slice(); if(w.querySelector('.a04-big').checked) d.push(2000000);
       var S=stat(d), lo, hi;
       if(m==='iqr'){ var iqr=S.q3-S.q1; lo=S.q1-k*iqr; hi=S.q3+k*iqr; } else { lo=S.mu-k*S.sd; hi=S.mu+k*S.sd; }
@@ -840,15 +840,15 @@ print("\nOne-hot:\n", pd.get_dummies(toza["shahar"], prefix="sh", dtype=int).hea
       function X(v){ return L+(Math.log10(Math.max(v,30))-mn)/(mx-mn)*(R-L); }
       cx.clearRect(0,0,W,H); cx.font='11px JetBrains Mono, monospace';
       cx.strokeStyle='rgba(200,190,168,.3)'; cx.fillStyle='#8C836F';
-      [30,100,300,1000,10000,100000,1000000].forEach(function(t){ var x=X(t); cx.beginPath(); cx.moveTo(x,20); cx.lineTo(x,H-28); cx.stroke(); cx.fillText(t>=1000000?(t/1e6)+' mlrd':t>=1000?(t/1000)+' mln':t+' ming',x-14,H-12); });
+      [30,100,300,1000,10000,100000,1000000].forEach(function(t){ var x=X(t); cx.beginPath(); cx.moveTo(x,20); cx.lineTo(x,H-28); cx.stroke(); cx.fillText(t>=1000000?(t/1e6)+' mlrd':t>=1000?(t/1000)+' mln':t+' 千',x-14,H-12); });
       cx.fillStyle='rgba(79,209,197,.12)'; cx.fillRect(X(Math.max(lo,30)),20,X(Math.max(hi,30))-X(Math.max(lo,30)),H-48);
       cx.strokeStyle='#4FD1C5'; cx.lineWidth=2; [lo,hi].forEach(function(v){ if(v>30){ cx.beginPath(); cx.moveTo(X(v),18); cx.lineTo(X(v),H-28); cx.stroke(); } });
       d.forEach(function(v,i){ var y=45+((i*37)%90); cx.beginPath(); cx.arc(X(v),y,5,0,7); cx.fillStyle=flag[i]?'#FB7185':'#F5B83D'; cx.fill(); });
       cx.fillStyle='#C8BEA8'; cx.fillText('对数轴，千苏姆', L, 13);
-      w.querySelector('.a04-st').innerHTML='<div>n<b>'+d.length+'</b></div><div>chegaralar<b>'+fmt(Math.max(lo,0))+' … '+fmt(hi)+'</b></div><div>anomaliyalar<b>'+nf+'</b></div><div>o‘rtacha (keyin)<b>'+fmt(A.mu)+'</b></div><div>mediana<b>'+fmt(A.med)+'</b></div><div>std (keyin)<b>'+fmt(A.sd)+'</b></div>';
+      w.querySelector('.a04-st').innerHTML='<div>n<b>'+d.length+'</b></div><div>界限<b>'+fmt(Math.max(lo,0))+' … '+fmt(hi)+'</b></div><div>异常值<b>'+nf+'</b></div><div>均值（之后）<b>'+fmt(A.mu)+'</b></div><div>mediana<b>'+fmt(A.med)+'</b></div><div>std（之后）<b>'+fmt(A.sd)+'</b></div>';
       var msg='';
       if(w.querySelector('.a04-big').checked && m==='z') msg='这条错误行把平均值和std撑得如此之大，以致z界限也大幅变宽：这就是“掩蔽”（masking）效应——大的异常会掩盖其他异常。而IQR依赖四分位数，对此有抵抗力。';
-      else if(m==='iqr') msg='IQR to‘siqlari kvartillarga asoslanadi — anomaliyalarning o‘zi chegarani deyarli siljitmaydi. Qiyshiq taqsimotlarda (to‘lov summalari) k = 1.5 ko‘p «yolg‘on» signal berishi mumkin — k = 3 «ekstremal» anomaliyalarni ajratadi.';
+      else if(m==='iqr') msg='IQR 界限基于四分位数——异常值本身几乎不会移动界限。在偏态分布（支付金额）中，k = 1.5 可能产生很多“假”警报——k = 3 则挑出“极端”异常值。';
       else msg='z分数方法假定分布接近正态。而支付金额是右偏的，所以小额永远不会被标记。';
       w.querySelector('.a04-msg').textContent=msg;
     }
@@ -860,10 +860,10 @@ print("\nOne-hot:\n", pd.get_dummies(toza["shahar"], prefix="sh", dtype=int).hea
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"与 NULL 比较","task":"<pre class=\"code\">SELECT COUNT(*) FROM talaba WHERE ball = NULL;</pre><p>Jadvalda 2 ta bali NULL talaba bor.</p>","predict":{"q":"Natija?","o":["2","0","错误","所有行的数量"],"a":1},"result":"<code>0</code>","why":"任何与NULL的比较都得到NULL（未知），而不是真。","more":"To‘g‘risi: <code>WHERE ball IS NULL</code>. pandas’da: <code>df[\"ball\"].isna()</code>."},
-   {"t":"用中位数填充","task":"<pre class=\"code\">import pandas as pd\ns = pd.Series([10, None, 30, 1000])\nprint(s.fillna(s.median()).tolist())</pre>","predict":{"q":"空位上会填入什么？","o":["30.0","346.67","10.0","0"],"a":0,"e":""},"result":"<code>[10.0, 30.0, 30.0, 1000.0]</code>","why":"Mediana [10, 30, 1000] → 30. O‘rtacha esa 346.67 bo‘lardi — 1000 ta’sirida.","more":"在偏态列中用中位数填充更安全。"},
-   {"t":"Min-max与异常","task":"<pre class=\"code\">x = [10, 20, 30, 40, 1000]\n# min-max dan keyin 40 qanday qiymat oladi?</pre>","predict":{"q":"Javob?","o":["≈ 0.03","0.8","1.0","0.04"],"a":0},"result":"<code>(40 − 10) / (1000 − 10) ≈ 0.0303</code>","why":"一个很大的值拉长了范围，把其余所有值都“挤”到0附近。","more":"先处理异常，或使用稳健缩放（基于中位数和IQR：<code>RobustScaler</code>）。"},
-   {"t":"drop_duplicates","task":"<pre class=\"code\">import pandas as pd\ndf = pd.DataFrame({\"fio\": [\"Aziz\", \"aziz \", \"Aziz\"]})\nprint(len(df.drop_duplicates()))</pre>","predict":{"q":"会剩下几行？","o":["1","2","3","0"],"a":1},"result":"<code>2</code>","why":"\"aziz \" boshqa satr (kichik harf va bo‘sh joy). Faqat aynan bir xil qatorlar o‘chiriladi.","more":"Avval normallashtiring: <code>df[\"fio\"].str.strip().str.lower()</code>, keyin takrorlarni o‘chiring."}]
+  [{"t":"与 NULL 比较","task":"<pre class=\"code\">SELECT COUNT(*) FROM talaba WHERE ball = NULL;</pre><p>表中有 2 名学生的分数为 NULL。</p>","predict":{"q":"Natija?","o":["2","0","错误","所有行的数量"],"a":1},"result":"<code>0</code>","why":"任何与NULL的比较都得到NULL（未知），而不是真。","more":"正确写法：<code>WHERE ball IS NULL</code>。pandas 中：<code>df[\"ball\"].isna()</code>。"},
+   {"t":"用中位数填充","task":"<pre class=\"code\">import pandas as pd\ns = pd.Series([10, None, 30, 1000])\nprint(s.fillna(s.median()).tolist())</pre>","predict":{"q":"空位上会填入什么？","o":["30.0","346.67","10.0","0"],"a":0,"e":""},"result":"<code>[10.0, 30.0, 30.0, 1000.0]</code>","why":"[10, 30, 1000] 的中位数 → 30。而均值会是 346.67——受 1000 的影响。","more":"在偏态列中用中位数填充更安全。"},
+   {"t":"Min-max与异常","task":"<pre class=\"code\">x = [10, 20, 30, 40, 1000]\n# min-max 缩放后 40 的值是多少？</pre>","predict":{"q":"答案是？","o":["≈ 0.03","0.8","1.0","0.04"],"a":0},"result":"<code>(40 − 10) / (1000 − 10) ≈ 0.0303</code>","why":"一个很大的值拉长了范围，把其余所有值都“挤”到0附近。","more":"先处理异常，或使用稳健缩放（基于中位数和IQR：<code>RobustScaler</code>）。"},
+   {"t":"drop_duplicates","task":"<pre class=\"code\">import pandas as pd\ndf = pd.DataFrame({\"fio\": [\"Aziz\", \"aziz \", \"Aziz\"]})\nprint(len(df.drop_duplicates()))</pre>","predict":{"q":"会剩下几行？","o":["1","2","3","0"],"a":1},"result":"<code>2</code>","why":"\"aziz \" 是另一个字符串（小写且带空格）。只删除完全相同的行。","more":"先做规范化：<code>df[\"fio\"].str.strip().str.lower()</code>，然后删除重复项。"}]
   </script></div>
 </section>
 
@@ -1150,11 +1150,11 @@ print(f"Takrorlar: {takror}, xato ball: {xato}, to‘ldirildi: {toldi}")
     <div><span class="e">:ik-karta:</span><b>支付系统</b>像把蒂因（tiyin）和苏姆弄混这类错误，可以用 IQR 和领域规则自动发现。</div>
   </div>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"Q1 = 80, Q3 = 100. k = 1.5 da yuqori to‘siq qancha?","o":["130","120","150","115"],"a":0,"e":"IQR = 20; 100 + 1.5·20 = 130."},
+  [{"q":"Q1 = 80，Q3 = 100。k = 1.5 时上界是多少？","o":["130","120","150","115"],"a":0,"e":"IQR = 20; 100 + 1.5·20 = 130."},
    {"q":"填充薪资列的空值，最合适的统计量是什么？","o":["Mediana","中等","Moda","Maksimum"],"a":0,"e":"薪资右偏，中位数对偏离值有抵抗力。"},
    {"q":"为什么归一化参数只从训练集获取？","o":["为了不让测试数据“泄漏”进模型","为了让计算更快","因为测试集很小","sklearn不允许其他做法"],"a":0,"e":"否则模型会提前“知道”测试集，评估会过于乐观（data leakage）。"},
-   {"q":"如果对“城市”列（12个取值）做one-hot编码，会得到多少列？","o":["12（或11，去掉一个）","1","2","24"],"a":0,"e":"Har bir qiymat — alohida ustun; chiziqli modellarda multikollinearlikdan qochish uchun bittasi tashlanishi mumkin (drop_first)."},
-   {"q":"缩尾处理（winsorization）做什么？","o":["把超出界限的值设为界限值","删除含异常的行","用平均值填充空值","Takrorlarni o‘chiradi"],"a":0,"e":"保留该行，但限制极端值的影响。"}]
+   {"q":"如果对“城市”列（12个取值）做one-hot编码，会得到多少列？","o":["12（或11，去掉一个）","1","2","24"],"a":0,"e":"每个取值单独成列；在线性模型中，为避免多重共线性可以丢弃其中一列（drop_first）。"},
+   {"q":"缩尾处理（winsorization）做什么？","o":["把超出界限的值设为界限值","删除含异常的行","用平均值填充空值","删除重复项"],"a":0,"e":"保留该行，但限制极端值的影响。"}]
   </script></div>
 </section>
 
@@ -1178,14 +1178,14 @@ print(f"Takrorlar: {takror}, xato ball: {xato}, to‘ldirildi: {toldi}")
   <div class="w-variant" data-title="个人任务"><script type="application/json">
   ["Payme支付：提亚恩/苏姆混淆、重复交易、银行卡号格式。",
    "Korzinka客户数据库：电话格式、城市名称、空的出生日期。",
-   "Universitet kontingenti: F.I.Sh. registri, fakultet nomlari, 0–100 dan tashqari ballar.",
-   "hh.uz vakansiyalari: maosh «dan-gacha» matnda, valyutalar (so‘m/USD), bo‘sh tajriba.",
+   "大学在校生数据：姓名登记、院系名称、超出 0–100 的分数。",
+   "hh.uz 职位：文本中写成“从–到”的薪资、币种（苏姆/USD）、空缺的经验要求。",
    "塔什干地铁：闸机读数——负值、传感器故障产生的零值、重复记录。",
    "Uzum Market订单：地址格式、配送时间（未来的日期）、重复订单。",
    "诊所就诊：年龄与出生日期矛盾、血压值异常。",
    "Makro仓库：计量单位（kg/g/件）、负库存、商品名称的不同写法。",
    "Yandex Go行程：GPS跳变（1000公里的行程）、价格为零、重复行程。",
-   "my.gov.uz arizalari: viloyat nomlari (lotin/kirill), bo‘sh holatlar, muddat anomaliyalari.",
+   "my.gov.uz 申请：州名（拉丁字母/西里尔字母）、空状态、时限异常。",
    "气象站：温度传感器错误（−99）、空缺的小时、单位（°C/°F）。",
    "图书馆：ISBN格式、作者姓名、归还日期早于借出日期。"]
   </script></div>
@@ -1384,7 +1384,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1398,7 +1398,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1419,7 +1419,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','记住快捷键');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' 或 ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1530,7 +1530,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

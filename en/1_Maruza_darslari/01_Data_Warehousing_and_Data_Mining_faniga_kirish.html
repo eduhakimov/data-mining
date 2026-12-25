@@ -785,19 +785,19 @@ ORDER BY tushum DESC;
       {id:104,mijoz:'M5',shahar:'Tashkent',kat:'Oziq-ovqat',summa:64000,manba:'ilova'},
       {id:105,mijoz:'M9',shahar:'',kat:'Kiyim',summa:230000,manba:'sayt'},
       {id:106,mijoz:'M3',shahar:'Andijon',kat:'Elektronika',summa:1250000,manba:'sayt'},
-      {id:107,mijoz:'M4',shahar:'Samarqand',kat:'Oziq-ovqat',summa:-50000,manba:'ilova'},
+      {id:107,mijoz:'M4',shahar:'Samarkand',kat:'Oziq-ovqat',summa:-50000,manba:'ilova'},
       {id:108,mijoz:'M1',shahar:'Toshkent',kat:'Elektronika',summa:310000,manba:'ilova'},
       {id:109,mijoz:'M6',shahar:'Andijon',kat:'Kiyim',summa:99000,manba:'ilova'},
-      {id:110,mijoz:'M8',shahar:'Samarqand',kat:'Elektronika',summa:560000,manba:'sayt'}
+      {id:110,mijoz:'M8',shahar:'Samarkand',kat:'Elektronika',summa:560000,manba:'sayt'}
     ];
-    var mijozShahar={M9:'Samarqand'};
+    var mijozShahar={M9:'Samarkand'};
     var yosh={M1:'18-24',M2:'25-34',M3:'25-34',M4:'35-44',M5:'18-24',M6:'35-44',M7:'18-24',M8:'25-34',M9:'18-24'};
     function norm(s){s=(s||'').trim().toLowerCase(); if(s==='tashkent'||s==='toshkent') return 'Toshkent'; return s? s.charAt(0).toUpperCase()+s.slice(1):'';}
     var B=[
-      {n:'0. Xom ma’lumot',d:'10 orders from two sources (app and website). Things that stand out: <b>duplicate</b> records (101 and 103), city names <b>written differently</b>, an <b>empty</b> city and a <b>negative</b> amount.'},
-      {n:'1. Tozalash',d:'Cleaning: takror yozuv (103) va mantiqan imkonsiz qator (107: summa &lt; 0) olib tashlanadi; shahar nomlari bir xil yozuvga keltiriladi (trim + yagona lug‘at).'},
-      {n:'2. Integratsiya',d:'Integration: we merge with customer data from the CRM database (JOIN). The empty city of order 105 was filled in from the customer profile, and an <b>age group</b> was added to every row.'},
-      {n:'3. Tanlash',d:'Selection: the goal of the analysis is "which category sells most in which region". Unneeded columns (id, customer, source) are dropped — less noise, faster computation.'},
+      {n:'0. Raw data',d:'10 orders from two sources (app and website). Things that stand out: <b>duplicate</b> records (101 and 103), city names <b>written differently</b>, an <b>empty</b> city and a <b>negative</b> amount.'},
+      {n:'1. Cleaning',d:'Cleaning: the duplicate record (103) and the logically impossible row (107: amount &lt; 0) are removed; city names are brought to a single spelling (trim + one dictionary).'},
+      {n:'2. Integratsiya',d:'Integration: we combine the data with customer information from the CRM database (JOIN). The empty city of order 105 was filled from the customer profile, and an <b>age group</b> was added to every row.'},
+      {n:'3. Selection',d:'Selection: the goal of the analysis is "which category sells most in which region". Unneeded columns (id, customer, source) are dropped — less noise, faster computation.'},
       {n:'4. Transformatsiya',d:'Transformation: rows are aggregated by city × category (SUM) and the share (%) is calculated. This is a small form of roll-up in OLAP.'},
       {n:'5. Data Mining',d:'Mining: the algorithm (here, a simple rule search) finds the dominant category and its share for each city.'},
       {n:'6. Evaluation and presentation',d:'Evaluation &amp; presentation: is the discovered pattern useful and reliable? With little data (8 orders) it is a hypothesis, not yet a firm conclusion. The result is given in language the business understands.'}
@@ -813,8 +813,8 @@ ORDER BY tushum DESC;
       w.querySelector('thead').innerHTML='<tr>'+cols.map(function(c){return '<th>'+c+'</th>';}).join('')+'</tr>';
       w.querySelector('tbody').innerHTML=rows.map(function(r){var del=opt.del&&opt.del(r);
         return '<tr class="'+(del?'m01-del':'')+'">'+cols.map(function(c){var nw=opt.nw&&opt.nw(r,c);return '<td class="'+(nw?'m01-new':'')+'">'+fmt(r[c])+'</td>';}).join('')+'</tr>';}).join('');
-      w.querySelector('.m01-rows').textContent='Qatorlar: '+rows.filter(function(r){return !(opt.del&&opt.del(r));}).length;
-      w.querySelector('.m01-cols').textContent='Ustunlar: '+cols.length;}
+      w.querySelector('.m01-rows').textContent='Rows: '+rows.filter(function(r){return !(opt.del&&opt.del(r));}).length;
+      w.querySelector('.m01-cols').textContent='Columns: '+cols.length;}
     function draw(){
       [].forEach.call(steps.children,function(b,k){b.className='m01-st'+(k===i?' on':(k<i?' done':''));});
       w.querySelector('.m01-desc').innerHTML=B[i].d;
@@ -829,8 +829,8 @@ ORDER BY tushum DESC;
         var rows=Object.keys(best).map(function(s){return best[s];});
         table(['shahar','kat','summa','ulush'],rows,{nw:function(r,c){return c==='kat';}});
         g.hidden=false;
-        g.innerHTML=i===5?':ik-qidiruv: <b>Topilgan qonuniyat:</b> '+rows.map(function(r){return r.shahar+' — '+r.kat+' ('+r.ulush+')';}).join('; ')
-          :':ik-kubok: <b>Oltin (bilim):</b> Andijonda elektronika tushumning asosiy qismini beradi va 18–34 yoshli mijozlar ustun. <i>Tavsiya:</i> Andijon uchun quloqchin va smartfon aksiyasini sinab ko‘rish (A/B test). <br><small>Ogohlantirish: 8 ta yozuv — faqat gipoteza; real xulosa uchun ming-minglab buyurtma va statistik tekshiruv kerak.</small>';}
+        g.innerHTML=i===5?':ik-qidiruv: <b>Pattern found:</b> '+rows.map(function(r){return r.shahar+' — '+r.kat+' ('+r.ulush+')';}).join('; ')
+          :':ik-kubok: <b>Gold (knowledge):</b> In Andijan, electronics bring in most of the revenue and customers aged 18–34 predominate. <i>Recommendation:</i> test a headphone and smartphone promotion for Andijan (A/B test). <br><small>Warning: 8 records are only a hypothesis; a real conclusion needs thousands of orders and statistical testing.</small>';}
       w.querySelector('.m01-prev').disabled=i===0; w.querySelector('.m01-next').disabled=i===6;
     }
     w.querySelector('.m01-prev').onclick=function(){if(i>0){i--;draw();}};
@@ -1024,12 +1024,12 @@ A: 2 outgoing, 1 incoming</pre></div>
     var w=document.getElementById('m01-sort'); if(!w) return;
     var D=[
       ['Payme\'s "transactions" table: id, date, amount, card_type','s','Columns and types are defined in advance — a classic relational table.'],
-      ['Uzum API javobi: {"id":5001,"mijoz":{"ism":"Aziz"},"mahsulotlar":[…]}','y','JSON: there are keys, but the number of fields and the nesting vary.'],
-      ['Audio recording of a call to a call center','t','Nutq — tabiiy ma’lumot; tahlil uchun avval matnga o‘giriladi (speech-to-text).'],
+      ['Uzum API response: {"id":5001,"mijoz":{"ism":"Aziz"},"mahsulotlar":[…]}','y','JSON: there are keys, but the number of fields and the nesting vary.'],
+      ['Audio recording of a call to a call center','t','Speech is natural data; for analysis it is first converted into text (speech-to-text).'],
       ['Tashkent metro: turnstile counter every 5 minutes','m','A time series — the order of values matters; this is a complex data type.'],
       ['Nginx server logi: 10.0.0.5 - - [27/Nov/2026:10:01:22] "GET /pay HTTP/1.1" 200','y','A log line has its own format (IP, time, request, code) — it can be parsed with a regex.'],
-      ['Relationships of "who follows whom" among users on Telegram','m','Graf — tugunlar va qirralar; tahlil uchun graf algoritmlari kerak.'],
-      ['hh.uz’dagi vakansiyaning erkin matni','t','Text in natural language — it has no model in advance and is processed with NLP methods.'],
+      ['Relationships of "who follows whom" among users on Telegram','m','A graph is nodes and edges; analysing it requires graph algorithms.'],
+      ['free-form text of a vacancy on hh.uz','t','Text in natural language — it has no model in advance and is processed with NLP methods.'],
       ['An XML report submitted to the Tax Committee','y','XML is marked up with tags — semi-structured.'],
       ['Students\' grade book: talaba_id, fan, ball','s','A table with a rigid schema.'],
       ['GPS tracks of Yandex Go taxis (latitude, longitude, time)','m','Spatio-temporal data — a complex type.'],
@@ -1040,15 +1040,15 @@ A: 2 outgoing, 1 incoming</pre></div>
     var order,i,ok,lock;
     function start(){order=D.map(function(_,k){return k;}).sort(function(){return Math.random()-.5;});i=0;ok=0;lock=false;w.querySelector('.m01-again').hidden=true;show();}
     function show(){
-      w.querySelector('.m01-score').textContent='Namuna '+(i+1)+' / '+D.length+'   ·   to‘g‘ri: '+ok;
+      w.querySelector('.m01-score').textContent='Sample '+(i+1)+' / '+D.length+'   ·   correct: '+ok;
       w.querySelector('.m01-item').textContent=D[order[i]][0]; w.querySelector('.m01-fb').innerHTML='';lock=false;}
     [].forEach.call(w.querySelectorAll('[data-k]'),function(b){b.onclick=function(){
       if(lock||i>=D.length) return; lock=true; var d=D[order[i]], fb=w.querySelector('.m01-fb');
-      if(b.getAttribute('data-k')===d[1]){ok++;fb.innerHTML='<span style="color:var(--ok)">:ik-ok: To‘g‘ri!</span> '+d[2];}
-      else fb.innerHTML='<span style="color:var(--bad)">:ik-xato: Bu — «'+nom[d[1]]+'».</span> '+d[2];
+      if(b.getAttribute('data-k')===d[1]){ok++;fb.innerHTML='<span style="color:var(--ok)">:ik-ok: Correct!</span> '+d[2];}
+      else fb.innerHTML='<span style="color:var(--bad)">:ik-xato: This is — “'+nom[d[1]]+'».</span> '+d[2];
       setTimeout(function(){i++; if(i<D.length) show(); else {
         w.querySelector('.m01-score').textContent='Natija: '+ok+' / '+D.length;
-        w.querySelector('.m01-item').textContent=ok>=10?'Great! You sorted the ore like a professional geologist.':(ok>=7?'A good result. Review the types you got wrong in the table.':'1.4-jadvalni yana bir bor o‘qib, qaytadan urinib ko‘ring.');
+        w.querySelector('.m01-item').textContent=ok>=10?'Great! You sorted the ore like a professional geologist.':(ok>=7?'A good result. Review the types you got wrong in the table.':'Read Table 1.4 once more and try again.');
         w.querySelector('.m01-again').hidden=false;}},1600);
     };});
     w.querySelector('.m01-again').onclick=start; start();
@@ -1114,7 +1114,7 @@ ORDER BY tushum DESC;
     <div><span class="e">:ik-avtobus:</span><b>Tashkent metro</b>Turnstile logs are a time series: the hourly flow forecast affects train timetables.</div>
   </div>
   <div class="w-tf" data-title="True or false?"><script type="application/json">
-  [{"s":"In a star schema, measurable values (amount, quantity) are stored in dimension tables.","a":false,"e":"O‘lchanadigan qiymatlar — <b>fakt</b> jadvalida; o‘lchov jadvallari kontekstni (vaqt, joy, mahsulot) beradi."},
+  [{"s":"In a star schema, measurable values (amount, quantity) are stored in dimension tables.","a":false,"e":"Measurable values go in the <b>fact</b> table; dimension tables provide the context (time, place, product)."},
    {"s":"An XML tax report is semi-structured data.","a":true,"e":"Tags give the structure, but the schema is not a rigid table."},
    {"s":"\"How many passengers will there be tomorrow?\" is a descriptive analytics question.","a":false,"e":"A question about the future is <b>predictive</b> analytics."},
    {"s":"The relational model was proposed by E. Codd in 1970.","a":true,"e":"It became the foundation of OLTP and, later, of warehouses."},
@@ -1211,13 +1211,13 @@ print(f"Lider: {lider} ({jami[lider]})")
   <h2>Final test</h2>
   <div class="w-quiz" data-title="Final test for Lecture 1"><script type="application/json">
   [{"q":"According to Inmon's definition, in which row are the characteristics of a data warehouse given correctly?","o":["Subject-oriented, integrated, time-variant, non-volatile","Transactional, normalized, real-time, volatile","Distributed, encrypted, compressed, backed up","Relational, object, graph, document"],"a":0,"e":"Subject-oriented, integrated, time-variant, non-volatile."},
-   {"q":"In the KDD process, which stage comes IMMEDIATELY BEFORE the Data Mining stage?","o":["Transformatsiya","Baholash","Taqdimot","Ma’lumot yig‘ish"],"a":0,"e":"… selection → transformation → data mining → evaluation → presentation."},
-   {"q":"What is the main difference between Data Mining and an ordinary SQL query?","o":["It searches for previously unknown patterns","It works only on large tables","SQL ishlatmaydi","Its result is always a number"],"a":0,"e":"SQL aniq savolga javob beradi; mining esa yashirin, oldindan noma’lum pattern topadi."},
-   {"q":"Which table is at the center of a star schema?","o":["Fakt jadvali","O‘lchov jadvali","Staging jadvali","Metadata jadvali"],"a":0,"e":"The fact table stores the measures and the keys to the dimension tables."},
+   {"q":"In the KDD process, which stage comes IMMEDIATELY BEFORE the Data Mining stage?","o":["Transformatsiya","Evaluation","Presentation","Data collection"],"a":0,"e":"… selection → transformation → data mining → evaluation → presentation."},
+   {"q":"What is the main difference between Data Mining and an ordinary SQL query?","o":["It searches for previously unknown patterns","It works only on large tables","SQL ishlatmaydi","Its result is always a number"],"a":0,"e":"SQL answers a precise question; mining finds hidden patterns that were not known in advance."},
+   {"q":"Which table is at the center of a star schema?","o":["Fact table","Measurement table","Staging table","Metadata table"],"a":0,"e":"The fact table stores the measures and the keys to the dimension tables."},
    {"q":"Which type do server logs belong to?","o":["Semi-structured","Strukturali","Strukturasiz","Grafli"],"a":0,"e":"Log lines have their own format (time, IP, code), but it is not a rigid table."},
    {"q":"Which level of analytics does the question \"Why did the flow in the metro rise on Monday?\" correspond to?","o":["Diagnostik","Tavsifiy","Bashoratli","Tavsiyaviy"],"a":0,"e":"\"Why?\" — searching for causes, diagnostic analytics."},
-   {"q":"In which period did the relational data model appear?","o":["1970-yillar","1950-yillar","1990-yillar","2010s"],"a":0,"e":"E. Codd's paper — 1970."},
-   {"q":"What does the \"Variety\" characteristic of Big Data mean?","o":["The diversity of data (table, JSON, image, audio)","The speed of the data stream","Ma’lumotlar hajmi","Ma’lumot sifati"],"a":0,"e":"Variety — xilma-xillik."},
+   {"q":"In which period did the relational data model appear?","o":["1970s","1950s","1990s","2010s"],"a":0,"e":"E. Codd's paper — 1970."},
+   {"q":"What does the \"Variety\" characteristic of Big Data mean?","o":["The diversity of data (table, JSON, image, audio)","The speed of the data stream","Data volume","Data quality"],"a":0,"e":"Variety means diversity."},
    {"q":"What does \"time-variant\" mean in a warehouse?","o":["Historical data is stored for a long time with timestamps","Data is updated every second","Query speed depends on time","Data is deleted after a certain time"],"a":0,"e":"A warehouse keeps history: it answers the question \"how did it change?\"."},
    {"q":"What does the \"Garbage In, Garbage Out\" principle emphasize?","o":["Poor-quality input data gives poor-quality results","Old data must be deleted","The algorithm cleans the data by itself","The more data, the better"],"a":0,"e":"That is why cleaning and preparation are among the most time-consuming stages in KDD."}]
   </script></div>
@@ -1249,7 +1249,7 @@ print(f"Lider: {lider} ({jami[lider]})")
     <li>For the same organization, write one question for each of the 4 levels of analytics.</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment: a warehouse concept for an organization"><script type="application/json">
-  ["Uzum Market: orders, returns and courier delivery.","Korzinka supermarket chain: checkout receipts and warehouse stock.","Payme payment system: transactions and fraud signals.","Tashkent metro: turnstile logs and train movement.","Andijan State University: student scores, attendance and contract payments.","hh.uz: vakansiyalar, rezyumelar va arizalar.","my.gov.uz: davlat xizmatlariga murojaatlar va ularning holati.","Humo card processing: card operations and ATMs.","Makro supermarkets: suppliers and price changes.","A regional multi-specialty hospital: patient admissions and diagnoses (anonymized).","Yandex Go taxi service: trips, GPS tracks and ratings.","A mobile operator: calls, internet traffic and tariff changes."]
+  ["Uzum Market: orders, returns and courier delivery.","Korzinka supermarket chain: checkout receipts and warehouse stock.","Payme payment system: transactions and fraud signals.","Tashkent metro: turnstile logs and train movement.","Andijan State University: student scores, attendance and contract payments.","hh.uz: vacancies, résumés and applications.","my.gov.uz: requests for public services and their status.","Humo card processing: card operations and ATMs.","Makro supermarkets: suppliers and price changes.","A regional multi-specialty hospital: patient admissions and diagnoses (anonymized).","Yandex Go taxi service: trips, GPS tracks and ratings.","A mobile operator: calls, internet traffic and tariff changes."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1593,7 +1593,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

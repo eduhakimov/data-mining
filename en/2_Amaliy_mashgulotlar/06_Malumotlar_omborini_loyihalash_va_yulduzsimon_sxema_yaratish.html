@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"The star schema","d":"In the center, there is a single fact table and denormalized measure tables directly connected to it. The queries are simple: facts + one-layer JOINs."},
-   {"t":"Fakt jadvali","d":"Measurable events of a business process: number, sum, subtraction. Columns External keys to measurements and numerical indicators (measures)."},
-   {"t":"Table of dimensions","d":"Descriptive attributes that give context to facts: date (month, quarter, day of the week), store (city, format), product (category, brand)."},
-   {"t":"Donadorlik (grain)","d":"What a single row in the fact table means: the position of one product on the boundary. The lowest (atomistic) granularity is recommended from which any aggregate can be derived."},
-   {"t":"Surrogat kalit","d":"A meaningless integer key (1, 2, 3...) created in a repository that works independently of the source system's natural key (card number, SKU) even if the source is changed or history is stored."},
-   {"t":"Additive, semi-additive and non-additive","d":"Additiv (summa, soni) — har qanday o‘lchov bo‘yicha qo‘shiladi; yarim additiv (ombor qoldig‘i, hisob balansi) — vaqt bo‘yicha qo‘shilmaydi; noadditiv (narx, foiz) — umuman qo‘shilmaydi."},
-   {"t":"SCD (Slowly Changing Dimension)","d":"A slow variable measure. Type 1 overwrites the old value (no date). Type 2 is added alongside a new version line (valid_from, valid_to, current character) storing the date."},
-   {"t":"Schematic of snowflake","d":"Measurements are normalized: product → category → section in separate tables. Space is saved, but JOINs increase. Galaxy multiple fact table shares common measurements."}
+   {"t":"Star schema","d":"One fact table in the center and denormalized dimension tables linked directly to it. Queries are simple: the fact + single-level JOINs."},
+   {"t":"Fact table","d":"Measurable events of a business process: quantity, amount, discount. Its columns are foreign keys to the dimensions and numeric measures. The largest table."},
+   {"t":"Dimension table","d":"Descriptive attributes that give context to the facts: date (month, quarter, weekday), store (city, format), product (category, brand). Filtering and grouping happen here."},
+   {"t":"Grain","d":"What one row of the fact table means: “one product line on a receipt”. The lowest (atomic) grain is recommended — any aggregate can be obtained from it."},
+   {"t":"Surrogat kalit","d":"A meaningless integer key (1, 2, 3…) created inside the warehouse. It is independent of the source system’s natural key (card number, SKU) — it works even if the source changes and when history is kept."},
+   {"t":"Additive, semi-additive, non-additive","d":"Additive (amount, quantity) — summed over any dimension; semi-additive (stock level, account balance) — not summed over time; non-additive (price, percentage) — not summed at all."},
+   {"t":"SCD (Slowly Changing Dimension)","d":"A slowly changing dimension. Type 1 — the old value is overwritten (no history). Type 2 — a new version row is added (valid_from, valid_to, current flag) — history is kept."},
+   {"t":"Snowflake schema","d":"Dimensions are normalized: product → category → department are in separate tables. Space is saved, but there are more JOINs. Galaxy — several fact tables share common dimensions."}
   ]
   </script></div>
 </section>
@@ -689,10 +689,10 @@ code{color:var(--accent)}
   </figure>
   <div class="callout info"><span class="ct">Did you know?</span><p>The date dimension exists in almost every warehouse and is <b>generated in advance</b> (for example, ~15,000 rows for the years 2000–2040). It also stores flags that matter to the business, such as holidays (Navruz, Independence Day), the financial year and the days of Ramadan — they cannot be calculated from a date in SQL.</p></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"A fact table typically has many more rows than a measure table.","a":true,"e":"Millions of checks, but a few hundred stores and tens of thousands of products."},
-   {"s":"The cost of a product (unit price) is the total additive.","a":false,"e":"Narxlarni qo‘shish ma’nosiz (noadditiv). Additiv — summa = soni × narx."},
-   {"s":"It doesn't matter if a card number or SKU is used as the surrogate key.","a":false,"e":"Tabiiy kalitlar o‘zgarishi, qayta ishlatilishi, turli tizimlarda farqlanishi mumkin; SCD 2 da bitta karta uchun bir nechta versiya qatori bo‘ladi — ularni faqat surrogat kalit farqlaydi."},
-   {"s":"In a star chart, the measurement tables are typically denormalized.","a":true,"e":"In the category and brand product table itself, JOINs are low, and the query is simple."}]
+  [{"s":"A fact table usually has far more rows than the dimension tables.","a":true,"e":"Millions of receipts, but only a few hundred stores and tens of thousands of products."},
+   {"s":"Product price (unit price) is a fully additive measure.","a":false,"e":"Adding prices is meaningless (non-additive). The additive one is amount = quantity × price."},
+   {"s":"A card number or SKU can just as well serve as a surrogate key; it makes no difference.","a":false,"e":"Natural keys can change, be reused and differ between systems; with SCD 2 one card has several version rows — only the surrogate key tells them apart."},
+   {"s":"In a star schema the dimension tables are usually denormalized.","a":true,"e":"Category and brand are in the product table itself — few JOINs, a simple query."}]
   </script></div>
 </section>
 
@@ -723,9 +723,9 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('a06-sx'); if(!w) return;
     var T=['Fakt','dim_sana','dim_dokon','dim_mahsulot','dim_mijoz'];
-    var A=[['soni','Fakt','Event size, additive'],['summa','Fakt','Additiv ko‘rsatkich'],['chegirma_summa','Fakt','Additiv ko‘rsatkich'],['chek_id','Fakt','Degenerative measure: does not have its own table, stays in fact'],
-      ['sana','dim_sana',''],['oy_nomi','dim_sana','Sana atributi'],['hafta_kuni','dim_sana','Sana atributi'],['bayram_belgisi','dim_sana','Cannot be calculated from the date stored on a scale'],
-      ['dokon_nomi','dim_dokon',''],['shahar','dim_dokon','Store location (not the customer\'s city!)'],['dokon_maydoni_m2','dim_dokon','Number, but store property not included'],
+    var A=[['soni','Fakt','A measure of the event, additive'],['summa','Fakt','Additive measure'],['chegirma_summa','Fakt','Additive measure'],['chek_id','Fakt','Degenerate dimension: no table of its own, stays in the fact'],
+      ['sana','dim_sana',''],['oy_nomi','dim_sana','Sana atributi'],['hafta_kuni','dim_sana','Sana atributi'],['bayram_belgisi','dim_sana','It cannot be calculated from the date — it is stored in the dimension'],
+      ['dokon_nomi','dim_dokon',''],['shahar','dim_dokon','The store’s location (not the customer’s city!)'],['dokon_maydoni_m2','dim_dokon','A number, but a property of the store — it is not summed'],
       ['mahsulot_nomi','dim_mahsulot',''],['kategoriya','dim_mahsulot','Denormalized: in the product table'],['birlik_narxi','dim_mahsulot','Noadditiv; joriy narx — mahsulot atributi (sotuv narxi faktda summa orqali)'],
       ['mijoz_yosh_guruhi','dim_mijoz','Mijoz atributi']];
     var g=w.querySelector('.a06-g');
@@ -751,7 +751,7 @@ code{color:var(--accent)}
     w.querySelector('.a06-chk').addEventListener('click',function(){
       var sel=get(), ok=0, hints=[];
       g.querySelectorAll('.a06-a').forEach(function(d,i){ var good=sel[i]===A[i][1]; d.className='a06-a '+(good?'ok':'no'); if(good) ok++; else if(sel[i]&&A[i][2]) hints.push('<b>'+A[i][0]+'</b>: '+A[i][2]); });
-      var r=w.querySelector('.a06-res'); r.textContent=ok+' / '+A.length+' to‘g‘ri.'+(ok===A.length?' Wow, this is a Kimball-style star!':''); r.style.color=ok===A.length?'var(--ok)':'var(--warn)';
+      var r=w.querySelector('.a06-res'); r.textContent=ok+' / '+A.length+' correct.'+(ok===A.length?' Excellent — this is a Kimball-style star!':''); r.style.color=ok===A.length?'var(--ok)':'var(--warn)';
       w.querySelector('.a06-hint').innerHTML=hints.slice(0,4).join('<br>');
       draw(sel);
     });
@@ -862,10 +862,10 @@ FROM dim_mijoz WHERE karta = 'K-002';
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"NULL foreign key","task":"<p>Faktda 12 qator, ulardan 2 tasida <code>mijoz_key</code> NULL (kartasiz xarid).</p><pre class=\"code\">SELECT SUM(f.summa) FROM fakt_savdo f\nJOIN dim_mijoz m ON m.mijoz_key = f.mijoz_key;</pre>","predict":{"q":"Is the result equal to total revenue?","o":["Ha","No 2 rows drop out","Xato chiqadi","NULL qaytaradi"],"a":1},"result":"Tushum kamayadi","why":"NULL equals nothing INNER JOIN will discard purchases without a card.","more":"Shuning uchun «Noma’lum» qatori (mijoz_key = 0) yaratiladi va faktda NULL o‘rniga 0 yoziladi."},
-   {"t":"Grain aralashuvi","task":"<p>fakt_savdo ga chek qatorlaridan tashqari har kuni «kunlik jami» qatori ham yozildi (mahsulot_key = NULL).</p><pre class=\"code\">SELECT SUM(summa) FROM fakt_savdo;</pre>","predict":{"q":"Natija qanday?","o":["To‘g‘ri tushum","About 2 times as many","Taxminan yarmi","NULL"],"a":1},"result":"≈ 2 × haqiqiy tushum","why":"Each penny was counted twice: on the cheque line and in the daily total.","more":"A separate aggregate table (further practice: OLAP cube) if daily aggregates are needed ."},
-   {"t":"SCD 1 and date","task":"<p>Malikaning 3-apreldagi xaridi Andijonda bo‘lgan. 5-aprelda <code>UPDATE dim_mijoz SET shahar = 'Toshkent' WHERE karta = 'K-002'</code> bajarildi.</p>","predict":{"q":"Where does the April 3 purchase appear in the Customer city sales report?","o":["Andijon","Toshkent","Ikkalasida","Ko‘rinmaydi"],"a":1},"result":"<b>Toshkent</b>","why":"SCD 1 deletes the history: all old facts are transferred to the new value.","more":"If the date is important for analysis SCD 2"},
-   {"t":"Rekursiv CTE","task":"<pre class=\"code\">WITH RECURSIVE k(d) AS (\n  SELECT date('2026-02-26')\n  UNION ALL\n  SELECT date(d, '+1 day') FROM k WHERE d &lt; '2026-03-02'\n)\nSELECT COUNT(*) FROM k;</pre>","predict":{"q":"Nechta sana?","o":["4","5","6","7"],"a":1},"result":"<code>5</code>","why":"26, 27, 28-fevral (2026 — kabisa emas), 1 va 2-mart. date() funksiyasi oy oxirini o‘zi hisoblaydi.","more":"In this method , it is possible to generate the entire annual date size with a single query (Task 1)."}]
+  [{"t":"NULL foreign key","task":"<p>The fact table has 12 rows, in 2 of which <code>mijoz_key</code> is NULL (a purchase without a card).</p><pre class=\"code\">SELECT SUM(f.summa) FROM fakt_savdo f\nJOIN dim_mijoz m ON m.mijoz_key = f.mijoz_key;</pre>","predict":{"q":"Is the result equal to the total revenue?","o":["Ha","No — 2 rows drop out","An error occurs","It returns NULL"],"a":1},"result":"The revenue decreases","why":"NULL equals nothing — INNER JOIN drops the purchases without a card.","more":"That is why an “Unknown” row (mijoz_key = 0) is created and 0 is written in the fact instead of NULL."},
+   {"t":"Grain aralashuvi","task":"<p>Besides the receipt lines, a “daily total” row (mahsulot_key = NULL) was also written into fakt_savdo every day.</p><pre class=\"code\">SELECT SUM(summa) FROM fakt_savdo;</pre>","predict":{"q":"Natija qanday?","o":["The correct revenue","About 2 times more","About half","NULL"],"a":1},"result":"≈ 2 × actual revenue","why":"Every soum was counted twice: in the receipt line and in the daily total. One fact table — one grain!","more":"If daily aggregates are needed — a separate aggregate table (next practical class: the OLAP cube)."},
+   {"t":"SCD 1 and history","task":"<p>Malika’s purchase on 3 April was in Andijan. On 5 April <code>UPDATE dim_mijoz SET shahar = 'Toshkent' WHERE karta = 'K-002'</code> was executed.</p>","predict":{"q":"Where does the 3 April purchase appear in the “sales by customer city” report?","o":["Andijon","Tashkent","In both","It does not appear"],"a":1},"result":"<b>Toshkent</b>","why":"SCD 1 erases history: all old facts “move” to the new value.","more":"If history matters for the analysis — SCD 2."},
+   {"t":"Rekursiv CTE","task":"<pre class=\"code\">WITH RECURSIVE k(d) AS (\n  SELECT date('2026-02-26')\n  UNION ALL\n  SELECT date(d, '+1 day') FROM k WHERE d &lt; '2026-03-02'\n)\nSELECT COUNT(*) FROM k;</pre>","predict":{"q":"How many dates?","o":["4","5","6","7"],"a":1},"result":"<code>5</code>","why":"26, 27, 28 February (2026 is not a leap year), 1 and 2 March. The date() function works out the end of the month by itself.","more":"This way a whole year’s date dimension can be generated with a single query (task 1)."}]
   </script></div>
 </section>
 
@@ -1193,11 +1193,11 @@ ORDER BY s.oy, d.viloyat, k.nom;
     <div><span class="e">:ik-grafik:</span><b>Power BI / Tableau</b>BI tools “understand” a star model automatically: dimensions are filters, facts are charts.</div>
   </div>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"What's the right grain for a corn bargain?","o":["One product position in the cheque","Total daily of the store","Oylik hisobot","Mahsulot kategoriyasi"],"a":0,"e":"The lowest (atomic) level is from which any aggregate can be derived, and vice versa."},
-   {"q":"What is the value of Storage residual?","o":["Semi-additive (does not add up over time)","To‘liq additiv","Noadditiv","O‘lchov atributi"],"a":0,"e":"You can add by stores, but it doesn't make sense to add Monday and Tuesday leftovers."},
-   {"q":"What is the role of check_id in a fact table?","o":["Degenerativ o‘lchov","Additiv fakt","Surrogat kalit","SCD atributi"],"a":0,"e":"O‘z o‘lchov jadvali yo‘q identifikator; chek bo‘yicha guruhlash uchun faktda qoladi."},
-   {"q":"When a customer's city changes, the old shopping needs to stay in the old city.","o":["2-tur","1-tur","0-tur","Hech qaysi"],"a":0,"e":"Type 2: new version row, where old facts are linked to the old version."},
-   {"q":"What's the main difference between a snowflake diagram and a star?","o":["Measurements normalized (separated into additional tables)","There is no fact table","There are multiple fact tables","No surrogate keys can be used"],"a":0,"e":"Product → category → section Separate tables: less repeated, but more JOIN. galaxy with few facts about common dimensions."}]
+  [{"q":"Which grain is the most appropriate for Korzinka sales?","o":["One product line on a receipt","The store’s daily total","Monthly report","Mahsulot kategoriyasi"],"a":0,"e":"The lowest (atomic) level — any aggregate can be obtained from it, but not the other way round."},
+   {"q":"What kind of measure is “stock level”?","o":["Semi-additive (not summed over time)","Fully additive","Noadditiv","A dimension attribute"],"a":0,"e":"It can be summed across stores, but adding Monday’s and Tuesday’s stock levels is meaningless."},
+   {"q":"What role does chek_id play in the fact table?","o":["A degenerate dimension","Additive fact","Surrogat kalit","SCD atributi"],"a":0,"e":"An identifier with no dimension table of its own; it stays in the fact for grouping by receipt."},
+   {"q":"When a customer’s city changes, old purchases must stay in the old city. Which SCD type?","o":["2-tur","Type 1","0-tur","None of them"],"a":0,"e":"Type 2: a new version row, old facts stay linked to the old version."},
+   {"q":"What is the main difference between a snowflake schema and a star?","o":["Dimensions are normalized (split into additional tables)","There is no fact table","There are several fact tables","Surrogate keys are not used"],"a":0,"e":"Product → category → department in separate tables: less repetition, but more JOINs. Several facts with shared dimensions — a galaxy."}]
   </script></div>
 </section>
 
@@ -1219,18 +1219,18 @@ ORDER BY s.oy, d.viloyat, k.nom;
   <h2>Independent work</h2>
   <p>Independent study topic from the course syllabus: <b>“Developing a star (Star schema) model for data warehouse design.”</b> (5 hours). According to your variant: (1) carry out Kimball’s 4 steps in writing (process, grain, dimensions, facts); (2) draw the star schema diagram (at least 4 dimensions, each with at least 3 attributes); (3) create the tables in SQLite and load the dimensions and facts from a staging table (at least 20 rows); (4) write at least 4 analytical queries, one of which works with SCD 2.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Corzinka: retail trade (check position) date, shop, product, customer, share.",
-   "Grape Market: the date of orders (order position), the seller, the category, the customer area, the method of delivery.",
-   "Payment: payments (single transaction) date and time, merchant, type of service, card type, user.",
-   "Tashkent metro: passages (single turnstile) date, hour, stop (line), type of payment and category of passengers.",
-   "hh.uz: arizalar (vakansiyaga bitta ariza) — sana, vakansiya, kompaniya, nomzod, kanal.",
-   "The university: grades (student-subject-control) semester, student (SCD 2: group), subject, teacher, type of control.",
-   "Outpatient clinic: admissions (single admission) date, doctor, department, patient (SCD 2: address), group of the diagnosis.",
-   "Yandex Go: trips (single trip) date and time, driver (SCD 2: car), fare, district, method of payment.",
-   "Macro: warehouse movement (input/output) date, the warehouse, product, supplier, type of move.",
-   "Telecom (Ucell/Beeline): date of calls, subscriber (SCD 2: tariff), route and type of service.",
-   "my.gov.uz: davlat xizmatlari — ariza sanasi, xizmat, idora, hudud, natija.",
-   "Hotel: bookings date of entry, room type, country of the client, channel (Booking, site), rate."]
+  ["Korzinka: retail sales (receipt line) — date, store, product, customer, promotion.",
+   "Uzum Market: orders (order line) — date, seller, category, customer region, delivery method.",
+   "Payme: payments (one transaction) — date-time, merchant, service type, card type, user.",
+   "Tashkent metro: passages (one turnstile passage) — date, hour, station (line), payment type, passenger category.",
+   "hh.uz: applications (one application per vacancy) — date, vacancy, company, candidate, channel.",
+   "University: grades (student–course–assessment) — semester, student (SCD 2: group), course, teacher, assessment type.",
+   "Outpatient clinic: appointments (one appointment) — date, doctor, department, patient (SCD 2: address), diagnosis group.",
+   "Yandex Go: trips (one trip) — date-time, driver (SCD 2: car), tariff, district, payment method.",
+   "Makro: warehouse movement (in/out) — date, warehouse, product, supplier, movement type.",
+   "Telecom (Ucell/Beeline): calls — date, subscriber (SCD 2: tariff plan), direction, service type.",
+   "my.gov.uz: public services — application date, service, agency, region, result.",
+   "Hotel: bookings — check-in date, room type, guest country, channel (Booking, website), rate."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1573,7 +1573,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

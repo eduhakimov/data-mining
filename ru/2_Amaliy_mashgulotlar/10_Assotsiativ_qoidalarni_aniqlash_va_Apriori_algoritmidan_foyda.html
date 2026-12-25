@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"Tranzaksiya","d":"Одно пакет совокупность товаров, приобретенных вместе (чек, заказ, сеанс)."},
-   {"t":"Itemset (to‘plam)","d":"Mahsulotlar to‘plami. k ta elementli to‘plam — k-itemset: {non, sut} — 2-itemset."},
-   {"t":"Support","d":"To‘plam uchraydigan tranzaksiyalar ulushi: sup(X) = |{T : X ⊆ T}| / N. Ba’zan absolyut son (support count) sifatida beriladi."},
-   {"t":"Confidence","d":"Qoida X → Y ishonchliligi: conf = sup(X ∪ Y) / sup(X). X olinganda Y ham olinish ehtimoli."},
-   {"t":"Lift","d":"lift = conf(X → Y) / sup(Y). 1 dan katta — ijobiy bog‘lanish, 1 — mustaqil, 1 dan kichik — salbiy bog‘lanish."},
-   {"t":"Apriori xossasi","d":"Tez-tez uchraydigan to‘plamning har bir qism-to‘plami ham tez-tez uchraydi; kam uchraydiganning har bir ustki to‘plami ham kam uchraydi."},
-   {"t":"Сок и сливки","d":"Создание кандидата apriori: соединение пар с общими элементами k−2 в Lk−1 (join), затем удаление кандидатов с редкими частями-наборами (prune)."},
-   {"t":"Закрытое / максимальное множество","d":"Максимальный не имеет ни одного часто встречающегося верхнего набора. Максимальный закрытый часто."}
+   {"t":"Tranzaksiya","d":"Одна «корзина» — набор товаров, купленных вместе (чек, заказ, сессия)."},
+   {"t":"Набор (itemset)","d":"Набор товаров. Набор из k элементов — k-набор (k-itemset): {хлеб, молоко} — 2-набор."},
+   {"t":"Support","d":"Доля транзакций, в которых встречается набор: sup(X) = |{T : X ⊆ T}| / N. Иногда задаётся абсолютным числом (support count)."},
+   {"t":"Confidence","d":"Достоверность правила X → Y: conf = sup(X ∪ Y) / sup(X). Вероятность того, что при покупке X купят и Y."},
+   {"t":"Lift","d":"lift = conf(X → Y) / sup(Y). Больше 1 — положительная связь, 1 — независимость, меньше 1 — отрицательная связь."},
+   {"t":"Apriori xossasi","d":"Всякое подмножество частого набора тоже частое; всякое надмножество редкого тоже редкое."},
+   {"t":"Join и prune","d":"Генерация кандидатов в Apriori: объединить пары из Lₖ₋₁ с общими k−2 элементами (join), затем удалить кандидатов с редким подмножеством (prune)."},
+   {"t":"Замкнутый / максимальный набор","d":"Замкнутый — нет надмножества с такой же поддержкой. Максимальный — нет ни одного частого надмножества. Максимальные ⊆ замкнутые ⊆ частые."}
   ]
   </script></div>
 </section>
@@ -688,10 +688,10 @@ while L(k-1) bo‘sh emas:
 javob = L1 ∪ L2 ∪ ...</pre>
   <div class="callout warn"><span class="ct">Внимание</span><p>Высокая достоверность не всегда означает полезное правило. Если Y очень популярен (молоко есть в 80% чеков), почти любое правило X → молоко получит высокую достоверность. Поэтому правила дополнительно проверяют по <b>lift</b> (или leverage, conviction).</p></div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
-  [{"s":"sup({non, sut}) har doim sup({non}) dan katta emas.","a":true,"e":"Har bir {non, sut} ni o‘z ichiga olgan chek {non} ni ham o‘z ichiga oladi: sup(X ∪ Y) ≤ sup(X)."},
-   {"s":"conf(non → sut) = conf(sut → non).","a":false,"e":"Maxrajlar har xil: sup(non) va sup(sut). Lift esa simmetrik."},
-   {"s":"lift = 1 bo‘lsa, X va Y statistik mustaqil.","a":true,"e":"sup(X ∪ Y) = sup(X)·sup(Y) holati."},
-   {"s":"Приори прочитывает базу полностью один раз для каждого k.","a":true,"e":"Bu uning asosiy kamchiligi; FP-growth bazani faqat 2 marta o‘qiydi."}]
+  [{"s":"sup({хлеб, молоко}) никогда не больше sup({хлеб}).","a":true,"e":"Каждый чек, содержащий {хлеб, молоко}, содержит и {хлеб}: sup(X ∪ Y) ≤ sup(X)."},
+   {"s":"conf(non → sut) = conf(sut → non).","a":false,"e":"Знаменатели разные: sup(хлеб) и sup(молоко). А lift симметричен."},
+   {"s":"Если lift = 1, X и Y статистически независимы.","a":true,"e":"sup(X ∪ Y) = sup(X)·sup(Y) holati."},
+   {"s":"Apriori для каждого k один раз полностью читает базу.","a":true,"e":"Это его главный недостаток; FP-growth читает базу всего 2 раза."}]
   </script></div>
 </section>
 
@@ -740,24 +740,24 @@ javob = L1 ∪ L2 ∪ ...</pre>
     function cnt(m){var c=0;D.forEach(function(t){if((t&m)===m)c++;});return c;}
     var lv=[[],[],[],[],[],[]]; sets.forEach(function(m){lv[bits(m).length].push(m);});
     lv.forEach(function(arr,kk){arr.forEach(function(m,i){pos[m]=[(700/(arr.length+1))*(i+1), 30+(kk-1)*68];});});
-    function reset(){ st={}; k=1; L={}; scans=0; counted=0; lg.innerHTML='min_sup = '+s1.value+'. «Keyingi qadam»ni bosing: avval 1-elementli nomzodlar sanaladi.'; draw(); rules(); }
+    function reset(){ st={}; k=1; L={}; scans=0; counted=0; lg.innerHTML='min_sup = '+s1.value+'. Нажмите «Следующий шаг»: сначала подсчитываются 1-элементные кандидаты.'; draw(); rules(); }
     function step(){
       var ms=+s1.value, C=[];
       if(k>5) return false;
       if(k===1){ C=lv[1].slice(); }
       else {
         var prev=Object.keys(L).map(Number).filter(function(m){return bits(m).length===k-1;});
-        if(!prev.length){ lg.innerHTML+='<br>L'+(k-1)+' пустой алгоритм завершен.'; k=6; draw(); rules(); return false; }
+        if(!prev.length){ lg.innerHTML+='<br>L'+(k-1)+' пуст — алгоритм завершён.'; k=6; draw(); rules(); return false; }
         var joined={};
         prev.forEach(function(a){prev.forEach(function(b){ if(a<b){ var u=a|b; if(bits(u).length===k){ var ba=bits(a), bb=bits(b); if(ba.slice(0,k-2).join()===bb.slice(0,k-2).join()) joined[u]=1; } } });});
         var pr=0;
         Object.keys(joined).map(Number).forEach(function(c){ var ok=bits(c).every(function(i){return L[c&~(1<<i)];}); if(ok) C.push(c); else { st[c]='prune'; pr++; } });
-        lg.innerHTML+='<br>k='+k+': join → '+Object.keys(joined).length+' nomzod, prune → '+pr+' вырезано, считая '+C.length+' ta qoldi.';
-        if(!C.length){ k=6; lg.innerHTML+='<br>Не осталось кандидатов для подсчета алгоритм завершен.'; draw(); rules(); return false; }
+        lg.innerHTML+='<br>k='+k+': join → '+Object.keys(joined).length+' nomzod, prune → '+pr+' отсечено, на подсчёт осталось: '+C.length+' шт.';
+        if(!C.length){ k=6; lg.innerHTML+='<br>Кандидатов для подсчёта не осталось — алгоритм завершён.'; draw(); rules(); return false; }
       }
       scans++; var f=0;
       C.forEach(function(c){ counted++; var n=cnt(c); if(n>=ms){ st[c]='ok'; L[c]=n; f++; } else st[c]='bad'; });
-      lg.innerHTML+='<br>Baza '+scans+'-marta o‘qildi: '+C.length+' nomzod sanaldi, L'+k+' = '+f+' ta.';
+      lg.innerHTML+='<br>Baza '+scans+'-й проход по базе: '+C.length+' nomzod sanaldi, L'+k+' = '+f+' ta.';
       lg.scrollTop=lg.scrollHeight; k++; draw(); rules(); return true;
     }
     function lab(m){return bits(m).map(function(i){return Q[i];}).join(',');}
@@ -768,7 +768,7 @@ javob = L1 ∪ L2 ∪ ...</pre>
         var tx=s?'#14110C':'#8C836F';
         h+='<rect x="'+(p[0]-29)+'" y="'+(p[1]-12)+'" width="58" height="24" rx="7" fill="'+fill+'"'+(s==='prune'?' stroke-dasharray="3 2" stroke="#F4EEE2"':'')+'/>';
         h+='<text x="'+p[0]+'" y="'+(p[1]+4)+'" fill="'+tx+'" font-size="11" text-anchor="middle" font-family="JetBrains Mono,monospace">'+lab(m)+(s==='ok'||s==='bad'?':'+cnt(m):'')+'</text>'; });
-      h+='<text x="8" y="322" fill="#C8BEA8" font-size="12" font-family="JetBrains Mono,monospace">N=non S=sut T=tuxum C=choy Sh=shakar | sanalgan nomzodlar: '+counted+' / 31 | bazani o‘qish: '+scans+'</text>';
+      h+='<text x="8" y="322" fill="#C8BEA8" font-size="12" font-family="JetBrains Mono,monospace">N=хлеб S=молоко T=яйца C=чай Sh=сахар | подсчитано кандидатов: '+counted+' / 31 | чтений базы: '+scans+'</text>';
       svg.innerHTML=h;
     }
     function rules(){
@@ -778,9 +778,9 @@ javob = L1 ∪ L2 ∪ ...</pre>
         for(var x=1;x<z;x++){ if((x&z)===x && x!==z){ var y=z&~x, sx=cnt(x), sy=cnt(y), sz=cnt(z), c=sz/sx, li=c/(sy/D.length);
           if(c>=mc-1e-9) R.push([lab(x)+' → '+lab(y), sz/D.length, c, li]); } } });
       R.sort(function(a,b){return b[3]-a[3]||b[2]-a[2];});
-      w.querySelector('.a10-tab').innerHTML=!Object.keys(L).length?'<p style="color:var(--muted)">Правила часто создаются после того, как набор был найден.</p>':
-        '<div class="table-wrap"><table><thead><tr><th>Правило</th><th>поддержка</th><th>confidence (уверенность)</th><th>лифт</th></tr></thead><tbody>'+
-        (R.length?R.slice(0,14).map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1].toFixed(2)+'</td><td>'+r[2].toFixed(2)+'</td><td style="color:'+(r[3]>1.05?'var(--ok)':r[3]<0.95?'var(--bad)':'var(--text-2)')+'">'+r[3].toFixed(2)+'</td></tr>';}).join(''):'<tr><td colspan="4">Нет правил , прошедших через min_conf</td></tr>')+'</tbody></table></div>';
+      w.querySelector('.a10-tab').innerHTML=!Object.keys(L).length?'<p style="color:var(--muted)">Правила появятся после того, как будут найдены частые наборы.</p>':
+        '<div class="table-wrap"><table><thead><tr><th>Правило</th><th>support</th><th>confidence</th><th>lift</th></tr></thead><tbody>'+
+        (R.length?R.slice(0,14).map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1].toFixed(2)+'</td><td>'+r[2].toFixed(2)+'</td><td style="color:'+(r[3]>1.05?'var(--ok)':r[3]<0.95?'var(--bad)':'var(--text-2)')+'">'+r[3].toFixed(2)+'</td></tr>';}).join(''):'<tr><td colspan="4">Нет правил, прошедших min_conf</td></tr>')+'</tbody></table></div>';
     }
     w.querySelector('.a10-step').addEventListener('click',step);
     w.querySelector('.a10-all').addEventListener('click',function(){ var g=0; while(k<=5 && g++<6){ if(step()===false) break; } });
@@ -884,10 +884,10 @@ print("\nLift:\n", lift.round(2))
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
-  [{"t":"Chalg‘ituvchi qoida","task":"<p>sup(choy) = 0.6, sup(sut) = 0.8, sup({choy, sut}) = 0.5. Qoida: choy → sut.</p>","predict":{"q":"Полезно ли это правило?","o":["conf ≈ 0.83 yuqori, lekin lift ≈ 1.04 — deyarli mustaqil","conf 0.5 — foydasiz","lift 2 очень сильный","Hisoblab bo‘lmaydi"],"a":0},"result":"conf = 0.5/0.6 ≈ 0.83, lift = 0.83/0.8 ≈ <b>1.04</b>","why":"Sut deyarli har chekda bor; choy olgan-olmaganidan qat’i nazar sut ehtimoli 0.8. Choy uni deyarli oshirmaydi.","more":"Лифт &lt; 1 означает, что правило наоборот - отрицательная связь."},
-   {"t":"Prune","task":"<p>L2 = {choy,sut}, {choy,tuxum}, {non,sut}, {non,tuxum} (elementlar alifbo tartibida). Join ikkita nomzod beradi: {choy,sut,tuxum} va {non,sut,tuxum}.</p>","predict":{"q":"Сколько кандидатов остается на C3 после Пруни?","o":["0 ta","1 ta","2 ta","4 ta"],"a":0},"result":"<b>0 единиц</b> удаление обоих отсчетов","why":"Ikkala nomzodning ham qism-to‘plami {sut,tuxum} L2 da yo‘q, demak Apriori xossasiga ko‘ra ular kam uchraydi.","more":"Иногда даже не нужно читать алгоритм заканчивается."},
-   {"t":"Confidence assimetriyasi","task":"<p>cnt(non) = 7, cnt(tuxum) = 5, cnt({non, tuxum}) = 4.</p>","predict":{"q":"conf(tuxum → non) va conf(non → tuxum)?","o":["0.8 va 0.57","0.57 va 0.8","0.4 va 0.4","0.8 va 0.8"],"a":0},"result":"tuxum → non: 4/5 = <b>0.8</b>; non → tuxum: 4/7 ≈ <b>0.57</b>","why":"Промежуток - это число, стоящее перед седантом (слева).","more":"Lift esa ikkala yo‘nalishda bir xil: 0.4 / (0.7 · 0.5) ≈ 1.14."},
-   {"t":"Nomzodlar soni","task":"<p>В L1 есть 100 продуктов. Сколько кандидатов в C2 до Prune?</p>","predict":{"q":"Javob?","o":["4950","100","10000","9900"],"a":0},"result":"C(100, 2) = <b>4950</b>","why":"Har ikki tez-tez mahsulot juftligi — nomzod; C2 da prune hech narsani kesmaydi (barcha 1-qism-to‘plamlar L1 da).","more":"Shuning uchun Apriori’ning eng og‘ir bosqichi ko‘pincha k = 2."}]
+  [{"t":"Обманчивое правило","task":"<p>sup(choy) = 0.6, sup(sut) = 0.8, sup({choy, sut}) = 0.5. Qoida: choy → sut.</p>","predict":{"q":"Полезно ли это правило?","o":["conf ≈ 0.83 высокая, но lift ≈ 1.04 — почти независимы","conf 0.5 — бесполезно","lift 2 — очень сильная","Вычислить нельзя"],"a":0},"result":"conf = 0.5/0.6 ≈ 0.83, lift = 0.83/0.8 ≈ <b>1.04</b>","why":"Молоко есть почти в каждом чеке; взяли чай или нет, вероятность молока 0.8. Чай почти не повышает её.","more":"Если lift &lt; 1, правило, наоборот, показывает «отрицательную» связь."},
+   {"t":"Prune","task":"<p>L2 = {чай,молоко}, {чай,яйца}, {хлеб,молоко}, {хлеб,яйца} (элементы в алфавитном порядке). Join даёт двух кандидатов: {чай,молоко,яйца} и {хлеб,молоко,яйца}.</p>","predict":{"q":"Сколько кандидатов останется в C3 после prune?","o":["0 ta","1 ta","2 ta","4 ta"],"a":0},"result":"<b>0</b> — оба удаляются без подсчёта","why":"Подмножества {молоко,яйца} обоих кандидатов нет в L2, значит, по свойству Apriori они редкие.","more":"Базу даже читать не нужно — алгоритм на этом останавливается."},
+   {"t":"Confidence assimetriyasi","task":"<p>cnt(non) = 7, cnt(tuxum) = 5, cnt({non, tuxum}) = 4.</p>","predict":{"q":"conf(яйца → хлеб) и conf(хлеб → яйца)?","o":["0.8 и 0.57","0.57 и 0.8","0.4 и 0.4","0.8 и 0.8"],"a":0},"result":"tuxum → non: 4/5 = <b>0.8</b>; non → tuxum: 4/7 ≈ <b>0.57</b>","why":"В знаменателе стоит число антецедента (левой части).","more":"А lift одинаков в обе стороны: 0.4 / (0.7 · 0.5) ≈ 1.14."},
+   {"t":"Число кандидатов","task":"<p>В L1 100 товаров. Сколько кандидатов будет в C2 до prune?</p>","predict":{"q":"Ответ?","o":["4950","100","10000","9900"],"a":0},"result":"C(100, 2) = <b>4950</b>","why":"Каждая пара частых товаров — кандидат; в C2 prune ничего не отсекает (все 1-подмножества есть в L1).","more":"Поэтому самый тяжёлый этап Apriori часто k = 2."}]
   </script></div>
 </section>
 
@@ -1208,11 +1208,11 @@ for x in sorted(maks, key=lambda x: (-len(x), sorted(x))):
 <section class="sec" data-toc="Закрепление" data-sub="Упражнения">
   <h2>Закрепление</h2>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"1000 chekdan 200 tasida «non», 150 tasida «non va sut» bor. conf(non → sut) = ?","o":["0.75","0.15","0.2","1.33"],"a":0,"e":"150 / 200 = 0.75."},
-   {"q":"lift(X → Y) = 0.6 nimani bildiradi?","o":["Получается меньше Y , чем X (отрицательная зависимость)","Сильная положительная связь","Mustaqillik","Правило рассчитано неправильно"],"a":0,"e":"lift &lt; 1: sup(X ∪ Y) &lt; sup(X)·sup(Y)."},
-   {"q":"На каком этапе используется свойство apriori?","o":["Prune при выборе кандидатов перед подсчетом","Только для генерации правил","Bazani o‘qishda","Natijani saralashda"],"a":0,"e":"Кандидат с редким набором частей не учитывается."},
-   {"q":"Каким образом FP-growth превышает Apriori?","o":["Кандидат не создаст и дважды прочитает базу данных","Lift hisoblamaydi","Работает только с продуктом 2","SQL’siz ishlaydi"],"a":0,"e":"Построено префиксное дерево FP, из которого рекурсивно получаются наборы."},
-   {"q":"Какая семья наборов является наиболее компактной?","o":["Maksimal","Yopiq","Barcha tez-tez","Nomzodlar C₂"],"a":0,"e":"Maksimal ⊆ yopiq ⊆ tez-tez; lekin maksimallar supportlarni saqlamaydi."}]
+  [{"q":"Из 1000 чеков в 200 есть «хлеб», в 150 — «хлеб и молоко». conf(хлеб → молоко) = ?","o":["0.75","0.15","0.2","1.33"],"a":0,"e":"150 / 200 = 0.75."},
+   {"q":"Что означает lift(X → Y) = 0.6?","o":["При покупке X реже берут Y (отрицательная связь)","Сильная положительная связь","Mustaqillik","Правило вычислено неверно"],"a":0,"e":"lift &lt; 1: sup(X ∪ Y) &lt; sup(X)·sup(Y)."},
+   {"q":"На каком этапе используется свойство Apriori?","o":["Prune — отсечение кандидатов до их подсчёта","Только при генерации правил","При чтении базы","При сортировке результата"],"a":0,"e":"Кандидат с редким подмножеством не подсчитывается."},
+   {"q":"Чем FP-growth в основном превосходит Apriori?","o":["Не создаёт кандидатов и читает базу 2 раза","Lift hisoblamaydi","Работает только с 2-наборами","Работает без SQL"],"a":0,"e":"Строится FP-дерево (префиксное дерево), из которого наборы извлекаются рекурсивно."},
+   {"q":"Какое семейство наборов самое компактное?","o":["Maksimal","Yopiq","Все частые","Кандидаты C₂"],"a":0,"e":"Максимальные ⊆ замкнутые ⊆ частые; но максимальные не сохраняют поддержки."}]
   </script></div>
 </section>
 
@@ -1234,18 +1234,18 @@ for x in sorted(maks, key=lambda x: (-len(x), sorted(x))):
   <h2>Самостоятельная работа</h2>
   <p>Тема самостоятельной работы из программы дисциплины: <b>«Меры, применяемые в data mining: Support, Confidence, Lift. Outlier detection — выявление нестандартных данных.»</b> (5 часов). Согласно своему варианту составьте базу не менее чем из 30 транзакций (или возьмите из открытого набора); запустите Apriori, написанный вами; сравните в таблице количество правил при 2–3 значениях min_sup и min_conf; прокомментируйте топ-5 правил по lift. Вторая часть: предложите и продемонстрируйте способ выявления необычных корзин в транзакциях (например, очень большой чек или товары, которые никогда не берут вместе).</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Корзинковые чеки: продукты питания (не менее 12 наименований).",
-   "Заказы на Uzum Market: электронные аксессуары.",
-   "Университет: выборная комбинация предметов по выбору студентов.",
-   "Аптечные чеки: лекарства и витамины, которые можно купить вместе.",
-   "Оплата: совокупность услуг, за которые платит один пользователь в течение месяца.",
-   "Кинотеатр: продукты, которые можно приобрести за один визит (билет, попкорн, напитки...).",
-   "Библиотека: жанры книг, взятых одним учеником.",
-   "Oshxona/kafe: birga buyurtma qilinadigan taomlar (Evos, Oqtepa Lavash va h.k. uslubida).",
-   "Магазин одежды: коллективная одежда.",
-   "Веб-сайт: посещаемость в сеансе (web usage mining).",
-   "Медицинские карты (искусственные): сопутствующие симптомы.",
-   "Телеком: дополнительные услуги, к которым подключен абонент (пакеты интернета, SMS, роуминг)."]
+  ["Чеки Korzinka: продукты питания (не менее 12 товаров).",
+   "Заказы Uzum Market: аксессуары для электроники.",
+   "Университет: сочетания элективных дисциплин, выбранных студентами.",
+   "Чеки аптеки: лекарства и витамины, покупаемые вместе.",
+   "Payme: набор услуг, оплаченных одним пользователем за месяц.",
+   "Кинотеатр: товары, покупаемые за одно посещение (билет, попкорн, напиток...).",
+   "Библиотека: жанры книг, взятых одним читателем.",
+   "Столовая/кафе: блюда, заказываемые вместе (в стиле Evos, Oqtepa Lavash и т. п.).",
+   "Магазин одежды: виды одежды, покупаемые вместе.",
+   "Веб-сайт: страницы, просмотренные за одну сессию (web usage mining).",
+   "Медицинские карты (синтетические): симптомы, встречающиеся вместе.",
+   "Телеком: дополнительные услуги, подключённые абонентом (интернет-пакеты, SMS, роуминг)."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1477,7 +1477,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Запомните горячие клавиши');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' или ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1588,7 +1588,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

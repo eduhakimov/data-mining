@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/09_Malumotlarning_oxshashligi_assotsiatsiya_va_korrelyatsion_tah.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/1_Maruza_darslari/09_Malumotlarning_oxshashligi_assotsiatsiya_va_korrelyatsion_tah.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/1_Maruza_darslari/09_Malumotlarning_oxshashligi_assotsiatsiya_va_korrelyatsion_tah.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/1_Maruza_darslari/09_Malumotlarning_oxshashligi_assotsiatsiya_va_korrelyatsion_tah.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/09_Malumotlarning_oxshashligi_assotsiatsiya_va_korrelyatsion_tah.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "M09", "kind": "maruza", "num": 9, "prog": "dwdm", "title": "数据相似性、关联与相关性分析", "lead": "在 Uzum 上，智能手机一放进购物车，就会弹出“经常一起购买：手机壳、保护膜”。Korzinka 则把面包和牛奶分别放在商店两端。这些决策背后是<b>关联规则</b>：“买面包的人有 83% 也买牛奶”。本课中，你将学习寻找频繁项集、<b>Apriori</b> 算法（用纯 Python 实现）、support、confidence、lift 度量，并在交互式项集格和热力图上看到：看上去“很强”的规则实际上可能是<b>负相关</b>。", "duration": "2 个学时（80 分钟）", "goals": ["把项集（itemset）、support count、相对 support，以及频繁项集、闭项集和极大项集的概念应用到事务数据上", "手工和用代码计算关联规则的 support、confidence 和 lift", "基于 Apriori 性质（反单调性）逐步完成候选生成与剪枝", "用纯 Python 编写 Apriori 算法，并按 min_sup 和 min_conf 过滤规则", "借助 lift、χ² 和零不变（null-invariant）度量（all_confidence、Kulczynski、cosine）评估规则的真实相关性", "计算 Pearson 相关系数、Jaccard 和余弦相似度，并把相关矩阵解读为热力图"], "plan": ["频繁出现的元素集合（frequent itemsets）", "关联规则与Apriori算法", "相关性分析及其可视化表示"], "file": "09_Malumotlarning_oxshashligi_assotsiatsiya_va_korrelyatsion_tah.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M09", "kind": "maruza", "num": 9, "prog": "dwdm", "title": "数据相似性、关联与相关性分析", "lead": "在 Uzum 上，智能手机一放进购物车，就会弹出“经常一起购买：手机壳、保护膜”。Korzinka 则把面包和牛奶分别放在商店两端。这些决策背后是<b>关联规则</b>：“买面包的人有 83% 也买牛奶”。本课中，你将学习寻找频繁项集、<b>Apriori</b> 算法（用纯 Python 实现）、support、confidence、lift 度量，并在交互式项集格和热力图上看到：看上去“很强”的规则实际上可能是<b>负相关</b>。", "duration": "2课时（80分钟）", "goals": ["把项集（itemset）、support count、相对 support，以及频繁项集、闭项集和极大项集的概念应用到事务数据上", "手工和用代码计算关联规则的 support、confidence 和 lift", "基于 Apriori 性质（反单调性）逐步完成候选生成与剪枝", "用纯 Python 编写 Apriori 算法，并按 min_sup 和 min_conf 过滤规则", "借助 lift、χ² 和零不变（null-invariant）度量（all_confidence、Kulczynski、cosine）评估规则的真实相关性", "计算 Pearson 相关系数、Jaccard 和余弦相似度，并把相关矩阵解读为热力图"], "plan": ["频繁出现的元素集合（frequent itemsets）", "关联规则与Apriori算法", "相关性分析及其可视化表示"], "file": "09_Malumotlarning_oxshashligi_assotsiatsiya_va_korrelyatsion_tah.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
@@ -650,13 +650,13 @@ code{color:var(--accent)}
   <p class="lead-p">先试着自己回忆术语的含义，然后点击卡片核对。</p>
   <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
-   {"t":"Tranzaksiya (transaction)","d":"Bitta xarid hodisasidagi elementlar to‘plami: chek, savat, buyurtma. Masalan, T1 = {non, sut, tuxum}."},
-   {"t":"项集（itemset）","d":"Elementlarning istalgan to‘plami. k ta elementdan iborat bo‘lsa — k-itemset: {non, sut} — 2-itemset."},
-   {"t":"Support (qo‘llab-quvvatlash)","d":"To‘plamni o‘z ichiga olgan tranzaksiyalar soni (support count) yoki ulushi: sup(X) = |{T : X ⊆ T}| / N."},
+   {"t":"Tranzaksiya (transaction)","d":"一次购买事件中的项目集合：小票、购物篮、订单。例如 T1 = {面包, 牛奶, 鸡蛋}。"},
+   {"t":"项集（itemset）","d":"任意的项目集合。由 k 个项目组成的称为 k-项集：{面包, 牛奶} 是 2-项集。"},
+   {"t":"支持度（Support）","d":"包含该项集的事务数量（支持度计数）或占比：sup(X) = |{T : X ⊆ T}| / N。"},
    {"t":"频繁项集（frequent itemset）","d":"support 不低于 min_sup 阈值的项集。"},
-   {"t":"Assotsiatsiya qoidasi","d":"X → Y ko‘rinishidagi implikatsiya (X ∩ Y = ∅): «X olinsa, Y ham olinadi». Masalan, {smartfon} → {chexol}."},
-   {"t":"Confidence (ishonchlilik)","d":"conf(X → Y) = sup(X ∪ Y) / sup(X) — X bor tranzaksiyalarda Y ham uchrash ehtimoli P(Y | X)."},
-   {"t":"Lift","d":"lift(X → Y) = conf(X → Y) / sup(Y). 1 dan katta — musbat bog‘liqlik, 1 — mustaqil, 1 dan kichik — salbiy bog‘liqlik."},
+   {"t":"关联规则","d":"形如 X → Y 的蕴涵式（X ∩ Y = ∅）：“买了 X，也会买 Y”。例如 {智能手机} → {手机壳}。"},
+   {"t":"置信度（Confidence）","d":"conf(X → Y) = sup(X ∪ Y) / sup(X)——在含有 X 的事务中同时出现 Y 的概率 P(Y | X)。"},
+   {"t":"Lift","d":"lift(X → Y) = conf(X → Y) / sup(Y)。大于 1 表示正相关，等于 1 表示独立，小于 1 表示负相关。"},
    {"t":"Apriori xossasi","d":"频繁项集的每个子集也是频繁的。反过来：只要某个子集是非频繁的，该项集本身也是非频繁的。"},
    {"t":"闭项集与极大项集","d":"闭项集：没有任何超集与它的 support 相同。极大项集：没有任何超集是频繁的。极大 ⊆ 闭 ⊆ 频繁。"},
    {"t":"相关系数（Pearson r）","d":"衡量两个数值变量之间线性关系的度量：取值从 −1 到 +1。接近 0——没有线性关系。"}
@@ -742,8 +742,8 @@ code{color:var(--accent)}
       s.innerHTML=h;
       w.querySelector('.m09-lv').textContent=lv; w.querySelector('.m09-nc').textContent=nc; w.querySelector('.m09-np').textContent=np; w.querySelector('.m09-nf').textContent=nf;
       [].forEach.call(s.querySelectorAll('.nd'),function(g){ g.addEventListener('click',function(){ var x=byM[+g.dataset.m], st=status(x);
-        var txt=full(x)+': cheklar '+(x.tids.length?x.tids.map(function(t){return 'T'+t;}).join(', '):'yo‘q')+' → support count = '+x.sup+' ('+Math.round(100*x.sup/NT)+'%). ';
-        txt+= st==='f'?'Tez-tez uchraydi.': st==='i'?'候选已计数，但低于 min_sup。': st==='p'?'Apriori 不会对它计数：它的某个子集是非频繁的。':'这一层尚未查看。';
+        var txt=full(x)+'：小票 '+(x.tids.length?x.tids.map(function(t){return 'T'+t;}).join(', '):'否')+' → support count = '+x.sup+' ('+Math.round(100*x.sup/NT)+'%). ';
+        txt+= st==='f'?'频繁出现。': st==='i'?'候选已计数，但低于 min_sup。': st==='p'?'Apriori 不会对它计数：它的某个子集是非频繁的。':'这一层尚未查看。';
         w.querySelector('.info').textContent=txt; }); });
       rules();
     }
@@ -760,7 +760,7 @@ code{color:var(--accent)}
     }
     w.querySelector('.m09-ms').addEventListener('input',function(){ ms=+this.value; w.querySelector('.m09-msv').textContent=ms; draw(); });
     w.querySelector('.m09-mc').addEventListener('input',function(){ w.querySelector('.m09-mcv').textContent=this.value+'%'; rules(); });
-    w.querySelector('.m09-step').addEventListener('click',function(){ if(lv<5){ lv++; draw(); var f=sets.filter(function(x){return x.k===lv&&status(x)==='f';}).length; w.querySelector('.info').textContent='k = '+lv+': '+(f?f+'：找到的频繁 '+lv+'-to‘plam topildi.':'没有频繁项集——Apriori 到此停止。'); } });
+    w.querySelector('.m09-step').addEventListener('click',function(){ if(lv<5){ lv++; draw(); var f=sets.filter(function(x){return x.k===lv&&status(x)==='f';}).length; w.querySelector('.info').textContent='k = '+lv+': '+(f?f+'：找到的频繁 '+lv+'-项集已找到。':'没有频繁项集——Apriori 到此停止。'); } });
     w.querySelector('.m09-all').addEventListener('click',function(){ lv=5; draw(); });
     w.querySelector('.m09-rst').addEventListener('click',function(){ lv=0; draw(); w.querySelector('.info').textContent='请点击节点。'; });
     draw();
@@ -881,10 +881,10 @@ for l, s in barcha.items():
   </tbody></table></div>
 
   <div class="w-trials" data-title="计算并预测"><script type="application/json">
-  [{"t":"Confidence","task":"<p>9.1-jadval bo‘yicha {Choy} → {Shakar} qoidasining confidence’ini hisoblang.</p>","predict":{"q":"conf = ?","o":["50%","80%","100%","4/8"],"a":2},"result":"100%","why":"sup({Choy, Shakar}) = 4, sup({Choy}) = 4 → 4/4 = 1. Choy olgan har bir mijoz shakar ham olgan."},
-   {"t":"Lift","task":"<p>Shu qoida uchun lift’ni hisoblang. sup({Shakar}) = 5, N = 8.</p>","predict":{"q":"lift = ?","o":["0,63","1,0","1,6","5"],"a":2},"result":"1,6","why":"lift = 1 / (5/8) = 1,6 > 1 — musbat bog‘liqlik: choy olinganda shakar ehtimoli o‘rtachadan 1,6 marta yuqori."},
-   {"t":"Teskari qoida","task":"<p>{Shakar} → {Choy} qoidasi-chi?</p>","predict":{"q":"conf 和 lift 分别是多少？","o":["conf = 80%, lift = 1,6","conf = 100%, lift = 1,6","conf = 80%, lift = 1,25","conf = 50%, lift = 0,8"],"a":0},"result":"conf = 4/5 = 80%, lift = 1,6","why":"Confidence yo‘nalishga bog‘liq (asimmetrik), lift esa simmetrik: lift(X → Y) = lift(Y → X)."},
-   {"t":"Prune","task":"<p>min_sup = 3. L₂ = {NS, NC, NSh, SSh, STx, CSh} (N — Non, S — Sut, C — Choy, Sh — Shakar, Tx — Tuxum). Nomzod {Sut, Choy, Shakar}.</p>","predict":{"q":"Apriori 会对它计数吗？","o":["Ha","Yo‘q — {Sut, Choy} L₂ da yo‘q","Yo‘q — u 3 elementli","会，但只计一次"],"a":1},"result":"Kesiladi","why":"{Sut, Choy} ning support’i 2 < 3, demak u siyrak. Apriori xossasiga ko‘ra uning ustki to‘plami ham siyrak — ma’lumotni o‘qimasdan tashlanadi."}]
+  [{"t":"Confidence","task":"<p>根据表9.1计算规则 {茶} → {糖} 的置信度。</p>","predict":{"q":"conf = ?","o":["50%","80%","100%","4/8"],"a":2},"result":"100%","why":"sup({茶, 糖}) = 4，sup({茶}) = 4 → 4/4 = 1。每位买茶的顾客也买了糖。"},
+   {"t":"Lift","task":"<p>计算该规则的提升度（lift）。sup({糖}) = 5，N = 8。</p>","predict":{"q":"lift = ?","o":["0,63","1,0","1,6","5"],"a":2},"result":"1,6","why":"lift = 1 / (5/8) = 1.6 > 1——正相关：买茶时买糖的概率是平均水平的 1.6 倍。"},
+   {"t":"反向规则","task":"<p>{Shakar} → {Choy} qoidasi-chi?</p>","predict":{"q":"conf 和 lift 分别是多少？","o":["conf = 80%, lift = 1,6","conf = 100%, lift = 1,6","conf = 80%, lift = 1,25","conf = 50%, lift = 0,8"],"a":0},"result":"conf = 4/5 = 80%, lift = 1,6","why":"置信度与方向有关（不对称），而提升度是对称的：lift(X → Y) = lift(Y → X)。"},
+   {"t":"Prune","task":"<p>min_sup = 3. L₂ = {NS, NC, NSh, SSh, STx, CSh} (N — Non, S — Sut, C — Choy, Sh — Shakar, Tx — Tuxum). Nomzod {Sut, Choy, Shakar}.</p>","predict":{"q":"Apriori 会对它计数吗？","o":["Ha","否——{牛奶, 茶} 不在 L₂ 中","否——它有 3 个项","是，但只有一次"],"a":1},"result":"Kesiladi","why":"{牛奶, 茶} 的支持度为 2 < 3，因此是非频繁项集。根据 Apriori 性质，其超集也是非频繁的——无需读取数据即可丢弃。"}]
   </script></div>
   <div class="w-order" data-title="请把 Apriori 的步骤排好顺序"><script type="application/json">
   ["统计每个项目的 support，得到 L₁","通过连接 L₁ ⋈ L₁ 生成候选 C₂","剪掉含非频繁子集的候选（prune）","读取数据，统计候选的 support，得到 L₂","逐层重复，直到 L_k 为空","按 min_conf 从频繁项集生成规则"]
@@ -973,7 +973,7 @@ print(f"IR (nomutanosiblik) = {abs(sa - sb) / (sa + sb - ab):.3f}")
     var w=document.getElementById('m09-heat'); if(!w) return;
     var seed=42; function rnd(){ seed=(seed*1103515245+12345)%2147483648; return seed/2147483648; }
     function gauss(){ var u=rnd()||1e-9, v=rnd(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
-    var V=['Yosh','Ilova, daq','Buyurtma','O‘rt. chek','Chegirma %','Qaytarish'];
+    var V=['年龄','应用，分钟','Buyurtma','平均客单价','折扣 %','退货'];
     var base=[], n=80;
     for(var i=0;i<n;i++){ var age=18+Math.round(rnd()*42); var app=Math.max(3,60-0.8*age+gauss()*9); var ord=Math.max(0,Math.round(1+app*0.12+gauss()*1.6));
       var chk=Math.max(40,90+age*4.2+gauss()*45); var disc=Math.max(0,Math.min(95,70-chk*0.18+gauss()*10)); var ret=Math.max(0,Math.round(ord*0.12+gauss()*0.8));
@@ -1006,8 +1006,8 @@ print(f"IR (nomutanosiblik) = {abs(sa - sb) / (sa + sb - ab):.3f}")
       var b=sxx?sxy/sxx:0, a=my-b*mx; h+='<line x1="'+X(mnx)+'" y1="'+Y(a+b*mnx)+'" x2="'+X(mxx)+'" y2="'+Y(a+b*mxx)+'" stroke="#4FD1C5" stroke-width="2"/>';
       h+='<text x="190" y="290" text-anchor="middle" font-family="Work Sans" font-size="11" fill="#C8BEA8">'+V[j]+'</text><text transform="translate(14,140) rotate(-90)" text-anchor="middle" font-family="Work Sans" font-size="11" fill="#C8BEA8">'+V[i]+'</text>';
       s.innerHTML=h;
-      var r=corr(i,j), kuch=Math.abs(r)<0.3?'kuchsiz':Math.abs(r)<0.7?'o‘rtacha':'kuchli';
-      w.querySelector('.cap2').textContent=(i===j?'Diagonal: o‘zgaruvchi o‘zi bilan r = 1. ':'')+V[i]+' va '+V[j]+': '+(mode==='p'?'Pearson':'Spearman')+' r = '+r.toFixed(3)+' — '+kuch+(r>=0?' musbat':' manfiy')+' bog‘liqlik (n = '+n+').'+(outl?' 红点是人为加入的异常点：Pearson 对它很敏感，而 Spearman 更稳健。':'');
+      var r=corr(i,j), kuch=Math.abs(r)<0.3?'kuchsiz':Math.abs(r)<0.7?'中等':'kuchli';
+      w.querySelector('.cap2').textContent=(i===j?'对角线：变量与自身的 r = 1。 ':'')+V[i]+' va '+V[j]+': '+(mode==='p'?'Pearson':'Spearman')+' r = '+r.toFixed(3)+' — '+kuch+(r>=0?' musbat':' 负')+' 相关（n = '+n+').'+(outl?' 红点是人为加入的异常点：Pearson 对它很敏感，而 Spearman 更稳健。':'');
     }
     [].forEach.call(w.querySelectorAll('[data-k]'),function(b){ b.addEventListener('click',function(){ mode=b.dataset.k; [].forEach.call(w.querySelectorAll('[data-k]'),function(x){x.classList.toggle('on',x===b);}); heat(); scat(); }); });
     w.querySelector('.m09-out').addEventListener('click',function(){ outl=!outl; D=base.slice(); if(outl) D.push([20,240,0,4000,0,9]); this.textContent=outl?'移除异常点':'添加异常点'; heat(); scat(); });
@@ -1063,7 +1063,7 @@ print("\nE’tibor bering: Aziz-Dilnoza kosinusi =", round(kos[0, 3], 3),
   </div>
 
   <div class="w-match" data-title="度量及其性质"><script type="application/json">
-  [["lift = 1","X 与 Y 在统计上独立"],["Kulczynski","零不变，与 IR 一起使用"],["Confidence","Yo‘nalishga bog‘liq: P(Y | X)"],["Spearman","基于秩，单调关系"],["Jaccard","两个集合的交集 / 并集"],["χ²","观测频数与期望频数之差"]]
+  [["lift = 1","X 与 Y 在统计上独立"],["Kulczynski","零不变，与 IR 一起使用"],["Confidence","与方向有关：P(Y | X)"],["Spearman","基于秩，单调关系"],["Jaccard","两个集合的交集 / 并集"],["χ²","观测频数与期望频数之差"]]
   </script></div>
 </section>
 
@@ -1094,27 +1094,27 @@ print("\nE’tibor bering: Aziz-Dilnoza kosinusi =", round(kos[0, 3], 3),
     <div><span class="e">:ik-talaba:</span><b>大学</b>「高等数学得 5 分 → 算法得 5 分」——分析教学计划时各科目之间的相关性。</div>
   </div>
   <div class="w-tf" data-title="对还是错？"><script type="application/json">
-  [{"s":"Agar {A, B, C} tez-tez uchrasa, {A, C} ham albatta tez-tez uchraydi.","a":true,"e":"Apriori 性质：子集的 support 不小于其超集的 support。"},
-   {"s":"lift(X → Y) va lift(Y → X) har doim teng.","a":true,"e":"lift = P(X∪Y) / (P(X)P(Y)) — simmetrik."},
-   {"s":"confidence 为 90% 的规则一定表示正相关。","a":false,"e":"Agar P(Y) = 95% bo‘lsa, lift = 0,9/0,95 < 1 — salbiy."},
+  [{"s":"如果 {A, B, C} 是频繁项集，那么 {A, C} 也一定是频繁项集。","a":true,"e":"Apriori 性质：子集的 support 不小于其超集的 support。"},
+   {"s":"lift(X → Y) 与 lift(Y → X) 总是相等。","a":true,"e":"lift = P(X∪Y) / (P(X)P(Y)) — simmetrik."},
+   {"s":"confidence 为 90% 的规则一定表示正相关。","a":false,"e":"如果 P(Y) = 95%，则 lift = 0.9/0.95 < 1——负相关。"},
    {"s":"FP-Growth 无需生成候选项集。","a":true,"e":"它递归地「生长」FP 树。"},
-   {"s":"Pearson r = 0 bo‘lsa, ikki o‘zgaruvchi umuman bog‘liq emas.","a":false,"e":"Faqat chiziqli bog‘liqlik yo‘q; masalan, y = x² simmetrik oraliqda r ≈ 0."}]
+   {"s":"如果皮尔逊 r = 0，两个变量就毫无关系。","a":false,"e":"只是不存在线性关系；例如在对称区间上 y = x² 的 r ≈ 0。"}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="总测验" data-sub="考核">
   <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 9 结业测试"><script type="application/json">
-  [{"q":"100 ta tranzaksiyaning 20 tasida {non, sut} bor, 40 tasida non bor. conf(non → sut) = ?","o":["50%","20%","40%","200%"],"a":0,"e":"20/40 = 0,5."},
-   {"q":"100 ta tranzaksiyaning 20 tasida {non, sut}, 40 tasida non bor; sutning support’i 25%. lift(non → sut) = ?","o":["2,0","0,5","1,25","0,2"],"a":0,"e":"0,5 / 0,25 = 2 — musbat bog‘liqlik."},
+  [{"q":"100 条事务中，20 条含 {面包, 牛奶}，40 条含面包。conf(面包 → 牛奶) = ?","o":["50%","20%","40%","200%"],"a":0,"e":"20/40 = 0,5."},
+   {"q":"100 条事务中，20 条含 {面包, 牛奶}，40 条含面包；牛奶的支持度为 25%。lift(面包 → 牛奶) = ?","o":["2,0","0,5","1,25","0,2"],"a":0,"e":"0.5 / 0.25 = 2——正相关。"},
    {"q":"Apriori 性质说明了什么？","o":["非频繁项集的任何超集也是非频繁的","每条规则都有很高的 lift","Support 依赖方向","频繁项集的数量线性增长"],"a":0,"e":"反单调性是剪枝的基础。"},
-   {"q":"Apriori 中的 prune 步骤做什么？","o":["不经计数就删除含非频繁子集的候选","删除 confidence 低的规则","Ma’lumotni saralaydi","删除重复的事务"],"a":0,"e":"无需读取数据就能减少候选。"},
+   {"q":"Apriori 中的 prune 步骤做什么？","o":["不经计数就删除含非频繁子集的候选","删除 confidence 低的规则","对数据排序","删除重复的事务"],"a":0,"e":"无需读取数据就能减少候选。"},
    {"q":"哪种算法使用 FP 树且不生成候选？","o":["FP-Growth","Apriori","K-means","BUC"],"a":0,"e":"Han, Pei, Yin (2000)。"},
    {"q":"极大频繁项集的定义是？","o":["是频繁的，且没有任何超集是频繁的","support 最大的项集","没有任何超集与它的 support 相同","包含所有项目"],"a":0,"e":"第三个选项是闭项集的定义。"},
-   {"q":"哪个度量是零不变的？","o":["Kulczynski","lift","χ²","support"],"a":0,"e":"Kulczynski = ½(P(A|B) + P(B|A)) — «ikkalasi ham yo‘q» tranzaksiyalarga bog‘liq emas."},
-   {"q":"lift < 1 nimani bildiradi?","o":["X 与 Y 负相关","规则计算错误","Confidence 超过了 100%","X va Y mustaqil"],"a":0,"e":"出现 X 时，Y 的概率低于平均水平。"},
-   {"q":"一个极端异常点对哪个系数的影响更大？","o":["Pearson","Spearman","对两者影响相同","Hech biriga"],"a":0,"e":"Spearman 基于秩——更稳健。"},
-   {"q":"Ikki savat: A = {non, sut, choy}, B = {non, choy, shakar, qahva}. Jaccard = ?","o":["2/5 = 0,4","2/3","2/4","3/7"],"a":0,"e":"Kesishma {non, choy} = 2, birlashma 5 ta element."}]
+   {"q":"哪个度量是零不变的？","o":["Kulczynski","lift","χ²","support"],"a":0,"e":"Kulczynski = ½(P(A|B) + P(B|A))——不受两者都不包含的事务影响。"},
+   {"q":"lift < 1 表示什么？","o":["X 与 Y 负相关","规则计算错误","Confidence 超过了 100%","X 与 Y 相互独立"],"a":0,"e":"出现 X 时，Y 的概率低于平均水平。"},
+   {"q":"一个极端异常点对哪个系数的影响更大？","o":["Pearson","Spearman","对两者影响相同","都不是"],"a":0,"e":"Spearman 基于秩——更稳健。"},
+   {"q":"Ikki savat: A = {non, sut, choy}, B = {non, choy, shakar, qahva}. Jaccard = ?","o":["2/5 = 0,4","2/3","2/4","3/7"],"a":0,"e":"交集 {面包, 茶} = 2，并集有 5 个元素。"}]
   </script></div>
 </section>
 
@@ -1144,7 +1144,7 @@ print("\nE’tibor bering: Aziz-Dilnoza kosinusi =", round(kos[0, 3], 3),
     <li>从事务中生成数值特征（购物篮大小、金额），绘制相关矩阵，并用 z-score（|z| &gt; 3）或 IQR 规则找出非典型（outlier）事务。</li>
   </ol>
   <div class="w-variant" data-title="个人任务：事务数据来源"><script type="application/json">
-  ["Korzinka：食品小票","Uzum Market：电子产品和配件订单","Makro：家居用品购物篮","Payme：用户一个月内支付的服务集合","Click：用户的支付类别","大学图书馆：学生同时借阅的书籍","hh.uz: rezyumedagi ko‘nikmalar to‘plami","药房：处方中的药品集合","咖啡馆：订单中的菜品和饮品","在线课程平台：学生报名的课程","书店：一次购买中的书籍类型","移动运营商：用户开通的服务和套餐"]
+  ["Korzinka：食品小票","Uzum Market：电子产品和配件订单","Makro：家居用品购物篮","Payme：用户一个月内支付的服务集合","Click：用户的支付类别","大学图书馆：学生同时借阅的书籍","hh.uz：简历中的技能集合","药房：处方中的药品集合","咖啡馆：订单中的菜品和饮品","在线课程平台：学生报名的课程","书店：一次购买中的书籍类型","移动运营商：用户开通的服务和套餐"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1343,7 +1343,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1357,7 +1357,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1489,7 +1489,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

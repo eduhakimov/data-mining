@@ -651,15 +651,15 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="10 основных терминов"><script type="application/json">
   [
    {"t":"Поток данных (data stream)","d":"Упорядоченная по времени, бесконечная и высокоскоростная последовательность записей. Каждая запись обычно просматривается один раз."},
-   {"t":"Oyna (window)","d":"Конечный фрагмент бесконечного потока, выделенный для расчёта: последовательные (tumbling), скользящие (sliding) и сессионные (session) окна."},
-   {"t":"Reservoir sampling","d":"Uzunligi oldindan noma’lum oqimdan k ta elementli bir tekis tasodifiy tanlanmani O(k) xotirada saqlash algoritmi."},
+   {"t":"Окно (window)","d":"Конечный фрагмент бесконечного потока, выделенный для расчёта: последовательные (tumbling), скользящие (sliding) и сессионные (session) окна."},
+   {"t":"Reservoir sampling","d":"Алгоритм, хранящий равномерную случайную выборку из k элементов потока заранее неизвестной длины в памяти O(k)."},
    {"t":"Count-Min sketch","d":"Структура, оценивающая частоту элементов приближённо (с ошибкой только в сторону завышения) с помощью таблицы счётчиков d×w и d хеш-функций."},
-   {"t":"EWMA","d":"Eksponensial tortilgan sirpanuvchi o‘rtacha: <code>S<sub>t</sub> = α·x<sub>t</sub> + (1 − α)·S<sub>t−1</sub></code>. Xotirada faqat bitta son saqlanadi."},
+   {"t":"EWMA","d":"Экспоненциально взвешенное скользящее среднее: <code>S<sub>t</sub> = α·x<sub>t</sub> + (1 − α)·S<sub>t−1</sub></code>. В памяти хранится только одно число."},
    {"t":"KDD","d":"Knowledge Discovery in Databases — процесс получения знаний из данных: выбор → очистка → преобразование → data mining → интерпретация и оценка."},
    {"t":"CRISP-DM","d":"Cross-Industry Standard Process for Data Mining: итеративный цикл из понимания бизнеса, понимания данных, подготовки, моделирования, оценки и внедрения."},
-   {"t":"Дрейф данных","d":"Kirish belgilari taqsimoti P(X) ning vaqt o‘tishi bilan o‘zgarishi: masalan, bayram oldidan o‘rtacha chek summasi oshishi."},
-   {"t":"Concept drift","d":"Belgilar va javob orasidagi bog‘liqlik P(y | X) ning o‘zgarishi: firibgarlar yangi usulga o‘tdi — eski qoidalar endi ishlamaydi."},
-   {"t":"PSI","d":"Population Stability Index: <code>Σ (a<sub>i</sub> − e<sub>i</sub>)·ln(a<sub>i</sub>/e<sub>i</sub>)</code>. 0.1 dan kichik — barqaror, 0.25 dan katta — kuchli siljish."}
+   {"t":"Дрейф данных","d":"Изменение со временем распределения входных признаков P(X): например, рост средней суммы чека перед праздником."},
+   {"t":"Concept drift","d":"Изменение зависимости P(y | X) между признаками и ответом: мошенники перешли на новый способ — старые правила больше не работают."},
+   {"t":"PSI","d":"Population Stability Index: <code>Σ (a<sub>i</sub> − e<sub>i</sub>)·ln(a<sub>i</sub>/e<sub>i</sub>)</code>. Меньше 0.1 — стабильно, больше 0.25 — сильный сдвиг."}
   ]
   </script></div>
 </section>
@@ -769,7 +769,7 @@ code{color:var(--accent)}
       var base=drift?210:120,x;
       if(attack>0){x=900+R()*700;attack--;}else{x=Math.max(5,base+g()*(drift?55:35));}
       var st=stats(),flag=false;
-      if(st){var z=Math.abs(x-st.m)/st.s;if(z>Z()){flag=true;an++;log('['+(cnt+1)+'] '+x.toFixed(0)+' ming so‘m: z = '+z.toFixed(1)+' > '+Z().toFixed(1)+' → АНОМАЛИЯ (отправлено на проверку)');}}
+      if(st){var z=Math.abs(x-st.m)/st.s;if(z>Z()){flag=true;an++;log('['+(cnt+1)+'] '+x.toFixed(0)+' тыс. сум: z = '+z.toFixed(1)+' > '+Z().toFixed(1)+' → АНОМАЛИЯ (отправлено на проверку)');}}
       X.push(x);FL.push(flag);ew=ew===null?x:A()*x+(1-A())*ew;EW.push(ew);cnt++;
       if(X.length>400){X.shift();FL.shift();EW.shift();}
       draw();
@@ -791,15 +791,15 @@ code{color:var(--accent)}
       cx.fillStyle='#C8BEA8';cx.fillText('сумма платежа (тыс. сум) · синяя зона: μ ± zσ · белая линия: EWMA',50,12);
       q('.m12-cnt').textContent=cnt;q('.m12-an').textContent=an;
       q('.m12-mu').textContent=s?s.m.toFixed(1):'—';q('.m12-sd').textContent=s?s.s.toFixed(1):'—';q('.m12-ew').textContent=ew===null?'—':ew.toFixed(1);
-      q('.m12-mem').textContent=n+' (oyna) / 1 (EWMA) / '+cnt+' (hammasi)';
+      q('.m12-mem').textContent=n+' (окно) / 1 (EWMA) / '+cnt+' (все)';
     }
     function reset(){if(timer){clearInterval(timer);timer=null;q('[data-a=play]').textContent='Начать';}R=rng(seed++);X=[];FL=[];EW=[];ew=null;cnt=0;an=0;attack=0;drift=false;q('[data-a=drift]').textContent='Дрейф концепта: вкл';q('.m12-log').textContent='';
       for(var i=0;i<30;i++)tick();an=0;FL=FL.map(function(){return false;});q('.m12-log').textContent='';log('Поток начался: 30 обычных платежей (среднее ≈ 120 тыс. сум). Нажмите «Начать».');draw();}
     w.addEventListener('click',function(e){var a=e.target.getAttribute&&e.target.getAttribute('data-a');if(!a)return;
       if(a==='play'){if(timer){clearInterval(timer);timer=null;e.target.textContent='Продолжить';}else{timer=setInterval(tick,330);e.target.textContent='Пауза';}}
       else if(a==='step')tick();
-      else if(a==='fraud'){attack=4;log('>>> Firibgarlik hujumi: keyingi 4 ta to‘lov 0.9–1.6 mln so‘m.');}
-      else if(a==='drift'){drift=!drift;e.target.textContent='Konsept drifti: '+(drift?'o‘chir':'yoq');log(drift?'>>> DRIFT: bayram mavsumi — o‘rtacha chek 120 → 210 ming so‘m. Avvaliga ko‘p «soxta» anomaliya chiqadi, oyna yangilangach monitor moslashadi.':'>>> Drift o‘chirildi: taqsimot asl holiga qaytdi.');}
+      else if(a==='fraud'){attack=4;log('>>> Мошенническая атака: следующие 4 платежа по 0.9–1.6 млн сум.');}
+      else if(a==='drift'){drift=!drift;e.target.textContent='Konsept drifti: '+(drift?'выключить':'yoq');log(drift?'>>> DRIFT: праздничный сезон — средний чек 120 → 210 тыс. сум. Сначала возникает много «ложных» аномалий, после обновления окна монитор адаптируется.':'>>> Drift выключен: распределение вернулось в исходное состояние.');}
       else if(a==='reset')reset();
     });
     ['.m12-n','.m12-z','.m12-a'].forEach(function(s){q(s).addEventListener('input',function(){q('.m12-nv').textContent=N();q('.m12-zv').textContent=Z().toFixed(1);q('.m12-av').textContent=A().toFixed(2);draw();});});
@@ -941,7 +941,7 @@ ORDER BY oyna_boshi;
 
   <div class="w-tf" data-title="Быстрая проверка: тема 12.1"><script type="application/json">
   [{"s":"Если потоковому алгоритму нужно, он может вернуться к началу потока и перечитать данные.","a":false,"e":"В классической потоковой модели каждый элемент просматривается один раз — возврата назад нет."},
-   {"s":"Count-Min sketch никогда не оценивает частоту ниже истинного значения.","a":true,"e":"To‘qnashuvlar faqat hisoblagichlarni oshiradi; minimum ham haqiqiy qiymatdan kichik bo‘lolmaydi."},
+   {"s":"Count-Min sketch никогда не оценивает частоту ниже истинного значения.","a":true,"e":"Коллизии только увеличивают счётчики, поэтому и минимум не может быть меньше истинного значения."},
    {"s":"Последовательные (tumbling) окна пересекаются друг с другом.","a":false,"e":"Пересекаются скользящие окна. Окна tumbling делят время на непересекающиеся фрагменты."},
    {"s":"Для EWMA в памяти хранится только предыдущее сглаженное значение.","a":true,"e":"S<sub>t</sub> = αx<sub>t</sub> + (1 − α)S<sub>t−1</sub> — bitta son yetarli."}]
   </script></div>
@@ -1000,24 +1000,24 @@ ORDER BY oyna_boshi;
   (function(){
     var w=document.getElementById('m12-crisp'); if(!w) return;
     var F=[
-      {n:'Biznesni tushunish',e:'Business Understanding',m:'Превратить бизнес-проблему в чёткую измеримую цель data mining.',v:'оценка ситуации (ресурсы, ограничения, риски), определение критерия успеха, план проекта.',r:'План проекта, документ о целях бизнеса и data mining.',u:'«Har oy ketib qolayotgan mijozlar ulushini kamaytirish» → «30 kun ichida xarid qilmaydiganlarni oldindan topish, top-10% ro‘yxatda aniqlik ≥ 0.6».',b:'Переход к следующему этапу, но при нехватке данных сюда часто возвращаются.'},
-      {n:'Ma’lumotni tushunish',e:'Data Understanding',m:'Узнать, какие есть данные, их качество и первые закономерности.',v:'сбор данных, описательная статистика, визуальный анализ (EDA), выявление проблем качества.',r:'Описание данных и отчёт о качестве.',u:'Buyurtmalar, qaytarishlar, ilova sessiyalari va qo‘llab-quvvatlash murojaatlari jadvallari; «ketish» ta’rifi uchun tarix kamida 12 oy.',b:'Двусторонняя связь с пониманием бизнеса: данные заставляют уточнять цель.'},
-      {n:'Ma’lumotni tayyorlash',e:'Data Preparation',m:'Построить итоговую таблицу (dataset) для моделирования.',v:'выбор, очистка, создание признаков (feature engineering), интеграция, форматирование.',r:'Готовая для моделирования таблица и её описание.',u:'Ombordagi fakt_buyurtma va dim_mijoz’dan RFM, qaytarishlar ulushi, oxirgi sessiyadan beri kunlar; maqsad ustuni — «keyingi 30 kunda xarid yo‘q».',b:'Ko‘pincha loyiha vaqtining eng katta qismi shu yerga ketadi; modellashdan tez-tez qaytiladi.'},
-      {n:'Modellash',e:'Modeling',m:'Выбрать подходящие алгоритмы и настроить их параметры.',v:'выбор метода, составление плана тестирования (train/validation/test, разбиение по времени), построение модели, техническая оценка.',r:'Модели, параметры и их технические показатели.',u:'Logistik regressiya, gradient boosting; vaqt bo‘yicha bo‘lingan validatsiyada ROC-AUC, PR-AUC.',b:'Если алгоритму нужен другой формат данных — возврат к подготовке.'},
-      {n:'Baholash',e:'Evaluation',m:'Проверить, достигает ли модель бизнес-цели.',v:'оценка результатов по бизнес-критериям, обзор процесса, определение следующих шагов.',r:'Отчёт об оценке, решение о внедрении.',u:'Снизил ли промокод, отправленный в пилоте по топ-10% списка, отток? Сравнить затраты на промокод и сохранённую выручку.',b:'Если результат неудовлетворителен — возврат к пониманию бизнеса (цикл замыкается).'},
-      {n:'Внедрение',e:'Deployment',m:'Ввести результат в рабочий процесс организации.',v:'план внедрения, план мониторинга и технического обслуживания, итоговый отчёт, разбор опыта.',r:'Работающий сервис или отчёт, план мониторинга.',u:'Har kecha ombordan skor hisoblanib, CRM’ga yoziladi; PSI va haftalik aniqlik kuzatiladi (12.3-mavzu).',b:'Мониторинг порождает новые вопросы — начинается новый цикл CRISP-DM.'}];
+      {n:'Понимание бизнеса',e:'Business Understanding',m:'Превратить бизнес-проблему в чёткую измеримую цель data mining.',v:'оценка ситуации (ресурсы, ограничения, риски), определение критерия успеха, план проекта.',r:'План проекта, документ о целях бизнеса и data mining.',u:'«Снизить долю клиентов, уходящих каждый месяц» → «заранее находить тех, кто не совершит покупку в течение 30 дней, с точностью ≥ 0.6 в списке топ-10%».',b:'Переход к следующему этапу, но при нехватке данных сюда часто возвращаются.'},
+      {n:'Понимание данных',e:'Data Understanding',m:'Узнать, какие есть данные, их качество и первые закономерности.',v:'сбор данных, описательная статистика, визуальный анализ (EDA), выявление проблем качества.',r:'Описание данных и отчёт о качестве.',u:'Таблицы заказов, возвратов, сессий приложения и обращений в поддержку; для определения «оттока» нужна история минимум за 12 месяцев.',b:'Двусторонняя связь с пониманием бизнеса: данные заставляют уточнять цель.'},
+      {n:'Подготовка данных',e:'Data Preparation',m:'Построить итоговую таблицу (dataset) для моделирования.',v:'выбор, очистка, создание признаков (feature engineering), интеграция, форматирование.',r:'Готовая для моделирования таблица и её описание.',u:'Из fakt_buyurtma и dim_mijoz в хранилище: RFM, доля возвратов, дни с последней сессии; целевой столбец — «нет покупок в следующие 30 дней».',b:'Часто именно сюда уходит большая часть времени проекта; с этапа моделирования сюда нередко возвращаются.'},
+      {n:'Моделирование',e:'Modeling',m:'Выбрать подходящие алгоритмы и настроить их параметры.',v:'выбор метода, составление плана тестирования (train/validation/test, разбиение по времени), построение модели, техническая оценка.',r:'Модели, параметры и их технические показатели.',u:'Логистическая регрессия, градиентный бустинг; ROC-AUC, PR-AUC на валидации с разбиением по времени.',b:'Если алгоритму нужен другой формат данных — возврат к подготовке.'},
+      {n:'Оценка',e:'Evaluation',m:'Проверить, достигает ли модель бизнес-цели.',v:'оценка результатов по бизнес-критериям, обзор процесса, определение следующих шагов.',r:'Отчёт об оценке, решение о внедрении.',u:'Снизил ли промокод, отправленный в пилоте по топ-10% списка, отток? Сравнить затраты на промокод и сохранённую выручку.',b:'Если результат неудовлетворителен — возврат к пониманию бизнеса (цикл замыкается).'},
+      {n:'Внедрение',e:'Deployment',m:'Ввести результат в рабочий процесс организации.',v:'план внедрения, план мониторинга и технического обслуживания, итоговый отчёт, разбор опыта.',r:'Работающий сервис или отчёт, план мониторинга.',u:'Каждую ночь по данным хранилища считается скор и записывается в CRM; отслеживаются PSI и еженедельная точность (тема 12.3).',b:'Мониторинг порождает новые вопросы — начинается новый цикл CRISP-DM.'}];
     var cx0=340,cy0=185,rx=225,ry=128,h='<svg viewBox="0 0 680 370" role="img" aria-label="CRISP-DM sikli"><defs><marker id="m12-ar2" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8C836F"/></marker></defs>';
     h+='<ellipse cx="'+cx0+'" cy="'+cy0+'" rx="'+rx+'" ry="'+ry+'" fill="none" stroke="#8C836F" stroke-dasharray="6 5"/>';
     for(var i=0;i<6;i++){var a=(-120+60*i+30)*Math.PI/180,x=cx0+rx*Math.cos(a),y=cy0+ry*Math.sin(a),dx=-rx*Math.sin(a),dy=ry*Math.cos(a),L=Math.hypot(dx,dy);
       h+='<line x1="'+(x-dx/L*2)+'" y1="'+(y-dy/L*2)+'" x2="'+(x+dx/L*2)+'" y2="'+(y+dy/L*2)+'" stroke="#8C836F" marker-end="url(#m12-ar2)"/>';}
-    h+='<g font-family="JetBrains Mono, monospace" font-size="13" text-anchor="middle"><path d="M300 165c0-8 18-14 40-14s40 6 40 14v40c0 8-18 14-40 14s-40-6-40-14z" fill="rgba(245,184,61,.15)" stroke="#F5B83D"/><path d="M300 165c0 8 18 14 40 14s40-6 40-14" fill="none" stroke="#F5B83D"/><text x="340" y="203" fill="#F4EEE2">Ma’lumot</text></g>';
+    h+='<g font-family="JetBrains Mono, monospace" font-size="13" text-anchor="middle"><path d="M300 165c0-8 18-14 40-14s40 6 40 14v40c0 8-18 14-40 14s-40-6-40-14z" fill="rgba(245,184,61,.15)" stroke="#F5B83D"/><path d="M300 165c0 8 18 14 40 14s40-6 40-14" fill="none" stroke="#F5B83D"/><text x="340" y="203" fill="#F4EEE2">Данные</text></g>';
     F.forEach(function(f,i){var a=(-120+60*i)*Math.PI/180,x=cx0+rx*Math.cos(a),y=cy0+ry*Math.sin(a);
       h+='<g class="m12-n" data-i="'+i+'" font-family="Work Sans, sans-serif" text-anchor="middle"><rect x="'+(x-88)+'" y="'+(y-25)+'" width="176" height="50" rx="12"/><text x="'+x+'" y="'+(y-3)+'" fill="#F4EEE2" font-size="13">'+(i+1)+'. '+f.n+'</text><text x="'+x+'" y="'+(y+14)+'" fill="#C8BEA8" font-size="11">'+f.e+'</text></g>';});
     h+='</svg>';w.querySelector('.m12-svg').innerHTML=h;
     var info=w.querySelector('.m12-info');
     w.querySelectorAll('.m12-n').forEach(function(g){g.addEventListener('click',function(){var i=+g.getAttribute('data-i'),f=F[i];
       w.querySelectorAll('.m12-n').forEach(function(o){o.classList.remove('on');});g.classList.add('on');
-      info.innerHTML='<h4>'+(i+1)+'. '+f.n+' ('+f.e+')</h4><p><b>Maqsad:</b> '+f.m+'</p><p><b>Vazifalar:</b> '+f.v+'</p><p><b>Natija:</b> '+f.r+'</p><p><b>Пример churn в Uzum:</b> '+f.u+'</p><p><b>Qaytish:</b> '+f.b+'</p>';});});
+      info.innerHTML='<h4>'+(i+1)+'. '+f.n+' ('+f.e+')</h4><p><b>Цель:</b> '+f.m+'</p><p><b>Задачи:</b> '+f.v+'</p><p><b>Результат:</b> '+f.r+'</p><p><b>Пример churn в Uzum:</b> '+f.u+'</p><p><b>Возврат:</b> '+f.b+'</p>';});});
   })();
   </script>
 
@@ -1051,7 +1051,7 @@ ORDER BY oyna_boshi;
   </div>
 
   <div class="w-match" data-title="Этап CRISP-DM и его результат"><script type="application/json">
-  [["Biznesni tushunish","критерий успеха и план проекта"],["Ma’lumotni tushunish","отчёт о качестве данных, EDA"],["Ma’lumotni tayyorlash","итоговая таблица для моделирования, новые признаки"],["Modellash","обученные модели и технические показатели"],["Baholash","решение о соответствии модели бизнес-цели"],["Внедрение","работающий сервис и план мониторинга"]]
+  [["Понимание бизнеса","критерий успеха и план проекта"],["Понимание данных","отчёт о качестве данных, EDA"],["Подготовка данных","итоговая таблица для моделирования, новые признаки"],["Моделирование","обученные модели и технические показатели"],["Оценка","решение о соответствии модели бизнес-цели"],["Внедрение","работающий сервис и план мониторинга"]]
   </script></div>
 </section>
 
@@ -1163,9 +1163,9 @@ for t in range(1, 11):
   <div class="callout warn"><span class="ct">Внимание: метки запаздывают</span><p>При мошенничестве настоящая метка (chargeback) приходит через недели, а в кредитном скоринге — через месяцы. Поэтому мониторинг двухэтапный: сразу — data drift и дрейф предсказаний (без меток), с опозданием — реальные показатели качества. Переобучать только по дрейфу, не дожидаясь меток, тоже опасно: изменение распределения не означает, что модель ухудшилась.</p></div>
 
   <div class="w-quiz" data-title="Тема 12.3: оцените ситуацию"><script type="application/json">
-  [{"q":"После обновления мобильного приложения 40% столбца «qurilma_turi» стали приходить пустыми. К какому уровню мониторинга это относится?","o":["Качество данных","Concept drift","Tizim kechikishi","Model kalibrlanishi"],"a":0,"e":"Нарушение схемы или качества значений — задача мониторинга качества данных."},
-   {"q":"Belgining asos va joriy taqsimotlari uchun PSI = 0.31 chiqdi. Qaror qanday bo‘ladi?","o":["Сильный сдвиг: выяснить причину и пересмотреть модель","Стабильно, ничего не делать","Немедленно отключить модель","PSI важен, только если больше 1"],"a":0,"e":"PSI ≥ 0.25 — kuchli siljish; sabab (texnik xato yoki haqiqiy o‘zgarish) aniqlanib, qayta o‘qitish rejalashtiriladi."},
-   {"q":"Одни и те же признаки теперь означают другой ответ (поведение мошенников изменилось). Что это?","o":["Concept drift — P(y|X) o‘zgarishi","Только data drift","Overfitting","Утечка данных (leakage)"],"a":0,"e":"Изменилась сама связь."}]
+  [{"q":"После обновления мобильного приложения 40% столбца «qurilma_turi» стали приходить пустыми. К какому уровню мониторинга это относится?","o":["Качество данных","Concept drift","Задержка системы","Model kalibrlanishi"],"a":0,"e":"Нарушение схемы или качества значений — задача мониторинга качества данных."},
+   {"q":"PSI для базового и текущего распределений признака равен 0.31. Какое будет решение?","o":["Сильный сдвиг: выяснить причину и пересмотреть модель","Стабильно, ничего не делать","Немедленно отключить модель","PSI важен, только если больше 1"],"a":0,"e":"PSI ≥ 0.25 — сильный сдвиг; выясняют причину (техническая ошибка или реальное изменение) и планируют переобучение."},
+   {"q":"Одни и те же признаки теперь означают другой ответ (поведение мошенников изменилось). Что это?","o":["Concept drift — это изменение P(y|X)","Только data drift","Overfitting","Утечка данных (leakage)"],"a":0,"e":"Изменилась сама связь."}]
   </script></div>
 </section>
 
@@ -1200,8 +1200,8 @@ for t in range(1, 11):
   <div class="w-tf" data-title="Верно или неверно?"><script type="application/json">
   [{"s":"Для reservoir sampling длина потока должна быть известна заранее.","a":false,"e":"Вся его суть в том, чтобы в любой момент давать равномерную выборку, даже если длина неизвестна."},
    {"s":"В CRISP-DM внедрение (deployment) выделено как отдельный этап.","a":true,"e":"Это одно из важных отличий от KDD."},
-   {"s":"PSI = 0.05 bo‘lsa, belgi taqsimoti kuchli o‘zgargan.","a":false,"e":"0.1 dan kichik — barqaror deb hisoblanadi."},
-   {"s":"Data drift всегда означает, что качество модели ухудшилось.","a":false,"e":"P(X) o‘zgarishi P(y|X) o‘zgarmagan bo‘lsa, model hali yaxshi ishlashi mumkin. Shuning uchun yorliqlar bo‘yicha sifat ham kuzatiladi."},
+   {"s":"Если PSI = 0.05, распределение признака сильно изменилось.","a":false,"e":"Меньше 0.1 считается стабильным."},
+   {"s":"Data drift всегда означает, что качество модели ухудшилось.","a":false,"e":"Если P(X) меняется, а P(y|X) нет, модель может по-прежнему работать хорошо. Поэтому отслеживают и качество по меткам."},
    {"s":"В тесте Page–Hinkley увеличение λ уменьшает число ложных сигналов, но дрейф обнаруживается позже.","a":true,"e":"Классический компромисс между чувствительностью и задержкой."}]
   </script></div>
 </section>
@@ -1277,16 +1277,16 @@ else:
 <section class="sec" data-toc="Итоговый тест" data-sub="Контроль">
   <h2>Итоговый тест</h2>
   <div class="w-quiz" data-title="Итоговый тест по лекции 12"><script type="application/json">
-  [{"q":"Какое ограничение классическая потоковая модель накладывает на алгоритм?","o":["Каждый элемент просматривается один раз, а память очень мала по сравнению с длиной потока","Данные читаются только через SQL","Длина потока известна заранее","Ответ всегда должен быть точным"],"a":0,"e":"Bir o‘tish va cheklangan xotira — asosiy cheklovlar; evaziga taqribiy javoblar qabul qilinadi."},
+  [{"q":"Какое ограничение классическая потоковая модель накладывает на алгоритм?","o":["Каждый элемент просматривается один раз, а память очень мала по сравнению с длиной потока","Данные читаются только через SQL","Длина потока известна заранее","Ответ всегда должен быть точным"],"a":0,"e":"Один проход и ограниченная память — основные ограничения; взамен принимаются приближённые ответы."},
    {"q":"«Среднее за последние 10 минут, обновляется каждую минуту» — какое это окно?","o":["Sirpanuvchi (sliding)","Кувыркающееся (tumbling)","Sessiya","Landmark"],"a":0,"e":"Длина 10, шаг 1 минута — окна пересекаются."},
-   {"q":"Reservoir sampling’da k = 5 va 1000-element kelganda u rezervuarga qanday ehtimol bilan kiradi?","o":["5/1000","1/1000","1/5","0.5"],"a":0,"e":"i-й элемент выбирается с вероятностью k/i."},
-   {"q":"В Count-Min sketch при запросе частоты какая из d ячеек берётся?","o":["Minimum","Maksimum","O‘rtacha","Birinchisi"],"a":0,"e":"Коллизии только увеличивают значения, поэтому минимум — самая точная верхняя оценка."},
+   {"q":"В reservoir sampling при k = 5 с какой вероятностью 1000-й элемент попадёт в резервуар, когда он придёт?","o":["5/1000","1/1000","1/5","0.5"],"a":0,"e":"i-й элемент выбирается с вероятностью k/i."},
+   {"q":"В Count-Min sketch при запросе частоты какая из d ячеек берётся?","o":["Minimum","Maksimum","Средне","Birinchisi"],"a":0,"e":"Коллизии только увеличивают значения, поэтому минимум — самая точная верхняя оценка."},
    {"q":"Где в процессе KDD находится data mining?","o":["После преобразования, перед интерпретацией и оценкой","Самый первый этап","После внедрения","Не входит в KDD"],"a":0,"e":"Выбор → очистка → преобразование → data mining → интерпретация/оценка."},
-   {"q":"Какой первый этап CRISP-DM?","o":["Biznesni tushunish","Ma’lumotni tayyorlash","Modellash","Ma’lumot yig‘ish"],"a":0,"e":"Процесс начинается с бизнес-цели."},
-   {"q":"Какой этап по CRISP-DM обычно занимает больше всего времени?","o":["Ma’lumotni tayyorlash","Modellash","Baholash","Biznesni tushunish"],"a":0,"e":"Очистка, интеграция и создание признаков занимают большую часть времени проекта."},
-   {"q":"P(y|X) o‘zgarishi qanday nomlanadi?","o":["Concept drift","Data (covariate) drift","Watermark","Overfitting"],"a":0,"e":"Меняется связь между признаками и ответом."},
-   {"q":"PSI = 0.18. Odatiy talqin qanday?","o":["Умеренный сдвиг — усилить наблюдение","Barqaror","Сильный сдвиг — немедленно отключить","PSI 0.5 dan kichik bo‘lsa doim barqaror"],"a":0,"e":"0.1–0.25 oralig‘i — o‘rtacha siljish."},
-   {"q":"Какова цель подхода champion–challenger?","o":["Безопасно сравнить новую модель с работающей и выбрать лучшую","Ускорить одновременное обучение двух моделей","Ma’lumotni shifrlash","Полностью предотвратить дрейф"],"a":0,"e":"Новая модель не внедряется полностью, пока не проявит себя на реальном трафике."}]
+   {"q":"Какой первый этап CRISP-DM?","o":["Понимание бизнеса","Подготовка данных","Моделирование","Сбор данных"],"a":0,"e":"Процесс начинается с бизнес-цели."},
+   {"q":"Какой этап по CRISP-DM обычно занимает больше всего времени?","o":["Подготовка данных","Моделирование","Оценка","Понимание бизнеса"],"a":0,"e":"Очистка, интеграция и создание признаков занимают большую часть времени проекта."},
+   {"q":"Как называется изменение P(y|X)?","o":["Concept drift","Data (covariate) drift","Watermark","Overfitting"],"a":0,"e":"Меняется связь между признаками и ответом."},
+   {"q":"PSI = 0.18. Odatiy talqin qanday?","o":["Умеренный сдвиг — усилить наблюдение","Устойчивая","Сильный сдвиг — немедленно отключить","Если PSI меньше 0.5, то всегда стабильно"],"a":0,"e":"Диапазон 0.1–0.25 — умеренный сдвиг."},
+   {"q":"Какова цель подхода champion–challenger?","o":["Безопасно сравнить новую модель с работающей и выбрать лучшую","Ускорить одновременное обучение двух моделей","Шифрование данных","Полностью предотвратить дрейф"],"a":0,"e":"Новая модель не внедряется полностью, пока не проявит себя на реальном трафике."}]
   </script></div>
 </section>
 
@@ -1315,7 +1315,7 @@ else:
     <li>Если задача работает с потоковыми данными, выберите тип и длину окна и хотя бы один показатель для мониторинга дрейфа (PSI, Page–Hinkley или DDM) и напишите небольшой прототип на Python.</li>
   </ol>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Обнаружение мошенничества в платежах Payme в реальном времени (окно из последних 20 платежей).","Заблаговременное выявление оттока (churn) клиентов Uzum Market.","Наблюдение за нагрузкой на станции ташкентского метро в 15-минутных окнах и оповещение.","Почасовой прогноз очередей на кассах филиалов Korzinka.","hh.uz vakansiyalarida maosh oralig‘ini bashorat qilish va inflyatsiya driftini kuzatish.","Поиск аномалий в потоке зарубежных платежей по картам Humo.","my.gov.uz murojaatlarini mavzular bo‘yicha avtomatik yo‘naltirish va yangi mavzular paydo bo‘lishini kuzatish.","Еженедельная оценка риска отчисления студента в LMS университета.","Заблаговременное обнаружение неисправности по датчикам (температура, давление) тепловой электростанции.","Анализ потока нагрузки базовых станций в сети мобильного оператора.","Оценка динамического коэффициента тарифов в потоке заказов Yandex Go.","Ведение списка «сейчас в тренде» в интернет-магазине Makro с помощью Count-Min sketch."]
+  ["Обнаружение мошенничества в платежах Payme в реальном времени (окно из последних 20 платежей).","Заблаговременное выявление оттока (churn) клиентов Uzum Market.","Наблюдение за нагрузкой на станции ташкентского метро в 15-минутных окнах и оповещение.","Почасовой прогноз очередей на кассах филиалов Korzinka.","Предсказание диапазона зарплат в вакансиях hh.uz и отслеживание инфляционного дрейфа.","Поиск аномалий в потоке зарубежных платежей по картам Humo.","Автоматическая маршрутизация обращений на my.gov.uz по темам и отслеживание появления новых тем.","Еженедельная оценка риска отчисления студента в LMS университета.","Заблаговременное обнаружение неисправности по датчикам (температура, давление) тепловой электростанции.","Анализ потока нагрузки базовых станций в сети мобильного оператора.","Оценка динамического коэффициента тарифов в потоке заказов Yandex Go.","Ведение списка «сейчас в тренде» в интернет-магазине Makro с помощью Count-Min sketch."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1660,7 +1660,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

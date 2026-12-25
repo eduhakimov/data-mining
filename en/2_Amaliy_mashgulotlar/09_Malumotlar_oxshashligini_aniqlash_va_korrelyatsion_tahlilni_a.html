@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"Masofa (distance)","d":"Ikki obyekt qanchalik farqli ekanini ko‘rsatuvchi son: d(x,x)=0, d(x,y)=d(y,x), uchburchak tengsizligi bajariladi. Kichik masofa — katta o‘xshashlik."},
-   {"t":"Minkovski masofasi","d":"d = (Σ|xᵢ−yᵢ|ᵖ)^(1/p). p=1 — Manxetten, p=2 — Evklid, p→∞ — Chebishev (eng katta farq)."},
-   {"t":"Kosinus o‘xshashlik","d":"cos θ = (x·y)/(|x|·|y|). Vektorlar uzunligiga emas, yo‘nalishiga qaraydi — matnlar va reytinglar uchun qulay."},
-   {"t":"Jaccard koeffitsienti","d":"J(A,B) = |A∩B| / |A∪B|. To‘plamlar (savatlar, teglar) o‘xshashligi; ikkalasida yo‘q elementlar hisobga olinmaydi."},
-   {"t":"Pirson korrelyatsiyasi (r)","d":"Ikki son o‘zgaruvchi orasidagi chiziqli bog‘lanish kuchi: −1 ≤ r ≤ 1. r = cov(X,Y)/(σₓσᵧ)."},
-   {"t":"Spirmen korrelyatsiyasi (ρ)","d":"Pearson by their colors (serial numbers) instead of values. Monotonic (also non-linear) binding and resistance to extraneous values."},
-   {"t":"χ² (xi-kvadrat) mezoni","d":"Nominal atributlar bog‘liqligini tekshiradi: χ² = Σ(O−E)²/E. 2×2 jadvalda 3.841 dan katta bo‘lsa — 0.05 darajada bog‘liq."},
-   {"t":"Korrelyatsiya matritsasi","d":"Barcha ustunlar juftliklari uchun r qiymatlari jadvali; ko‘pincha rangli issiqlik xaritasi (heatmap) bilan ko‘rsatiladi."}
+   {"t":"Distance","d":"A number showing how different two objects are: d(x,x)=0, d(x,y)=d(y,x), the triangle inequality holds. A small distance means high similarity."},
+   {"t":"Minkowski distance","d":"d = (Σ|xᵢ−yᵢ|ᵖ)^(1/p). p=1 is Manhattan, p=2 Euclidean, p→∞ Chebyshev (the largest difference)."},
+   {"t":"Cosine similarity","d":"cos θ = (x·y)/(|x|·|y|). It looks at the direction of the vectors, not their length — convenient for texts and ratings."},
+   {"t":"Jaccard koeffitsienti","d":"J(A,B) = |A∩B| / |A∪B|. Similarity of sets (baskets, tags); items absent from both are not counted."},
+   {"t":"Pirson korrelyatsiyasi (r)","d":"The strength of the linear relationship between two numeric variables: −1 ≤ r ≤ 1. r = cov(X,Y)/(σₓσᵧ)."},
+   {"t":"Spirmen korrelyatsiyasi (ρ)","d":"Pearson on the ranks (order numbers) of the values instead of the values themselves. Robust to outliers and captures monotonic (even non-linear) relationships."},
+   {"t":"χ² (chi-square) test","d":"Tests the dependence of nominal attributes: χ² = Σ(O−E)²/E. In a 2×2 table, a value above 3.841 means dependence at the 0.05 level."},
+   {"t":"Korrelyatsiya matritsasi","d":"A table of r values for all pairs of columns; usually displayed as a colored heatmap."}
   ]
   </script></div>
 </section>
@@ -679,10 +679,10 @@ r = ─────────────────────────�
      √Σ(xᵢ − x̄)²  ·  √Σ(yᵢ − ȳ)²                dᵢ — i-obyektning X va Y dagi ranglari farqi</pre>
   <div class="callout warn"><span class="ct">Attention</span><p><b>Correlation ≠ causation.</b> Ice cream sales and drownings rise together in summer, but one does not cause the other — both have a common cause: hot weather (a hidden variable). Also, <code>r ≈ 0</code> does not mean “there is no relationship”: even with a strong parabola-shaped relationship r is close to zero.</p></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"If the cosine is equal to 1, then the vectors are of course equal.","a":false,"e":"Faqat yo‘nalishi bir xil: (1,2) va (10,20) uchun ham cos = 1."},
-   {"s":"r = −0.9 — kuchli bog‘lanish.","a":true,"e":"Ishora yo‘nalishni, modul kuchni bildiradi. −0.9 — kuchli teskari bog‘lanish."},
-   {"s":"The Jaccard coefficient takes into account products that are missing from both baskets.","a":false,"e":"This is where it differs from SMC: 00 compatibilities are ignored."},
-   {"s":"Spireman is less sensitive than Pearson to one large deviation of ρ.","a":true,"e":"The color method makes the largest value simply n-squared."}]
+  [{"s":"If the cosine similarity is 1, the vectors are necessarily equal.","a":false,"e":"Only the direction is the same: cos = 1 for (1,2) and (10,20) too."},
+   {"s":"r = −0.9 is a strong relationship.","a":true,"e":"The sign shows the direction, the absolute value the strength. −0.9 is a strong inverse relationship."},
+   {"s":"The Jaccard coefficient takes into account products absent from both baskets.","a":false,"e":"This is exactly how it differs from SMC: 0–0 matches are ignored."},
+   {"s":"Spearman’s ρ is less sensitive to a single large outlier than Pearson’s r.","a":true,"e":"The rank method turns even the largest value into just “n-th place”."}]
   </script></div>
 </section>
 
@@ -812,11 +812,11 @@ print("Qo‘lda:", round(a @ r / (np.linalg.norm(a) * np.linalg.norm(r)), 3))
         if(sxx){var b=sxy/sxx,a=my-b*mx;cx.strokeStyle='#4FD1C5';cx.lineWidth=2;cx.beginPath();cx.moveTo(X(0),Y(a));cx.lineTo(X(10),Y(a+b*10));cx.stroke();}
         w.querySelector('.a09-r').textContent=isNaN(r)?'—':r.toFixed(3); w.querySelector('.a09-rho').textContent=isNaN(rho)?'—':rho.toFixed(3); w.querySelector('.a09-r2').textContent=isNaN(r)?'—':(r*r).toFixed(3);
         var t, ar=Math.abs(r);
-        t=isNaN(r)?'Not all points are defined on a single vertical or horizontal line r.':(ar>=.7?'Kuchli':ar>=.4?'O‘rtacha':ar>=.2?'Kuchsiz':'Deyarli yo‘q')+' chiziqli bog‘lanish ('+(r>0?'to‘g‘ri':'teskari')+').';
-        if(!isNaN(r)&&Math.abs(rho)-ar>.15) t+=' ρ is significantly larger than r: the connection is monotonic but not linear, or a protrusion breaks r.';
-        if(!isNaN(r)&&ar<.3&&n>=10) t+=' Note: even if r is small, see the dot shape can be a nonlinear connection.';
+        t=isNaN(r)?'All points lie on one vertical or horizontal line — r is undefined.':(ar>=.7?'Kuchli':ar>=.4?'Moderately often':ar>=.2?'Kuchsiz':'Almost none')+' linear relationship ('+(r>0?'correct':'teskari')+').';
+        if(!isNaN(r)&&Math.abs(rho)-ar>.15) t+=' ρ is noticeably greater than r: the relationship is monotonic but not linear, or an outlier is distorting r.';
+        if(!isNaN(r)&&ar<.3&&n>=10) t+=' Note: even if r is small, look at the shape of the points — there may be a non-linear relationship.';
         w.querySelector('.a09-izoh').textContent=t;
-      } else { ['.a09-r','.a09-rho','.a09-r2'].forEach(function(s){w.querySelector(s).textContent='—';}); w.querySelector('.a09-izoh').textContent='You need at least three points.'; }
+      } else { ['.a09-r','.a09-rho','.a09-r2'].forEach(function(s){w.querySelector(s).textContent='—';}); w.querySelector('.a09-izoh').textContent='At least 3 points are needed.'; }
       w.querySelector('.a09-n').textContent=n;
       P.forEach(function(p,i){cx.fillStyle=(i===P.length-1&&P.length>25)?'#FB7185':'#F5B83D';cx.beginPath();cx.arc(X(p[0]),Y(p[1]),5,0,7);cx.fill();});
     }
@@ -878,8 +878,8 @@ print(juft.abs().sort_values(ascending=False).head(3))
       svg.innerHTML=h;
       svg.querySelectorAll('rect.c').forEach(function(el){el.addEventListener('click',function(){
         var i=+el.dataset.i,j=+el.dataset.j,r=+el.dataset.r,a=Math.abs(r);
-        if(i===j){hi.textContent=N[i]+' o‘zi bilan: r = 1 (diagonal har doim 1).';return;}
-        hi.textContent=N[i]+' ↔ '+N[j]+': '+(mode==='p'?'r':'ρ')+' = '+r.toFixed(3)+' — '+(a>=.7?'kuchli':a>=.4?'o‘rtacha':a>=.2?'kuchsiz':'deyarli yo‘q')+' '+(r>0?'to‘g‘ri':'teskari')+' bog‘lanish. '+((i<3&&j<3)?'Hot day lots of ice cream, little tea: the common factor is temperature.':'Kichik tanlamada (n = 10) bunday qiymatlar tasodifan ham chiqishi mumkin — p-qiymatni tekshiring.');
+        if(i===j){hi.textContent=N[i]+' with itself: r = 1 (the diagonal is always 1).';return;}
+        hi.textContent=N[i]+' ↔ '+N[j]+': '+(mode==='p'?'r':'ρ')+' = '+r.toFixed(3)+' — '+(a>=.7?'kuchli':a>=.4?'medium':a>=.2?'kuchsiz':'almost none')+' '+(r>0?'correct':'teskari')+' relationship. '+((i<3&&j<3)?'A hot day means more ice cream and less tea: the common factor is temperature.':'In a small sample (n = 10) such values can arise by chance too — check the p-value.');
       });});
     }
     w.querySelectorAll('[data-m]').forEach(function(b){b.addEventListener('click',function(){mode=b.dataset.m;w.querySelectorAll('[data-m]').forEach(function(x){x.classList.toggle('primary',x===b);});draw();hi.textContent='Click a cell.';});});
@@ -913,10 +913,10 @@ print("chi2 =", round(chi2, 2), "| bog‘liq" if chi2 > 3.841 else "| bog‘liq 
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"Cosine and magnitude","task":"<p>a = (1, 2, 3), b = (10, 20, 30). Kosinus o‘xshashlik va Evklid masofasi?</p>","predict":{"q":"Which couple is right?","o":["cos = 1, Evklid katta (≈33.7)","cos = 0.1, Evklid = 0","cos = 1, Evklid = 0","cos = 0, Evklid = 1"],"a":0},"result":"cos = 1, d ≈ 33.67","why":"Yo‘nalish bir xil (b = 10a), lekin uchlari uzoq.","more":"Cosine preference in texts: cos is higher when a long and short paper are on the same topic."},
-   {"t":"Parabola","task":"<p>x = −2, −1, 0, 1, 2; y = x². Pirson r = ?</p>","predict":{"q":"r qiymati?","o":["0","1","−1","0.5"],"a":0},"result":"<b>r = 0</b>","why":"The relationship is complete (y is directly related to x), but nonlinear and symmetric: the positive and negative contributions cancel out.","more":"Always look at the scattering graph (Anskomb quartet)."},
-   {"t":"Jaccard","task":"<p>Savat A = {non, sut, tuxum}, B = {sut, tuxum, choy, shakar}.</p>","predict":{"q":"J(A, B) = ?","o":["2/5 = 0.4","2/3","2/4 = 0.5","2/7"],"a":0},"result":"<b>0.4</b>","why":"Kesishma {sut, tuxum} — 2 ta; birlashma {non, sut, tuxum, choy, shakar} — 5 ta.","more":"This number is directly related to the association rules in the next lesson."},
-   {"t":"Outlier ta’siri","task":"<p>Harorat ↔ muzqaymoq ma’lumotida (r ≈ 0.98) eng issiq kundagi savdo 9.8 o‘rniga xato bilan <b>98</b> deb kiritildi. Tartib (ranglar) o‘zgarmadi — u baribir eng katta qiymat.</p>","predict":{"q":"Nima bo‘ladi?","o":["r decreases significantly, ρ remains constant","r va ρ o‘zgarmaydi","ρ decreases sharply, r stays the same","Both equals 1"],"a":0},"result":"r ≈ 0.98 dan ≈ 0.53 gacha tushadi, ρ esa o‘zgarishsiz (1.0)","why":"Pirson kvadratlarga tayanadi — bitta ulkan og‘ish yig‘indini «tortib ketadi». Spirmen uchun 98 ham, 9.8 ham shunchaki «eng katta qiymat» (10-rang).","more":"But even if the outlier breaks the pattern (the longest point in the simulator is largest over x, smallest over y), ρ also drops significantly."}]
+  [{"t":"Cosine and scale","task":"<p>a = (1, 2, 3), b = (10, 20, 30). The cosine similarity and the Euclidean distance?</p>","predict":{"q":"Which pair is correct?","o":["cos = 1, Euclidean is large (≈33.7)","cos = 0.1, Evklid = 0","cos = 1, Evklid = 0","cos = 0, Evklid = 1"],"a":0},"result":"cos = 1, d ≈ 33.67","why":"The direction is the same (b = 10a), but the endpoints are far apart.","more":"Cosine is preferred for texts: if a long and a short document are on the same topic, cos comes out high."},
+   {"t":"Parabola","task":"<p>x = −2, −1, 0, 1, 2; y = x². Pirson r = ?</p>","predict":{"q":"Value of r?","o":["0","1","−1","0.5"],"a":0},"result":"<b>r = 0</b>","why":"The dependence is complete (y is determined exactly by x), but it is not linear and is symmetric: positive and negative contributions cancel out.","more":"Always look at the scatter plot (Anscombe’s quartet)."},
+   {"t":"Jaccard","task":"<p>Savat A = {non, sut, tuxum}, B = {sut, tuxum, choy, shakar}.</p>","predict":{"q":"J(A, B) = ?","o":["2/5 = 0.4","2/3","2/4 = 0.5","2/7"],"a":0},"result":"<b>0.4</b>","why":"Intersection {milk, eggs} — 2; union {bread, milk, eggs, tea, sugar} — 5.","more":"This number links directly to association rules in the next lesson."},
+   {"t":"The effect of an outlier","task":"<p>In the temperature ↔ ice cream data (r ≈ 0.98), the sales on the hottest day were entered by mistake as <b>98</b> instead of 9.8. The order (ranks) did not change — it is still the largest value.</p>","predict":{"q":"What happens?","o":["r drops noticeably, ρ does not change at all","r and ρ do not change","ρ falls sharply, r does not change","Both become equal to 1"],"a":0},"result":"r drops from ≈ 0.98 to ≈ 0.53, while ρ is unchanged (1.0)","why":"Pearson relies on squares — one huge deviation “drags” the sum. For Spearman both 98 and 9.8 are just “the largest value” (rank 10).","more":"But if the outlier breaks the order too (the “Distant point” in the simulator — largest on x, smallest on y), ρ drops noticeably as well. Try it!"}]
   </script></div>
 </section>
 
@@ -1146,11 +1146,11 @@ print("Tavsiya:", ", ".join(M[i] for i in t) if t else "yo‘q")
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"Two papers on the same topic, but one is 10 times as long.","o":["Kosinus o‘xshashlik","Evklid masofasi","Manxetten masofasi","Chebishev masofasi"],"a":0,"e":"Cosine looks at the direction of the vector, not its length."},
-   {"q":"Minkovski masofasida p = 1 qaysi masofani beradi?","o":["Manxetten","Evklid","Chebishev","Kosinus"],"a":0,"e":"p=1 — modullar yig‘indisi, p=2 — Evklid, p→∞ — Chebishev."},
-   {"q":"y = eˣ bog‘lanishi uchun qaysi gap to‘g‘ri?","o":["ρ = 1, r &lt; 1","r = 1, ρ &lt; 1","r = ρ = 0","r = −1"],"a":0,"e":"The connection is rigidly monotonic (the colors are perfectly matched), but not linear."},
-   {"q":"How is the relationship between two nominal attributes (e.g., region and payment method) checked?","o":["χ² mezoni","Pirson r","Evklid masofasi","Kosinus"],"a":0,"e":"In categorical data, a contingency table and χ2 are used."},
-   {"q":"What is the diagonal of a correlation matrix always equal to?","o":["1","0","−1","n"],"a":0,"e":"Each variable is completely correlated with itself."}]
+  [{"q":"Two documents are on the same topic, but one is 10 times longer. Which measure finds them similar?","o":["Cosine similarity","Euclidean distance","Manhattan distance","Chebyshev distance"],"a":0,"e":"Cosine looks at the direction of a vector, not its length."},
+   {"q":"Which distance does p = 1 give in the Minkowski distance?","o":["Manxetten","Evklid","Chebishev","Kosinus"],"a":0,"e":"p=1 is the sum of absolute values, p=2 Euclidean, p→∞ Chebyshev."},
+   {"q":"Which statement is true for the relationship y = eˣ?","o":["ρ = 1, r &lt; 1","r = 1, ρ &lt; 1","r = ρ = 0","r = −1"],"a":0,"e":"The relationship is strictly monotonic (the ranks match completely), but not linear."},
+   {"q":"How is the dependence of two nominal features (for example, region and payment method) tested?","o":["χ² test","Pirson r","Euclidean distance","Kosinus"],"a":0,"e":"For categorical data a contingency table and χ² are used."},
+   {"q":"What is the diagonal of a correlation matrix always equal to?","o":["1","0","−1","n"],"a":0,"e":"Each variable is perfectly correlated with itself."}]
   </script></div>
 </section>
 
@@ -1172,18 +1172,18 @@ print("Tavsiya:", ", ".join(M[i] for i in t) if t else "yo‘q")
   <h2>Independent work</h2>
   <p>Independent study topic from the course syllabus: <b>“Text mining methods in data mining. Web mining: searching and analysing web data.”</b> (5 hours). According to your variant, collect or write yourself 15–30 short texts (reviews, vacancies, news headlines); turn them into bag-of-words and TF-IDF vectors; compute the cosine similarity matrix; find the 3 most similar pairs and the “nearest neighbour” of each text. Extra: build a correlation matrix of numeric features extracted from the texts (length, rating).</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Smartphone reviews at Uzum Market: grouping of similar reviews and price correlation of comment length.",
-   "hh.uz’dagi IT vakansiyalar: rezyumega eng mos 3 vakansiyani kosinus bo‘yicha topish.",
-   "Kun.uz va Gazeta.uz yangiliklar sarlavhalari: bir voqea haqidagi sarlavhalarni Jaccard va kosinus bilan topish.",
-   "my.gov.uz xizmatlari tavsiflari: foydalanuvchi so‘roviga eng yaqin xizmatni topish (qidiruv tizimi prototipi).",
-   "University subject annotations: identifying pairs of similar subjects and recurring themes.",
-   "Telegram channel posts: similarity of posts and views post length (Spirmen).",
-   "Corzinka product names: finding different spellings (duplicates) of the same product with Jaccard.",
-   "Restaurant reviews (Yandex Maps): the correlation between positive/negative word count and rating number of words.",
-   "Olx.uz e’lonlari: narx ↔ maydon ↔ xonalar soni korrelyatsiya matritsasi va o‘xshash e’lonlar.",
-   "Scholarly article annotations (for your master's thesis): find the 5 articles closest to you.",
-   "Mobile app reviews (Pay, Click): χ2 is related to platform (Android/iOS) type of complaint.",
-   "Text of the website pages (15 pages of your choice): page similarity graph and internal link analysis."]
+  ["Smartphone reviews on Uzum Market: grouping similar reviews and the correlation between rating and review length.",
+   "IT vacancies on hh.uz: finding the 3 vacancies that best match a résumé by cosine.",
+   "Kun.uz and Gazeta.uz news headlines: finding headlines about the same event with Jaccard and cosine.",
+   "Descriptions of my.gov.uz services: finding the service closest to a user’s query (a search engine prototype).",
+   "Abstracts of university courses: identifying pairs of similar courses and repeated topics.",
+   "Telegram channel posts: post similarity and views ↔ post length (Spearman).",
+   "Korzinka product names: finding different spellings (duplicates) of the same product with Jaccard.",
+   "Restaurant reviews (Yandex Maps): a dictionary of positive/negative words and the rating ↔ word count correlation.",
+   "Olx.uz listings: a price ↔ area ↔ number of rooms correlation matrix and similar listings.",
+   "Abstracts of scientific articles (on your master’s thesis topic): finding the 5 closest articles.",
+   "Mobile app reviews (Payme, Click): the “platform (Android/iOS) ↔ complaint type” dependence with χ².",
+   "Text of website pages (15 pages of your choice): a page similarity graph and analysis of internal links."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1416,7 +1416,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Memorize the keyboard shortcuts');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' or ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1527,7 +1527,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

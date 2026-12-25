@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/05_Malumotlarni_integratsiyasi_va_siqish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/1_Maruza_darslari/05_Malumotlarni_integratsiyasi_va_siqish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/1_Maruza_darslari/05_Malumotlarni_integratsiyasi_va_siqish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/1_Maruza_darslari/05_Malumotlarni_integratsiyasi_va_siqish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/05_Malumotlarni_integratsiyasi_va_siqish.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "M05", "kind": "maruza", "num": 5, "prog": "dwdm", "title": "数据集成与压缩", "lead": "来自 Uzum 的订单价格以苏姆计，国际合作伙伴的订单以美元计；Korzinka 把日期写成 <code>27.11.2026</code>，而 Payme 写成 <code>2026-11-27T10:15:00</code>；同一位客户在一个系统里叫“Aziz Karimov”，在另一个系统里叫“Karimov A.”。在把这些矿山的矿石投入同一座熔炉之前，需要先做<b>集成</b>。本课我们学习合并多来源数据、构建 ETL 和数据管道（data pipeline），以及压缩数据以节省内存和磁盘空间。", "duration": "2 个学时（80 分钟）", "goals": ["识别模式集成、值冲突、冗余和重复对象等问题", "在 SQL 中用 UNION ALL 和 JOIN 把不同模式的数据源统一成一个视图", "应用 Levenshtein 和 Jaccard 相似度度量来做实体匹配（entity resolution）", "解释 ETL 和 ELT 过程、staging area，以及全量加载和增量加载", "编写用 INSERT…SELECT 填充维度表和事实表的 ETL 步骤，并区分 SCD 的 1 型和 2 型", "从 DAG、编排、幂等性和质量检查的角度设计 data pipeline", "应用 RLE、字典、delta 编码和通用压缩算法，并计算压缩比"], "plan": ["合并多源数据的方法", "ETL流程与Data Pipeline的概念", "数据压缩与内存效率"], "file": "05_Malumotlarni_integratsiyasi_va_siqish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M05", "kind": "maruza", "num": 5, "prog": "dwdm", "title": "数据集成与压缩", "lead": "来自 Uzum 的订单价格以苏姆计，国际合作伙伴的订单以美元计；Korzinka 把日期写成 <code>27.11.2026</code>，而 Payme 写成 <code>2026-11-27T10:15:00</code>；同一位客户在一个系统里叫“Aziz Karimov”，在另一个系统里叫“Karimov A.”。在把这些矿山的矿石投入同一座熔炉之前，需要先做<b>集成</b>。本课我们学习合并多来源数据、构建 ETL 和数据管道（data pipeline），以及压缩数据以节省内存和磁盘空间。", "duration": "2课时（80分钟）", "goals": ["识别模式集成、值冲突、冗余和重复对象等问题", "在 SQL 中用 UNION ALL 和 JOIN 把不同模式的数据源统一成一个视图", "应用 Levenshtein 和 Jaccard 相似度度量来做实体匹配（entity resolution）", "解释 ETL 和 ELT 过程、staging area，以及全量加载和增量加载", "编写用 INSERT…SELECT 填充维度表和事实表的 ETL 步骤，并区分 SCD 的 1 型和 2 型", "从 DAG、编排、幂等性和质量检查的角度设计 data pipeline", "应用 RLE、字典、delta 编码和通用压缩算法，并计算压缩比"], "plan": ["合并多源数据的方法", "ETL流程与Data Pipeline的概念", "数据压缩与内存效率"], "file": "05_Malumotlarni_integratsiyasi_va_siqish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
@@ -650,16 +650,16 @@ code{color:var(--accent)}
   <p class="lead-p">先自己回忆一下这个术语的含义，再点击卡片核对。</p>
   <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
-   {"t":"Ma’lumotlar integratsiyasi","d":"把来自不同数据源的数据合并为统一、一致的视图：匹配模式、解决冲突、消除重复。"},
+   {"t":"数据集成","d":"把来自不同数据源的数据合并为统一、一致的视图：匹配模式、解决冲突、消除重复。"},
    {"t":"实体匹配（entity resolution）","d":"判断来自不同数据源的记录是否属于同一个现实对象（客户、商品）。也称为 record linkage、deduplication。"},
    {"t":"ETL","d":"Extract（提取）→ Transform（转换）→ Load（加载）。经典的仓库填充流程：转换在加载进仓库之前完成。"},
    {"t":"ELT","d":"Extract → Load → Transform：原始数据先加载到仓库（云 DW 或 lake），转换在仓库内部用 SQL 完成。"},
    {"t":"Staging area","d":"临时存放从数据源取得的原始数据的中间层。清洗和校验在这里进行。"},
-   {"t":"Inkremental yuklash","d":"每次只提取自上次加载以来新增或变化的记录（水位标记 — watermark：updated_at、id）。"},
+   {"t":"增量加载","d":"每次只提取自上次加载以来新增或变化的记录（水位标记 — watermark：updated_at、id）。"},
    {"t":"SCD（Slowly Changing Dimension）","d":"缓慢变化维度：客户所在城市变了怎么办。1 型 — 覆盖，2 型 — 新增版本行（保留历史）。"},
    {"t":"Data pipeline","d":"把数据从源头自动送到使用方的一连串环节（常以 DAG 形式呈现），带有调度和监控。"},
    {"t":"Idempotentlik","d":"同一操作执行多次，与执行一次得到相同的结果。重新运行 ETL 时不会产生重复数据。"},
-   {"t":"Siqish koeffitsiyenti","d":"Asl hajmning siqilgan hajmga nisbati: 10 MB → 2 MB bo‘lsa, koeffitsiyent 5:1."}
+   {"t":"压缩比","d":"原始大小与压缩后大小之比：若 10 MB → 2 MB，压缩比为 5:1。"}
   ]
   </script></div>
 </section>
@@ -863,7 +863,7 @@ for i in range(len(nomlar)):
       {k:'xalqaro',id:'X-2',sana:'27/11/2026',filial:'SAM-02',summa:10,val:'USD'},
       {k:'kassa',id:'K-3',sana:'27.11.2026',filial:'Andijon1',summa:83600,val:'UZS'}
     ];
-    var FIL={'AND-01':'Andijon-1','TSH-03':'Toshkent-3','SAM-02':'Samarqand-2','ANDIJON1':'Andijon-1'};
+    var FIL={'AND-01':'Andijon-1','TSH-03':'Toshkent-3','SAM-02':'撒马尔罕-2','ANDIJON1':'Andijon-1'};
     var TRUE=1524700;
     function on(r){return w.querySelector('[data-r='+r+']').checked;}
     function fmt(n){return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
@@ -881,7 +881,7 @@ for i in range(len(nomlar)):
         if(on('dup')){ if(seen[s.k+s.id]) rej='takror'; seen[s.k+s.id]=1; }
         if(!rej && on('neg') && (s.summa<0||s.test)) rej='manfiy/test';
         if(!rej){
-          if(s.val==='USD'){ if(on('usd')){t.summa=s.summa*12870;note.push('USD→so‘m');} else {issues.push('USD 金额被当作苏姆相加了');} }
+          if(s.val==='USD'){ if(on('usd')){t.summa=s.summa*12870;note.push('USD→苏姆');} else {issues.push('USD 金额被当作苏姆相加了');} }
           if(on('date')){var iv=iso(s.sana); if(iv!==s.sana)note.push('sana'); t.sana=iv;} else if(!/^\d{4}-/.test(s.sana)) issues.push('日期格式混乱：“'+s.sana+'”无法通过按日过滤');
           var key=s.filial.trim().toUpperCase();
           if(on('city')){ if(FIL[key]){t.filial=FIL[key]; if(key!==s.filial)note.push('filial');} } else if(!FIL[s.filial]) issues.push('«'+s.filial+'”在分店维度中未找到（孤儿事实）');
@@ -896,8 +896,8 @@ for i in range(len(nomlar)):
       setTimeout(function(){
         res.hidden=false; var uniq=issues.filter(function(x,i){return issues.indexOf(x)===i;}); var good=Math.round(sum)===TRUE&&uniq.length===0;
         res.className='m05-res '+(good?'ok':'no');
-        res.innerHTML=(good?':ik-ok: ':':ik-ogoh: ')+'仓库中“2026-11-27 日营业额”：<b>'+fmt(sum)+' so‘m</b> (to‘g‘risi: '+fmt(TRUE)+'). Fakt qatorlari: '+fakt.length+'.'+
-          (good?' 所有规则都生效了——数字可以信赖。':'<br>Muammolar: '+(uniq.length?uniq.join('; '):'重复或测试记录扭曲了总额')+'.');
+        res.innerHTML=(good?':ik-ok: ':':ik-ogoh: ')+'仓库中“2026-11-27 日营业额”：<b>'+fmt(sum)+' 苏姆</b>（正确值： '+fmt(TRUE)+')。事实行数： '+fakt.length+'.'+
+          (good?' 所有规则都生效了——数字可以信赖。':'<br>问题： '+(uniq.length?uniq.join('; '):'重复或测试记录扭曲了总额')+'.');
       },d+200);
     }
     w.querySelector('.m05-run').onclick=runIt;
@@ -1080,7 +1080,7 @@ while navbat:
   <script>
   (function(){
     var w=document.getElementById('m05-siq'); if(!w) return;
-    var base=[]; var cnt={'Toshkent-3':11,'Andijon-1':6,'Samarqand-2':4,'Namangan-1':3};
+    var base=[]; var cnt={'Toshkent-3':11,'Andijon-1':6,'撒马尔罕-2':4,'Namangan-1':3};
     Object.keys(cnt).forEach(function(k){for(var i=0;i<cnt[k];i++)base.push(k);});
     var col=base.slice();
     function shuffle(){for(var i=col.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=col[i];col[i]=col[j];col[j]=t;}}
@@ -1094,10 +1094,10 @@ while navbat:
       var bits=Math.ceil(Math.log2(dict.length)), packed=dictBytes+Math.ceil(a.length*bits/8);
       var r=rle(a), rleRaw=r.reduce(function(s,p){return s+p[0].length+1;},0);  // qiymat + 1 bayt soni
       var rleDict=dictBytes+r.length*2;                 // (kod, soni) = 2 bayt
-      var rows=[['Siqilmagan matn',raw],['字典（1 字节编码）',dictEnc],['Lug‘at + bit-packing ('+bits+' bit)',packed],['RLE (matn)',rleRaw],['Lug‘at + RLE',rleDict]];
+      var rows=[['未压缩文本',raw],['字典（1 字节编码）',dictEnc],['字典 + 位压缩（'+bits+' bit)',packed],['RLE (matn)',rleRaw],['字典 + RLE',rleDict]];
       var mx=raw;
       w.querySelector('.m05-bars').innerHTML=rows.map(function(x){return '<span>'+x[0]+'</span><div class="m05-tr"><div class="m05-b" style="width:'+Math.max(2,x[1]/mx*100)+'%"></div></div><b>'+x[1]+' B ('+(raw/x[1]).toFixed(1)+':1)</b>';}).join('');
-      w.querySelector('.m05-enc').textContent='Lug‘at: '+dict.map(function(x,i){return i+'='+x;}).join(', ')+'\nRLE yugurishlari soni: '+r.length+' → '+r.slice(0,8).map(function(p){return '('+dict.indexOf(p[0])+','+p[1]+')';}).join('')+(r.length>8?'…':'');
+      w.querySelector('.m05-enc').textContent='字典： '+dict.map(function(x,i){return i+'='+x;}).join(', ')+'\nRLE yugurishlari soni: '+r.length+' → '+r.slice(0,8).map(function(p){return '('+dict.indexOf(p[0])+','+p[1]+')';}).join('')+(r.length>8?'…':'');
     }
     w.querySelector('.m05-sort').onchange=upd;
     w.querySelector('.m05-shuf').onclick=function(){shuffle();upd();};
@@ -1169,9 +1169,9 @@ print("Kategoriyalar (lug‘at):", list(df["filial"].cat.categories))
   </script></div>
 
   <div class="w-quiz" data-title="选哪种编码？"><script type="application/json">
-  [{"q":"对于按日期排序的“日期”列（每天有数千行），最高效的编码是什么？","o":["RLE","没有 delta 编码的普通文本","Yo‘qotishli JPEG","One-hot"],"a":0,"e":"相同的日期连续出现——游程很长。"},
-   {"q":"对于单调递增的交易 ID（1000001, 1000002, …）呢？","o":["Delta kodlash","Lug‘at kodlash","RLE","Yo‘qotishli kvantlash"],"a":0,"e":"差值很小（+1）——所需位数很少。"},
-   {"q":"归档银行交易金额时，不能使用哪种压缩？","o":["Yo‘qotishli","Yo‘qotishsiz","Lug‘at","Delta"],"a":0,"e":"财务数据必须能逐位还原。"}]
+  [{"q":"对于按日期排序的“日期”列（每天有数千行），最高效的编码是什么？","o":["RLE","没有 delta 编码的普通文本","有损 JPEG","One-hot"],"a":0,"e":"相同的日期连续出现——游程很长。"},
+   {"q":"对于单调递增的交易 ID（1000001, 1000002, …）呢？","o":["差分 (Delta) 编码","字典编码","RLE","有损量化"],"a":0,"e":"差值很小（+1）——所需位数很少。"},
+   {"q":"归档银行交易金额时，不能使用哪种压缩？","o":["有损","无损","字典","Delta"],"a":0,"e":"财务数据必须能逐位还原。"}]
   </script></div>
 </section>
 
@@ -1348,16 +1348,16 @@ for k in kassa:
 <section class="sec" data-toc="总测验" data-sub="考核">
   <h2>总测验</h2>
   <div class="w-quiz" data-title="第5讲总测验"><script type="application/json">
-  [{"q":"哪种集成方式在查询时访问各数据源并合并结果？","o":["Federativ (virtual)","Ma’lumotlar ombori","ETL","Data mart"],"a":0,"e":"不做副本，查询被转发到数据源。"},
-   {"q":"把 customer_id 与 mijoz_raqami 两列对应起来，属于哪类问题？","o":["Sxema integratsiyasi","Qiymat ziddiyati","Ortiqchalik","Siqish"],"a":0,"e":"含义相同——名称不同（entity identification）。"},
-   {"q":"检验两个类别属性之间的依赖关系（冗余）用哪种检验？","o":["χ² (xi-kvadrat)","Pirson korrelyatsiyasi","Levenshtein","RLE"],"a":0,"e":"数值型用相关系数，类别型用 χ²。"},
+  [{"q":"哪种集成方式在查询时访问各数据源并合并结果？","o":["Federativ (virtual)","数据存储","ETL","数据集市"],"a":0,"e":"不做副本，查询被转发到数据源。"},
+   {"q":"把 customer_id 与 mijoz_raqami 两列对应起来，属于哪类问题？","o":["模式集成","值冲突","Ortiqchalik","Siqish"],"a":0,"e":"含义相同——名称不同（entity identification）。"},
+   {"q":"检验两个类别属性之间的依赖关系（冗余）用哪种检验？","o":["χ²（卡方）","皮尔逊相关系数","Levenshtein","RLE"],"a":0,"e":"数值型用相关系数，类别型用 χ²。"},
    {"q":"“Karimov”和“Karimav”之间的 Levenshtein 距离是多少？","o":["1","0","2","7"],"a":0,"e":"替换了一个字母。"},
    {"q":"ETL 中的“T”阶段在哪里执行？","o":["在加载进仓库之前，在单独的一层","在仓库内部，加载之后","Manba tizimida","Dashboardda"],"a":0,"e":"而在 ELT 中是在仓库内部。"},
-   {"q":"增量加载中的“watermark”是什么？","o":["上一次成功加载的时间/ID 的边界","数据的加密标记","Siqish koeffitsiyenti","重复记录的数量"],"a":0,"e":"下次只提取它之后的记录。"},
-   {"q":"客户所在城市变化时，为保留历史应使用哪种 SCD 类型？","o":["2 型（新版本行）","1 型（覆盖）","0-tur","Hech qaysi"],"a":0,"e":"旧版本被关闭，新版本被添加。"},
+   {"q":"增量加载中的“watermark”是什么？","o":["上一次成功加载的时间/ID 的边界","数据的加密标记","压缩比","重复记录的数量"],"a":0,"e":"下次只提取它之后的记录。"},
+   {"q":"客户所在城市变化时，为保留历史应使用哪种 SCD 类型？","o":["2 型（新版本行）","1 型（覆盖）","0-tur","都不是"],"a":0,"e":"旧版本被关闭，新版本被添加。"},
    {"q":"ETL 的幂等性是什么意思？","o":["重新运行不会产生重复","每次得到不同的结果","只能运行一次","不能并行运行"],"a":0,"e":"NOT EXISTS、UPSERT、重写分区。"},
-   {"q":"对已排序、不同取值很少的列，最高效的编码是哪种？","o":["RLE","Delta","Yo‘qotishli kvantlash","One-hot"],"a":0,"e":"很长的重复游程。"},
-   {"q":"一个 10 MB 的文件压缩到了 2 MB。压缩比是多少？","o":["5:1","1:5","8:1","20%"],"a":0,"e":"Asl / siqilgan = 10 / 2."}]
+   {"q":"对已排序、不同取值很少的列，最高效的编码是哪种？","o":["RLE","Delta","有损量化","One-hot"],"a":0,"e":"很长的重复游程。"},
+   {"q":"一个 10 MB 的文件压缩到了 2 MB。压缩比是多少？","o":["5:1","1:5","8:1","20%"],"a":0,"e":"原始 / 压缩后 = 10 / 2。"}]
   </script></div>
 </section>
 
@@ -1387,7 +1387,7 @@ for k in kassa:
     <li>用表格比较两种 ETL 工具（例如 SSIS 与 Apache Airflow，或 Talend 与 dbt）。</li>
   </ol>
   <div class="w-variant" data-title="个人作业：集成问题"><script type="application/json">
-  ["Korzinka：收银小票 + 会员应用 + 供应商价格。","Uzum Market：订单 API + 卖家 Excel 报表 + 快递员 GPS。","Payme：付款 + 客户档案（CRM）+ 汇率。","大学：教务处数据库 + LMS 成绩 + 合同缴费。","hh.uz: vakansiyalar + kompaniyalar ma’lumotnomasi + maosh so‘rovnomasi.","塔什干地铁：闸机 + 充值 + 站点名录。","医院：挂号系统 + 实验室 + 药房（匿名）。","Makro：分店销售 + 仓库库存 + 促销表。","移动运营商：CDR + 资费变更 + 付款。","Yandex Go：行程 + 司机档案 + 天气 API。","my.gov.uz: murojaatlar + idoralar ma’lumotnomasi + SMS xabarnomalar jurnali.","Telegram 商店机器人：订单 + Click 付款 + 配送服务。"]
+  ["Korzinka：收银小票 + 会员应用 + 供应商价格。","Uzum Market：订单 API + 卖家 Excel 报表 + 快递员 GPS。","Payme：付款 + 客户档案（CRM）+ 汇率。","大学：教务处数据库 + LMS 成绩 + 合同缴费。","hh.uz：职位 + 公司名录 + 薪资调查。","塔什干地铁：闸机 + 充值 + 站点名录。","医院：挂号系统 + 实验室 + 药房（匿名）。","Makro：分店销售 + 仓库库存 + 促销表。","移动运营商：CDR + 资费变更 + 付款。","Yandex Go：行程 + 司机档案 + 天气 API。","my.gov.uz：申请 + 机构名录 + 短信通知日志。","Telegram 商店机器人：订单 + Click 付款 + 配送服务。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1585,7 +1585,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1599,7 +1599,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1731,7 +1731,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

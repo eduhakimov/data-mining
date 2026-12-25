@@ -652,13 +652,13 @@ code{color:var(--accent)}
   [
    {"t":"Graf G = (V, E)","d":"A set V of nodes (vertices) and a set E of edges (links) between them. It can be directed (subscription) or undirected (friendship), weighted or unweighted."},
    {"t":"Subgraf","d":"A subset of a graph’s nodes and edges. An induced subgraph is the chosen nodes and <b>all</b> edges between them. An ego network is a node, its neighbors and the edges between them."},
-   {"t":"Daraja markazligi","d":"<code>C<sub>D</sub>(v) = deg(v) / (n − 1)</code> — tugunning bevosita aloqalari ulushi. «Mashhurlik» o‘lchovi."},
-   {"t":"Closeness centrality","d":"<code>C<sub>C</sub>(v) = (n − 1) / Σ<sub>u</sub> d(v, u)</code> — boshqalargacha o‘rtacha qisqa yo‘l qanchalik kichik bo‘lsa, shuncha katta. Ma’lumotni tez tarqatish qobiliyati."},
-   {"t":"Betweenness centrality","d":"<code>C<sub>B</sub>(v) = Σ σ<sub>st</sub>(v) / σ<sub>st</sub></code> — boshqa juftliklar orasidagi eng qisqa yo‘llarning qancha qismi v orqali o‘tadi. «Ko‘prik» va vositachilar o‘lchovi."},
-   {"t":"PageRank","d":"<code>PR(v) = (1 − d)/n + d Σ<sub>u→v</sub> PR(u)/out(u)</code>, d ≈ 0.85. Muhim tugunlar havola bergan tugun muhim — rekursiv ta’rif (Brin va Page, 1998)."},
-   {"t":"Klaster koeffitsienti","d":"<code>C<sub>i</sub> = 2T<sub>i</sub> / (k<sub>i</sub>(k<sub>i</sub> − 1))</code> — tugun qo‘shnilarining o‘zaro bog‘langan ulushi (T<sub>i</sub> — uchburchaklar soni). «Do‘stimning do‘stlari bir-birini taniydimi?»"},
+   {"t":"Daraja markazligi","d":"<code>C<sub>D</sub>(v) = deg(v) / (n − 1)</code> — the share of a node’s direct connections. A measure of “popularity”."},
+   {"t":"Closeness centrality","d":"<code>C<sub>C</sub>(v) = (n − 1) / Σ<sub>u</sub> d(v, u)</code> — the smaller the average shortest path to the others, the larger the value. The ability to spread information quickly."},
+   {"t":"Betweenness centrality","d":"<code>C<sub>B</sub>(v) = Σ σ<sub>st</sub>(v) / σ<sub>st</sub></code> — what share of the shortest paths between other pairs passes through v. A measure of “bridges” and intermediaries."},
+   {"t":"PageRank","d":"<code>PR(v) = (1 − d)/n + d Σ<sub>u→v</sub> PR(u)/out(u)</code>, d ≈ 0.85. A node that important nodes link to is important — a recursive definition (Brin and Page, 1998)."},
+   {"t":"Klaster koeffitsienti","d":"<code>C<sub>i</sub> = 2T<sub>i</sub> / (k<sub>i</sub>(k<sub>i</sub> − 1))</code> — the share of a node’s neighbors that are connected to each other (T<sub>i</sub> is the number of triangles). “Do my friend’s friends know each other?”"},
    {"t":"Gomofiliya (homophily)","d":"The tendency of similar people to connect with each other: same age, city, interests. The basis for predicting behavior from a graph."},
-   {"t":"Modularlik Q","d":"Jamoalarga bo‘linish sifati: jamoalar ichidagi qirralar ulushining tasodifiy graf kutilmasidan ortishi. 0.3–0.7 — sezilarli jamoaviy tuzilma."},
+   {"t":"Modularlik Q","d":"The quality of a division into communities: how much the share of edges inside communities exceeds what a random graph would give. 0.3–0.7 means a noticeable community structure."},
    {"t":"Independent cascade (IC)","d":"An influence-spread model: a newly activated node tries once to activate each inactive neighbor with probability p (Kempe, Kleinberg, Tardos, 2003)."}
   ]
   </script></div>
@@ -725,7 +725,7 @@ code{color:var(--accent)}
     var XY=[[80,90],[175,55],[160,170],[70,205],[245,240],[120,295],[330,190],[420,120],[490,55],[430,260],[540,165],[535,290],[615,225],[620,330]];
     var E=[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3],[3,4],[3,5],[4,5],[2,4],[4,6],[6,7],[6,9],[7,8],[7,9],[8,9],[8,10],[9,10],[9,11],[10,11],[11,12],[10,12],[12,13],[11,13]];
     var n=N.length,del={},metric='deg',sel=-1,delMode=false;
-    var NOM={deg:'Daraja markazligi',clo:'Yaqinlik markazligi',bet:'Betweenness centrality',pr:'PageRank',cc:'Klaster koeffitsienti'};
+    var NOM={deg:'Daraja markazligi',clo:'Closeness centrality',bet:'Betweenness centrality',pr:'PageRank',cc:'Klaster koeffitsienti'};
     function adj(){var A=[];for(var i=0;i<n;i++)A.push([]);E.forEach(function(e){if(del[e[0]]||del[e[1]])return;A[e[0]].push(e[1]);A[e[1]].push(e[0]);});return A;}
     function bfs(A,s){var d=new Array(n).fill(-1),Q=[s];d[s]=0;while(Q.length){var u=Q.shift();A[u].forEach(function(v){if(d[v]<0){d[v]=d[u]+1;Q.push(v);}});}return d;}
     function compute(){
@@ -757,19 +757,19 @@ code{color:var(--accent)}
         h+='<g class="m14-node" data-i="'+i+'"><circle cx="'+x+'" cy="'+y+'" r="'+r.toFixed(1)+'" fill="'+col(t)+'" stroke="'+(i===sel?'#F4EEE2':'#14110C')+'" stroke-width="'+(i===sel?3:1.5)+'"/><text x="'+x+'" y="'+(y+r+14)+'" fill="#F4EEE2" font-size="12" text-anchor="middle" font-family="Work Sans, sans-serif">'+N[i]+'</text></g>';}
       h+='</svg>';w.querySelector('.m14-svg').innerHTML=h;
       var rk=M.alive.slice().sort(function(a,b){return M[metric][b]-M[metric][a];}).slice(0,5);
-      w.querySelector('.m14-side').innerHTML='<b>'+NOM[metric]+'</b> — top 5:<ol>'+rk.map(function(v){return '<li>'+N[v]+': '+M[metric][v].toFixed(3)+'</li>';}).join('')+'</ol><p style="margin:8px 0 0">Komponentlar: <b>'+M.comp+'</b><br>Global samaradorlik: <b>'+M.eff.toFixed(3)+'</b>'+(base?' ('+(M.eff/base*100).toFixed(0)+'%)':'')+'</p>';
+      w.querySelector('.m14-side').innerHTML='<b>'+NOM[metric]+'</b> — top 5:<ol>'+rk.map(function(v){return '<li>'+N[v]+': '+M[metric][v].toFixed(3)+'</li>';}).join('')+'</ol><p style="margin:8px 0 0">Components: <b>'+M.comp+'</b><br>Global efficiency: <b>'+M.eff.toFixed(3)+'</b>'+(base?' ('+(M.eff/base*100).toFixed(0)+'%)':'')+'</p>';
       w.querySelectorAll('.m14-node').forEach(function(g){g.addEventListener('click',function(){click(+g.getAttribute('data-i'));});});
     }
     function click(i){
       var msg=w.querySelector('.m14-msg');
       if(delMode){del[i]=!del[i];sel=-1;M=compute();draw();
-        msg.textContent=(del[i]?N[i]+' removed from the network.':N[i]+' qaytarildi.')+' Komponentlar: '+M.comp+', global samaradorlik: '+M.eff.toFixed(3)+' (boshlang‘ich '+base.toFixed(3)+').'+(M.comp>1&&del[i]?'\nTarmoq parchalandi! Bu tugun «ko‘prik» edi — uning oraliq markazligini eslang.':'');return;}
+        msg.textContent=(del[i]?N[i]+' removed from the network.':N[i]+' qaytarildi.')+' Components: '+M.comp+', global efficiency: '+M.eff.toFixed(3)+' (initial '+base.toFixed(3)+').'+(M.comp>1&&del[i]?'\nThe network fell apart! This node was a “bridge” — recall its betweenness centrality.':'');return;}
       if(del[i])return;sel=i;draw();
-      msg.textContent=N[i]+': daraja = '+M.A[i].length+' (C_D = '+M.deg[i].toFixed(3)+'), yaqinlik = '+M.clo[i].toFixed(3)+', oraliq = '+M.bet[i].toFixed(3)+', PageRank = '+M.pr[i].toFixed(3)+', klaster koeff. = '+M.cc[i].toFixed(3)+'\nQo‘shnilari (ego-tarmoq): '+M.A[i].map(function(v){return N[v];}).join(', ');
+      msg.textContent=N[i]+': daraja = '+M.A[i].length+' (C_D = '+M.deg[i].toFixed(3)+'), closeness = '+M.clo[i].toFixed(3)+', oraliq = '+M.bet[i].toFixed(3)+', PageRank = '+M.pr[i].toFixed(3)+', klaster koeff. = '+M.cc[i].toFixed(3)+'\nNeighbors (ego network): '+M.A[i].map(function(v){return N[v];}).join(', ');
     }
     w.addEventListener('click',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-k'),a=e.target.getAttribute&&e.target.getAttribute('data-a');
       if(k){metric=k;w.querySelectorAll('[data-k]').forEach(function(b){b.classList.toggle('on',b===e.target);});draw();}
-      if(a==='del'){delMode=!delMode;e.target.textContent='Removal mode: '+(delMode?'yoniq':'o‘chiq');e.target.classList.toggle('on',delMode);w.querySelector('.m14-msg').textContent=delMode?'Now the node you click is removed from the network (click it again and it returns). Try Timur first, then Dilnoza.':'View mode: click a node.';}
+      if(a==='del'){delMode=!delMode;e.target.textContent='Removal mode: '+(delMode?'yoniq':'removed');e.target.classList.toggle('on',delMode);w.querySelector('.m14-msg').textContent=delMode?'Now the node you click is removed from the network (click it again and it returns). Try Timur first, then Dilnoza.':'View mode: click a node.';}
       if(a==='reset'){del={};sel=-1;M=compute();draw();w.querySelector('.m14-msg').textContent='Tarmoq tiklandi.';}
     });
     draw();
@@ -903,7 +903,7 @@ ORDER BY masofa, ism;
   <div class="w-tf" data-title="Quick check: Topic 14.1"><script type="application/json">
   [{"s":"The node with the largest degree is always first in betweenness centrality too.","a":false,"e":"Timur in the simulator: degree 3, but first in betweenness. The measures answer different questions."},
    {"s":"If the clustering coefficient equals 1, all of a node’s neighbors are connected to each other.","a":true,"e":"The ego network is a clique."},
-   {"s":"The adjacency matrix is the most economical way to store sparse social graphs.","a":false,"e":"Matritsa O(n²) joy oladi; siyrak graflar uchun qo‘shnilik ro‘yxati yoki qirralar jadvali O(n + m)."},
+   {"s":"The adjacency matrix is the most economical way to store sparse social graphs.","a":false,"e":"A matrix takes O(n²) space; for sparse graphs an adjacency list or edge table takes O(n + m)."},
    {"s":"In PageRank a node’s importance depends on the importance of the nodes that link to it.","a":true,"e":"A recursive definition: a page is important if important pages link to it."}]
   </script></div>
 </section>
@@ -1052,7 +1052,7 @@ for nom, urug in [("Timur (ko‘prik)", [6]), ("Dilnoza (daraja 5)", [3]),
   <div class="callout info"><span class="ct">Practical use</span><p><b>Telecom churn:</b> if a subscriber’s neighbors in the call graph have switched to another carrier, the chance of the subscriber leaving rises noticeably — the “share of churned neighbors” becomes one of the model’s strongest features. <b>Fraud:</b> dense, newly created subgraphs in the graph of Payme/Click P2P transfers and shared devices/IPs are candidates for a “money-laundering ring”. <b>Recommendations:</b> “customers like you” at Uzum also comes from a customer–product bipartite graph.</p></div>
 
   <div class="w-match" data-title="Phenomenon and its model"><script type="application/json">
-  [["People with two mutual friends get acquainted","triadik yopilish"],["People from the same city befriend each other more often","gomofiliya"],["Each newly active friend “infects” their neighbors once with probability p","mustaqil kaskad"],["I switch when a sufficient share of my friends have switched","chiziqli chegara"],["Quality of a division into communities","modularlik Q"],["A mutual acquaintance with few friends is a stronger signal","Adamic–Adar"]]
+  [["People with two mutual friends get acquainted","triadic closure"],["People from the same city befriend each other more often","gomofiliya"],["Each newly active friend “infects” their neighbors once with probability p","independent cascade"],["I switch when a sufficient share of my friends have switched","linear threshold"],["Quality of a division into communities","modularlik Q"],["A mutual acquaintance with few friends is a stronger signal","Adamic–Adar"]]
   </script></div>
 </section>
 
@@ -1164,21 +1164,21 @@ for nom, urug in [("Timur (ko‘prik)", [6]), ("Dilnoza (daraja 5)", [3]),
     function run(){if(timer)clearTimeout(timer);var p=+q('.m14-p').value,str=q('.m14-str').value,R=rng(Date.now()&0xffff),S=seeds(str,R);
       if(!S.length){q('.m14-msg').textContent='In manual mode, first click nodes to choose the seeds.';return;}
       state=new Array(n).fill(0);S.forEach(function(s){state[s]=3;});var front=S.slice(),round=0,total=S.length;draw();
-      q('.m14-msg').textContent='Urug‘lar (qizil): '+S.map(function(s){return '#'+s+' (k='+A[s].length+')';}).join(', ')+'. Kaskad boshlanmoqda…';
+      q('.m14-msg').textContent='Seeds (red): '+S.map(function(s){return '#'+s+' (k='+A[s].length+')';}).join(', ')+'. The cascade is starting…';
       function step(){var nx=[];front.forEach(function(u){A[u].forEach(function(v){if(state[v]===0&&R()<p){state[v]=2;nx.push(v);}});});
         for(var i=0;i<n;i++)if(state[i]===2&&nx.indexOf(i)<0)state[i]=1;round++;total+=nx.length;draw();q('.m14-q').textContent=total+' ('+Math.round(total/n*100)+'%)';
-        if(nx.length){front=nx;q('.m14-msg').textContent=round+'-to‘lqin: +'+nx.length+' newly active. Total: '+total+' / '+n+'.';timer=setTimeout(step,550);}
+        if(nx.length){front=nx;q('.m14-msg').textContent=round+'-wave: +'+nx.length+' newly active. Total: '+total+' / '+n+'.';timer=setTimeout(step,550);}
         else{for(var i=0;i<n;i++)if(state[i]===2)state[i]=1;draw();q('.m14-msg').textContent='Kaskad '+round+'. Reach: '+total+' / '+n+' ('+Math.round(total/n*100)+'%). A random process — click again or use “Compare strategies”.';}}
       timer=setTimeout(step,550);}
     function mc(){var p=+q('.m14-p').value,R=rng(seed*13+7),res=[];[['deg','top-3 degree'],['ks','top-3 k-shell'],['rnd','3 random']].forEach(function(s){var tot=0;for(var t=0;t<200;t++){tot+=cascade(seeds(s[0],R),p,R);}res.push(s[1]+': '+(tot/200).toFixed(1)+' ('+Math.round(tot/200/n*100)+'%)');});
-      q('.m14-msg').textContent='200 ta simulyatsiya, p = '+p.toFixed(2)+', o‘rtacha qamrov:\n'+res.join('\n')+'\n'+(q('.m14-mod').value==='ba'?'In a scale-free network, choosing hubs gives a big advantage.':'In a network without hubs, the differences between strategies are smaller.');}
+      q('.m14-msg').textContent='200 simulations, p = '+p.toFixed(2)+', average reach:\n'+res.join('\n')+'\n'+(q('.m14-mod').value==='ba'?'In a scale-free network, choosing hubs gives a big advantage.':'In a network without hubs, the differences between strategies are smaller.');}
     w.addEventListener('click',function(e){var a=e.target.getAttribute&&e.target.getAttribute('data-a');if(!a)return;if(a==='new'){seed++;build();}if(a==='run')run();if(a==='mc')mc();});
     q('.m14-mod').addEventListener('change',function(){if(timer)clearTimeout(timer);build();q('.m14-msg').textContent={ba:'Barabási–Albert: a few big hubs (large nodes), a “heavy-tailed” degree distribution.',ws:'Watts–Strogatz: a ring plus a few random “shortcut” edges — high clustering, short paths.',er:'Erdős–Rényi: degrees around the mean (Poisson), low clustering.'}[this.value];});
     q('.m14-p').addEventListener('input',function(){q('.m14-pv').textContent=(+this.value).toFixed(2);});
     q('.m14-str').addEventListener('change',function(){manual=[];draw();if(this.value==='man')q('.m14-msg').textContent='Click 1–5 nodes on the canvas to choose seeds, then “Start cascade”.';});
     cv.addEventListener('click',function(e){if(q('.m14-str').value!=='man')return;var b=cv.getBoundingClientRect(),x=(e.clientX-b.left)*680/b.width,y=(e.clientY-b.top)*400/b.height,bi=-1,bd=1e9;
       P.forEach(function(p,i){var d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;bi=i;}});if(bd>18)return;var k=manual.indexOf(bi);if(k>=0)manual.splice(k,1);else if(manual.length<5)manual.push(bi);draw();
-      q('.m14-msg').textContent='Tanlangan urug‘lar: '+(manual.length?manual.map(function(s){return '#'+s+' (k='+A[s].length+')';}).join(', '):'yo‘q');});
+      q('.m14-msg').textContent='Selected seeds: '+(manual.length?manual.map(function(s){return '#'+s+' (k='+A[s].length+')';}).join(', '):'no');});
     build();
   })();
   </script>
@@ -1210,8 +1210,8 @@ print("\nBA daraja taqsimoti dumi: k >= 10:", int((k >= 10).sum()),
   </script></div>
 
   <div class="w-quiz" data-title="Topic 14.3: can you recognize the network?"><script type="application/json">
-  [{"q":"A network has a high clustering coefficient and a small average path length (≈ log n). Which property is this?","o":["Small world","Faqat masshtabsizlik","Tasodifiy graf","Panjara (lattice)"],"a":0,"e":"The Watts–Strogatz model explains exactly this property."},
-   {"q":"Daraja taqsimoti P(k) ~ k<sup>−3</sup> bo‘lgan tarmoq qanday quriladi?","o":["Growth and preferential attachment (Barabási–Albert)","Each pair independently with probability p","Ring and rewiring","To‘liq graf"],"a":0,"e":"Preferential attachment produces the “rich get richer” effect."},
+  [{"q":"A network has a high clustering coefficient and a small average path length (≈ log n). Which property is this?","o":["Small world","Only scale-freeness","Random graph","Panjara (lattice)"],"a":0,"e":"The Watts–Strogatz model explains exactly this property."},
+   {"q":"How is a network with degree distribution P(k) ~ k<sup>−3</sup> built?","o":["Growth and preferential attachment (Barabási–Albert)","Each pair independently with probability p","Ring and rewiring","Complete graph"],"a":0,"e":"Preferential attachment produces the “rich get richer” effect."},
    {"q":"Which attack is a scale-free network most vulnerable to?","o":["A targeted attack on the largest hubs","Random node failures","Removing peripheral nodes","Removing a single edge"],"a":0,"e":"If a few hubs are removed, the network falls apart."}]
   </script></div>
 </section>
@@ -1248,7 +1248,7 @@ print("\nBA daraja taqsimoti dumi: k >= 10:", int((k >= 10).sum()),
   [{"s":"If a node with high betweenness centrality is removed, the network may fall apart.","a":true,"e":"Such a node may be the only bridge between groups (Timur in the simulator)."},
    {"s":"In the Adamic–Adar score, a popular (many-friend) mutual acquaintance gives a stronger signal.","a":false,"e":"Quite the opposite: 1/log k — a mutual acquaintance with few friends is stronger."},
    {"s":"If modularity Q ≈ 0, there is a clear community structure.","a":false,"e":"Q ≈ 0 — the partition is no different from a random graph."},
-   {"s":"In an Erdős–Rényi random graph the clustering coefficient is usually much lower than in real social networks.","a":true,"e":"ER’da C ≈ p — juda kichik; real tarmoqlarda triadik yopilish uni oshiradi."},
+   {"s":"In an Erdős–Rényi random graph the clustering coefficient is usually much lower than in real social networks.","a":true,"e":"In ER, C ≈ p is very small; in real networks triadic closure raises it."},
    {"s":"In the independent cascade model an active node tries to activate each neighbor an unlimited number of times.","a":false,"e":"Only once — in the step after it became active."}]
   </script></div>
 </section>
@@ -1343,16 +1343,16 @@ print(f"Yaqinlik: {(n - 1) / sum(d.values()):.3f}")
 <section class="sec" data-toc="Final test" data-sub="Assessment">
   <h2>Final test</h2>
   <div class="w-quiz" data-title="Final test for Lecture 14"><script type="application/json">
-  [{"q":"n = 10 tugun va m = 9 qirrali yo‘naltirilmagan grafning zichligi qancha?","o":["0.2","0.1","0.9","1.8"],"a":0,"e":"2·9 / (10·9) = 0.2."},
+  [{"q":"What is the density of an undirected graph with n = 10 nodes and m = 9 edges?","o":["0.2","0.1","0.9","1.8"],"a":0,"e":"2·9 / (10·9) = 0.2."},
    {"q":"Which centrality answers the question “how often does a node appear on the shortest paths between others”?","o":["Betweenness","Degree","Yaqinlik","Klaster koeffitsienti"],"a":0,"e":"C<sub>B</sub>(v) = Σ σ<sub>st</sub>(v)/σ<sub>st</sub>."},
    {"q":"A node has 4 neighbors and there are 3 edges among them. What is the local clustering coefficient?","o":["0.5","0.75","0.25","1.0"],"a":0,"e":"2·3 / (4·3) = 0.5."},
-   {"q":"PageRank formulasidagi d ≈ 0.85 nimani ifodalaydi?","o":["The probability that the random walker continues along a link (the damping factor)","Graf zichligini","Tugunlar sonini","Klasterlar sonini"],"a":0,"e":"With probability 1 − d the walker “jumps” to a random page."},
-   {"q":"Ego-tarmoq nima?","o":["A subgraph made of a node, its neighbors and the edges between them","The largest component of a graph","The clique with the most edges","Paths leaving a single node"],"a":0,"e":"A person’s direct social environment."},
+   {"q":"What does d ≈ 0.85 in the PageRank formula represent?","o":["The probability that the random walker continues along a link (the damping factor)","Graf zichligini","The number of nodes","The number of clusters"],"a":0,"e":"With probability 1 − d the walker “jumps” to a random page."},
+   {"q":"What is an ego network?","o":["A subgraph made of a node, its neighbors and the edges between them","The largest component of a graph","The clique with the most edges","Paths leaving a single node"],"a":0,"e":"A person’s direct social environment."},
    {"q":"In the Adamic–Adar score, what is the contribution of a common neighbor z?","o":["1 / log(deg z)","deg z","1 / deg z²","log(deg z)"],"a":0,"e":"A mutual acquaintance with few friends is a stronger signal."},
    {"q":"Which quantity does the Louvain algorithm optimize?","o":["Modularlik Q","Betweenness centrality","Graf diametri","PageRank"],"a":0,"e":"Q is increased through greedy moves and aggregation."},
-   {"q":"What guarantee does the greedy algorithm for influence maximization give in the independent cascade model?","o":["At least (1 − 1/e) ≈ 63% of the optimum","Always exactly the optimum","Optimalning 50% i","No guarantee at all"],"a":0,"e":"Kempe, Kleinberg, Tardos (2003): the reach function is submodular."},
-   {"q":"Which model gives high clustering and a short average path length together?","o":["Watts–Strogatz","Erdős–Rényi","A pure ring lattice","Yulduz graf"],"a":0,"e":"The small-world property."},
-   {"q":"What is the degree distribution in the Barabási–Albert model?","o":["Daraja qonuni (masshtabsiz), P(k) ~ k<sup>−3</sup>","Puasson","Bir tekis","Normal"],"a":0,"e":"Preferential attachment creates “hubs”."}]
+   {"q":"What guarantee does the greedy algorithm for influence maximization give in the independent cascade model?","o":["At least (1 − 1/e) ≈ 63% of the optimum","Always exactly the optimum","50% of the optimum","No guarantee at all"],"a":0,"e":"Kempe, Kleinberg, Tardos (2003): the reach function is submodular."},
+   {"q":"Which model gives high clustering and a short average path length together?","o":["Watts–Strogatz","Erdős–Rényi","A pure ring lattice","Star graph"],"a":0,"e":"The small-world property."},
+   {"q":"What is the degree distribution in the Barabási–Albert model?","o":["Power law (scale-free), P(k) ~ k<sup>−3</sup>","Puasson","Uniform","Normal"],"a":0,"e":"Preferential attachment creates “hubs”."}]
   </script></div>
 </section>
 
@@ -1381,7 +1381,7 @@ print(f"Yaqinlik: {(n - 1) / sum(d.values()):.3f}")
     <li>Run an independent cascade Monte Carlo simulation for at least two seed strategies. In a separate section, describe the privacy risks of this analysis (re-identification, sensitive ties) and measures to reduce them (anonymization, aggregation, access control, consent).</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["The reply graph of your group’s Telegram chat — with anonymous IDs.","The graph of co-authored scientific papers between university departments.","A synthetic graph of Payme P2P transfers: detecting a fraud ring (a dense subgraph).","The graph of Tashkent metro stations and interchanges between lines: which station is the “bridge”?","Uzum Market: a customer–product bipartite graph and its “bought together” projection.","hh.uz: kasblar va ko‘nikmalar grafi — qaysi ko‘nikma ko‘p kasblarni bog‘laydi?","A mobile carrier’s subscriber call graph (synthetic): churn spread.","The follow graph of local brands and bloggers on Instagram: influencers by PageRank.","The road graph of the districts of Andijan region: a logistics hub by closeness centrality.","The graph of rooms and friendships in a student dormitory: detecting communities.","Links between Uzbek-language Wikipedia articles (a small sample): PageRank.","Korzinka baskets: a graph of products appearing together and its communities (categories)."]
+  ["The reply graph of your group’s Telegram chat — with anonymous IDs.","The graph of co-authored scientific papers between university departments.","A synthetic graph of Payme P2P transfers: detecting a fraud ring (a dense subgraph).","The graph of Tashkent metro stations and interchanges between lines: which station is the “bridge”?","Uzum Market: a customer–product bipartite graph and its “bought together” projection.","hh.uz: a graph of professions and skills — which skill connects many professions?","A mobile carrier’s subscriber call graph (synthetic): churn spread.","The follow graph of local brands and bloggers on Instagram: influencers by PageRank.","The road graph of the districts of Andijan region: a logistics hub by closeness centrality.","The graph of rooms and friendships in a student dormitory: detecting communities.","Links between Uzbek-language Wikipedia articles (a small sample): PageRank.","Korzinka baskets: a graph of products appearing together and its communities (categories)."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1726,7 +1726,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

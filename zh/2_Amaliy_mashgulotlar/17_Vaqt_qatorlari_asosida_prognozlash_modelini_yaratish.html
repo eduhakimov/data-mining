@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/17_Vaqt_qatorlari_asosida_prognozlash_modelini_yaratish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/17_Vaqt_qatorlari_asosida_prognozlash_modelini_yaratish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/17_Vaqt_qatorlari_asosida_prognozlash_modelini_yaratish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/17_Vaqt_qatorlari_asosida_prognozlash_modelini_yaratish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/17_Vaqt_qatorlari_asosida_prognozlash_modelini_yaratish.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A17", "kind": "amaliy", "num": 17, "prog": "dwdm", "title": "基于时间序列构建预测模型", "lead": "上一课我们做出了干净的时间序列。现在用它来展望未来：Korzinka 某门店未来 2 周能卖多少，明天会有多少人到某个地铁站？今天你将按<b>完整周期</b>构建预测模型：按时间划分 train/test、简单基线模型（naive、seasonal naive、drift）、指数平滑（SES、Holt、Holt–Winters）、带滞后特征的回归、MAE/RMSE/MAPE 指标和 walk-forward 验证。", "duration": "2 个学时（80 分钟）", "goals": ["在不打乱顺序的情况下把时间序列划分为 train/test，并确定预测范围", "构建并比较朴素、季节朴素、漂移和均值这几种基线预测", "按公式编程实现 SES、Holt 和 Holt–Winters 方法", "用最小二乘法基于滞后特征构建线性回归（AR）模型", "计算 MAE、RMSE、MAPE 指标并解释它们的区别", "用前向滚动（rolling origin）验证客观评价模型", "说明何时需要 ARIMA、Prophet 和 LSTM 并给出理由"], "plan": ["基于时间序列构建预测模型"], "file": "17_Vaqt_qatorlari_asosida_prognozlash_modelini_yaratish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A17", "kind": "amaliy", "num": 17, "prog": "dwdm", "title": "基于时间序列构建预测模型", "lead": "上一课我们做出了干净的时间序列。现在用它来展望未来：Korzinka 某门店未来 2 周能卖多少，明天会有多少人到某个地铁站？今天你将按<b>完整周期</b>构建预测模型：按时间划分 train/test、简单基线模型（naive、seasonal naive、drift）、指数平滑（SES、Holt、Holt–Winters）、带滞后特征的回归、MAE/RMSE/MAPE 指标和 walk-forward 验证。", "duration": "2课时（80分钟）", "goals": ["在不打乱顺序的情况下把时间序列划分为 train/test，并确定预测范围", "构建并比较朴素、季节朴素、漂移和均值这几种基线预测", "按公式编程实现 SES、Holt 和 Holt–Winters 方法", "用最小二乘法基于滞后特征构建线性回归（AR）模型", "计算 MAE、RMSE、MAPE 指标并解释它们的区别", "用前向滚动（rolling origin）验证客观评价模型", "说明何时需要 ARIMA、Prophet 和 LSTM 并给出理由"], "plan": ["基于时间序列构建预测模型"], "file": "17_Vaqt_qatorlari_asosida_prognozlash_modelini_yaratish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"Prognoz gorizonti (h)","d":"Necha qadam oldinga bashorat qilinadi: ertangi kun (h = 1) yoki keyingi 14 kun (h = 14). Gorizont uzaygani sari xato odatda ortadi."},
-   {"t":"Seasonal naive","d":"Prognoz = o‘tgan mavsumning shu fazasi: <code>ŷ<sub>t+h</sub> = y<sub>t+h−s</sub></code>. Mavsumiy qatorlar uchun eng muhim bazaviy model."},
-   {"t":"Drift usuli","d":"Birinchi va oxirgi nuqtani tutashtiruvchi chiziq bo‘yicha davom ettirish: <code>ŷ = y<sub>n</sub> + h·(y<sub>n</sub> − y<sub>1</sub>)/(n − 1)</code>."},
-   {"t":"简单指数抛光 （SES）","d":"Daraja <code>l<sub>t</sub> = αy<sub>t</sub> + (1−α)l<sub>t−1</sub></code>; prognoz barcha h uchun l<sub>n</sub> — tekis chiziq."},
-   {"t":"霍尔特和霍尔特冬季","d":"Holt — daraja + trend; Holt–Winters — daraja + trend + mavsumiy komponent (α, β, γ parametrlari)."},
-   {"t":"AR (avtoregressiya)","d":"Qiymatni o‘zining oldingi qiymatlari orqali ifodalash: <code>y<sub>t</sub> = c + φ<sub>1</sub>y<sub>t−1</sub> + … + φ<sub>p</sub>y<sub>t−p</sub> + ε</code>. ARIMA ning «AR» qismi."},
-   {"t":"美国国家安全委员会","d":"O‘rtacha mutlaq xato; o‘rta kvadratik xato ildizi (katta xatolarni jazolaydi); o‘rtacha mutlaq foiz xato (masshtabsiz, lekin y≈0 da beqaror)."},
-   {"t":"Walk-forward validatsiya","d":"测试周期的逐步走向：每一步只添加过去和预测，然后将实际值添加到历史记录中."}
+   {"t":"Prognoz gorizonti (h)","d":"向前预测多少步：明天（h = 1）或未来 14 天（h = 14）。预测期越长，误差通常越大。"},
+   {"t":"Seasonal naive","d":"预测值 = 上一个季节的同一相位：<code>ŷ<sub>t+h</sub> = y<sub>t+h−s</sub></code>。这是季节性序列最重要的基准模型。"},
+   {"t":"漂移法","d":"沿连接第一个点和最后一个点的直线向后延伸：<code>ŷ = y<sub>n</sub> + h·(y<sub>n</sub> − y<sub>1</sub>)/(n − 1)</code>。"},
+   {"t":"SES（简单指数平滑）","d":"水平值 <code>l<sub>t</sub> = αy<sub>t</sub> + (1−α)l<sub>t−1</sub></code>；对所有 h 的预测值都是 l<sub>n</sub>——一条水平线。"},
+   {"t":"Holt 与 Holt–Winters","d":"Holt — daraja + trend; Holt–Winters — daraja + trend + mavsumiy komponent (α, β, γ parametrlari)."},
+   {"t":"AR (avtoregressiya)","d":"用序列自身的历史值来表示当前值：<code>y<sub>t</sub> = c + φ<sub>1</sub>y<sub>t−1</sub> + … + φ<sub>p</sub>y<sub>t−p</sub> + ε</code>。这是 ARIMA 中的“AR”部分。"},
+   {"t":"MAE、RMSE、MAPE","d":"平均绝对误差；均方根误差（惩罚大误差）；平均绝对百分比误差（与量纲无关，但 y≈0 时不稳定）。"},
+   {"t":"前向滚动验证","d":"逐步走过测试期：每一步只用过去数据做预测，然后把真实值加入历史。这就是时间序列的“交叉验证”。"}
   ]
   </script></div>
 </section>
@@ -682,10 +682,10 @@ code{color:var(--accent)}
   预测：<code>ŷ<sub>n+h</sub> = l<sub>n</sub> + h·b<sub>n</sub> + s<sub>n+h−m(k+1)</sub></code>，其中 k = ⌊(h−1)/m⌋，m 为季节周期。SES 是 β = γ = 0 且无趋势、无季节的情形；Holt 是无季节的情形。</p></div>
   <div class="callout warn"><span class="ct">最重要的规则</span><p>划分训练集和测试集时，<b>绝对不要随机打乱</b>时间序列（<code>train_test_split(shuffle=True)</code> 是错误的！）。否则模型会“偷看”未来的数据点（数据泄漏，data leakage），结果会远远好于真实水平。</p></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"SES ning h = 1 va h = 10 qadamli prognozlari bir xil.","a":true,"e":"预测终端级 l<sub>在</sub>不依赖于地平线 （直线）."},
-   {"s":"RMSE总是小于或等于MAE.","a":false,"e":"相反：RMSE ≥ MAE. 均等是所有误差的绝对值都相同的时候."},
-   {"s":"选择HoltWinters的参数是基于测试组中的错误，这是一个正确的估计.","a":false,"e":"Parametrlar faqat train (yoki validatsiya) bo‘yicha tanlanadi; test — faqat yakuniy baho uchun."},
-   {"s":"在实际值接近0的行中，MAPE是不稳定的.","a":true,"e":"MAPE da |y − ŷ|/|y| — maxraj nolga yaqinlashsa, foiz cheksiz kattalashadi."}]
+  [{"s":"SES 对 h = 1 和 h = 10 步的预测值相同。","a":true,"e":"SES 的预测值是最后的水平值 l<sub>n</sub>，与预测期无关（一条水平线）。"},
+   {"s":"RMSE 总是小于或等于 MAE。","a":false,"e":"恰恰相反：RMSE ≥ MAE。当所有误差的绝对值相同时两者相等。"},
+   {"s":"按测试集上的误差来选择 Holt–Winters 参数，是公正的评估方式。","a":false,"e":"参数只能根据训练集（或验证集）选择；测试集只用于最终评估。"},
+   {"s":"对于真实值接近 0 的序列，MAPE 不稳定。","a":true,"e":"MAPE 中是 |y − ŷ|/|y|——分母趋近于零时，百分比会无限增大。"}]
   </script></div>
 </section>
 
@@ -809,12 +809,12 @@ for nom, p in prog.items():
       function X(t){return L+t*(Wd-L-10)/69;} function Yy(v){return Ht-20-(v-lo)/(hi-lo)*(Ht-34);}
       g.clearRect(0,0,Wd,Ht); g.font='11px JetBrains Mono, monospace'; g.fillStyle='#8C836F';
       for(var k=0;k<=4;k++){var vv=lo+(hi-lo)*k/4; g.strokeStyle='rgba(255,255,255,.07)'; g.beginPath(); g.moveTo(L,Yy(vv)); g.lineTo(Wd-8,Yy(vv)); g.stroke(); g.fillText(Math.round(vv),4,Yy(vv)+4);}
-      g.fillStyle='rgba(245,184,61,.07)'; g.fillRect(X(55.5),8,X(69)-X(55.5)+6,Ht-26); g.fillStyle='#8C836F'; g.fillText('test (14 kun)',X(57),18); g.fillText('train (8 hafta)',L+6,18);
+      g.fillStyle='rgba(245,184,61,.07)'; g.fillRect(X(55.5),8,X(69)-X(55.5)+6,Ht-26); g.fillStyle='#8C836F'; g.fillText('test (14 kun)',X(57),18); g.fillText('train（8 周）',L+6,18);
       g.strokeStyle='#4FD1C5'; g.lineWidth=1.8; g.beginPath(); tr.forEach(function(v,t){t?g.lineTo(X(t),Yy(v)):g.moveTo(X(t),Yy(v));}); g.stroke();
       g.fillStyle='#F4EEE2'; te.forEach(function(v,j){g.beginPath(); g.arc(X(56+j),Yy(v),3.2,0,7); g.fill();});
       g.strokeStyle='#F5B83D'; g.lineWidth=2.5; g.beginPath(); g.moveTo(X(55),Yy(tr[55])); p.forEach(function(v,j){g.lineTo(X(56+j),Yy(v));}); g.stroke(); g.lineWidth=1;
     }
-    function lb(){var tb=q('.a17-lb'); if(!LB.length){tb.innerHTML='<tr><td colspan="5">结果尚未保存</td></tr>';return;}
+    function lb(){var tb=q('.a17-lb'); if(!LB.length){tb.innerHTML='<tr><td colspan="5">尚未保存任何结果</td></tr>';return;}
       LB.sort(function(a,b){return a[1]-b[1];}); tb.innerHTML=LB.map(function(r,i){return '<tr><td>'+(i+1)+'</td><td>'+r[0]+'</td><td>'+r[1].toFixed(2)+'</td><td>'+r[2].toFixed(2)+'</td><td>'+r[3].toFixed(1)+'%</td></tr>';}).join('');}
     q('.a17-save').addEventListener('click',function(){var M=met(fc(q('.a17-me').value)); var nm=name(); LB=LB.filter(function(r){return r[0]!==nm;}); LB.push([nm,M[0],M[1],M[2]]); lb();});
     q('.a17-clr').addEventListener('click',function(){LB=[];lb();});
@@ -897,10 +897,10 @@ for nom, f in [("snaive", snaive), ("ses", ses)]:
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"季节性天真地平线","task":"<p>s = 7, h = 10. Seasonal naive’ning 9-qadam prognozi qaysi kunning qiymati?</p>","predict":{"q":"答案 （n列车长度，指数从0开始）：","o":["y[n−7+1] （上周的第二天）","y[n−7+8]","y[n+2]","y[n−9]"],"a":0},"result":"<code>y[n − 7 + (9−1) mod 7] = y[n − 6]</code>","why":"当一个季节的地平线比一个季节长时，最后一个观察到的季节就会重复.","more":"在公式中的索引： <code>n − s + (h−1) mod s</code> （从 0 开始）"},
-   {"t":"RMSE 和一个大错误","task":"<p>错误： 1，1，1，9. 将MAE与RMSE进行比较</p>","predict":{"q":"哪一个是正确的？","o":["MAE = 3, RMSE ≈ 4.58","MAE = 3, RMSE = 3","MAE = 4.58, RMSE = 3","ikkalasi 9"],"a":0},"result":"MAE = 12/4 = 3; RMSE = √(84/4) ≈ 4.58","why":"通过RMSE将大错误放大到二次数.","more":"如果一个大错误对企业来说是昂贵的 （仓库耗尽），RMSE更为重要."},
-   {"t":"与 Shuffle 分享","task":"<p>Vaqt qatoriga <code>train_test_split(X, y, shuffle=True)</code> qo‘llandi va lag xususiyatlari ishlatildi. Test MAE qanday chiqadi?</p>","predict":{"q":"Javob?","o":["真正乐观 （低）","Haqiqatdan pessimistik","Bir xil","Hisoblab bo‘lmaydi"],"a":0},"result":"乐观的低误差","why":"测试点的邻居在列车上看到模型 （数据泄露）.","more":"<code>TimeSeriesSplit</code> 或使用手动的时间分配."},
-   {"t":"霍尔特和远地平线","task":"<p>Holt modeli β katta bilan o‘qitildi, h = 60. Prognoz odatda qanday bo‘ladi?</p>","predict":{"q":"Javob?","o":["过度延伸趋势","Tekis chiziq","Mavsumiy to‘lqin","始终是准确的"],"a":0},"result":"线性趋势会延伸到远方，过度增长/衰退","why":"霍尔特认为趋势是不变的.","more":"实际上，缓解趋势 &lt; 1） 使用."}]
+  [{"t":"季节性朴素法的预测期","task":"<p>s = 7，h = 10。季节性朴素法第 9 步的预测值取自哪一天？</p>","predict":{"q":"答案（n 为训练集长度，下标从 0 开始）：","o":["y[n−7+1]（最后一周的第 2 天）","y[n−7+8]","y[n+2]","y[n−9]"],"a":0},"result":"<code>y[n − 7 + (9−1) mod 7] = y[n − 6]</code>","why":"当预测期长于一个季节时，最后观测到的那个季节会不断重复。","more":"公式中的下标：<code>n − s + (h−1) mod s</code>（从 0 开始计数）。"},
+   {"t":"RMSE 与单个大误差","task":"<p>误差：1、1、1、9。比较 MAE 和 RMSE。</p>","predict":{"q":"哪一个是正确的？","o":["MAE = 3, RMSE ≈ 4.58","MAE = 3, RMSE = 3","MAE = 4.58, RMSE = 3","两个都是 9"],"a":0},"result":"MAE = 12/4 = 3; RMSE = √(84/4) ≈ 4.58","why":"RMSE 通过平方放大了大误差。","more":"如果大误差对业务代价很高（断货），RMSE 更重要。"},
+   {"t":"打乱后划分","task":"<p>对时间序列使用了 <code>train_test_split(X, y, shuffle=True)</code>，并使用了滞后特征。测试集上的 MAE 会怎样？</p>","predict":{"q":"答案是？","o":["比实际情况乐观（偏低）","比实际情况悲观","两者相同","无法计算"],"a":0},"result":"偏乐观——误差被人为压低","why":"测试点的相邻点在训练集中——模型看到了“未来”（数据泄漏）。","more":"应使用 <code>TimeSeriesSplit</code> 或手动按时间划分。"},
+   {"t":"Holt 模型与长预测期","task":"<p>用较大的 β 训练 Holt 模型，h = 60。预测结果通常会怎样？</p>","predict":{"q":"答案是？","o":["把趋势过度延伸","水平直线","出现季节性波动","总是准确"],"a":0},"result":"线性趋势被延伸到很远——过度增长或下降","why":"Holt 模型假定趋势固定不变。","more":"实践中使用“阻尼趋势”（damped trend，φ &lt; 1）。"}]
   </script></div>
 </section>
 
@@ -1159,11 +1159,11 @@ print("Eng yaxshi model:", min(natija, key=natija.get))
     <div><span class="e">:ik-avtobus:</span><b>交通</b>站点客流预测——调整公交车和列车时刻表。</div>
   </div>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"什么是最适合每日排列的基本模型，而每周有很强的季节性？","o":["Seasonal naive (s = 7)","Naive","中等","Drift"],"a":0,"e":"自动保存上周当天的季节性图案."},
-   {"q":"SES da α = 0.4, l = 50, yangi y = 60. Yangi daraja?","o":["54","56","55","60"],"a":0,"e":"0.4·60 + 0.6·50 = 24 + 30 = 54."},
-   {"q":"在 HoltWinters 中， γ 参数控制的是什么？","o":["调整季节性组件的更新速度","Trendni","Darajani","Gorizontni"],"a":0,"e":"一个是度，一个是趋势."},
-   {"q":"错误： 2， -2， 2， -2. 是MAE还是RMSE？","o":["2 va 2","0 va 2","2 va 4","0 va 0"],"a":0,"e":"Mutlaq xatolar bir xil bo‘lganda MAE = RMSE."},
-   {"q":"步行前进验证是什么？","o":["在每一步中，只添加过去和预测，然后是实际值","将数据分成5个随机部分","在测试套件中进行训练","只有一个预测"],"a":0,"e":"这模仿了现实中的剥削."}]
+  [{"q":"对具有强周季节性的日度序列，哪种基准模型最合适？","o":["Seasonal naive (s = 7)","Naive","中等","Drift"],"a":0,"e":"取上周同一天——自动保留季节性模式。"},
+   {"q":"在 SES 中，α = 0.4，l = 50，新的 y = 60。新的水平值是多少？","o":["54","56","55","60"],"a":0,"e":"0.4·60 + 0.6·50 = 24 + 30 = 54."},
+   {"q":"Holt–Winters 中的参数 γ 控制什么？","o":["季节成分的更新速度","Trendni","水平项","Gorizontni"],"a":0,"e":"α 对应水平，β 对应趋势，γ 对应季节。"},
+   {"q":"误差：2、−2、2、−2。MAE 和 RMSE 是多少？","o":["2 和 2","0 和 2","2 和 4","0 和 0"],"a":0,"e":"当各绝对误差相同时，MAE = RMSE。"},
+   {"q":"walk-forward 验证的实质是什么？","o":["每一步只用过去做预测，然后把真实值加入历史","把数据随机分成 5 份","在测试集上训练","只做一次预测"],"a":0,"e":"这模拟了真实的实际运行情况。"}]
   </script></div>
 </section>
 
@@ -1186,18 +1186,18 @@ print("Eng yaxshi model:", min(natija, key=natija.get))
   <p>课程大纲中的自主学习题目：<b>“神经网络及其在数据挖掘中的作用。回归分析在数据挖掘中的应用与模型开发。”</b>（5 学时）。</p>
   <p>为你所分到的序列构建预测系统：(1) 基线模型；(2) Holt–Winters（参数在训练集上选取）；(3) 带滞后特征的<b>回归</b>模型（LinearRegression 或 Ridge）；(4) 在你的电脑上，用相同的滞后特征训练一个小型神经网络（<code>sklearn.neural_network.MLPRegressor</code> 或 Keras LSTM）。用 walk-forward 按 MAE、RMSE、MAPE 比较所有模型，并写出结论：神经网络在什么情况下能带来收益。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["科尔辛卡分公司：每日交易，14天的时间表，每周季节性.",
-   "Toshkent metrosi: bekatning soatlik yo‘lovchilar soni, 24 soatlik gorizont (s = 24).",
-   "葡萄市场：每月订单，六个月的时间表，新年效应.",
-   "付款：每天的付款数量，作为一个月底/初始效应的附加功能.",
-   "电力消耗：每小时的数据，温度作为外观.",
-   "Valyuta kursi (USD/UZS): kunlik, 7 kunlik gorizont; naive nega kuchli ekanini tahlil qiling.",
-   "咖啡： 30 分钟的订单， 48 步预测明天.",
-   "hh.uz: haftalik IT vakansiyalari soni, 8 haftalik gorizont.",
-   "医院：每日接待，周日和季节性疾病的影响.",
-   "麦克罗：每天销售一款面包产品，作为节日特征.",
-   "大学：每天访问LMS，以会议为特征.",
-   "汽车服务：每周订单，冬季/夏季季节性，12周的时间."]
+  ["Korzinka 门店：每日销售额，预测期 14 天，周季节性。",
+   "塔什干地铁：车站每小时乘客数，预测期 24 小时（s = 24）。",
+   "Uzum Market：月度订单，预测期 6 个月，新年效应。",
+   "Payme：每日支付笔数，为月初/月末效应增加一个特征。",
+   "用电量：逐小时数据，气温作为外部特征。",
+   "汇率（USD/UZS）：日度数据，预测期 7 天；分析朴素法为何表现很强。",
+   "咖啡馆：每 30 分钟订单数，对明天做 48 步预测。",
+   "hh.uz：每周 IT 职位数，预测期 8 周。",
+   "医院：接诊处每日就诊量，星期几和季节性疾病的影响。",
+   "Makro：单一商品（面包）的每日销量，节假日指示特征。",
+   "大学：LMS 每日登录次数，加入考试周特征。",
+   "汽车维修店：每周订单，冬/夏季节性，预测期 12 周。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1394,7 +1394,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1408,7 +1408,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1429,7 +1429,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','记住快捷键');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' 或 ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1540,7 +1540,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

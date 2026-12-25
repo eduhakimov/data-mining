@@ -729,9 +729,9 @@ print(f"Iceberg (min_sup={MIN_SUP}) to‘liq kubning {jami_ice / jami_hay:.1%} q
   <div class="callout info"><span class="ct">Пример замкнутой ячейки</span><p>В данных всего 2 строки: (a1, b1, c1) и (a1, b1, c2). Тогда во всех ячейках (a1, *, *), (a1, b1, *), (*, b1, *) COUNT = 2 — они повторяют одну и ту же информацию. Замкнутый куб вместо них хранит одну замкнутую ячейку (a1, b1, *), а остальные восстанавливает из неё.</p></div>
 
   <div class="w-trials" data-title="Сделайте прогноз"><script type="application/json">
-  [{"t":"O‘lchov qo‘shildi","task":"<p>В кубе было 6 измерений без иерархий. Добавили ещё 1 измерение.</p>","predict":{"q":"Как изменится число кубоидов?","o":["1 taga ko‘payadi","2 barobar ko‘payadi (64 → 128)","6 taga ko‘payadi","O‘zgarmaydi"],"a":1},"result":"64 → 128","why":"2ⁿ: каждое новое измерение делит каждый существующий кубоид надвое — с измерением и без него."},
-   {"t":"Iceberg chegarasi","task":"<p>min_sup = 1 dan min_sup = 10 ga oshirildi.</p>","predict":{"q":"Apex kuboiddagi hujayra nima bo‘ladi (N = 2000)?","o":["Yo‘qoladi","Saqlanadi, chunki COUNT = 2000 ≥ 10","Ikkiga bo‘linadi","Bo‘sh bo‘ladi"],"a":1},"result":"Saqlanadi","why":"Apex — barcha qatorlar; u shartni har doim bajaradi (N ≥ min_sup bo‘lsa). Eng ko‘p kesiladigani — batafsil kuboidlar."},
-   {"t":"AVG и iceberg","task":"<p>Shart: <code>AVG(summa) ≥ 500 000</code>. Hujayra (Q1, Toshkent, *) shartni bajarmadi.</p>","predict":{"q":"Обязательно ли не удовлетворит и её потомок (Q1, Toshkent, Elektronika)?","o":["Ha, albatta","Нет, может удовлетворить","Только если это SUM","Faqat min_sup = 1 bo‘lsa"],"a":1},"result":"Bajarishi mumkin","why":"AVG не антимонотонна: даже если общее среднее низкое, среднее одной группы внутри (электроника) может быть высоким. Поэтому отсечение в BUC корректно работает только с антимонотонными условиями (COUNT ≥ k, SUM ≥ k для неотрицательных значений)."}]
+  [{"t":"Измерение добавлено","task":"<p>В кубе было 6 измерений без иерархий. Добавили ещё 1 измерение.</p>","predict":{"q":"Как изменится число кубоидов?","o":["Увеличивается на 1","Увеличивается в 2 раза (64 → 128)","Увеличивается на 6","Не меняется"],"a":1},"result":"64 → 128","why":"2ⁿ: каждое новое измерение делит каждый существующий кубоид надвое — с измерением и без него."},
+   {"t":"Порог Iceberg","task":"<p>min_sup увеличен с 1 до 10.</p>","predict":{"q":"Что будет с ячейкой в apex-кубоиде (N = 2000)?","o":["Исчезнет","Сохранится, так как COUNT = 2000 ≥ 10","Разделится на две","Станет пустой"],"a":1},"result":"Сохраняется","why":"Apex — это все строки; он всегда выполняет условие (если N ≥ min_sup). Сильнее всего отсекаются детальные кубоиды."},
+   {"t":"AVG и iceberg","task":"<p>Условие: <code>AVG(summa) ≥ 500 000</code>. Ячейка (Q1, Ташкент, *) не выполнила условие.</p>","predict":{"q":"Обязательно ли не удовлетворит и её потомок (Q1, Toshkent, Elektronika)?","o":["Да, конечно","Нет, может удовлетворить","Только если это SUM","Только если min_sup = 1"],"a":1},"result":"Может выполнить","why":"AVG не антимонотонна: даже если общее среднее низкое, среднее одной группы внутри (электроника) может быть высоким. Поэтому отсечение в BUC корректно работает только с антимонотонными условиями (COUNT ≥ k, SUM ≥ k для неотрицательных значений)."}]
   </script></div>
 </section>
 
@@ -788,7 +788,7 @@ print(f"Iceberg (min_sup={MIN_SUP}) to‘liq kubning {jami_ice / jami_hay:.1%} q
   <script>
   (function(){
     var w=document.getElementById('m08-buc'); if(!w) return;
-    var R=[['Q1','Toshkent','Elektronika'],['Q1','Toshkent','Kiyim'],['Q1','Andijon','Elektronika'],['Q2','Toshkent','Elektronika'],['Q2','Andijon','Kiyim'],['Q2','Samarqand','Elektronika'],['Q1','Toshkent','Elektronika'],['Q2','Toshkent','Kiyim']];
+    var R=[['Q1','Ташкент','Elektronika'],['Q1','Ташкент','Kiyim'],['Q1','Andijon','Elektronika'],['Q2','Ташкент','Elektronika'],['Q2','Andijon','Kiyim'],['Q2','Самарканд','Elektronika'],['Q1','Ташкент','Elektronika'],['Q2','Ташкент','Kiyim']];
     var ev=[], pos=0, full=0;
     function run(ms){
       var out=[];
@@ -819,7 +819,7 @@ print(f"Iceberg (min_sup={MIN_SUP}) to‘liq kubning {jami_ice / jami_hay:.1%} q
       var d=document.createElement('div'); d.className=(e.t==='o'?'o':'p')+' cur';
       d.textContent=new Array(e.d+1).join('   ')+(e.t==='o'?'✓ yozildi  ':'✗ kesildi  ')+cs(e.cell)+'  count = '+e.n+(e.t==='p'?'  < min_sup':'');
       box.appendChild(d); box.scrollTop=1e9; table(e.rows); pos++; stats();
-      if(pos===ev.length){ var f=document.createElement('div'); f.textContent='— Tugadi: '+ev.filter(function(x){return x.t==='o';}).length+' iceberg-ячеек (в полном кубе '+full+' ta).'; box.appendChild(f); }
+      if(pos===ev.length){ var f=document.createElement('div'); f.textContent='— Завершено: '+ev.filter(function(x){return x.t==='o';}).length+' iceberg-ячеек (в полном кубе '+full+' ta).'; box.appendChild(f); }
       return true;
     }
     w.querySelector('.m08-step').addEventListener('click',step);
@@ -867,7 +867,7 @@ print(f"\nIceberg hujayralar: {len(chiqish)}, kesilgan bo‘laklar: {kesildi}")
   <div class="callout tip"><span class="ct">Практические советы</span><p>Эффективность BUC зависит от порядка измерений: полезно ставить первым измерение с <b>высокой кардинальностью</b> (с многими значениями) — фрагменты быстрее уменьшаются и отсекаются раньше. Кроме того, разбиение через <b>counting sort</b> или hash вместо сортировки ускоряет работу. Дальнейшее развитие BUC: <i>Star-Cubing</i> (объединяет идеи top-down и bottom-up), <i>MM-Cubing</i>.</p></div>
 
   <div class="w-order" data-title="Расставьте шаги BUC по порядку" data-desc="Порядок действий внутри одного рекурсивного вызова."><script type="application/json">
-  ["Агрегировать входной фрагмент (COUNT, SUM)","Если count ≥ min_sup, записать текущую ячейку","Разбить данные по следующему измерению","Сравнить размер каждого фрагмента с min_sup","Yetarli bo‘lak uchun rekursiv BUC(bo‘lak, d + 1) chaqirish","Отсечь малые фрагменты и перейти к следующему значению"]
+  ["Агрегировать входной фрагмент (COUNT, SUM)","Если count ≥ min_sup, записать текущую ячейку","Разбить данные по следующему измерению","Сравнить размер каждого фрагмента с min_sup","Для достаточно большой части рекурсивно вызвать BUC(bo‘lak, d + 1)","Отсечь малые фрагменты и перейти к следующему значению"]
   </script></div>
 </section>
 
@@ -949,7 +949,7 @@ HAVING COUNT(*) >= 2;
           '<text x="'+u.x+'" y="'+(u.y-3)+'" text-anchor="middle" font-family="JetBrains Mono" font-size="13" font-weight="700" fill="'+(on?'#14110C':'#F4EEE2')+'">'+u.id+'</text>'+
           '<text x="'+u.x+'" y="'+(u.y+13)+'" text-anchor="middle" font-family="Work Sans" font-size="10" fill="'+(on?'#14110C':'#C8BEA8')+'">|v| = '+f(u.s)+'k · narx '+f(per[u.id])+'</text></g>'; });
       s.innerHTML=h;
-      [].forEach.call(s.querySelectorAll('.nd'),function(g){ g.addEventListener('click',function(){ var id=g.dataset.id; if(id==='THM'){ w.querySelector('.lg').textContent='Базовый кубоид хранится всегда: всё остальное вычисляется из него.'; return; } mat[id]=!mat[id]; upd('Qo‘lda: '+id+(mat[id]?' saqlandi.':' olib tashlandi.')); }); });
+      [].forEach.call(s.querySelectorAll('.nd'),function(g){ g.addEventListener('click',function(){ var id=g.dataset.id; if(id==='THM'){ w.querySelector('.lg').textContent='Базовый кубоид хранится всегда: всё остальное вычисляется из него.'; return; } mat[id]=!mat[id]; upd('Вручную: '+id+(mat[id]?' saqlandi.':' удалено.')); }); });
     }
     function upd(msg){ var c=cost(mat), sp=0; N.forEach(function(u){ if(mat[u.id]) sp+=u.s; }); w.querySelector('.m08-sp').textContent=f(sp)+'k'; w.querySelector('.m08-c').textContent=f(c.tot); draw(c.per); if(msg) w.querySelector('.lg').textContent=msg; }
     w.querySelector('.m08-clr').addEventListener('click',function(){ mat={'THM':true}; upd('Только базовый кубоид: каждый запрос читает 6 000k строк.'); });
@@ -957,8 +957,8 @@ HAVING COUNT(*) >= 2;
       mat={'THM':true}; var k=+w.querySelector('.m08-k').value, log='';
       for(var r=1;r<=k;r++){ var cur=cost(mat).per, best=null, bb=-1, rows=[];
         N.forEach(function(v){ if(mat[v.id]) return; var b=0; N.forEach(function(u){ if(anc(u.id,v.id)) b+=Math.max(0,cur[u.id]-v.s); }); rows.push(v.id+'='+f(b)); if(b>bb){bb=b;best=v.id;} });
-        mat[best]=true; log+=r+'-qadam: foydalar ['+rows.join(', ')+']\n   -> tanlandi: '+best+' (foyda '+f(bb)+')\n'; }
-      upd(log+'Результат: общая стоимость '+f(cost(mat).tot)+' (48 000 o‘rniga).'); });
+        mat[best]=true; log+=r+'-й шаг: выигрыши ['+rows.join(', ')+']\n   -> tanlandi: '+best+' (foyda '+f(bb)+')\n'; }
+      upd(log+'Результат: общая стоимость '+f(cost(mat).tot)+' (вместо 48 000).'); });
     upd();
   })();
   </script>
@@ -997,7 +997,7 @@ HAVING COUNT(*) >= 2;
   <div class="w-tf" data-title="Верно или неверно?"><script type="application/json">
   [{"s":"Условие COUNT ≥ min_sup антимонотонно.","a":true,"e":"Число строк в более детальной ячейке не превышает числа строк её предка."},
    {"s":"BUC вычисляет, начиная с базового кубоида.","a":false,"e":"BUC начинает с apex и разбиением спускается к более детальным кубоидам."},
-   {"s":"Multiway array aggregation очень удобен для отсечения при iceberg-условии.","a":false,"e":"U top-down usul; kichik hujayralarni ham hisoblab qo‘yadi. Iceberg uchun BUC qulayroq."},
+   {"s":"Multiway array aggregation очень удобен для отсечения при iceberg-условии.","a":false,"e":"Это метод top-down; он вычисляет и мелкие ячейки. Для iceberg-куба удобнее BUC."},
    {"s":"В алгоритме HRU базовый кубоид всегда считается материализованным.","a":true,"e":"Иначе на некоторые запросы вообще нельзя было бы ответить."},
    {"s":"Замкнутый куб сжимает данные с потерями.","a":false,"e":"Замкнутый куб — без потерь: отброшенные ячейки восстанавливаются из замкнутой ячейки."}]
   </script></div>
@@ -1009,13 +1009,13 @@ HAVING COUNT(*) >= 2;
   [{"q":"Сколько кубоидов в 6-мерном кубе без иерархий?","o":["64","36","12","720"],"a":0,"e":"2⁶ = 64."},
    {"q":"В измерениях соответственно 3, 2 и 1 уровень. Сколько кубоидов?","o":["4 × 3 × 2 = 24","3 × 2 × 1 = 6","2³ = 8","3 + 2 + 1 = 6"],"a":0,"e":"T = ∏(L_i + 1)."},
    {"q":"Что такое apex-кубоид?","o":["Кубоид, в котором все измерения «all», с одной ячейкой","Самый детальный кубоид","Кубоид наибольшего размера","Кубоид, не удовлетворивший iceberg-условию"],"a":0,"e":"(*, *, …, *) — umumiy jami."},
-   {"q":"Благодаря какому свойству BUC может отсекать фрагменты?","o":["Антимонотонности условия COUNT ≥ min_sup","Дистрибутивности SUM","Ma’lumotning saralanganligi","Материализации базового кубоида"],"a":0,"e":"Если предок не удовлетворяет условию, потомки тоже не удовлетворяют."},
-   {"q":"Как выражается iceberg-куб в SQL?","o":["GROUP BY CUBE(...) HAVING COUNT(*) >= min_sup","SELECT DISTINCT ...","GROUP BY ... ORDER BY COUNT(*)","WHERE COUNT(*) >= min_sup"],"a":0,"e":"Agregatga shart — HAVING; WHERE agregatdan oldin ishlaydi."},
-   {"q":"Какое условие НЕ является безопасным для отсечения в BUC?","o":["AVG(summa) >= 500","COUNT(*) >= 10","Manfiy bo‘lmagan summa uchun SUM(summa) >= 1000","COUNT(*) >= 2"],"a":0,"e":"AVG не антимонотонна."},
-   {"q":"Как в алгоритме HRU вычисляется выгода кубоида v?","o":["v dan hisoblanadigan har bir w uchun max(0, C(w) − |v|) yig‘indisi","|v| ning o‘zi","Число предков v","Bazaviy kuboid hajmidan |v| ni ayirish"],"a":0,"e":"В линейной модели затрат."},
-   {"q":"Почему бесполезно хранить кубоид того же размера, что и базовый?","o":["Вычисление из него стоит столько же, сколько из базового","Он не может отвечать на запросы","U siyrak emas","U apex’ga teng"],"a":0,"e":"В линейной модели стоимость — это число строк."},
-   {"q":"Какая ячейка называется замкнутой?","o":["Ячейка, у которой ни один потомок не имеет такого же показателя","COUNT = 0 bo‘lgan hujayra","Apex hujayrasi","Нематериализованная ячейка"],"a":0,"e":"Замкнутый куб хранит только такие ячейки."},
-   {"q":"Какой подход подходит для данных с сотнями измерений?","o":["Оболочка куба / shell fragments","To‘liq materializatsiya","Только массив MOLAP","Выбор всех кубоидов по HRU"],"a":0,"e":"Хранятся низкоразмерные фрагменты, остальное собирается при запросе."}]
+   {"q":"Благодаря какому свойству BUC может отсекать фрагменты?","o":["Антимонотонности условия COUNT ≥ min_sup","Дистрибутивности SUM","Отсортированность данных","Материализации базового кубоида"],"a":0,"e":"Если предок не удовлетворяет условию, потомки тоже не удовлетворяют."},
+   {"q":"Как выражается iceberg-куб в SQL?","o":["GROUP BY CUBE(...) HAVING COUNT(*) >= min_sup","SELECT DISTINCT ...","GROUP BY ... ORDER BY COUNT(*)","WHERE COUNT(*) >= min_sup"],"a":0,"e":"Условие на агрегат — это HAVING; WHERE выполняется до агрегации."},
+   {"q":"Какое условие НЕ является безопасным для отсечения в BUC?","o":["AVG(summa) >= 500","COUNT(*) >= 10","SUM(summa) >= 1000 при неотрицательных суммах","COUNT(*) >= 2"],"a":0,"e":"AVG не антимонотонна."},
+   {"q":"Как в алгоритме HRU вычисляется выгода кубоида v?","o":["Сумма max(0, C(w) − |v|) по всем w, вычислимым из v","Само |v|","Число предков v","Вычитание |v| из размера базового кубоида"],"a":0,"e":"В линейной модели затрат."},
+   {"q":"Почему бесполезно хранить кубоид того же размера, что и базовый?","o":["Вычисление из него стоит столько же, сколько из базового","Он не может отвечать на запросы","Он не разрежен","Он равен apex"],"a":0,"e":"В линейной модели стоимость — это число строк."},
+   {"q":"Какая ячейка называется замкнутой?","o":["Ячейка, у которой ни один потомок не имеет такого же показателя","Ячейка с COUNT = 0","Apex hujayrasi","Нематериализованная ячейка"],"a":0,"e":"Замкнутый куб хранит только такие ячейки."},
+   {"q":"Какой подход подходит для данных с сотнями измерений?","o":["Оболочка куба / shell fragments","Полная материализация","Только массив MOLAP","Выбор всех кубоидов по HRU"],"a":0,"e":"Хранятся низкоразмерные фрагменты, остальное собирается при запросе."}]
   </script></div>
 </section>
 
@@ -1045,7 +1045,7 @@ HAVING COUNT(*) >= 2;
     <li>Для своей решётки кубоидов выберите k = 3 представления жадным алгоритмом HRU. На 1 странице объясните, как создавать и обновлять эти представления как materialized view в облачном хранилище (BigQuery, Snowflake или ClickHouse Cloud), а также проблемы и возможности в условиях Big Data.</li>
   </ol>
   <div class="w-variant" data-title="Индивидуальное задание: куб данных"><script type="application/json">
-  ["Uzum Market: день × продавец × товар × область × вид доставки","Korzinka: час × магазин × товар × акция","Payme: день × провайдер × регион × канал × тип устройства","Humo: день × банк × MCC × регион × тип карты","Метро Toshkent: час × станция × линия × вид оплаты","hh.uz: oy × soha × shahar × tajriba × ish shakli","Университет: семестр × факультет × группа × предмет × тип оценки","my.gov.uz: kun × xizmat × hudud × kanal × holat","Поликлиника: дата × отделение × врач × диагноз × возрастная группа","Мобильный оператор: час × тариф × регион × услуга × устройство","Makro: неделя × склад × поставщик × категория","Такси: час × район × тариф × способ оплаты × погода"]
+  ["Uzum Market: день × продавец × товар × область × вид доставки","Korzinka: час × магазин × товар × акция","Payme: день × провайдер × регион × канал × тип устройства","Humo: день × банк × MCC × регион × тип карты","Метро Toshkent: час × станция × линия × вид оплаты","hh.uz: месяц × отрасль × город × опыт × формат работы","Университет: семестр × факультет × группа × предмет × тип оценки","my.gov.uz: день × услуга × регион × канал × статус","Поликлиника: дата × отделение × врач × диагноз × возрастная группа","Мобильный оператор: час × тариф × регион × услуга × устройство","Makro: неделя × склад × поставщик × категория","Такси: час × район × тариф × способ оплаты × погода"]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1390,7 +1390,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

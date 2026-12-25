@@ -651,14 +651,14 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="10 key terms"><script type="application/json">
   [
    {"t":"KNIME Analytics Platform","d":"An open-source visual analytics platform: the analysis is built as a chain of nodes — a workflow. Created at the University of Konstanz (Germany)."},
-   {"t":"RapidMiner (Altair AI Studio)","d":"Operatorlar va jarayonlar asosidagi vizual data mining muhiti; Auto Model funksiyasi bor. 2022-yilda Altair kompaniyasi tarkibiga o‘tgan."},
+   {"t":"RapidMiner (Altair AI Studio)","d":"A visual data mining environment based on operators and processes; it has the Auto Model function. In 2022 it became part of Altair."},
    {"t":"Power BI","d":"Microsoft’s business analytics platform: Power Query (ETL, M language), the data model (star schema), DAX measures and interactive dashboards."},
    {"t":"DAX","d":"Data Analysis Expressions — the formula language in Power BI and SSAS Tabular: context-aware calculations such as <code>CALCULATE</code> and <code>SAMEPERIODLASTYEAR</code>."},
    {"t":"AutoML","d":"Automating data preparation, model selection, hyperparameter tuning and ensemble building: auto-sklearn, TPOT, H2O AutoML, AutoGluon, cloud services."},
-   {"t":"Monte-Karlo usuli","d":"Estimating the distribution of a result by randomly simulating uncertain quantities many times. The error decreases at the rate <code>1/√N</code>."},
+   {"t":"Monte Carlo method","d":"Estimating the distribution of a result by randomly simulating uncertain quantities many times. The error decreases at the rate <code>1/√N</code>."},
    {"t":"Churn (customer attrition)","d":"A customer abandoning a service. A churn model is a classification model that predicts the probability of leaving for each customer."},
-   {"t":"Lift","d":"Model tanlagan guruhdagi hodisa ulushining umumiy ulushga nisbati. Top-10% lift = 3 — model tanlagan 10% ichida ketuvchilar o‘rtachadan 3 baravar ko‘p."},
-   {"t":"Kollaborativ filtrlash","d":"Giving recommendations based on user behavior: «people like you liked this» (user-based) or «products similar to this product» (item-based)."},
+   {"t":"Lift","d":"The ratio of the event share in the group selected by the model to the overall share. Top-10% lift = 3 means that within the 10% selected by the model there are 3 times more churners than average."},
+   {"t":"Collaborative filtering","d":"Giving recommendations based on user behavior: «people like you liked this» (user-based) or «products similar to this product» (item-based)."},
    {"t":"Cold start","d":"The problem that a collaborative recommendation cannot be made because there is no history for a new user or product. The solution is content-based recommendation or popularity."}
   ]
   </script></div>
@@ -717,18 +717,18 @@ code{color:var(--accent)}
   <script>
   (function(){
     var w=document.getElementById('m15-oqim'); if(!w) return;
-    var D={csv:['CSV Reader','abonentlar.csv'],db:['DB Query Reader','warehouse: fakt_abonent'],miss:['Missing Value','bo‘shlarni to‘ldirish'],colf:['Column Filter','ustunlarni tanlash'],norm:['Normalizer','z-score'],part:['Partitioning','70/30, stratif.'],
-      dtl:['Decision Tree Learner','qaror daraxti'],lrl:['Logistic Regression Learner','logistik regressiya'],km:['k-Means','klasterlash'],pred:['Predictor','bashorat'],score:['Scorer','aniqlik, matritsa'],roc:['ROC Curve','ROC-AUC'],bar:['Bar Chart','grafik']};
+    var D={csv:['CSV Reader','abonentlar.csv'],db:['DB Query Reader','warehouse: fakt_abonent'],miss:['Missing Value','filling in blanks'],colf:['Column Filter','selecting columns'],norm:['Normalizer','z-score'],part:['Partitioning','70/30, stratif.'],
+      dtl:['Decision Tree Learner','decision tree'],lrl:['Logistic Regression Learner','logistik regressiya'],km:['k-Means','klasterlash'],pred:['Predictor','bashorat'],score:['Scorer','accuracy, matrix'],roc:['ROC Curve','ROC-AUC'],bar:['Bar Chart','grafik']};
     var F=[],ST=[];
     function render(){var h='';F.forEach(function(k,i){if(i)h+='<span class="m15-ar">→</span>';h+='<div class="m15-n '+(ST[i]||'')+'" data-i="'+i+'">'+D[k][0]+'<small>'+D[k][1]+'</small><i></i></div>';});
       w.querySelector('.m15-flow').innerHTML=h||'<span style="color:#8C836F;font:.85rem var(--f-mono)">The workflow is empty — pick a node from the palette</span>';
       w.querySelectorAll('.m15-n').forEach(function(el){el.addEventListener('click',function(){F.splice(+el.getAttribute('data-i'),1);ST=[];render();});});}
     function log(t){w.querySelector('.m15-log').textContent=t;}
     function run(){
-      if(!F.length){log('Oqim bo‘sh.');return;}
+      if(!F.length){log('The flow is empty.');return;}
       var s={data:false,clean:false,filt:false,norm:false,normBefore:false,part:false,model:null,pred:false},L=[],stop=false,warn=0;ST=[];
       F.forEach(function(k,i){if(stop){ST[i]='';return;}var nm=D[k][0],st='ok',msg='';
-        if(k==='csv'||k==='db'){if(s.data){st='wr';msg='the second reader node was ignored in this workflow (a Joiner is needed to merge them)';}else{s.data=true;msg=k==='csv'?'5 000 qator, 12 ustun o‘qildi; 3% bo‘sh qiymat bor':'SQL: fakt_abonent ⨝ dim_tarif — 5,000 rows, 12 columns';}}
+        if(k==='csv'||k==='db'){if(s.data){st='wr';msg='the second reader node was ignored in this workflow (a Joiner is needed to merge them)';}else{s.data=true;msg=k==='csv'?'5 000 rows, 12 columns read; there are 3% empty values':'SQL: fakt_abonent ⨝ dim_tarif — 5,000 rows, 12 columns';}}
         else if(!s.data){st='er';msg='the input port is empty — the workflow must start from a reader node';stop=true;}
         else if(k==='miss'){s.clean=true;msg='150 missing values filled (numeric — median, categorical — mode)';}
         else if(k==='colf'){s.filt=true;msg='12 → 8 columns: subscriber ID and phone number removed (personal data, useless feature)';}
@@ -742,8 +742,8 @@ code{color:var(--accent)}
         else if(k==='pred'){if(!s.model){st='er';msg='the model port is empty — a Learner node is needed first';stop=true;}else{s.pred=true;msg='churn probability and class added for the 1,500 subscribers in the test part';}}
         else if(k==='score'||k==='roc'){if(!s.pred){st='er';msg='no prediction column — a Predictor is needed first';stop=true;}
           else{var acc=(s.model==='dtl'?0.81:0.83)+(s.clean?0.03:-0.04)+(s.filt?0.01:0)+(s.model==='lrl'&&!s.norm?-0.02:0)+(s.normBefore?0.01:0),N=1500,P=300,rec=Math.max(0.1,Math.min(0.9,0.45+(acc-0.78)*3)),TP=Math.round(P*rec),cor=Math.round(N*acc),TN=Math.max(0,cor-TP),FN=P-TP,FP=Math.max(0,N-P-TN);
-            msg=k==='score'?('aniqlik = '+acc.toFixed(3)+'; matritsa: TP='+TP+' FN='+FN+' FP='+FP+' TN='+TN+'; recall = '+(TP/P).toFixed(2)+', precision = '+(TP/Math.max(1,TP+FP)).toFixed(2)):('ROC-AUC = '+Math.min(0.95,acc+0.04).toFixed(3));if(s.normBefore){st='wr';msg+=' — the result is slightly optimistic (leakage)';}}}
-        else if(k==='bar'){msg='grafik chizildi';}
+            msg=k==='score'?('accuracy = '+acc.toFixed(3)+'; matritsa: TP='+TP+' FN='+FN+' FP='+FP+' TN='+TN+'; recall = '+(TP/P).toFixed(2)+', precision = '+(TP/Math.max(1,TP+FP)).toFixed(2)):('ROC-AUC = '+Math.min(0.95,acc+0.04).toFixed(3));if(s.normBefore){st='wr';msg+=' — the result is slightly optimistic (leakage)';}}}
+        else if(k==='bar'){msg='chart drawn';}
         ST[i]=st;if(st==='wr')warn++;L.push((st==='ok'?'✓ ':st==='wr'?'! ':'✗ ')+nm+': '+msg);});
       render();var done=F.indexOf('score')>=0||F.indexOf('roc')>=0,err=ST.indexOf('er')>=0;
       L.push('');L.push(err?'The workflow stopped: fix the error in the red node.':(done&&s.pred?(warn?'The workflow ran, but there are  '+warn+' warnings — fix them and run again.':'Excellent! The churn classification workflow is assembled correctly: read → clean → split → train → predict → evaluate.'):'The workflow ran, but there is no evaluation yet (Scorer or ROC Curve) — the task is incomplete.'));
@@ -840,8 +840,8 @@ ORDER BY jami DESC;
 
   <div class="w-tf" data-title="Quick check: Topic 15.1"><script type="application/json">
   [{"s":"In KNIME, an analysis can be built as a workflow by connecting nodes through ports, without writing code.","a":true,"e":"But if needed, code can also be added through Python or R nodes."},
-   {"s":"It is safe to apply Normalizer before splitting the data into training and test.","a":false,"e":"Normallash parametrlari test qismidan ham olinadi — bu ma’lumot sizishi; baholash optimistik chiqadi."},
-   {"s":"CALCULATE in DAX changes the filter context and recalculates the measure.","a":true,"e":"Masalan, ALL(viloyat) viloyat filtrini olib tashlab, umumiy jamini beradi."},
+   {"s":"It is safe to apply Normalizer before splitting the data into training and test.","a":false,"e":"Normalization parameters are taken from the test part too — this is data leakage; the evaluation comes out optimistic."},
+   {"s":"CALCULATE in DAX changes the filter context and recalculates the measure.","a":true,"e":"For example, ALL(viloyat) removes the region filter and gives the overall total."},
    {"s":"AutoML automatically defines the business problem and the churn definition correctly.","a":false,"e":"The question, the target column and the costs are human decisions. AutoML only automates the modeling search."}]
   </script></div>
 </section>
@@ -880,12 +880,12 @@ ORDER BY jami DESC;
   <div class="callout warn"><span class="ct">Law and ethics</span><p>In Uzbekistan, work with personal data is regulated by the Law «On Personal Data» adopted in 2019: the basis for processing (consent), purpose limitation, protection measures, and the requirement to store citizens’ personal data on servers located in the country. Requirements for medical and financial data are even stricter. In models, <b>unfairness (bias)</b> — for example, systematically denying credit to people from one region or gender — is not a technical but a social risk; measuring and reducing it must be part of the project plan.</p></div>
 
   <div class="w-quiz" data-title="Topic 15.2: choose the metric"><script type="application/json">
-  [{"q":"Firibgar tranzaksiyalar ulushi 0.05%. Model hamma tranzaksiyani «toza» deydi. Uning aniqligi (accuracy) 99.95%. Bu model yaxshimi?","o":["Yo‘q — u birorta firibgarlikni topmaydi; recall, precision@k va yo‘qotish summasi muhim","Yes, the accuracy is very high","Yes, if ROC-AUC is not computed","It is bad only if the test set is small"],"a":0,"e":"With imbalanced classes, accuracy is misleading."},
+  [{"q":"The share of fraudulent transactions is 0.05%. A model calls every transaction “clean”. Its accuracy is 99.95%. Is this a good model?","o":["No — it finds no fraud at all; recall, precision@k and the amount lost are what matter","Yes, the accuracy is very high","Yes, if ROC-AUC is not computed","It is bad only if the test set is small"],"a":0,"e":"With imbalanced classes, accuracy is misleading."},
    {"q":"In an early disease detection model, which error is usually more expensive?","o":["Missing a sick patient by calling them healthy (FN)","Sending a healthy person for an additional examination (FP)","Ikkalasi teng","Hech biri"],"a":0,"e":"That is why sensitivity takes priority and the decision threshold is set lower."},
    {"q":"Why is logistic regression often chosen for a bank credit scorecard?","o":["The result is easy to explain to the regulator and the customer, and it is converted into points","It always gives the highest accuracy","It requires no data preparation","It works only with text data"],"a":0,"e":"Explainability and stability are very important in finance."}]
   </script></div>
   <div class="w-match" data-title="Industry and task"><script type="application/json">
-  [["Telekom","predicting subscriber churn"],["Healthcare","assessing readmission risk"],["Moliya","credit scoring and fraud detection"],["Savdo","basket analysis and demand forecast"],["Sanoat","predictive maintenance based on sensors"],["Davlat xizmatlari (my.gov.uz)","automatic routing of requests by topic"]]
+  [["Telekom","predicting subscriber churn"],["Healthcare","assessing readmission risk"],["Moliya","credit scoring and fraud detection"],["Savdo","basket analysis and demand forecast"],["Sanoat","predictive maintenance based on sensors"],["Public services (my.gov.uz)","automatic routing of requests by topic"]]
   </script></div>
 </section>
 
@@ -936,7 +936,7 @@ ORDER BY jami DESC;
     function reset(){if(timer){clearInterval(timer);timer=null;q('[data-a=auto]').textContent='Auto (up to 100,000)';}N=0;IN=0;H=[];bg();plot();['.m15-n','.m15-in'].forEach(function(s){q(s).textContent='0';});['.m15-pi','.m15-er','.m15-ci'].forEach(function(s){q(s).textContent='—';});}
     w.addEventListener('click',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-k'),a=e.target.getAttribute&&e.target.getAttribute('data-a');
       if(k)add(+k);if(a==='reset')reset();
-      if(a==='auto'){if(timer){clearInterval(timer);timer=null;e.target.textContent='Auto (up to 100,000)';return;}e.target.textContent='To‘xtatish';timer=setInterval(function(){add(N<2000?50:(N<20000?500:2500));if(N>=100000){clearInterval(timer);timer=null;q('[data-a=auto]').textContent='Auto (up to 100,000)';}},60);}});
+      if(a==='auto'){if(timer){clearInterval(timer);timer=null;e.target.textContent='Auto (up to 100,000)';return;}e.target.textContent='Stopping';timer=setInterval(function(){add(N<2000?50:(N<20000?500:2500));if(N>=100000){clearInterval(timer);timer=null;q('[data-a=auto]').textContent='Auto (up to 100,000)';}},60);}});
     reset();
   })();
   </script>
@@ -1107,8 +1107,8 @@ for foyd in ["Bekzod", "Dilnoza", "Nilufar"]:
   </div>
   <div class="w-tf" data-title="True or false?"><script type="application/json">
   [{"s":"To improve the accuracy of a Monte Carlo estimate 10 times, it is enough to increase the number of samples 10 times.","a":false,"e":"The error is proportional to 1/√N — 100 times more samples are needed."},
-   {"s":"Top-10% lift = 3 bo‘lsa, model tanlagan 10% abonent ichida ketuvchilar ulushi umumiy ulushdan 3 baravar yuqori.","a":true,"e":"Lift is a business-friendly measure of the model’s «ranking» ability."},
-   {"s":"Item-based collaborative filtering can immediately recommend a newly added product that nobody has rated yet.","a":false,"e":"Bu — sovuq start muammosi; yangi mahsulotga kontentga asoslangan yoki gibrid usul kerak."},
+   {"s":"If the top-10% lift = 3, the share of churners among the 10% of subscribers selected by the model is 3 times higher than the overall share.","a":true,"e":"Lift is a business-friendly measure of the model’s «ranking» ability."},
+   {"s":"Item-based collaborative filtering can immediately recommend a newly added product that nobody has rated yet.","a":false,"e":"This is the cold start problem; a new product needs a content-based or hybrid method."},
    {"s":"The data model in Power BI is often built as a star schema.","a":true,"e":"A fact table and dimension tables — DAX measures work on top of this model."},
    {"s":"In healthcare it is enough to choose a model by accuracy alone.","a":false,"e":"The costs of errors are asymmetric: sensitivity, calibration and explainability matter."}]
   </script></div>
@@ -1180,15 +1180,15 @@ else:
 <section class="sec" data-toc="Final test" data-sub="Assessment">
   <h2>Final test</h2>
   <div class="w-quiz" data-title="Final test for Lecture 15"><script type="application/json">
-  [{"q":"What does a green «traffic light» on a KNIME node mean?","o":["The node was executed successfully","Tugun sozlanmagan","The node has an error","Tugun o‘chirilgan"],"a":0,"e":"Red — not configured, yellow — configured, green — executed."},
-   {"q":"In a visual workflow, Normalizer comes before Partitioning. What is the main problem?","o":["Data leakage: the normalization parameters have also seen the test part","The workflow does not run at all","Model accuracy will certainly drop","There is no problem"],"a":0,"e":"Baholash optimistik bo‘ladi; parametrlar faqat o‘qitish qismida o‘rganilishi kerak."},
+  [{"q":"What does a green «traffic light» on a KNIME node mean?","o":["The node was executed successfully","Tugun sozlanmagan","The node has an error","The node was removed"],"a":0,"e":"Red — not configured, yellow — configured, green — executed."},
+   {"q":"In a visual workflow, Normalizer comes before Partitioning. What is the main problem?","o":["Data leakage: the normalization parameters have also seen the test part","The workflow does not run at all","Model accuracy will certainly drop","There is no problem"],"a":0,"e":"The evaluation will be optimistic; parameters must be learned on the training part only."},
    {"q":"Which DAX function is used to write the «same period last year» measure in Power BI?","o":["CALCULATE(..., SAMEPERIODLASTYEAR(dim_sana[sana]))","SUMX(..., RANKX())","FILTER(ALL())","DISTINCTCOUNT()"],"a":0,"e":"Time intelligence functions require a date dimension table."},
    {"q":"What does AutoML not automate?","o":["Correctly defining the business question and the target column","Algoritm tanlashni","Giperparametrlarni sozlashni","Ansambl tuzishni"],"a":0,"e":"The question and the definition are a human and business decision."},
    {"q":"How does the standard error of a Monte Carlo estimate depend on N?","o":["1/√N ga proporsional","1/N ga proporsional","Does not depend on N","Proportional to log N"],"a":0,"e":"To improve accuracy 2 times, 4 times more samples are needed."},
-   {"q":"Firibgarlik ulushi 0.1% bo‘lgan masalada qaysi mezon eng kam foydali?","o":["Accuracy","Recall","Precision@k","Yo‘qotilgan summa"],"a":0,"e":"Hammasini «toza» deyish 99.9% accuracy beradi."},
-   {"q":"Churn modelida top-10% lift = 2.5. Talqini?","o":["Model tanlagan 10% ichida ketuvchilar ulushi o‘rtachadan 2.5 baravar yuqori","The model has 25% accuracy","Ketuvchilarning 25% i topildi","AUC = 2.5"],"a":0,"e":"Lift = share in the selected group / overall share."},
+   {"q":"In a problem where the fraud share is 0.1%, which metric is the least useful?","o":["Accuracy","Recall","Precision@k","Amount lost"],"a":0,"e":"Calling everything “clean” gives 99.9% accuracy."},
+   {"q":"Churn modelida top-10% lift = 2.5. Talqini?","o":["Within the 10% selected by the model, the share of churners is 2.5 times higher than average","The model has 25% accuracy","25% of churners were found","AUC = 2.5"],"a":0,"e":"Lift = share in the selected group / overall share."},
    {"q":"How is the similarity of products usually computed in item-based collaborative filtering?","o":["With the cosine similarity between vectors of user ratings","With the difference in product prices","With the length of product names","Tasodifiy"],"a":0,"e":"sim(i, j) = Σ r<sub>ui</sub> r<sub>uj</sub> / (‖r<sub>i</sub>‖ ‖r<sub>j</sub>‖)."},
-   {"q":"What is the problem of making recommendations to a newly registered user called?","o":["Cold start","Overfitting","Konsept drifti","Zanjir effekti"],"a":0,"e":"Tarix yo‘q — kollaborativ usul ishlamaydi; mashhurlik yoki kontent usuli yordam beradi."},
+   {"q":"What is the problem of making recommendations to a newly registered user called?","o":["Cold start","Overfitting","Konsept drifti","Chain effect"],"a":0,"e":"There is no history — the collaborative method will not work; a popularity-based or content-based method helps."},
    {"q":"In healthcare, what does lowering the decision threshold of a screening model usually lead to?","o":["Sensitivity (recall) increases, precision may decrease","Precision increases, recall decreases","Both increase","Nothing changes"],"a":0,"e":"More people are flagged as «at risk» — fewer sick people are missed."}]
   </script></div>
 </section>
@@ -1218,7 +1218,7 @@ else:
     <li>Present the result as a dashboard or report; write down the prototype’s limitations, privacy issues and next steps.</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Mobile operator: a subscriber warehouse + a churn prototype (top-decile lift).","Uzum Market: an order warehouse + an item-based recommendation prototype.","Korzinka: a sales warehouse + Monte Carlo order optimization for bakery products.","Bank: a card transaction warehouse + a fraud scoring prototype (precision@k).","Polyclinic: a visit warehouse + a repeat-visit risk model (recall first, with the privacy department).","University: a student grades warehouse + a dropout risk model and a Power BI dashboard.","Makro: a product inventory warehouse + stock-out risk assessment with Monte Carlo.","hh.uz: vakansiyalar ombori + nomzodlarga vakansiya tavsiyasi (kontent + kollaborativ).","Tashkent metro: a passenger flow warehouse + station load forecast and a dashboard.","Mining enterprise: an equipment sensor warehouse + an anomaly-based predictive maintenance prototype.","my.gov.uz: murojaatlar ombori + bajarilish muddatini Monte-Karlo bilan baholash.","Bookstore: a sales warehouse + «frequently bought together» rules and a recommendation hybrid."]
+  ["Mobile operator: a subscriber warehouse + a churn prototype (top-decile lift).","Uzum Market: an order warehouse + an item-based recommendation prototype.","Korzinka: a sales warehouse + Monte Carlo order optimization for bakery products.","Bank: a card transaction warehouse + a fraud scoring prototype (precision@k).","Polyclinic: a visit warehouse + a repeat-visit risk model (recall first, with the privacy department).","University: a student grades warehouse + a dropout risk model and a Power BI dashboard.","Makro: a product inventory warehouse + stock-out risk assessment with Monte Carlo.","hh.uz: a vacancy warehouse + vacancy recommendations for candidates (content-based + collaborative).","Tashkent metro: a passenger flow warehouse + station load forecast and a dashboard.","Mining enterprise: an equipment sensor warehouse + an anomaly-based predictive maintenance prototype.","my.gov.uz: a warehouse of requests + Monte Carlo estimation of completion times.","Bookstore: a sales warehouse + «frequently bought together» rules and a recommendation hybrid."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1563,7 +1563,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

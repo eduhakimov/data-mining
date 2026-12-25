@@ -651,14 +651,14 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="10 key terms"><script type="application/json">
   [
    {"t":"Data cleaning","d":"The process of detecting and correcting erroneous, duplicate, inconsistent and incomplete records."},
-   {"t":"Anomaliya (outlier)","d":"Boshqa kuzatuvlardan keskin farq qiladigan qiymat. U xato ham (yosh = 218), haqiqiy noyob hodisa ham (firibgarlik) bo‘lishi mumkin."},
-   {"t":"Z-score","d":"z = (x − x̄) / s. Qiymat o‘rtachadan necha standart og‘ish uzoqda. Odatda |z| &gt; 3 — anomaliya."},
-   {"t":"IQR qoidasi","d":"IQR = Q3 − Q1. [Q1 − 1,5·IQR; Q3 + 1,5·IQR] oralig‘idan tashqaridagi qiymatlar — shubhali (Tukey qoidasi)."},
+   {"t":"Anomaliya (outlier)","d":"A value that differs sharply from the other observations. It may be an error (age = 218) or a real rare event (fraud)."},
+   {"t":"Z-score","d":"z = (x − x̄) / s. How many standard deviations a value is from the mean. Usually |z| &gt; 3 means an anomaly."},
+   {"t":"IQR rule","d":"IQR = Q3 − Q1. Values outside the range [Q1 − 1.5·IQR; Q3 + 1.5·IQR] are suspicious (Tukey’s rule)."},
    {"t":"Imputatsiya (imputation)","d":"Filling empty (missing) values with an estimated value: mean, median, mode, previous value, a model."},
-   {"t":"One-hot kodlash","d":"Kategoriyali belgining har bir qiymati uchun alohida 0/1 ustun yaratish: shahar=Andijon → [1,0,0]."},
-   {"t":"Min-max normalizatsiya","d":"x′ = (x − min) / (max − min) — qiymatlarni [0; 1] oralig‘iga keltiradi."},
-   {"t":"Standardization (z-score scaling)","d":"x′ = (x − x̄) / s — o‘rtachasi 0, standart og‘ishi 1 bo‘lgan shkala."},
-   {"t":"Diskretlash (binning)","d":"Splitting a continuous value into intervals: age → \"18–24\", \"25–34\"… By equal width or equal frequency."},
+   {"t":"One-hot encoding","d":"Creating a separate 0/1 column for each value of a categorical feature: city=Andijon → [1,0,0]."},
+   {"t":"Min-max normalizatsiya","d":"x′ = (x − min) / (max − min) — brings values into the range [0; 1]."},
+   {"t":"Standardization (z-score scaling)","d":"x′ = (x − x̄) / s — a scale with mean 0 and standard deviation 1."},
+   {"t":"Discretization (binning)","d":"Splitting a continuous value into intervals: age → \"18–24\", \"25–34\"… By equal width or equal frequency."},
    {"t":"Feature selection","d":"Keeping the features most useful for the model and removing useless and redundant ones: filter, wrapper, embedded methods."}
   ]
   </script></div>
@@ -673,7 +673,7 @@ code{color:var(--accent)}
     <tr><td>Completeness</td><td>Are there empty cells?</td><td>Customer phone is missing</td><td><code>COUNT(*) − COUNT(tel)</code>, <code>df.isna().sum()</code></td></tr>
     <tr><td>Uniqueness</td><td>Are there duplicate records?</td><td>The same order twice</td><td><code>GROUP BY … HAVING COUNT(*)&gt;1</code>, <code>df.duplicated()</code></td></tr>
     <tr><td>Validity</td><td>Is the value within the allowed range?</td><td>Age = 218, amount &lt; 0</td><td><code>WHERE yosh NOT BETWEEN 16 AND 80</code></td></tr>
-    <tr><td>Izchillik (consistency)</td><td>Is the same thing written the same way?</td><td>"Andijon" / "Andijan" / "Андижан"</td><td><code>SELECT DISTINCT shahar</code>, compare against a dictionary</td></tr>
+    <tr><td>Consistency</td><td>Is the same thing written the same way?</td><td>"Andijon" / "Andijan" / "Андижан"</td><td><code>SELECT DISTINCT shahar</code>, compare against a dictionary</td></tr>
     <tr><td>Accuracy</td><td>Does it match reality?</td><td>The address is outdated, the price was entered incorrectly</td><td>Compare with a reliable source</td></tr>
     <tr><td>Timeliness</td><td>Is the data fresh?</td><td>The exchange rate is 3 days old</td><td><code>MAX(yangilangan_vaqt)</code></td></tr>
   </tbody></table></div>
@@ -776,13 +776,13 @@ ORDER BY toza;
       for(var t=0;t<=4;t++){var v=Math.round(mx*t/4);h+='<text x="'+X(v)+'" y="140" fill="'+tx+'" font-size="11" text-anchor="middle" font-family="JetBrains Mono, monospace">'+v+'</text>';}
       var jit=[0,-14,10,-6,14,-10,6,-18,18,-2];
       data.forEach(function(x,i){var bad=r.flag[i];
-        h+='<circle cx="'+X(x)+'" cy="'+(75+jit[i%10])+'" r="'+(bad?7:5)+'" fill="'+(bad?'#FB7185':acc)+'" fill-opacity="'+(bad?1:.8)+'"'+(bad?' stroke="#fff" stroke-width="1.5"':'')+'><title>'+x+' ming so‘m</title></circle>';});
-      h+='<text x="30" y="160" fill="'+tx+'" font-size="11" font-family="Work Sans, sans-serif">ming so‘m · yashil zona — «normal» oraliq</text>';
+        h+='<circle cx="'+X(x)+'" cy="'+(75+jit[i%10])+'" r="'+(bad?7:5)+'" fill="'+(bad?'#FB7185':acc)+'" fill-opacity="'+(bad?1:.8)+'"'+(bad?' stroke="#fff" stroke-width="1.5"':'')+'><title>'+x+' thousand soum</title></circle>';});
+      h+='<text x="30" y="160" fill="'+tx+'" font-size="11" font-family="Work Sans, sans-serif">thousand soum · the green zone is the “normal” range</text>';
       svg.innerHTML=h;
       var nb=r.flag.filter(Boolean).length, bad=data.filter(function(_,i){return r.flag[i];});
       w.querySelector('.m04-c').textContent=r.c; w.querySelector('.m04-s').textContent=r.s;
       w.querySelector('.m04-b').textContent='['+f(r.lo)+'; '+f(r.hi)+']'; w.querySelector('.m04-n').textContent=nb+' ta';
-      var msg='Belgilangan: '+(bad.length?bad.join(', '):'yo‘q')+'.';
+      var msg='Flagged: '+(bad.length?bad.join(', '):'no')+'.';
       if(m==='z'&&data.indexOf(9000)>=0&&data.indexOf(560)>=0&&r.flag[data.indexOf(560)]===false) msg+=' <b>Masking effect:</b> 9 000 raised the mean and standard deviation so much that 560 now looks "normal"! Try switching to IQR or MAD.';
       else if(m==='mad') msg+=' MAD is computed from the median — even if a large anomaly is added, the thresholds barely change.';
       else if(m==='iqr') msg+=' IQR is based on quartiles — values at the edges have no influence. The classic coefficient is 1.5.';
@@ -921,7 +921,7 @@ print(df.to_string(index=False))
     </style>
     <h4 style="margin-top:0">:ik-olcham: Normalization calculator</h4>
     <p style="margin-top:0;font-size:.9rem">Enter values separated by commas (for example, monthly income, thousand soum). Add one very large value and compare the min-max and robust columns.</p>
-    <textarea rows="2" aria-label="qiymatlar">3200, 4100, 2800, 5000, 3900, 4500, 3600</textarea>
+    <textarea rows="2" aria-label="values">3200, 4100, 2800, 5000, 3900, 4500, 3600</textarea>
     <div class="table-wrap"><table><thead><tr><th>x</th><th>min-max</th><th>z-score</th><th>robust</th></tr></thead><tbody></tbody></table></div>
     <div class="m04-bars"></div>
   </div>
@@ -1195,16 +1195,16 @@ print("Anomaliyalar:", " ".join(f"{x:g}" for x in anom) if anom else "yo‘q")
 <section class="sec" data-toc="Final test" data-sub="Assessment">
   <h2>Final test</h2>
   <div class="w-quiz" data-title="Final test for Lecture 4"><script type="application/json">
-  [{"q":"Which quality dimension does the problem of the records \"Andijon\", \"Andijan\" and \"Андижан\" belong to?","o":["Izchillik (consistency)","Yagonalik","To‘liqlik","Dolzarblik"],"a":0,"e":"The same thing is written in different ways — consistency."},
+  [{"q":"Which quality dimension does the problem of the records \"Andijon\", \"Andijan\" and \"Андижан\" belong to?","o":["Consistency","Yagonalik","Completeness","Timeliness"],"a":0,"e":"The same thing is written in different ways — consistency."},
    {"q":"What is the main weakness of the z-score method?","o":["The mean and std are spoiled by the anomalies themselves (masking)","It works only on categorical data","It requires the median","It is very expensive to compute"],"a":0,"e":"A large anomaly raises s and hides the others."},
-   {"q":"How is the upper threshold calculated in the IQR rule?","o":["Q3 + 1,5·IQR","Q1 + 1,5·IQR","x̄ + 3s","med + MAD"],"a":0,"e":"Tukey qoidasi."},
-   {"q":"Heavily indebted customers do not state the debt amount. Which mechanism is this?","o":["MNAR","MCAR","MAR","Bo‘shliq yo‘q"],"a":0,"e":"The gap depends on the value itself — not random."},
+   {"q":"How is the upper threshold calculated in the IQR rule?","o":["Q3 + 1,5·IQR","Q1 + 1,5·IQR","x̄ + 3s","med + MAD"],"a":0,"e":"Tukey’s rule."},
+   {"q":"Heavily indebted customers do not state the debt amount. Which mechanism is this?","o":["MNAR","MCAR","MAR","No gaps"],"a":0,"e":"The gap depends on the value itself — not random."},
    {"q":"How is it correct to encode an unordered category such as \"city\" for a linear model?","o":["One-hot","Ordinal","Label (0, 1, 2)","Min-max"],"a":0,"e":"It prevents a false order."},
-   {"q":"In what range is the result of min-max normalization (on the training data)?","o":["[0; 1]","[−1; 1]","o‘rtacha 0, std 1","[0; 100]"],"a":0,"e":"(x − min)/(max − min)."},
-   {"q":"From which data should the normalization parameters be computed?","o":["From the training part only","Butun ma’lumotdan","From the test part only","Separately for each part"],"a":0,"e":"Otherwise, data leakage."},
+   {"q":"In what range is the result of min-max normalization (on the training data)?","o":["[0; 1]","[−1; 1]","mean 0, std 1","[0; 100]"],"a":0,"e":"(x − min)/(max − min)."},
+   {"q":"From which data should the normalization parameters be computed?","o":["From the training part only","From the whole data","From the test part only","Separately for each part"],"a":0,"e":"Otherwise, data leakage."},
    {"q":"Which transformation is applied to flatten a right-skewed distribution of payment amounts?","o":["log(1 + x)","x²","1 − x","sign(x)"],"a":0,"e":"Log squeezes large values."},
    {"q":"Which approach selects a set of features by evaluating them with model quality?","o":["Wrapper","Filter","Embedded","Binning"],"a":0,"e":"For example, RFE or forward selection."},
-   {"q":"What is done with a feature whose variance is 0 (the same value everywhere)?","o":["It is removed — it gives no information","Normalizatsiya qilinadi","One-hot qilinadi","It is given double weight"],"a":0,"e":"VarianceThreshold drops it."}]
+   {"q":"What is done with a feature whose variance is 0 (the same value everywhere)?","o":["It is removed — it gives no information","It is normalized","It is one-hot encoded","It is given double weight"],"a":0,"e":"VarianceThreshold drops it."}]
   </script></div>
 </section>
 
@@ -1234,7 +1234,7 @@ print("Anomaliyalar:", " ".join(f"{x:g}" for x in anom) if anom else "yo‘q")
     <li>Impute the missing values, encode the categories, apply two kinds of normalization and explain the difference.</li>
   </ol>
   <div class="w-variant" data-title="Individual task: data set"><script type="application/json">
-  ["Uzum Market orders: city, category, amount, delivery days.","Humo card payments: time, MCC category, amount, city.","Student ratings: group, attendance, midterm and final score.","hh.uz vakansiyalari: lavozim, shahar, maosh (dan–gacha), tajriba talabi.","Korzinka receipts: branch, product, quantity, price, discount.","Tashkent metro: station, hour, passenger count, sensor status.","Real estate listings (OLX): district, area, number of rooms, price.","my.gov.uz murojaatlari: xizmat turi, viloyat, ko‘rib chiqish muddati, holat.","Weather sensors: temperature, humidity, pressure, time.","Mobile operator subscribers: tariff, monthly traffic, call minutes.","Hospital admissions: age, gender, department, waiting time (anonymized).","Taxi trips: distance, duration, price, rating."]
+  ["Uzum Market orders: city, category, amount, delivery days.","Humo card payments: time, MCC category, amount, city.","Student ratings: group, attendance, midterm and final score.","hh.uz vacancies: position, city, salary (from–to), experience required.","Korzinka receipts: branch, product, quantity, price, discount.","Tashkent metro: station, hour, passenger count, sensor status.","Real estate listings (OLX): district, area, number of rooms, price.","my.gov.uz requests: service type, region, processing time, status.","Weather sensors: temperature, humidity, pressure, time.","Mobile operator subscribers: tariff, monthly traffic, call minutes.","Hospital admissions: age, gender, department, waiting time (anonymized).","Taxi trips: distance, duration, price, rating."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1578,7 +1578,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

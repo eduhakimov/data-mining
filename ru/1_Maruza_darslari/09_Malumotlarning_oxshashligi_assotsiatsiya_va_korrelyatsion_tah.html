@@ -650,13 +650,13 @@ code{color:var(--accent)}
   <p class="lead-p">Сначала попробуйте сами вспомнить значение термина, затем нажмите на карточку, чтобы проверить.</p>
   <div class="w-flip" data-title="10 основных терминов"><script type="application/json">
   [
-   {"t":"Tranzaksiya (transaction)","d":"Bitta xarid hodisasidagi elementlar to‘plami: chek, savat, buyurtma. Masalan, T1 = {non, sut, tuxum}."},
-   {"t":"Набор элементов (itemset)","d":"Elementlarning istalgan to‘plami. k ta elementdan iborat bo‘lsa — k-itemset: {non, sut} — 2-itemset."},
-   {"t":"Support (qo‘llab-quvvatlash)","d":"To‘plamni o‘z ichiga olgan tranzaksiyalar soni (support count) yoki ulushi: sup(X) = |{T : X ⊆ T}| / N."},
+   {"t":"Tranzaksiya (transaction)","d":"Набор элементов в одном событии покупки: чек, корзина, заказ. Например, T1 = {хлеб, молоко, яйца}."},
+   {"t":"Набор элементов (itemset)","d":"Любой набор элементов. Если в нём k элементов — это k-набор (k-itemset): {хлеб, молоко} — 2-набор."},
+   {"t":"Support (поддержка)","d":"Число (support count) или доля транзакций, содержащих набор: sup(X) = |{T : X ⊆ T}| / N."},
    {"t":"Частый набор (frequent itemset)","d":"Набор, support которого не меньше порога min_sup."},
-   {"t":"Assotsiatsiya qoidasi","d":"X → Y ko‘rinishidagi implikatsiya (X ∩ Y = ∅): «X olinsa, Y ham olinadi». Masalan, {smartfon} → {chexol}."},
-   {"t":"Confidence (ishonchlilik)","d":"conf(X → Y) = sup(X ∪ Y) / sup(X) — X bor tranzaksiyalarda Y ham uchrash ehtimoli P(Y | X)."},
-   {"t":"Lift","d":"lift(X → Y) = conf(X → Y) / sup(Y). 1 dan katta — musbat bog‘liqlik, 1 — mustaqil, 1 dan kichik — salbiy bog‘liqlik."},
+   {"t":"Ассоциативное правило","d":"Импликация вида X → Y (X ∩ Y = ∅): «если берут X, то берут и Y». Например, {смартфон} → {чехол}."},
+   {"t":"Confidence (достоверность)","d":"conf(X → Y) = sup(X ∪ Y) / sup(X) — вероятность P(Y | X) того, что в транзакциях с X встретится и Y."},
+   {"t":"Lift","d":"lift(X → Y) = conf(X → Y) / sup(Y). Больше 1 — положительная связь, 1 — независимость, меньше 1 — отрицательная связь."},
    {"t":"Apriori xossasi","d":"Каждое подмножество частого набора тоже частое. Обратно: если какое-то подмножество редкое, то и сам набор редкий."},
    {"t":"Замкнутые и максимальные наборы","d":"Замкнутый: ни у одного надмножества нет такого же support. Максимальный: ни одно надмножество не является частым. Максимальные ⊆ замкнутые ⊆ частые."},
    {"t":"Коэффициент корреляции (Pearson r)","d":"Мера линейной связи между двумя числовыми переменными: от −1 до +1. Около 0 — линейной связи нет."}
@@ -742,8 +742,8 @@ code{color:var(--accent)}
       s.innerHTML=h;
       w.querySelector('.m09-lv').textContent=lv; w.querySelector('.m09-nc').textContent=nc; w.querySelector('.m09-np').textContent=np; w.querySelector('.m09-nf').textContent=nf;
       [].forEach.call(s.querySelectorAll('.nd'),function(g){ g.addEventListener('click',function(){ var x=byM[+g.dataset.m], st=status(x);
-        var txt=full(x)+': cheklar '+(x.tids.length?x.tids.map(function(t){return 'T'+t;}).join(', '):'yo‘q')+' → support count = '+x.sup+' ('+Math.round(100*x.sup/NT)+'%). ';
-        txt+= st==='f'?'Tez-tez uchraydi.': st==='i'?'Кандидат посчитан, но меньше min_sup.': st==='p'?'Apriori его не считает: одно из подмножеств редкое.':'Этот уровень ещё не пройден.';
+        var txt=full(x)+': чеки '+(x.tids.length?x.tids.map(function(t){return 'T'+t;}).join(', '):'нет')+' → support count = '+x.sup+' ('+Math.round(100*x.sup/NT)+'%). ';
+        txt+= st==='f'?'Встречается часто.': st==='i'?'Кандидат посчитан, но меньше min_sup.': st==='p'?'Apriori его не считает: одно из подмножеств редкое.':'Этот уровень ещё не пройден.';
         w.querySelector('.info').textContent=txt; }); });
       rules();
     }
@@ -760,7 +760,7 @@ code{color:var(--accent)}
     }
     w.querySelector('.m09-ms').addEventListener('input',function(){ ms=+this.value; w.querySelector('.m09-msv').textContent=ms; draw(); });
     w.querySelector('.m09-mc').addEventListener('input',function(){ w.querySelector('.m09-mcv').textContent=this.value+'%'; rules(); });
-    w.querySelector('.m09-step').addEventListener('click',function(){ if(lv<5){ lv++; draw(); var f=sets.filter(function(x){return x.k===lv&&status(x)==='f';}).length; w.querySelector('.info').textContent='k = '+lv+': '+(f?f+': найдено частых '+lv+'-to‘plam topildi.':'частых наборов нет — Apriori здесь останавливается.'); } });
+    w.querySelector('.m09-step').addEventListener('click',function(){ if(lv<5){ lv++; draw(); var f=sets.filter(function(x){return x.k===lv&&status(x)==='f';}).length; w.querySelector('.info').textContent='k = '+lv+': '+(f?f+': найдено частых '+lv+'-элементные наборы найдены.':'частых наборов нет — Apriori здесь останавливается.'); } });
     w.querySelector('.m09-all').addEventListener('click',function(){ lv=5; draw(); });
     w.querySelector('.m09-rst').addEventListener('click',function(){ lv=0; draw(); w.querySelector('.info').textContent='Нажмите на узел.'; });
     draw();
@@ -881,10 +881,10 @@ for l, s in barcha.items():
   </tbody></table></div>
 
   <div class="w-trials" data-title="Вычислите и предскажите"><script type="application/json">
-  [{"t":"Confidence","task":"<p>9.1-jadval bo‘yicha {Choy} → {Shakar} qoidasining confidence’ini hisoblang.</p>","predict":{"q":"conf = ?","o":["50%","80%","100%","4/8"],"a":2},"result":"100%","why":"sup({Choy, Shakar}) = 4, sup({Choy}) = 4 → 4/4 = 1. Choy olgan har bir mijoz shakar ham olgan."},
-   {"t":"Lift","task":"<p>Shu qoida uchun lift’ni hisoblang. sup({Shakar}) = 5, N = 8.</p>","predict":{"q":"lift = ?","o":["0,63","1,0","1,6","5"],"a":2},"result":"1,6","why":"lift = 1 / (5/8) = 1,6 > 1 — musbat bog‘liqlik: choy olinganda shakar ehtimoli o‘rtachadan 1,6 marta yuqori."},
-   {"t":"Teskari qoida","task":"<p>{Shakar} → {Choy} qoidasi-chi?</p>","predict":{"q":"Чему равны conf и lift?","o":["conf = 80%, lift = 1,6","conf = 100%, lift = 1,6","conf = 80%, lift = 1,25","conf = 50%, lift = 0,8"],"a":0},"result":"conf = 4/5 = 80%, lift = 1,6","why":"Confidence yo‘nalishga bog‘liq (asimmetrik), lift esa simmetrik: lift(X → Y) = lift(Y → X)."},
-   {"t":"Prune","task":"<p>min_sup = 3. L₂ = {NS, NC, NSh, SSh, STx, CSh} (N — Non, S — Sut, C — Choy, Sh — Shakar, Tx — Tuxum). Nomzod {Sut, Choy, Shakar}.</p>","predict":{"q":"Будет ли Apriori его считать?","o":["Ha","Yo‘q — {Sut, Choy} L₂ da yo‘q","Yo‘q — u 3 elementli","Да, но только один раз"],"a":1},"result":"Kesiladi","why":"{Sut, Choy} ning support’i 2 < 3, demak u siyrak. Apriori xossasiga ko‘ra uning ustki to‘plami ham siyrak — ma’lumotni o‘qimasdan tashlanadi."}]
+  [{"t":"Confidence","task":"<p>По таблице 9.1 вычислите confidence правила {Чай} → {Сахар}.</p>","predict":{"q":"conf = ?","o":["50%","80%","100%","4/8"],"a":2},"result":"100%","why":"sup({Чай, Сахар}) = 4, sup({Чай}) = 4 → 4/4 = 1. Каждый клиент, взявший чай, взял и сахар."},
+   {"t":"Lift","task":"<p>Вычислите lift для этого правила. sup({Сахар}) = 5, N = 8.</p>","predict":{"q":"lift = ?","o":["0,63","1,0","1,6","5"],"a":2},"result":"1,6","why":"lift = 1 / (5/8) = 1,6 > 1 — положительная связь: при покупке чая вероятность сахара в 1,6 раза выше средней."},
+   {"t":"Обратное правило","task":"<p>{Shakar} → {Choy} qoidasi-chi?</p>","predict":{"q":"Чему равны conf и lift?","o":["conf = 80%, lift = 1,6","conf = 100%, lift = 1,6","conf = 80%, lift = 1,25","conf = 50%, lift = 0,8"],"a":0},"result":"conf = 4/5 = 80%, lift = 1,6","why":"Confidence зависит от направления (асимметрична), а lift симметричен: lift(X → Y) = lift(Y → X)."},
+   {"t":"Prune","task":"<p>min_sup = 3. L₂ = {NS, NC, NSh, SSh, STx, CSh} (N — Non, S — Sut, C — Choy, Sh — Shakar, Tx — Tuxum). Nomzod {Sut, Choy, Shakar}.</p>","predict":{"q":"Будет ли Apriori его считать?","o":["Ha","Нет — {Молоко, Чай} нет в L₂","Нет — в нём 3 элемента","Да, но только один раз"],"a":1},"result":"Kesiladi","why":"Поддержка {Молоко, Чай} равна 2 < 3, значит, набор редкий. По свойству Apriori его надмножество тоже редкое — оно отбрасывается без чтения данных."}]
   </script></div>
   <div class="w-order" data-title="Расставьте этапы Apriori по порядку"><script type="application/json">
   ["Посчитать support каждого элемента и получить L₁","Создать кандидатов C₂ объединением L₁ ⋈ L₁","Отсечь кандидатов с редкими подмножествами (prune)","Прочитать данные, посчитать support кандидатов и получить L₂","Повторять уровень за уровнем, пока L_k не станет пустым","Построить из частых наборов правила по min_conf"]
@@ -973,7 +973,7 @@ print(f"IR (nomutanosiblik) = {abs(sa - sb) / (sa + sb - ab):.3f}")
     var w=document.getElementById('m09-heat'); if(!w) return;
     var seed=42; function rnd(){ seed=(seed*1103515245+12345)%2147483648; return seed/2147483648; }
     function gauss(){ var u=rnd()||1e-9, v=rnd(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
-    var V=['Yosh','Ilova, daq','Buyurtma','O‘rt. chek','Chegirma %','Qaytarish'];
+    var V=['Возраст','Приложение, мин','Buyurtma','Ср. чек','Скидка %','Возвраты'];
     var base=[], n=80;
     for(var i=0;i<n;i++){ var age=18+Math.round(rnd()*42); var app=Math.max(3,60-0.8*age+gauss()*9); var ord=Math.max(0,Math.round(1+app*0.12+gauss()*1.6));
       var chk=Math.max(40,90+age*4.2+gauss()*45); var disc=Math.max(0,Math.min(95,70-chk*0.18+gauss()*10)); var ret=Math.max(0,Math.round(ord*0.12+gauss()*0.8));
@@ -1006,8 +1006,8 @@ print(f"IR (nomutanosiblik) = {abs(sa - sb) / (sa + sb - ab):.3f}")
       var b=sxx?sxy/sxx:0, a=my-b*mx; h+='<line x1="'+X(mnx)+'" y1="'+Y(a+b*mnx)+'" x2="'+X(mxx)+'" y2="'+Y(a+b*mxx)+'" stroke="#4FD1C5" stroke-width="2"/>';
       h+='<text x="190" y="290" text-anchor="middle" font-family="Work Sans" font-size="11" fill="#C8BEA8">'+V[j]+'</text><text transform="translate(14,140) rotate(-90)" text-anchor="middle" font-family="Work Sans" font-size="11" fill="#C8BEA8">'+V[i]+'</text>';
       s.innerHTML=h;
-      var r=corr(i,j), kuch=Math.abs(r)<0.3?'kuchsiz':Math.abs(r)<0.7?'o‘rtacha':'kuchli';
-      w.querySelector('.cap2').textContent=(i===j?'Diagonal: o‘zgaruvchi o‘zi bilan r = 1. ':'')+V[i]+' va '+V[j]+': '+(mode==='p'?'Pearson':'Spearman')+' r = '+r.toFixed(3)+' — '+kuch+(r>=0?' musbat':' manfiy')+' bog‘liqlik (n = '+n+').'+(outl?' Красная точка — искусственный выброс: Пирсон к нему чувствителен, Спирмен устойчивее.':'');
+      var r=corr(i,j), kuch=Math.abs(r)<0.3?'kuchsiz':Math.abs(r)<0.7?'средний':'kuchli';
+      w.querySelector('.cap2').textContent=(i===j?'Диагональ: переменная сама с собой r = 1. ':'')+V[i]+' va '+V[j]+': '+(mode==='p'?'Pearson':'Spearman')+' r = '+r.toFixed(3)+' — '+kuch+(r>=0?' musbat':' отрицательный')+' связь (n = '+n+').'+(outl?' Красная точка — искусственный выброс: Пирсон к нему чувствителен, Спирмен устойчивее.':'');
     }
     [].forEach.call(w.querySelectorAll('[data-k]'),function(b){ b.addEventListener('click',function(){ mode=b.dataset.k; [].forEach.call(w.querySelectorAll('[data-k]'),function(x){x.classList.toggle('on',x===b);}); heat(); scat(); }); });
     w.querySelector('.m09-out').addEventListener('click',function(){ outl=!outl; D=base.slice(); if(outl) D.push([20,240,0,4000,0,9]); this.textContent=outl?'Убрать выброс':'Добавить выброс'; heat(); scat(); });
@@ -1063,7 +1063,7 @@ print("\nE’tibor bering: Aziz-Dilnoza kosinusi =", round(kos[0, 3], 3),
   </div>
 
   <div class="w-match" data-title="Мера и её свойство"><script type="application/json">
-  [["lift = 1","X и Y статистически независимы"],["Kulczynski","Null-invariant, используется вместе с IR"],["Confidence","Yo‘nalishga bog‘liq: P(Y | X)"],["Spearman","По рангам, монотонная связь"],["Jaccard","Пересечение / объединение двух множеств"],["χ²","Разница между наблюдаемыми и ожидаемыми частотами"]]
+  [["lift = 1","X и Y статистически независимы"],["Kulczynski","Null-invariant, используется вместе с IR"],["Confidence","Зависит от направления: P(Y | X)"],["Spearman","По рангам, монотонная связь"],["Jaccard","Пересечение / объединение двух множеств"],["χ²","Разница между наблюдаемыми и ожидаемыми частотами"]]
   </script></div>
 </section>
 
@@ -1094,27 +1094,27 @@ print("\nE’tibor bering: Aziz-Dilnoza kosinusi =", round(kos[0, 3], 3),
     <div><span class="e">:ik-talaba:</span><b>Университет</b>«5 по математическому анализу → 5 по алгоритмам» — корреляция между предметами при анализе учебного плана.</div>
   </div>
   <div class="w-tf" data-title="Верно или неверно?"><script type="application/json">
-  [{"s":"Agar {A, B, C} tez-tez uchrasa, {A, C} ham albatta tez-tez uchraydi.","a":true,"e":"Свойство Apriori: support подмножества не меньше support надмножества."},
-   {"s":"lift(X → Y) va lift(Y → X) har doim teng.","a":true,"e":"lift = P(X∪Y) / (P(X)P(Y)) — simmetrik."},
-   {"s":"Правило с confidence 90% всегда означает положительную корреляцию.","a":false,"e":"Agar P(Y) = 95% bo‘lsa, lift = 0,9/0,95 < 1 — salbiy."},
+  [{"s":"Если {A, B, C} встречается часто, то {A, C} тоже обязательно встречается часто.","a":true,"e":"Свойство Apriori: support подмножества не меньше support надмножества."},
+   {"s":"lift(X → Y) и lift(Y → X) всегда равны.","a":true,"e":"lift = P(X∪Y) / (P(X)P(Y)) — simmetrik."},
+   {"s":"Правило с confidence 90% всегда означает положительную корреляцию.","a":false,"e":"Если P(Y) = 95%, то lift = 0,9/0,95 < 1 — отрицательная связь."},
    {"s":"FP-Growth работает без генерации наборов-кандидатов.","a":true,"e":"Он рекурсивно «выращивает» FP-дерево."},
-   {"s":"Pearson r = 0 bo‘lsa, ikki o‘zgaruvchi umuman bog‘liq emas.","a":false,"e":"Faqat chiziqli bog‘liqlik yo‘q; masalan, y = x² simmetrik oraliqda r ≈ 0."}]
+   {"s":"Если r Пирсона = 0, две переменные вообще не связаны.","a":false,"e":"Отсутствует только линейная связь; например, для y = x² на симметричном интервале r ≈ 0."}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="Итоговый тест" data-sub="Контроль">
   <h2>Итоговый тест</h2>
   <div class="w-quiz" data-title="Итоговый тест по лекции 9"><script type="application/json">
-  [{"q":"100 ta tranzaksiyaning 20 tasida {non, sut} bor, 40 tasida non bor. conf(non → sut) = ?","o":["50%","20%","40%","200%"],"a":0,"e":"20/40 = 0,5."},
-   {"q":"100 ta tranzaksiyaning 20 tasida {non, sut}, 40 tasida non bor; sutning support’i 25%. lift(non → sut) = ?","o":["2,0","0,5","1,25","0,2"],"a":0,"e":"0,5 / 0,25 = 2 — musbat bog‘liqlik."},
+  [{"q":"Из 100 транзакций в 20 есть {хлеб, молоко}, в 40 есть хлеб. conf(хлеб → молоко) = ?","o":["50%","20%","40%","200%"],"a":0,"e":"20/40 = 0,5."},
+   {"q":"Из 100 транзакций в 20 есть {хлеб, молоко}, в 40 — хлеб; поддержка молока 25%. lift(хлеб → молоко) = ?","o":["2,0","0,5","1,25","0,2"],"a":0,"e":"0,5 / 0,25 = 2 — положительная связь."},
    {"q":"Что утверждает свойство Apriori?","o":["Любое надмножество редкого набора тоже редкое","У каждого правила высокий lift","Support зависит от направления","Число частых наборов растёт линейно"],"a":0,"e":"Антимонотонность — основа отсечения."},
-   {"q":"Что делает этап prune в Apriori?","o":["Удаляет кандидатов с редким подмножеством, не считая их","Удаляет правила с низким confidence","Ma’lumotni saralaydi","Удаляет повторяющиеся транзакции"],"a":0,"e":"Кандидатов сокращают без чтения данных."},
+   {"q":"Что делает этап prune в Apriori?","o":["Удаляет кандидатов с редким подмножеством, не считая их","Удаляет правила с низким confidence","Сортирует данные","Удаляет повторяющиеся транзакции"],"a":0,"e":"Кандидатов сокращают без чтения данных."},
    {"q":"Какой алгоритм использует FP-дерево и не генерирует кандидатов?","o":["FP-Growth","Apriori","K-means","BUC"],"a":0,"e":"Han, Pei, Yin (2000)."},
    {"q":"Определение максимального частого набора?","o":["Частый, и ни одно его надмножество не частое","Набор с наибольшим support","Ни у одного надмножества нет такого же support","Содержит все элементы"],"a":0,"e":"Третий вариант — определение замкнутого набора."},
-   {"q":"Какая мера null-invariant?","o":["Kulczynski","lift","χ²","support"],"a":0,"e":"Kulczynski = ½(P(A|B) + P(B|A)) — «ikkalasi ham yo‘q» tranzaksiyalarga bog‘liq emas."},
-   {"q":"lift < 1 nimani bildiradi?","o":["X и Y отрицательно коррелируют","Правило посчитано неверно","Confidence превысил 100%","X va Y mustaqil"],"a":0,"e":"При наличии X вероятность Y ниже средней."},
-   {"q":"На какой коэффициент сильнее влияет одна резкая точка-выброс?","o":["Pearson","Spearman","На оба одинаково","Hech biriga"],"a":0,"e":"Спирмен работает с рангами — он устойчивее."},
-   {"q":"Ikki savat: A = {non, sut, choy}, B = {non, choy, shakar, qahva}. Jaccard = ?","o":["2/5 = 0,4","2/3","2/4","3/7"],"a":0,"e":"Kesishma {non, choy} = 2, birlashma 5 ta element."}]
+   {"q":"Какая мера null-invariant?","o":["Kulczynski","lift","χ²","support"],"a":0,"e":"Kulczynski = ½(P(A|B) + P(B|A)) — не зависит от транзакций, где нет ни того, ни другого."},
+   {"q":"Что означает lift < 1?","o":["X и Y отрицательно коррелируют","Правило посчитано неверно","Confidence превысил 100%","X и Y независимы"],"a":0,"e":"При наличии X вероятность Y ниже средней."},
+   {"q":"На какой коэффициент сильнее влияет одна резкая точка-выброс?","o":["Pearson","Spearman","На оба одинаково","Ни к одному"],"a":0,"e":"Спирмен работает с рангами — он устойчивее."},
+   {"q":"Ikki savat: A = {non, sut, choy}, B = {non, choy, shakar, qahva}. Jaccard = ?","o":["2/5 = 0,4","2/3","2/4","3/7"],"a":0,"e":"Пересечение {хлеб, чай} = 2, в объединении 5 элементов."}]
   </script></div>
 </section>
 
@@ -1144,7 +1144,7 @@ print("\nE’tibor bering: Aziz-Dilnoza kosinusi =", round(kos[0, 3], 3),
     <li>Из транзакций получите числовые признаки (размер корзины, сумма), постройте корреляционную матрицу и найдите нетипичные (outlier) транзакции по z-score (|z| &gt; 3) или правилу IQR.</li>
   </ol>
   <div class="w-variant" data-title="Индивидуальное задание: источник транзакций"><script type="application/json">
-  ["Korzinka: продуктовые чеки","Uzum Market: заказы электроники и аксессуаров","Makro: корзины товаров для дома","Payme: набор услуг, оплаченных пользователем за месяц","Click: категории платежей пользователя","Университетская библиотека: книги, взятые студентом одновременно","hh.uz: rezyumedagi ko‘nikmalar to‘plami","Аптека: набор лекарств в рецепте","Кафе: блюда и напитки в заказе","Платформа онлайн-курсов: курсы, на которые записан студент","Книжный магазин: жанры, купленные за одну покупку","Мобильный оператор: услуги и пакеты, подключённые абонентом"]
+  ["Korzinka: продуктовые чеки","Uzum Market: заказы электроники и аксессуаров","Makro: корзины товаров для дома","Payme: набор услуг, оплаченных пользователем за месяц","Click: категории платежей пользователя","Университетская библиотека: книги, взятые студентом одновременно","hh.uz: набор навыков в резюме","Аптека: набор лекарств в рецепте","Кафе: блюда и напитки в заказе","Платформа онлайн-курсов: курсы, на которые записан студент","Книжный магазин: жанры, купленные за одну покупку","Мобильный оператор: услуги и пакеты, подключённые абонентом"]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1489,7 +1489,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

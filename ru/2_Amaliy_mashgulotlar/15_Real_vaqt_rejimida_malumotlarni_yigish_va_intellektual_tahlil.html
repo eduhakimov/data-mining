@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"Поток данных","d":"Бесконечная последовательность событий в хронологическом порядке: платежи, прохождение турникета, измерения датчиков. <b>один раз</b> ko‘riladi."},
-   {"t":"Время события и время обработки","d":"<b>Event time</b> — hodisa haqiqatda sodir bo‘lgan payt; <b>processing time</b> — tizim uni qabul qilgan payt. Tarmoq kechikishi tufayli ular farq qiladi."},
-   {"t":"Tumbling oyna","d":"Bir-birini qoplamaydigan teng bo‘laklar: 00:00–00:59, 01:00–01:59 … Har hodisa aynan bitta oynaga tushadi."},
-   {"t":"Сдвижное окно","d":"\"Последнее W событие\" или \"Последние 5 минут\"."},
-   {"t":"Session oyna","d":"Окно, которое закрывается при перерыве между действиями больше G. Используется для разделения пользовательских сессий (один вход в приложении Ubuntu)."},
-   {"t":"Watermark","d":"Знак T означает, что события до времени в основном уже пришли. Решает, когда ждать отложенных событий (Apache Flink, Spark)."},
-   {"t":"Онлайн (инкрементальный) алгоритм","d":"Алгоритм, обновляющий результат с каждым новым значением, не хранящий всю историю: EWMA, Welford, reservoir sampling."},
-   {"t":"Концептный дрейф (concept drift)","d":"Как распределение данных меняется с течением времени: предпраздничные продажи, новый тариф, инфляция."}
+   {"t":"Поток данных (data stream)","d":"Бесконечная, упорядоченная по времени последовательность событий: платежи, проходы через турникет, показания датчиков. Каждое событие обычно просматривается <b>один раз</b>."},
+   {"t":"Время события и время обработки","d":"<b>Event time</b> — момент, когда событие реально произошло; <b>processing time</b> — момент, когда система его получила. Из-за задержек сети они различаются."},
+   {"t":"Окно Tumbling","d":"Непересекающиеся равные отрезки: 00:00–00:59, 01:00–01:59 … Каждое событие попадает ровно в одно окно."},
+   {"t":"Sliding (скользящее) окно","d":"«Последние W событий» или «последние 5 минут». Окна перекрываются, с каждым новым событием окно сдвигается на шаг."},
+   {"t":"Окно Session","d":"Окно, которое закрывается, когда пауза в активности превышает G. Применяется для выделения пользовательских сессий (один вход в приложение Uzum)."},
+   {"t":"Watermark","d":"Метка «события до момента T в основном уже прибыли». Определяет, до каких пор ждать опоздавшие события (Apache Flink, Spark)."},
+   {"t":"Онлайн-алгоритм (инкрементальный)","d":"Алгоритм, обновляющий результат с каждым новым значением и не хранящий всю историю: EWMA, Welford, reservoir sampling."},
+   {"t":"Дрейф концепции (concept drift)","d":"Изменение распределения данных со временем: предпраздничные продажи, новый тариф, инфляция. Старая модель постепенно «устаревает»."}
   ]
   </script></div>
 </section>
@@ -695,10 +695,10 @@ code{color:var(--accent)}
   <b>Welford</b> (онлайн-среднее и дисперсия): <code>n ← n+1; δ = x − μ; μ ← μ + δ/n; M2 ← M2 + δ·(x − μ)</code>, дисперсия <code>σ² = M2/n</code>.<br>
   <b>z-score</b>: <code>z = (x − μ)/σ</code>; |z| &gt; k (обычно k = 3) — аномалия.</p></div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
-  [{"s":"Обычный подход в поточном анализе - это сохранять все события в списке, а затем сортировать их.","a":false,"e":"Поток бесконечен: памяти не хватает, поэтому используются онлайн алгоритмы и окна."},
-   {"s":"Одно событие в Tumbling может произойти с двумя окнами.","a":false,"e":"В слайдинговых окнах каждый инцидент происходит в одном окне."},
-   {"s":"EWMA’da α = 1 bo‘lsa, silliqlangan qiymat har doim oxirgi kuzatuvga teng.","a":true,"e":"s = 1·x + 0·s(oldingi) = x. Silliqlash umuman yo‘q."},
-   {"s":"Время события и время обработки всегда одинаковы.","a":false,"e":"Если телефон не подключен к Интернету, платежная информация задерживается на несколько минут поэтому нужна водяная метка."}]
+  [{"s":"В потоковой аналитике обычный подход — сохранить все события в списке и затем отсортировать.","a":false,"e":"Поток бесконечен: памяти не хватит. Поэтому используют онлайн-алгоритмы и окна."},
+   {"s":"В tumbling-окнах одно событие может попасть в два окна.","a":false,"e":"Tumbling-окна не перекрываются — каждое событие ровно в одном окне. Попадание в два окна характерно для sliding-окна."},
+   {"s":"Если в EWMA α = 1, сглаженное значение всегда равно последнему наблюдению.","a":true,"e":"s = 1·x + 0·s(предыдущее) = x. Сглаживания нет вовсе."},
+   {"s":"Время события (event time) и время обработки всегда совпадают.","a":false,"e":"Если телефон остался без интернета, данные о платеже придут с задержкой в несколько минут — поэтому нужен watermark."}]
   </script></div>
 </section>
 
@@ -810,7 +810,7 @@ print("Yakuniy o'rtacha:", round(mu, 1))
     function col(n,d){var v=getComputedStyle(w).getPropertyValue(n).trim();return v||d;}
     function gauss(){var u=1-Math.random(),v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
     function W(){return +q('.a15-w').value;} function K(){return +q('.a15-k').value/10;}
-    function log(s){var l=q('.a15-log'); if(l.textContent.indexOf('Начать')===0) l.textContent=''; l.textContent=s+'\n'+l.textContent;}
+    function log(s){var l=q('.a15-log'); if(l.textContent.indexOf('Нажмите')===0) l.textContent=''; l.textContent=s+'\n'+l.textContent;}
     function step(){
       var fr=false,x;
       if(pend>0&&D.length>=12){pend--;fr=true;nF++;x=base*(3.2+Math.random()*2.5);}
@@ -822,8 +822,8 @@ print("Yakuniy o'rtacha:", round(mu, 1))
         fl= s>0 && Math.abs(x-m)/s>K();
       }
       D.push({x:x,m:m,s:s,fl:fl,fr:fr,t:++t}); if(D.length>500) D.shift();
-      if(fl){nA++; if(fr){tp++;log('#'+t+'  '+Math.round(x)+' ming so‘m  z='+((x-m)/s).toFixed(1)+'  firibgarlik ushlandi');} else {fp++;log('#'+t+'  '+Math.round(x)+' ming so‘m  z='+((x-m)/s).toFixed(1)+'  yolg‘on signal');}}
-      else if(fr) log('#'+t+'  '+Math.round(x)+' тысяча сумов мошенничества');
+      if(fl){nA++; if(fr){tp++;log('#'+t+'  '+Math.round(x)+' тыс. сумов  z='+((x-m)/s).toFixed(1)+'  мошенничество поймано');} else {fp++;log('#'+t+'  '+Math.round(x)+' тыс. сумов  z='+((x-m)/s).toFixed(1)+'  ложный сигнал');}}
+      else if(fr) log('#'+t+'  '+Math.round(x)+' тыс. сумов  мошенничество ПРОСКОЧИЛО');
       stat(); draw();
     }
     function stat(){
@@ -837,7 +837,7 @@ print("Yakuniy o'rtacha:", round(mu, 1))
       function X(i){return P+i*(Wd-P-10)/109;} function Y(y){return H-22-(y/mx)*(H-40);}
       cx.strokeStyle='rgba(255,255,255,.08)'; cx.fillStyle=col('--muted','#8C836F'); cx.font='11px JetBrains Mono, monospace';
       for(var g=0;g<=4;g++){var yy=mx*g/4; cx.beginPath(); cx.moveTo(P,Y(yy)); cx.lineTo(Wd-6,Y(yy)); cx.stroke(); cx.fillText(Math.round(yy),2,Y(yy)+4);}
-      cx.fillText('ming so‘m',P+4,14);
+      cx.fillText('тыс. сумов',P+4,14);
       var ok=v.filter(function(d){return d.s>0;});
       if(ok.length>1){
         cx.beginPath(); var st=true;
@@ -854,10 +854,10 @@ print("Yakuniy o'rtacha:", round(mu, 1))
       });
     }
     function run(){ if(tim){clearInterval(tim);} tim=setInterval(step,1000/+q('.a15-s').value); q('.a15-play').textContent='Пауза'; }
-    function stop(){ clearInterval(tim); tim=null; q('.a15-play').textContent='▶ Davom etish'; }
+    function stop(){ clearInterval(tim); tim=null; q('.a15-play').textContent='▶ Продолжить'; }
     q('.a15-play').addEventListener('click',function(){ tim?stop():run(); });
     q('.a15-fr').addEventListener('click',function(){ pend+=3; if(!tim) run(); });
-    q('.a15-dr').addEventListener('click',function(){ base=base<200?base*1.9:120; log('--- Дрейф: средняя сумма теперь '+Math.round(base)+' тысяча сумов ---'); if(!tim) run(); });
+    q('.a15-dr').addEventListener('click',function(){ base=base<200?base*1.9:120; log('--- Дрейф: средняя сумма теперь '+Math.round(base)+' тыс. сумов ---'); if(!tim) run(); });
     q('.a15-rs').addEventListener('click',function(){ stop(); D=[];t=0;base=120;pend=0;nF=0;tp=0;fp=0;nA=0; q('.a15-log').textContent='Нажмите кнопку «Начать»…'; q('.a15-play').textContent='▶ Начать'; stat(); draw(); });
     q('.a15-w').addEventListener('input',function(){q('.a15-wv').textContent=W();});
     q('.a15-k').addEventListener('input',function(){q('.a15-kv').textContent=K().toFixed(1); draw();});
@@ -931,10 +931,10 @@ for i, km, y in oqim(400):
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
-  [{"t":"Ключ для Tumbling","task":"<p>W = 60 soniya. Hodisa 119-soniyada keldi. <code>t // W</code> nechaga teng va hodisa qaysi oralikka tushadi?</p>","predict":{"q":"Javob?","o":["1-oyna: 60–119","2-oyna: 120–179","1-oyna: 119–178","0-oyna"],"a":0},"result":"<code>119 // 60 = 1</code> → oraliq [60, 120)","why":"Tumbling oyna raqami — butun bo‘lish natijasi; chegara o‘ng tomondan ochiq.","more":"120-я секунда - это уже игра вторая."},
-   {"t":"EWMA xotirasi","task":"<p>α = 0.5, qiymatlar: 10, 10, 10, 50. Oxirgi silliqlangan qiymat qancha?</p>","predict":{"q":"s₄ = ?","o":["30","50","20","22.5"],"a":0},"result":"<code>30</code>","why":"s₁=s₂=s₃=10; s₄ = 0.5·50 + 0.5·10 = 30.","more":"Sirpanuvchi o‘rtacha (W=4) esa 20 berardi — EWMA yangi qiymatga ko‘proq vazn beradi."},
-   {"t":"Добавить аномалию в свою статистику","task":"<p>Agar x ni <b>avval</b> o‘rtachaga qo‘shib, keyin z ni hisoblasak, katta anomaliya uchun |z| qanday o‘zgaradi?</p>","predict":{"q":"Natija?","o":["Уменьшается частично скрывает аномалию","Kattalashadi","O‘zgarmaydi","Всегда 0"],"a":0},"result":"|z| kichrayadi","why":"x притягивает середину и увеличивает σ, в результате чего (x − μ) /σ уменьшается.","more":"Поэтому в детекторах всегда применяется порядок \"оценка сначала, обновление потом\"."},
-   {"t":"LAG funksiyasi","task":"<pre class=\"code\">SELECT vaqt, LAG(vaqt) OVER (ORDER BY vaqt) FROM tolov;</pre><p>Birinchi qatordagi LAG qiymati qanday?</p>","predict":{"q":"Javob?","o":["NULL","первый раз","0","xato beradi"],"a":0},"result":"<code>NULL</code>","why":"Birinchi qatordan oldin qator yo‘q. LAG(vaqt, 1, standart) shaklida standart qiymat berish mumkin.","more":"Поэтому первая строка в столбце интервала будет NULL."}]
+  [{"t":"Ключ tumbling-окна","task":"<p>W = 60 секунд. Событие пришло на 119-й секунде. Чему равно <code>t // W</code> и в какой интервал попадёт событие?</p>","predict":{"q":"Ответ?","o":["1-е окно: 60–119","2-е окно: 120–179","1-е окно: 119–178","0-oyna"],"a":0},"result":"<code>119 // 60 = 1</code> → oraliq [60, 120)","why":"Номер tumbling-окна — результат целочисленного деления; правая граница не включается.","more":"Событие на 120-й секунде попадает уже в окно 2."},
+   {"t":"EWMA xotirasi","task":"<p>α = 0.5, значения: 10, 10, 10, 50. Каково последнее сглаженное значение?</p>","predict":{"q":"s₄ = ?","o":["30","50","20","22.5"],"a":0},"result":"<code>30</code>","why":"s₁=s₂=s₃=10; s₄ = 0.5·50 + 0.5·10 = 30.","more":"Скользящее среднее (W=4) дало бы 20 — EWMA придаёт новому значению больший вес."},
+   {"t":"Включение аномалии в её собственную статистику","task":"<p>Если <b>сначала</b> добавить x в среднее, а потом вычислить z, как изменится |z| для большой аномалии?</p>","predict":{"q":"Natija?","o":["Уменьшится — аномалия отчасти скрывает себя","Увеличится","Не меняется","Всегда будет 0"],"a":0},"result":"|z| уменьшается","why":"x тянет среднее к себе и увеличивает σ, поэтому (x − μ)/σ уменьшается.","more":"Поэтому в детекторах всегда действует порядок «сначала оценить, потом обновить»."},
+   {"t":"Функция LAG","task":"<pre class=\"code\">SELECT vaqt, LAG(vaqt) OVER (ORDER BY vaqt) FROM tolov;</pre><p>Birinchi qatordagi LAG qiymati qanday?</p>","predict":{"q":"Ответ?","o":["NULL","само первое значение времени","0","выдаст ошибку"],"a":0},"result":"<code>NULL</code>","why":"Перед первой строкой строк нет. Значение по умолчанию можно задать в виде LAG(vaqt, 1, standart).","more":"Поэтому и в столбце интервала первая строка равна NULL."}]
   </script></div>
 </section>
 
@@ -1190,11 +1190,11 @@ if not bor:
     <div><span class="e">:ik-savat:</span><b>Uzum Market</b>Резкий рост потока заказов — сработала акция или это атака ботов — виден сразу.</div>
   </div>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"Какое окно позволяет каждому событию попасть в одно и то же окно?","o":["Tumbling","Sliding","Session","Hopping"],"a":0,"e":"Tumbling oynalar qoplanmaydi; sliding va hopping oynalar qoplanadi."},
-   {"q":"α = 0.3 bo‘lgan EWMA’da s = 20, yangi x = 30. Yangi s = ?","o":["23","27","25","30"],"a":0,"e":"0.3·30 + 0.7·20 = 9 + 14 = 23."},
-   {"q":"Какова главная преимущество алгоритма Уэлфорда?","o":["Вычисляет дисперсию в одном прохождении и количественно стабильной","Находит точно медиану","Ma’lumotni saralaydi","Работает только с целыми числами"],"a":0,"e":"Он не сохраняет полную историю и избегает ошибки округления в Σx2/n − μ2."},
-   {"q":"Какая концепция применяется при работе с задержанными событиями?","o":["Watermark","Primary key","Normalizatsiya","Indeks"],"a":0,"e":"Водяной знак означает, что события до сих пор в основном происходят."},
-   {"q":"После дрейфа статическая погрешность моделирования увеличилась, а ошибка онлайн-моделирования уменьшилась.","o":["Онлайн модель обновляет параметры после каждого события","Онлайн-модель использует больше функций","Не считается ошибкой в статической модели","Сортировка данных онлайн- модели"],"a":0,"e":"Predict-then-update: модель постепенно адаптируется к новому распределению."}]
+  [{"q":"В каком типе окна каждое событие попадает ровно в одно окно?","o":["Tumbling","Sliding","Session","Hopping"],"a":0,"e":"Tumbling-окна не перекрываются; sliding и hopping перекрываются."},
+   {"q":"В EWMA с α = 0.3 имеем s = 20, новое x = 30. Новое s = ?","o":["23","27","25","30"],"a":0,"e":"0.3·30 + 0.7·20 = 9 + 14 = 23."},
+   {"q":"В чём главное преимущество алгоритма Уэлфорда?","o":["Считает дисперсию за один проход и численно устойчив","Точно находит медиану","Сортирует данные","Работает только с целыми числами"],"a":0,"e":"Он не хранит всю историю и избегает ошибки округления в Σx²/n − μ²."},
+   {"q":"Какое понятие используют при работе с опоздавшими событиями?","o":["Watermark","Primary key","Normalizatsiya","Индекс"],"a":0,"e":"Watermark — метка «события до этого момента в основном пришли»."},
+   {"q":"После дрейфа ошибка статической модели выросла, а онлайн-модели — уменьшилась. Почему?","o":["Онлайн-модель обновляет параметры после каждого события","Онлайн-модель использует больше различных признаков","Для статической модели ошибка вообще не считается","Онлайн-модель сортирует поступающие данные"],"a":0,"e":"Predict-then-update: модель постепенно подстраивается под новое распределение."}]
   </script></div>
 </section>
 
@@ -1218,18 +1218,18 @@ if not bor:
   <p>Тема самостоятельной работы из программы дисциплины: <b>«Изучение основных этапов процесса data mining (KDD – Knowledge Discovery in Databases) и составление практических примеров.»</b> (5 часов).</p>
   <p>Оформите потоковую задачу вашего варианта по <b>этапам KDD</b>: (1) выбор — какие события и поля берутся; (2) предобработка — опоздавшие/повторные события, пропуски; (3) преобразование — тип и длина окна; (4) data mining — правило, z-score или онлайн-модель; (5) оценка — ложные сигналы, precision/recall. Напишите на Python генератор синтетического потока и детектор, представьте результаты в таблице и на графике.</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Payme: bitta karta to‘lovlari oqimida sirpanuvchi oyna (W = 20) va z-score bilan anomaliya detektori; k = 2, 3, 4 uchun precision/recall jadvali.",
-   "Toshkent metrosi: 5 ta bekat turniket oqimi; har 5 daqiqalik tumbling oynada yuklama va «tirbandlik» ogohlantirishi (o‘rtachadan 2 baravar ko‘p).",
-   "Uzum Market: buyurtmalar oqimidagi soatlik sonlar; EWMA (α = 0.1 va 0.5) bilan silliqlash va keskin o‘sish (spike) detektori.",
-   "Korzinka kassalari: chek summalari oqimi; har kassa bo‘yicha Welford statistikasi va «g‘ayrioddiy katta chek» ogohlantirishi.",
-   "Click: kartalar bo‘yicha tezlik qoidasi (60 soniyada 3 ta) va GEO qoidasi; sintetik oqimda 5 ta firibgarlik ssenariysi.",
-   "IoT: issiqxona harorat datchigi oqimi; sirpanuvchi oyna minimum/maksimum va chegaradan chiqish ogohlantirishi.",
-   "Taksi buyurtmalari: session oyna (G = 15 daqiqa) bilan haydovchi smenalarini ajratish va smena uzunligi statistikasi.",
-   "hh.uz: vakansiyalar e’lon qilinishi oqimi; kunlik tumbling oyna va soha bo‘yicha top-3 (Misra–Gries yoki oddiy hisoblagich).",
-   "my.gov.uz: ariza yuborishlar oqimi; xizmat turlari bo‘yicha daqiqalik yuklama va server sekinlashuvi (javob vaqti EWMA) monitoringi.",
-   "Aqlli elektr hisoblagich: 15 daqiqalik iste’mol oqimi; tungi vaqtdagi g‘ayrioddiy iste’molni aniqlash (o‘g‘irlik signali).",
-   "Модель времени доставки: сравнение статической и онлайн (SGD) линейной модели в трехмерном синтетическом потоке по МАЭ.",
-   "Telegram kanal: post ko‘rishlar oqimi; reservoir sampling bilan 100 ta tasodifiy namunani saqlash va to‘liq statistika bilan solishtirish."]
+  ["Payme: скользящее окно (W = 20) по потоку платежей одной карты и детектор аномалий по z-score; таблица precision/recall для k = 2, 3, 4.",
+   "Ташкентское метро: потоки турникетов 5 станций; нагрузка в 5-минутных tumbling-окнах и предупреждение о «заторе» (в 2 раза выше среднего).",
+   "Uzum Market: почасовое число заказов в потоке; сглаживание EWMA (α = 0.1 и 0.5) и детектор всплесков (spike).",
+   "Кассы Korzinka: поток сумм чеков; статистика Уэлфорда по каждой кассе и предупреждение о «необычно крупном чеке».",
+   "Click: правило скорости по картам (3 за 60 секунд) и GEO-правило; 5 сценариев мошенничества в синтетическом потоке.",
+   "IoT: поток датчика температуры в теплице; минимум/максимум в скользящем окне и предупреждение о выходе за пороги.",
+   "Заказы такси: выделение смен водителей с помощью session-окна (G = 15 минут) и статистика длительности смен.",
+   "hh.uz: поток публикаций вакансий; суточное tumbling-окно и топ-3 по отраслям (Misra–Gries или простой счётчик).",
+   "my.gov.uz: поток подачи заявлений; поминутная нагрузка по видам услуг и мониторинг замедления сервера (EWMA времени ответа).",
+   "Умный электросчётчик: поток 15-минутного потребления; выявление необычного ночного расхода (сигнал о краже).",
+   "Модель времени доставки: сравнение статической и онлайн (SGD) линейной модели по MAE на синтетическом потоке с дрейфом.",
+   "Telegram-канал: поток просмотров постов; хранение случайной выборки из 100 элементов методом reservoir sampling и сравнение с полной статистикой."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1573,7 +1573,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

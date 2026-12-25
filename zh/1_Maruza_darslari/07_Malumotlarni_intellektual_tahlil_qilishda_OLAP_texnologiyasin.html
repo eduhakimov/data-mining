@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/07_Malumotlarni_intellektual_tahlil_qilishda_OLAP_texnologiyasin.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/1_Maruza_darslari/07_Malumotlarni_intellektual_tahlil_qilishda_OLAP_texnologiyasin.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/1_Maruza_darslari/07_Malumotlarni_intellektual_tahlil_qilishda_OLAP_texnologiyasin.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/1_Maruza_darslari/07_Malumotlarni_intellektual_tahlil_qilishda_OLAP_texnologiyasin.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/07_Malumotlarni_intellektual_tahlil_qilishda_OLAP_texnologiyasin.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "M07", "kind": "maruza", "num": 7, "prog": "dwdm", "title": "在智能数据分析中应用OLAP技术与多维分析", "lead": "Korzinka 连锁超市的总经理在屏幕上看到一个数字：“2026 年销售额”。随后他把这个数字<b>按季度展开</b>，只保留<b>电子产品</b>，选择<b>安集延和费尔干纳</b>，再把表格<b>旋转</b>——这一切只需几秒钟。这就是 OLAP 立方体的工作。今天你将在模拟器中亲手执行立方体操作（slice、dice、roll-up、drill-down、pivot），写出它们的 SQL 等价语句，并学习设计立方体：维度、层次结构、星型模式和雪花模式。", "duration": "2 个学时（80 分钟）", "goals": ["定义OLAP操作（roll-up/drill-up、drill-down、slice、dice、pivot），并为每种操作写出等价的SQL", "把数据立方体想象为立方体块（cuboid）格，并计算n个维度下的cuboid数量", "运用维度、度量（measure）、层次结构和粒度（grain）等概念，设计星型、雪花和星系模式", "把度量分为可加 / 半可加 / 不可加，以及分布式 / 代数式 / 整体式", "用SQL实现缓慢变化维度（SCD 1、2、3型）", "解释ROLAP、MOLAP、HOLAP的区别，以及OLAP与BI工具的集成"], "plan": ["OLAP操作：drill-up、slice、dice、roll-up", "数据立方体（data cube）与维度建模", "OLAP与BI系统的集成"], "file": "07_Malumotlarni_intellektual_tahlil_qilishda_OLAP_texnologiyasin.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M07", "kind": "maruza", "num": 7, "prog": "dwdm", "title": "在智能数据分析中应用OLAP技术与多维分析", "lead": "Korzinka 连锁超市的总经理在屏幕上看到一个数字：“2026 年销售额”。随后他把这个数字<b>按季度展开</b>，只保留<b>电子产品</b>，选择<b>安集延和费尔干纳</b>，再把表格<b>旋转</b>——这一切只需几秒钟。这就是 OLAP 立方体的工作。今天你将在模拟器中亲手执行立方体操作（slice、dice、roll-up、drill-down、pivot），写出它们的 SQL 等价语句，并学习设计立方体：维度、层次结构、星型模式和雪花模式。", "duration": "2课时（80分钟）", "goals": ["定义OLAP操作（roll-up/drill-up、drill-down、slice、dice、pivot），并为每种操作写出等价的SQL", "把数据立方体想象为立方体块（cuboid）格，并计算n个维度下的cuboid数量", "运用维度、度量（measure）、层次结构和粒度（grain）等概念，设计星型、雪花和星系模式", "把度量分为可加 / 半可加 / 不可加，以及分布式 / 代数式 / 整体式", "用SQL实现缓慢变化维度（SCD 1、2、3型）", "解释ROLAP、MOLAP、HOLAP的区别，以及OLAP与BI工具的集成"], "plan": ["OLAP操作：drill-up、slice、dice、roll-up", "数据立方体（data cube）与维度建模", "OLAP与BI系统的集成"], "file": "07_Malumotlarni_intellektual_tahlil_qilishda_OLAP_texnologiyasin.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
@@ -651,14 +651,14 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
    {"t":"数据立方体（data cube）","d":"按多个维度查看数据的模型。每个单元格是一组维度取值组合对应的度量（例如 Q2 × Andijon × 电子产品 → 3.4亿苏姆）。"},
-   {"t":"O‘lchov (dimension)","d":"分析的视角：时间、地区、产品、客户。维度表中保存它的属性。"},
+   {"t":"维度（dimension）","d":"分析的视角：时间、地区、产品、客户。维度表中保存它的属性。"},
    {"t":"度量（measure，fact）","d":"立方体中的数值：销售额、数量、利润。用聚合函数（SUM、COUNT、AVG）汇总。"},
-   {"t":"Ierarxiya (hierarchy)","d":"O‘lchov darajalari zanjiri: kun → oy → chorak → yil; tuman → viloyat → mintaqa → mamlakat."},
+   {"t":"Ierarxiya (hierarchy)","d":"维度层级链：日 → 月 → 季度 → 年；区 → 州 → 大区 → 国家。"},
    {"t":"Roll-up (drill-up)","d":"沿层次结构上升或去掉一个维度，把数据汇总到更粗的层级：从月到季度。"},
    {"t":"Drill-down","d":"roll-up的反操作：下钻到更详细的层级（从季度到月）或增加新的维度。"},
    {"t":"Slice与dice","d":"Slice——在一个维度上选定一个值，从立方体中切出一个“层”。Dice——在多个维度上选定一组值，得到更小的立方体（subcube）。"},
    {"t":"Pivot (rotate)","d":"不改变数据，只旋转坐标轴：互换行和列上的维度。"},
-   {"t":"Kuboid (cuboid)","d":"O‘lchovlarning qism to‘plami bo‘yicha guruhlangan agregat. n o‘lchovli kubda (ierarxiyasiz) 2ⁿ ta kuboid bor; eng yuqorisi — apex (hammasi jamlangan)."},
+   {"t":"Kuboid (cuboid)","d":"按维度子集分组得到的聚合。n 维立方体（无层级）有 2ⁿ 个方体；最顶层是顶点方体（apex，全部汇总）。"},
    {"t":"ROLAP / MOLAP / HOLAP","d":"OLAP服务器的类型：基于关系表（ROLAP）、基于多维数组（MOLAP）或混合式（HOLAP）。"}
   ]
   </script></div>
@@ -720,13 +720,13 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('m07-cube'); if(!w) return;
     var OY=['Yan','Fev','Mar','Apr','May','Iyun','Iyul','Avg','Sen','Okt','Noy','Dek'];
-    var VIL=['Toshkent','Andijon','Samarqand','Farg‘ona'], HUD={'Toshkent':'Poytaxt','Andijon':'Farg‘ona vodiysi','Farg‘ona':'Farg‘ona vodiysi','Samarqand':'Zarafshon'};
+    var VIL=['Toshkent','Andijon','Samarqand','费尔干纳'], HUD={'Toshkent':'Poytaxt','Andijon':'费尔干纳盆地','费尔干纳':'费尔干纳盆地','Samarqand':'Zarafshon'};
     var KAT=['Elektronika','Kiyim','Oziq-ovqat'];
     var base=[120,62,54,48], kw=[1.0,0.55,0.8];
     var sez=[[0,-.1,0,0,0,0,.05,.1,.15,.1,.35,.55],[-.2,-.15,.25,.3,.2,.05,0,.1,.3,.1,.15,.35],[.05,0,.1,.05,0,.1,.15,.1,0,0,.05,.25]];
     function val(m,c,k){ return Math.round(base[c]*kw[k]*(1+sez[k][m])/3+((m*7+c*3+k*5)%9)); }
     var D={
-      t:{nom:'Vaqt',lv:['oy','chorak','yil'],cur:1,base:OY.length,up:[function(i){return OY[i];},function(i){return 'Q'+(Math.floor(i/3)+1);},function(){return '2026';}],col:['oy','chorak','yil']},
+      t:{nom:'时间',lv:['oy','chorak','yil'],cur:1,base:OY.length,up:[function(i){return OY[i];},function(i){return 'Q'+(Math.floor(i/3)+1);},function(){return '2026';}],col:['oy','chorak','yil']},
       g:{nom:'Hudud',lv:['viloyat','iqtisodiy hudud'],cur:0,base:4,up:[function(i){return VIL[i];},function(i){return HUD[VIL[i]];}],col:['viloyat','hudud']},
       k:{nom:'Kategoriya',lv:['kategoriya'],cur:0,base:3,up:[function(i){return KAT[i];}],col:['kategoriya']}
     };
@@ -746,12 +746,12 @@ code{color:var(--accent)}
         h+='</div>'; div.innerHTML=h;
         var ms=members(d).list; ms.forEach(function(m){ var s=document.createElement('span'); s.className='chip2'+(memOn(d,m)?' on':''); s.textContent=m; s.addEventListener('click',function(){
             var on=memOn(d,m); var cnt=ms.filter(function(x){return memOn(d,x);}).length; if(on&&cnt===1){ log.textContent='至少要保留一个选中的取值。'; return; }
-            setMem(d,m,!on); log.textContent='Dice: '+o.nom+' o‘lchovida «'+m+'» '+(on?'olib tashlandi':'qo‘shildi')+' —— 正在选取子立方体（subcube）。'; render(); });
+            setMem(d,m,!on); log.textContent='Dice: '+o.nom+' 维度：«'+m+'» '+(on?'已移除':'已添加')+' —— 正在选取子立方体（subcube）。'; render(); });
           div.appendChild(s); });
         box.appendChild(div);
       });
-      [].forEach.call(box.querySelectorAll('[data-up]'),function(b){ b.addEventListener('click',function(){ var o=D[b.dataset.up]; if(o.cur<o.lv.length-1){ var a=o.lv[o.cur]; o.cur++; log.textContent='Roll-up (drill-up): '+o.nom+' '+a+' → '+o.lv[o.cur]+'. Qiymatlar SUM bilan yirikroq darajaga jamlandi.'; } else log.textContent='这是层次结构的最高层级。'; render(); }); });
-      [].forEach.call(box.querySelectorAll('[data-dn]'),function(b){ b.addEventListener('click',function(){ var o=D[b.dataset.dn]; if(o.cur>0){ var a=o.lv[o.cur]; o.cur--; log.textContent='Drill-down: '+o.nom+' '+a+' → '+o.lv[o.cur]+'. Batafsilroq ko‘rinish.'; } else log.textContent='这是最详细的层级。'; render(); }); });
+      [].forEach.call(box.querySelectorAll('[data-up]'),function(b){ b.addEventListener('click',function(){ var o=D[b.dataset.up]; if(o.cur<o.lv.length-1){ var a=o.lv[o.cur]; o.cur++; log.textContent='Roll-up (drill-up): '+o.nom+' '+a+' → '+o.lv[o.cur]+'。数值已用 SUM 汇总到更粗的层级。'; } else log.textContent='这是层次结构的最高层级。'; render(); }); });
+      [].forEach.call(box.querySelectorAll('[data-dn]'),function(b){ b.addEventListener('click',function(){ var o=D[b.dataset.dn]; if(o.cur>0){ var a=o.lv[o.cur]; o.cur--; log.textContent='Drill-down: '+o.nom+' '+a+' → '+o.lv[o.cur]+'。更详细的视图。'; } else log.textContent='这是最详细的层级。'; render(); }); });
     }
     function agg(){
       var R=members(rows), C=members(cols), T=third(), res={}, rt={}, ct={}, tot=0;
@@ -765,7 +765,7 @@ code{color:var(--accent)}
       rl.forEach(function(r){ h+='<tr><td class="t">'+r+'</td>'; cl.forEach(function(c){ h+='<td>'+(res[r+'|'+c]||0)+'</td>'; }); h+='<td>'+(rt[r]||0)+'</td></tr>'; });
       h+='<tr class="tot"><td class="t">Jami</td>'; cl.forEach(function(c){ h+='<td>'+(ct[c]||0)+'</td>'; }); h+='<td>'+tot+'</td></tr></tbody></table>';
       var tm=members(T).list.filter(function(x){return memOn(T,x);});
-      h+='<div class="log">Uchinchi o‘lchov (<b>'+D[T].nom+'</b>: '+tm.join(', ')+'）汇总取值。单位：百万苏姆。</div>';
+      h+='<div class="log">第三个维度（<b>'+D[T].nom+'</b>: '+tm.join(', ')+'）汇总取值。单位：百万苏姆。</div>';
       w.querySelector('.res').innerHTML=h;
       var wh=[]; ['t','g','k'].forEach(function(d){ var ms=members(d).list, on=ms.filter(function(x){return memOn(d,x);}); if(on.length<ms.length) wh.push(D[d].col[D[d].cur]+(on.length===1?" = '"+on[0]+"'":" IN ('"+on.join("', '")+"')")); });
       var gb=[D[rows].col[D[rows].cur],D[cols].col[D[cols].cur]];
@@ -800,7 +800,7 @@ code{color:var(--accent)}
       members(d).list.forEach(function(x){ setMem(d,x,x===m); });
       log.textContent='Slice: '+D[d].nom+' = «'+m+'”。已从立方体中切出一层——该维度现在被固定为一个值。'; render(); w.querySelector('.m07-sd').value=d; fillSlice(); });
     w.querySelector('.m07-pivot').addEventListener('click',function(){ var r=rows; rows=cols; cols=r;
-      log.textContent='Pivot：现在行是 '+D[rows].nom+', ustunlarda '+D[cols].nom+'. Ma’lumot o‘zgarmadi — faqat ko‘rinish aylandi.'; render(); });
+      log.textContent='Pivot：现在行是 '+D[rows].nom+', ustunlarda '+D[cols].nom+'。数据没有变化——只是视图旋转了。'; render(); });
     w.querySelector('.m07-pivot').addEventListener('dblclick',function(){ var t=third(); cols=t; log.textContent='Pivot（第3个维度到列）：现在列是 '+D[cols].nom+'.'; render(); });
     w.querySelector('.m07-reset').addEventListener('click',function(){ reset(); log.textContent='初始状态已恢复。'; render(); });
     reset(); render();
@@ -1127,9 +1127,9 @@ print(df.groupby("chorak")["summa"].agg(["sum", "mean", "count"]))
     <li><div class="st-title">操作</div><p>告警（alert）、报表订阅、向数据挖掘模型提供数据。</p></li>
   </ol>
   <div class="w-tf" data-title="快速检测：主题 7.3"><script type="application/json">
-  [{"s":"MOLAP通常比ROLAP更适合存储更大量的明细数据。","a":false,"e":"Aksincha: MOLAP tez, lekin hajm cheklanadi; katta batafsil ma’lumot uchun ROLAP qulay."},
+  [{"s":"MOLAP通常比ROLAP更适合存储更大量的明细数据。","a":false,"e":"恰恰相反：MOLAP 速度快，但容量有限；大量明细数据适合用 ROLAP。"},
    {"s":"仪表板上的筛选按钮实际上执行的是slice或dice操作。","a":true,"e":"筛选器会变成WHERE条件。"},
-   {"s":"MDX是查询多维立方体的语言。","a":true,"e":"Multidimensional Expressions; SSAS, Essbase va boshqa OLAP serverlarida ishlatiladi."},
+   {"s":"MDX是查询多维立方体的语言。","a":true,"e":"Multidimensional Expressions（多维表达式）；用于 SSAS、Essbase 等 OLAP 服务器。"},
    {"s":"语义层要求在每个仪表板中重写度量公式。","a":false,"e":"语义层的目的，是把公式只定义一次，并在各处统一使用。"}]
   </script></div>
 </section>
@@ -1162,7 +1162,7 @@ print(df.groupby("chorak")["summa"].agg(["sum", "mean", "count"]))
   </div>
   <div class="w-tf" data-title="对还是错？"><script type="application/json">
   [{"s":"Drill-up和roll-up是同一种操作。","a":true,"e":"二者都是沿层次结构上升，把数据汇总到更粗的层级。"},
-   {"s":"4维立方体（无层次结构）有8个cuboid。","a":false,"e":"2⁴ = 16 ta kuboid."},
+   {"s":"4维立方体（无层次结构）有8个cuboid。","a":false,"e":"2⁴ = 16 个方体。"},
    {"s":"AVG是代数式聚合函数。","a":true,"e":"它由两个分布式的值——SUM和COUNT——计算得出。"},
    {"s":"在星系模式中，多张事实表使用公共维度。","a":true,"e":"所以它也叫fact constellation。"},
    {"s":"Pivot操作会改变立方体中的值。","a":false,"e":"Pivot只是旋转视图（坐标轴）。"}]
@@ -1173,14 +1173,14 @@ print(df.groupby("chorak")["summa"].agg(["sum", "mean", "count"]))
   <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 7 结业测试"><script type="application/json">
   [{"q":"“把时间维度从月变为季度”是哪种操作？","o":["Roll-up (drill-up)","Drill-down","Slice","Pivot"],"a":0,"e":"沿层次结构上升。"},
-   {"q":"Slice操作对应的SQL是哪一个？","o":["Bitta o‘lchov bo‘yicha WHERE ustun = qiymat","向GROUP BY中添加一列","互换行和列","ORDER BY"],"a":0,"e":"一个维度被固定为一个值。"},
-   {"q":"Dice与slice有什么区别？","o":["在多个维度上选取一组值","Dice只作用于时间维度","Dice会删除聚合","Farqi yo‘q"],"a":0,"e":"Dice的结果是子立方体（subcube）。"},
+   {"q":"Slice操作对应的SQL是哪一个？","o":["在单个维度上执行 WHERE 列 = 值","向GROUP BY中添加一列","互换行和列","ORDER BY"],"a":0,"e":"一个维度被固定为一个值。"},
+   {"q":"Dice与slice有什么区别？","o":["在多个维度上选取一组值","Dice只作用于时间维度","Dice会删除聚合","没有区别"],"a":0,"e":"Dice的结果是子立方体（subcube）。"},
    {"q":"如果时间有4个层级、地区有3个层级、产品有2个层级，cuboid有多少个？","o":["5 × 4 × 3 = 60","2³ = 8","4 × 3 × 2 = 24","4 + 3 + 2 = 9"],"a":0,"e":"T = ∏(L_i + 1)."},
    {"q":"哪个聚合函数是整体式的？","o":["MEDIAN","SUM","COUNT","AVG"],"a":0,"e":"中位数无法通过各部分大小有限的中间结果计算出来。"},
-   {"q":"银行卡余额属于哪种度量？","o":["Yarim additiv","Additiv","Noadditiv","Golistik"],"a":0,"e":"按账户可以相加，按时间不能相加。"},
-   {"q":"Kimball设计的第二步是什么？","o":["声明事实表的粒度","Faktlarni tanlash","安装OLAP服务器","Dashboard chizish"],"a":0,"e":"过程 → 粒度 → 维度 → 事实。"},
+   {"q":"银行卡余额属于哪种度量？","o":["半可加","Additiv","Noadditiv","Golistik"],"a":0,"e":"按账户可以相加，按时间不能相加。"},
+   {"q":"Kimball设计的第二步是什么？","o":["声明事实表的粒度","选取事实","安装OLAP服务器","绘制仪表板"],"a":0,"e":"过程 → 粒度 → 维度 → 事实。"},
    {"q":"雪花模式与星型模式的主要区别是什么？","o":["维度表按层次结构规范化","有多张事实表","没有维度表","事实以文本形式存在"],"a":0,"e":"例如 dim_mahsulot → dim_kategoriya。"},
-   {"q":"SCD 2型是如何工作的？","o":["新增一行，带有新的代理键和有效期","覆盖旧值","为前一个值增加一列","O‘lchov o‘chiriladi"],"a":0,"e":"因此完整的历史得以保留。"},
+   {"q":"SCD 2型是如何工作的？","o":["新增一行，带有新的代理键和有效期","覆盖旧值","为前一个值增加一列","删除一个维度"],"a":0,"e":"因此完整的历史得以保留。"},
    {"q":"哪种模型把聚合存放在多维数组中，把明细数据存放在关系型仓库中？","o":["HOLAP","ROLAP","MOLAP","OLTP"],"a":0,"e":"Gibrid OLAP."}]
   </script></div>
 </section>
@@ -1211,7 +1211,7 @@ print(df.groupby("chorak")["summa"].agg(["sum", "mean", "count"]))
     <li>用公式∏(L<sub>i</sub> + 1)计算cuboid数量，并说明预先计算哪3个cuboid是有益的。</li>
   </ol>
   <div class="w-variant" data-title="个人作业：立方体主题"><script type="application/json">
-  ["Uzum Market订单：时间 × 卖家 × 类别 × 州","Korzinka收银小票：日期 × 门店 × 商品 × 促销","Payme支付：时间 × 服务商 × 地区 × 渠道","Humo银行卡交易：时间 × 银行 × MCC类别 × 地区","Toshkent地铁客流：小时 × 站点 × 线路 × 支付方式","hh.uz vakansiyalari: oy × soha × shahar × tajriba darajasi","大学成绩：学期 × 院系 × 课程 × 教师","my.gov.uz arizalari: kun × xizmat × hudud × holat","门诊就诊：日期 × 医生 × 科室 × 诊断组","移动运营商流量：小时 × 资费 × 地区 × 服务类型","Makro供应商：周 × 供应商 × 仓库 × 类别","出租车行程：小时 × 区 × 费率 × 支付方式"]
+  ["Uzum Market订单：时间 × 卖家 × 类别 × 州","Korzinka收银小票：日期 × 门店 × 商品 × 促销","Payme支付：时间 × 服务商 × 地区 × 渠道","Humo银行卡交易：时间 × 银行 × MCC类别 × 地区","Toshkent地铁客流：小时 × 站点 × 线路 × 支付方式","hh.uz 招聘职位：月 × 行业 × 城市 × 经验水平","大学成绩：学期 × 院系 × 课程 × 教师","my.gov.uz 申请：日 × 服务 × 地区 × 状态","门诊就诊：日期 × 医生 × 科室 × 诊断组","移动运营商流量：小时 × 资费 × 地区 × 服务类型","Makro供应商：周 × 供应商 × 仓库 × 类别","出租车行程：小时 × 区 × 费率 × 支付方式"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1410,7 +1410,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1424,7 +1424,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1556,7 +1556,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

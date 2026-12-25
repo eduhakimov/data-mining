@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"Segmentatsiya","d":"Dividing a database of clients (or objects) into groups where the same action can be applied is either rule-based (RFM) or clustering based."},
-   {"t":"RFM","d":"Recency days since last purchase, Frequency number of purchases, Monetary total."},
-   {"t":"Quantitative score (NTILE)","d":"Qiymatlarni saralab, teng sonli guruhlarga bo‘lish va guruh raqamini ball qilish. SQL’da NTILE(n) OVER (ORDER BY …)."},
-   {"t":"Siluet koeffitsienti","d":"s(i) = (b − a)/max(a, b): a — o‘z klasteridagi o‘rtacha masofa, b — eng yaqin boshqa klastergacha o‘rtacha masofa. −1 dan 1 gacha; 1 ga yaqin — yaxshi."},
-   {"t":"The index of DaviesBouldin","d":"Har klaster uchun (sᵢ + sⱼ)/d(cᵢ, cⱼ) ning maksimumi, o‘rtachasi. Kichikroq — yaxshiroq (ixcham va bir-biridan uzoq klasterlar)."},
-   {"t":"The snake plot","d":"The mean (usually standardized) values of the characters for each segment is a way to compare the segments character."},
-   {"t":"PCA proyeksiyasi","d":"A way of describing multidimensional data in two main components and drawing clusters on a plane."},
-   {"t":"Pivot jadval","d":"The main gment of the svod dashboard, where rows are grouped by one dimension (region) and columns by another dimension (segment)."}
+   {"t":"Segmentatsiya","d":"Splitting a customer (or object) base into groups to which the same action can be applied. It can be rule-based (RFM) or clustering-based."},
+   {"t":"RFM","d":"Recency — days since the last purchase, Frequency — number of purchases, Monetary — total amount. Each is converted into a score of 1–3 (or 1–5)."},
+   {"t":"Quantile score (NTILE)","d":"Sorting the values, splitting them into groups of equal size and using the group number as the score. In SQL: NTILE(n) OVER (ORDER BY …)."},
+   {"t":"Siluet koeffitsienti","d":"s(i) = (b − a)/max(a, b): a is the mean distance within the point's own cluster, b is the mean distance to the nearest other cluster. From −1 to 1; close to 1 is good."},
+   {"t":"Davies–Bouldin index","d":"For each cluster take the maximum of (sᵢ + sⱼ)/d(cᵢ, cⱼ), then average. Lower is better (compact clusters far from each other)."},
+   {"t":"Profile (snake plot)","d":"The mean (usually standardised) values of the features for each segment — a way to compare the “character” of segments."},
+   {"t":"PCA proyeksiyasi","d":"A way of reducing high-dimensional data to 2 principal components and plotting the clusters on a plane."},
+   {"t":"Pivot jadval","d":"A summary table with rows grouped by one dimension (region) and columns by another (segment) — the basic “building block” of a dashboard."}
   ]
   </script></div>
 </section>
@@ -681,10 +681,10 @@ code{color:var(--accent)}
   </tbody></table></div>
   <div class="callout tip"><span class="ct">Tip</span><p>M (money) is often used for <b>priority</b> within a segment: “At risk + M = 3” are the customers to call first. In today’s tasks, if M = 3, <code>(VIP)</code> is added to the segment name.</p></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"The silhouette ratio can be greater than 1.","a":false,"e":"s(i) ∈ [−1, 1], chunki |b − a| ≤ max(a, b)."},
-   {"s":"The lower the Davies-Bouldin index, the better the clustering.","a":true,"e":"Dense clusters (small si) and distant centers (large d) decrease the index."},
-   {"s":"In a review, low value (few days) means good customer.","a":true,"e":"Recently purchased active, so the R-score is given in reverse order."},
-   {"s":"The k that maximizes the silhouette mean is always the same as the k in the elbow pattern.","a":false,"e":"Ko‘pincha yaqin, lekin har doim emas; ikkala mezonni va biznes mantiqini birga ko‘ring."}]
+  [{"s":"The silhouette coefficient can be greater than 1.","a":false,"e":"s(i) ∈ [−1, 1], chunki |b − a| ≤ max(a, b)."},
+   {"s":"The lower the Davies–Bouldin index, the better the clustering.","a":true,"e":"Compact clusters (small sᵢ) and distant centroids (large d) lower the index."},
+   {"s":"In Recency, a small value (few days) means a good customer.","a":true,"e":"Someone who bought recently is active. That is why the R score is assigned in reverse order."},
+   {"s":"The k that maximises the mean silhouette is always the same as the k from the elbow method.","a":false,"e":"They are often close, but not always; look at both criteria and the business logic together."}]
   </script></div>
 </section>
 
@@ -750,13 +750,13 @@ code{color:var(--accent)}
       cx.strokeStyle='rgba(255,255,255,.1)'; for(var g=0;g<=4;g++){ cx.beginPath(); cx.moveTo(30,20+g*65); cx.lineTo(Wc-10,20+g*65); cx.stroke(); }
       C.forEach(function(c,i){ var s=S[i], x=30+Math.min(c[1],22)/22*(Wc-45), y=Hc-20-Math.min(c[2],14)/14*(Hc-40), r=3+ (s[1]-1)*2.5;
         cx.globalAlpha=(sel<0||sel===s[0])?.9:.12; cx.fillStyle=SEG[s[0]][1]; cx.beginPath(); cx.arc(x,y,r,0,7); cx.fill(); });
-      cx.globalAlpha=1; cx.fillStyle='#8C836F'; cx.font='11px JetBrains Mono, monospace'; cx.fillText('F (xaridlar) →',Wc-110,Hc-5); cx.fillText('↑ M (mln so‘m)',34,14);
+      cx.globalAlpha=1; cx.fillStyle='#8C836F'; cx.font='11px JetBrains Mono, monospace'; cx.fillText('F (purchases) →',Wc-110,Hc-5); cx.fillText('↑ M (million soum)',34,14);
     }
     function info(S){ if(sel<0){ w.querySelector('.a14-info').textContent='Click a segment bar.'; return; }
       var idx=S.map(function(s,i){return s[0]===sel?i:-1;}).filter(function(i){return i>=0;});
-      if(!idx.length){ w.querySelector('.a14-info').textContent=SEG[sel][0]+': hozirgi chegaralarda bo‘sh.'; return; }
+      if(!idx.length){ w.querySelector('.a14-info').textContent=SEG[sel][0]+': empty under the current thresholds.'; return; }
       var a=[0,0,0]; idx.forEach(function(i){ a[0]+=C[i][0]; a[1]+=C[i][1]; a[2]+=C[i][2]; });
-      w.querySelector('.a14-info').textContent=SEG[sel][0]+': '+idx.length+' mijoz · o‘rtacha R = '+(a[0]/idx.length).toFixed(0)+' kun, F = '+(a[1]/idx.length).toFixed(1)+' ta xarid, M = '+(a[2]/idx.length).toFixed(2)+' mln so‘m.'; }
+      w.querySelector('.a14-info').textContent=SEG[sel][0]+': '+idx.length+' cust. · mean R = '+(a[0]/idx.length).toFixed(0)+' kun, F = '+(a[1]/idx.length).toFixed(1)+' purch., M = '+(a[2]/idx.length).toFixed(2)+' million soum.'; }
     w.querySelectorAll('input').forEach(function(inp){ inp.addEventListener('input',function(){ draw(); info(C.map(seg)); }); });
     draw();
   })();
@@ -856,9 +856,9 @@ ORDER BY mijoz;
       A.forEach(function(a,i){ var x=60+i*100; c3.fillStyle='rgba(245,184,61,.55)'; var h=a[0]/mi*80; c3.fillRect(x-14,100-h,28,h);
         c3.fillStyle='#4FD1C5'; c3.beginPath(); c3.arc(x,100-Math.max(0,a[1])*90,i+2===k?7:4,0,7); c3.fill();
         c3.fillStyle='#C8BEA8'; c3.font='11px JetBrains Mono, monospace'; c3.fillText('k='+(i+2),x-14,116); c3.fillText(a[1].toFixed(2),x+8,96-Math.max(0,a[1])*90); });
-      c3.fillStyle='#8C836F'; c3.fillText('column inertia, point mean silhouette',300,12);
+      c3.fillStyle='#8C836F'; c3.fillText('bar — inertia, dot — mean silhouette',300,12);
       var best=A.reduce(function(b,a,i){return a[1]>A[b][1]?i:b;},0)+2, neg=r.S.filter(function(s){return s<0;}).length;
-      w.querySelector('.a14-st').textContent='k = '+k+': o‘rtacha siluet = '+r.avg.toFixed(3)+', inertsiya = '+r.ine.toFixed(1)+', manfiy s(i): '+neg+' ta. Siluet bo‘yicha eng yaxshi k = '+best+'.';
+      w.querySelector('.a14-st').textContent='k = '+k+': mean silhouette = '+r.avg.toFixed(3)+', inertsiya = '+r.ine.toFixed(1)+', manfiy s(i): '+neg+' in total. Best k by silhouette = '+best+'.';
     }
     w.querySelector('input').addEventListener('input',draw); w.querySelector('select').addEventListener('change',function(){ data(); draw(); });
     data(); draw();
@@ -916,10 +916,10 @@ for nom, n in soni.items():
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"Siluet hisoblash","task":"<p>Nuqta uchun a = 2 (o‘z klasterida o‘rtacha masofa), b = 8 (eng yaqin boshqa klastergacha).</p>","predict":{"q":"s = ?","o":["0.75","0.25","6","−0.75"],"a":0},"result":"s = (8 − 2)/8 = <b>0.75</b>","why":"The point is much closer to its cluster.","more":"a = 8, b = 2 bo‘lsa, s = −0.75 — nuqta noto‘g‘ri klasterda."},
-   {"t":"Klastersiz ma’lumot","task":"<p>Tekis tasodifiy taqsimlangan 90 ta nuqtaga K-means (k = 4) qo‘llandi.</p>","predict":{"q":"What is the average silhouette?","o":["0.3–0.4 atrofida (kuchsiz tuzilma)","0.9 dan yuqori","Aniq 0","Manfiy"],"a":0},"result":"Odatda <b>0.3–0.4</b>","why":"K-means baribir tekislikni Voronoy kataklariga bo‘ladi; nuqtalar o‘z katagiga biroz yaqinroq, lekin aniq ajralish yo‘q.","more":"In the simulator, select a set of Clustersless and test it against a set with 4 clusters."},
-   {"t":"NTILE","task":"<p>10 ta mijoz <code>NTILE(3) OVER (ORDER BY frequency)</code> bilan ballanadi.</p>","predict":{"q":"Guruhlar hajmi?","o":["4, 3, 3","3, 3, 4","3, 4, 3","3, 3, 3 and 1 without points"],"a":0},"result":"<b>4, 3, 3</b>","why":"NTILE divides the remainder into the first groups one by one.","more":"Equal values may fall into different groups Add a second key to ORDER BY for stability."},
-   {"t":"Davies–Bouldin","task":"<p>Ikki klaster: s₁ = 1, s₂ = 1 (o‘rtacha ichki masofa), markazlar orasi 10.</p>","predict":{"q":"DB = ?","o":["0.2","5","10","2"],"a":0},"result":"(1 + 1)/10 = <b>0.2</b>","why":"Ikkala klaster uchun ham eng «yomon» qo‘shni nisbati 0.2; o‘rtachasi 0.2.","more":"Markazlar 2 ga yaqinlashsa, DB = 1 — klasterlar «ustma-ust»."}]
+  [{"t":"Silhouette calculation","task":"<p>For a point, a = 2 (mean distance within its own cluster), b = 8 (to the nearest other cluster).</p>","predict":{"q":"s = ?","o":["0.75","0.25","6","−0.75"],"a":0},"result":"s = (8 − 2)/8 = <b>0.75</b>","why":"The point is much closer to its own cluster.","more":"If a = 8 and b = 2, then s = −0.75 — the point is in the wrong cluster."},
+   {"t":"Data with no clusters","task":"<p>K-means (k = 4) was applied to 90 points spread uniformly at random.</p>","predict":{"q":"Roughly what is the mean silhouette?","o":["About 0.3–0.4 (weak structure)","Above 0.9","Exactly 0","Negative"],"a":0},"result":"Usually <b>0.3–0.4</b>","why":"K-means still divides the plane into Voronoi cells; points are a little closer to their own cell, but there is no clear separation.","more":"Select the “No clusters” set in the simulator to check, and compare it with the 4-group set."},
+   {"t":"NTILE","task":"<p>10 customers are scored with <code>NTILE(3) OVER (ORDER BY frequency)</code>.</p>","predict":{"q":"What are the group sizes?","o":["4, 3, 3","3, 3, 4","3, 4, 3","3, 3, 3 and 1 left without a score"],"a":0},"result":"<b>4, 3, 3</b>","why":"NTILE hands out the remainder one by one to the first groups.","more":"Equal values may land in different groups — add a second key to ORDER BY for stability."},
+   {"t":"Davies–Bouldin","task":"<p>Two clusters: s₁ = 1, s₂ = 1 (mean within-cluster distance), the centroids are 10 apart.</p>","predict":{"q":"DB = ?","o":["0.2","5","10","2"],"a":0},"result":"(1 + 1)/10 = <b>0.2</b>","why":"For both clusters the “worst” neighbour ratio is 0.2; the average is 0.2.","more":"If the centroids come within 2 of each other, DB = 1 — the clusters “overlap”."}]
   </script></div>
 </section>
 
@@ -1242,11 +1242,11 @@ print("Tanlangan k:", best[1])
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"a(i) = 3, b(i) = 2. s(i) = ?","o":["−0.333","0.333","−1","0.5"],"a":0,"e":"(2 − 3)/max(3, 2) = −1/3: nuqta qo‘shni klasterga yaqinroq."},
-   {"q":"What does R stand for in RFM?","o":["Time elapsed since last purchase","Xaridlar soni","Umumiy summa","Reyting"],"a":0,"e":"Recency — yangilik; kichik qiymat faol mijozni bildiradi."},
-   {"q":"What is the standard way of representing clusters in a 10-dimensional plane?","o":["Projection on 2 main components of PCA","Draw only the first 2 characters","Assign cluster numbers in a table","Select 2 characters at random"],"a":0,"e":"PCA finds 2 directions that maintain the maximum dispersion."},
-   {"q":"For which index bigger better is NOT true?","o":["Davies–Bouldin","Siluet","Calinski–Harabasz","True for all"],"a":0,"e":"DB smaller is better."},
-   {"q":"SQL’da 10 qatorni NTILE(4) bilan bo‘lsak, guruhlar hajmi?","o":["3, 3, 2, 2","2, 2, 3, 3","3, 2, 3, 2","2, 2, 2, 4"],"a":0,"e":"10 = 4·2 + 2: birinchi 2 ta guruh bittadan katta."}]
+  [{"q":"a(i) = 3, b(i) = 2. s(i) = ?","o":["−0.333","0.333","−1","0.5"],"a":0,"e":"(2 − 3)/max(3, 2) = −1/3: the point is closer to the neighbouring cluster."},
+   {"q":"What does “R” mean in RFM?","o":["Time elapsed since the last purchase","Number of purchases","Umumiy summa","Ranking"],"a":0,"e":"Recency is how recent; a small value indicates an active customer."},
+   {"q":"What is the standard way to show clusters from a 10-dimensional space on a plane?","o":["Projection onto 2 principal components with PCA","Plotting only the first 2 features","Listing cluster numbers in a table","Picking 2 features at random"],"a":0,"e":"PCA finds the 2 directions that preserve the most variance."},
+   {"q":"For which index is “higher is better” NOT true?","o":["Davies–Bouldin","Siluet","Calinski–Harabasz","It holds for all of them"],"a":0,"e":"For DB, lower is better."},
+   {"q":"If we split 10 rows with NTILE(4) in SQL, what are the group sizes?","o":["3, 3, 2, 2","2, 2, 3, 3","3, 2, 3, 2","2, 2, 2, 4"],"a":0,"e":"10 = 4·2 + 2: the first 2 groups get one extra."}]
   </script></div>
 </section>
 
@@ -1268,18 +1268,18 @@ print("Tanlangan k:", best[1])
   <h2>Independent work</h2>
   <p>Independent study topic from the course syllabus: <b>“The relationship between data mining and Business Intelligence. Data visualization.”</b> (5 hours). According to your variant: (1) perform segmentation based on RFM or clustering (at least 4 segments); (2) justify the choice of k with the elbow, silhouette and Davies–Bouldin; (3) present the results as a <b>dashboard</b> in a BI tool (Power BI, Looker Studio, Metabase or Superset) or in Python (matplotlib/plotly): segment sizes, profile (snake plot or heatmap), PCA map, pivot by region/time; (4) propose one business action for each segment.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Grape Market customers: RFM segmentation and campaign for the \"At Risk\" segment.",
-   "Korzinka loyalty card: clusters and branches by purchasing power structure.",
-   "Pay/Click users: segments by share of payment types.",
-   "Tashkent metro stations: clusters by the profile of daily passengers (early / late / one flat).",
-   "University students: segments of mastery and activism, the pivot of faculties.",
-   "hh.uz vakansiyalari: maosh va talablar bo‘yicha segmentlar, shaharlar kesimi.",
-   "Mobile operator subscribers: segmentation and tariff recommendations by consumption profile.",
-   "The online course platform: segments by student engagement and completion rate.",
-   "Restaurant chains: customer segments by order time and check.",
-   "Customers of the bank (artificial): segments on card transactions and credit offers.",
-   "Regions: clusters and map view of socioeconomic indicators.",
-   "Internet store products: ABC/cluster segmentation by sales dynamics and margins."]
+  ["Uzum Market customers: RFM segmentation and a campaign for the “At risk” segment.",
+   "Korzinka loyalty card: clusters by shopping basket composition and a breakdown by branch.",
+   "Payme/Click users: segments by the shares of payment types.",
+   "Tashkent metro stations: clusters by daily passenger profile (morning/evening/even).",
+   "University students: segments by academic performance and activity, a pivot by faculty.",
+   "hh.uz vacancies: segments by salary and requirements, a breakdown by city.",
+   "Mobile operator subscribers: segments by usage profile and tariff recommendations.",
+   "Online course platform: segments by learners' activity and completion rate.",
+   "Restaurant chain: customer segments by order time and bill size.",
+   "Bank customers (synthetic): segments by card transactions and loan offers.",
+   "Regions: clusters by socio-economic indicators and a map view.",
+   "Online store products: ABC/cluster segmentation by sales dynamics and margin."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1511,7 +1511,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Memorize the keyboard shortcuts');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' or ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1622,7 +1622,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

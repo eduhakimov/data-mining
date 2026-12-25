@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"Кубик данных","d":"Ko‘rsatkichlarning (summa, soni) bir nechta o‘lchov bo‘yicha barcha kombinatsiyalardagi agregatlari to‘plami. «Kub» — 3 o‘lchov uchun; umumiy holda giperkub."},
-   {"t":"Kuboid","d":"Один качество куба, сгруппированный по набору его измерений: (город, категория), (город), () общая сумма. 2n кубоидов в размере n."},
-   {"t":"Slice (kesim)","d":"Bitta o‘lchovni bitta qiymatga mahkamlash: oy = mart. Natija — o‘lchami bittaga kam «tilim»."},
-   {"t":"Dice (kubik)","d":"Bir nechta o‘lchov bo‘yicha qiymatlar to‘plamini tanlash: shahar ∈ {Andijon, Namangan}, chorak = Q2. Natija — kichikroq kub."},
-   {"t":"Roll-up (yig‘ish)","d":"Ierarxiyada yuqoriga ko‘tarilib agregatlash: oy → chorak → yil; shahar → mintaqa. Yoki o‘lchovni butunlay olib tashlash."},
-   {"t":"Drill-down (chuqurlashish)","d":"И наоборот: от квартала к месяцу, от региона к городу - когда вам нужны подробности."},
-   {"t":"Pivot (aylantirish)","d":"Сменить стрелки в отчете: строки категорий, столбцы городов или наоборот. Данные не меняются изменяется вид"},
-   {"t":"ROLLUP / CUBE / GROUPING SETS","d":"SQL standartidagi kengaytmalar: ROLLUP(a, b) → (a, b), (a), (); CUBE(a, b) → barcha 4 kombinatsiya. SQLite’da yo‘q — UNION ALL bilan emulyatsiya qilinadi."}
+   {"t":"Куб данных (data cube)","d":"Набор агрегатов показателей (сумма, количество) по всем комбинациям нескольких измерений. «Куб» — для 3 измерений; в общем случае гиперкуб."},
+   {"t":"Kuboid","d":"Один «слой» куба, сгруппированный по подмножеству измерений: (город, категория), (город), () — общий итог. При n измерениях 2ⁿ кубоидов."},
+   {"t":"Slice (kesim)","d":"Фиксация одного измерения на одном значении: месяц = март. Результат — «срез» с размерностью на единицу меньше."},
+   {"t":"Dice (kubik)","d":"Выбор наборов значений по нескольким измерениям: город ∈ {Андижан, Наманган}, квартал = Q2. Результат — куб поменьше."},
+   {"t":"Roll-up (свёртка)","d":"Агрегирование с подъёмом по иерархии: месяц → квартал → год; город → регион. Или полное удаление измерения."},
+   {"t":"Drill-down (детализация)","d":"Обратное к roll-up: от квартала к месяцам, от региона к городам. Когда нужны подробные данные."},
+   {"t":"Pivot (вращение)","d":"Смена осей в отчёте: категории в строках, города в столбцах или наоборот. Данные не меняются — меняется представление."},
+   {"t":"ROLLUP / CUBE / GROUPING SETS","d":"Расширения стандарта SQL: ROLLUP(a, b) → (a, b), (a), (); CUBE(a, b) → все 4 комбинации. В SQLite их нет — эмулируются через UNION ALL."}
   ]
   </script></div>
 </section>
@@ -694,10 +694,10 @@ code{color:var(--accent)}
   </figure>
   <div class="callout info"><span class="ct">Знаете ли вы?</span><p>Если у каждого измерения есть иерархия, число кубоидов равно не 2ⁿ, а Π(Lᵢ + 1) (Lᵢ — число уровней i-го измерения). У нас: регион — 3 уровня (магазин, город, макрорегион), товар — 2, время — 3 → (3+1)(2+1)(3+1) = 48 кубоидов. Вычислять все заранее дорого — выбор того, какие материализовать, — тема 8-й лекции (iceberg, BUC).</p></div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
-  [{"s":"В результате разрезки число размеров куба уменьшается на один.","a":true,"e":"Одно измерение привязывается к одному значению, которое больше не является мерой."},
-   {"s":"Переключает значения данных Pivot.","a":false,"e":"Сдвиг только меняет вид (оси), но цифры остаются прежними."},
-   {"s":"Переход от ежемесячного дохода к квартальному roll-up.","a":true,"e":"Подниматься по иерархии времени."},
-   {"s":"В 4-мерном кубе (без иерархии) 8 кубоидов.","a":false,"e":"2⁴ = 16 ta kuboid."}]
+  [{"s":"В результате slice число измерений куба уменьшается на одно.","a":true,"e":"Одно измерение зафиксировано на одном значении — оно больше не «измерение»."},
+   {"s":"Pivot изменяет значения данных.","a":false,"e":"Pivot меняет только представление (оси), числа остаются теми же."},
+   {"s":"Переход от месячной выручки к квартальной — это roll-up.","a":true,"e":"Подъём по временной иерархии."},
+   {"s":"В 4-мерном кубе (без иерархий) 8 кубоидов.","a":false,"e":"2⁴ = 16 кубоидов."}]
   </script></div>
 </section>
 
@@ -752,7 +752,7 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('a07-kub'); if(!w) return;
     var J=[385,195,150,287,106,97,207,87,75,365,183,137,271,109,81,195,79,62,443,255,182,330,149,119,228,122,81,418,276,147,311,152,95,224,124,73,467,356,161,338,208,95,242,170,72,497,440,159,370,255,104,256,206,69];
-    var S=['Toshkent','Andijon','Namangan'], MIN=['Poytaxt','Vodiy','Vodiy'], K=['Oziq-ovqat','Ichimliklar','Maishiy kimyo'], O=['Yan','Fev','Mar','Apr','May','Iyun'], OK=['2026-01','2026-02','2026-03','2026-04','2026-05','2026-06'];
+    var S=['Ташкент','Andijon','Namangan'], MIN=['Poytaxt','Vodiy','Vodiy'], K=['Oziq-ovqat','Ichimliklar','Maishiy kimyo'], O=['Yan','Fev','Mar','Apr','May','Iyun'], OK=['2026-01','2026-02','2026-03','2026-04','2026-05','2026-06'];
     var st, LV=['oy','chorak','yil'];
     function v(m,d,k){ return J[(m*3+d)*3+k]; }
     function reset(){ st={s:[1,1,1],k:[1,1,1],o:[1,1,1,1,1,1],lv:0,geo:0,r:'h',c:'k'}; }
@@ -762,7 +762,7 @@ code{color:var(--accent)}
         h+='<div class="a07-dim"><b>'+t[1]+':</b>'+t[2].map(function(x,i){ return '<button type="button" class="a07-chip'+(st[t[0]][i]?' on':'')+'" data-d="'+t[0]+'" data-i="'+i+'">'+x+'</button>'; }).join('')+'</div>';
       });
       w.querySelector('.a07-dims').innerHTML=h;
-      w.querySelectorAll('.a07-chip').forEach(function(b){ b.addEventListener('click',function(){ var a=st[b.dataset.d], i=+b.dataset.i; a[i]=a[i]?0:1; if(!a.some(Boolean)) a[i]=1; draw('Кости: маленький куб по выбранным значениям.'); }); });
+      w.querySelectorAll('.a07-chip').forEach(function(b){ b.addEventListener('click',function(){ var a=st[b.dataset.d], i=+b.dataset.i; a[i]=a[i]?0:1; if(!a.some(Boolean)) a[i]=1; draw('Dice: меньший куб по выбранным значениям.'); }); });
     }
     function mem(ax,m,d,k){
       if(ax==='h') return st.geo? MIN[d] : S[d];
@@ -809,18 +809,18 @@ code{color:var(--accent)}
     }
     w.querySelectorAll('.a07-ops button').forEach(function(b){ b.addEventListener('click',function(){
       var op=b.dataset.op, msg='';
-      if(op==='slice'){ st.o=[0,0,1,0,0,0]; if(st.r==='v'||st.c==='v'){ st.r='h'; st.c='k'; } msg='Slice: время зафиксировано на март остается один горизонтальный отрезок от куба.'; }
-      else if(op==='dice'){ st.s=[0,1,1]; st.k=[1,1,0]; st.o=[0,0,0,1,1,1]; msg='Dice: выбран набор значений по трем измерениям маленький куб (2 × 2 × 3).'; }
-      else if(op==='up'){ if(st.lv<2){ st.lv++; msg='Roll-up: vaqt '+LV[st.lv-1]+' → '+LV[st.lv]+'. Jami o‘zgarmaydi, faqat detallik kamaydi.'; } else msg='Время уже на пике (год).'; if(st.r!=='v'&&st.c!=='v') st.c='v'; }
-      else if(op==='down'){ if(st.lv>0){ st.lv--; msg='Drill-down: vaqt '+LV[st.lv+1]+' → '+LV[st.lv]+'.'; } else msg='Время в минимуме (месяц).'; if(st.r!=='v'&&st.c!=='v') st.c='v'; }
-      else if(op==='geo'){ st.geo=1-st.geo; msg=st.geo?'Roll-up: город → регион (Андижан и Наманган объединились в Водй).':'Drill-down: регион → город.'; }
-      else if(op==='pivot'){ var t=st.r; st.r=st.c; st.c=t; msg='Пивтовый: строки и столбцы поменялись числа одинаковые.'; }
-      else { reset(); msg='Куб полностью восстановился.'; }
+      if(op==='slice'){ st.o=[0,0,1,0,0,0]; if(st.r==='v'||st.c==='v'){ st.r='h'; st.c='k'; } msg='Slice: измерение времени зафиксировано на марте — от куба остался один горизонтальный «срез».'; }
+      else if(op==='dice'){ st.s=[0,1,1]; st.k=[1,1,0]; st.o=[0,0,0,1,1,1]; msg='Dice: по трём измерениям выбраны наборы значений — малый куб (2 × 2 × 3).'; }
+      else if(op==='up'){ if(st.lv<2){ st.lv++; msg='Roll-up: vaqt '+LV[st.lv-1]+' → '+LV[st.lv]+'. Итог не меняется, уменьшилась только детализация.'; } else msg='Время уже на самом верхнем уровне (год).'; if(st.r!=='v'&&st.c!=='v') st.c='v'; }
+      else if(op==='down'){ if(st.lv>0){ st.lv--; msg='Drill-down: vaqt '+LV[st.lv+1]+' → '+LV[st.lv]+'.'; } else msg='Время на самом нижнем уровне (месяц).'; if(st.r!=='v'&&st.c!=='v') st.c='v'; }
+      else if(op==='geo'){ st.geo=1-st.geo; msg=st.geo?'Roll-up: город → регион (Андижан и Наманган объединились в «Долину»).':'Drill-down: регион → город.'; }
+      else if(op==='pivot'){ var t=st.r; st.r=st.c; st.c=t; msg='Pivot: строки и столбцы поменялись местами — числа те же.'; }
+      else { reset(); msg='Куб вернулся в полное состояние.'; }
       draw(msg);
     }); });
     w.querySelector('.a07-r').addEventListener('change',function(){ st.r=this.value; draw(); });
     w.querySelector('.a07-cl').addEventListener('change',function(){ st.c=this.value; draw(); });
-    reset(); draw('Выберите одно из действий или нажмите фишки.');
+    reset(); draw('Выберите одну из операций или нажмите на чипы.');
   })();
   </script>
   <div class="callout tip"><span class="ct">Понаблюдайте</span><p>Дважды нажмите «Roll-up по времени»: месяц → квартал → год. Общая сумма в столбце JAMI (11 265) никогда не меняется — roll-up не теряет данные, а лишь уменьшает детализацию. А после «Slice» куб превращается в один слой и общий итог тоже уменьшается — ведь мы выбрали часть данных.</p></div>
@@ -936,10 +936,10 @@ print(kub[(kub.chorak == "Q2") & (kub.kategoriya != "Maishiy kimyo")]
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
-  [{"t":"Kuboidlar soni","task":"<p>Куб имеет 4 измерения (без иерархии): площадь, продукт, время, канал.</p>","predict":{"q":"Nechta kuboid?","o":["4","8","16","24"],"a":2},"result":"<b>16</b>","why":"Har bir o‘lchov guruhlashda yoki qatnashadi, yoki yo‘q: 2⁴ = 16 (apex kuboid () ham kiradi).","more":"Ierarxiyalar bilan — Π(Lᵢ + 1)."},
-   {"t":"Roll-up и всего","task":"<p>Совокупность всех значений в месячном кубиде 11 265.</p>","predict":{"q":"Сумма кубоида в квадрате?","o":["11 265","≈ 5 630","≈ 1 880","O‘zgaradi, bog‘liq"],"a":0},"result":"<code>11 265</code>","why":"Понятие аддитив roll-up просто перегруппирует.","more":"Это не так, когда вы добавляете новые показатели (средняя стоимость, количество уникальных клиентов): если добавить ежемесячные уникальные клиенты, то получается больше чем четверти."},
-   {"t":"Количество столбцов в UNION","task":"<pre class=\"code\">SELECT shahar, chorak, SUM(summa) FROM kub_v GROUP BY shahar, chorak\nUNION ALL\nSELECT shahar, SUM(summa) FROM kub_v GROUP BY shahar;</pre>","predict":{"q":"Nima bo‘ladi?","o":["Добавление промежуточных сумм","Ошибка: разное количество столбцов","Работает только первая часть","Заполняется NULL"],"a":1},"result":"<b>Ошибка</b>: SELECTs to the left and right of UNION ALL не имеют одинакового количества колонк результатов","why":"ВСЕ части союза должны иметь одинаковое число столбов.","more":"Квартал в промежуточной сумме <code>'JAMI'</code> (или NULL)."},
-   {"t":"Функции окна и GROUP BY","task":"<pre class=\"code\">SELECT shahar, SUM(summa) AS t,\n       SUM(SUM(summa)) OVER () AS hammasi\nFROM kub_v GROUP BY shahar;</pre>","predict":{"q":"Что выходит на первый план?","o":["Всего по каждой строке (11 265)","Всего в каждом ряду города","Ошибка","NULL"],"a":0},"result":"Har qatorda <code>11265</code>","why":"Функция окна выполняется после GROUP BY: внешний SUM ... OVER () работает над группированными строками.","more":"Ulush: <code>100.0 * SUM(summa) / SUM(SUM(summa)) OVER ()</code>."}]
+  [{"t":"Число кубоидов","task":"<p>В кубе 4 измерения (без иерархий): территория, товар, время, канал.</p>","predict":{"q":"Сколько кубоидов?","o":["4","8","16","24"],"a":2},"result":"<b>16</b>","why":"Каждое измерение в группировке либо участвует, либо нет: 2⁴ = 16 (включая apex-кубоид ()).","more":"С иерархиями — Π(Lᵢ + 1)."},
+   {"t":"Roll-up и итог","task":"<p>Сумма всех значений в месячном кубоиде — 11 265. Выполнен roll-up по времени (месяц → квартал).</p>","predict":{"q":"Чему равна сумма квартального кубоида?","o":["11 265","≈ 5 630","≈ 1 880","Меняется, зависит"],"a":0},"result":"<code>11 265</code>","why":"Выручка аддитивна — roll-up только перегруппировывает.","more":"У неаддитивных показателей (средняя цена, число уникальных клиентов) не так: если сложить месячных уникальных клиентов, получится больше квартального значения."},
+   {"t":"Число столбцов в UNION","task":"<pre class=\"code\">SELECT shahar, chorak, SUM(summa) FROM kub_v GROUP BY shahar, chorak\nUNION ALL\nSELECT shahar, SUM(summa) FROM kub_v GROUP BY shahar;</pre>","predict":{"q":"Что произойдёт?","o":["Добавятся промежуточные итоги","Ошибка: разное число столбцов","Сработает только первая часть","Заполнится значениями NULL"],"a":1},"result":"<b>Ошибка</b>: SELECTs to the left and right of UNION ALL do not have the same number of result columns","why":"Все части UNION должны иметь одинаковое число столбцов.","more":"В промежуточном итоге вместо квартала поставьте <code>'JAMI'</code> (или NULL)."},
+   {"t":"Оконная функция и GROUP BY","task":"<pre class=\"code\">SELECT shahar, SUM(summa) AS t,\n       SUM(SUM(summa)) OVER () AS hammasi\nFROM kub_v GROUP BY shahar;</pre>","predict":{"q":"Что выведет столбец hammasi?","o":["В каждой строке общий итог (11 265)","В каждой строке итог этого города","Ошибка","NULL"],"a":0},"result":"В каждой строке <code>11265</code>","why":"Оконная функция выполняется после GROUP BY: внешняя SUM … OVER () работает над сгруппированными строками.","more":"Ulush: <code>100.0 * SUM(summa) / SUM(SUM(summa)) OVER ()</code>."}]
   </script></div>
 </section>
 
@@ -1301,11 +1301,11 @@ ORDER BY gid, mintaqa, bolim, chorak;
     <div><span class="e">:ik-bino:</span><b>Государственная статистика</b>Таблицы ВВП в разрезе область × отрасль × квартал — классический OLAP-куб.</div>
   </div>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"Фильтр только на март 2026 года Какой метод OLAP?","o":["Slice","Dice","Roll-up","Pivot"],"a":0,"e":"Одно измерение (время) привязано к одному значению."},
-   {"q":"Перейти от ежемесячного доклада к квартальному?","o":["Roll-up","Drill-down","Slice","Dice"],"a":0,"e":"Подниматься по иерархии времени."},
-   {"q":"ROLLUP(mintaqa, shahar) nechta guruhlash darajasini beradi?","o":["3: (регион , город), (район), ()","4: barcha kombinatsiyalar","2","1"],"a":0,"e":"ROLLUP является иерархическим: убирает по одному справа, а CUBE даёт 4 комбинации."},
-   {"q":"Какое выражение вычисляет долю каждого города в квадрате?","o":["<code>SUM(summa) / SUM(SUM(summa)) OVER (PARTITION BY chorak)</code>","<code>SUM(summa) / COUNT(*)</code>","<code>RANK() OVER (ORDER BY summa)</code>","<code>LAG(summa) OVER (ORDER BY chorak)</code>"],"a":0,"e":"Сумма по этому кварталу через функцию окна."},
-   {"q":"Основной недостаток агрегированного (материализированного) кубоида?","o":["Когда факт обновляется , он должен быть также обновлен и может запоминать","So‘rovlarni sekinlashtiradi","Вернет неверный результат","Только одно измерение"],"a":0,"e":"Стоимость памяти и обновлений в обмен на скорость."}]
+  [{"q":"Какая OLAP-операция — фильтр «только март 2026 года»?","o":["Slice","Dice","Roll-up","Pivot"],"a":0,"e":"Одно измерение (время) зафиксировано на одном значении."},
+   {"q":"Переход от месячного отчёта к квартальному?","o":["Roll-up","Drill-down","Slice","Dice"],"a":0,"e":"Подъём по временной иерархии."},
+   {"q":"Сколько уровней группировки даёт ROLLUP(mintaqa, shahar)?","o":["3: (mintaqa, shahar), (mintaqa), ()","4: все комбинации","2","1"],"a":0,"e":"ROLLUP иерархичен: убирает по одному столбцу справа. А CUBE даёт 4 комбинации."},
+   {"q":"Какое выражение вычисляет долю каждого города внутри квартала?","o":["<code>SUM(summa) / SUM(SUM(summa)) OVER (PARTITION BY chorak)</code>","<code>SUM(summa) / COUNT(*)</code>","<code>RANK() OVER (ORDER BY summa)</code>","<code>LAG(summa) OVER (ORDER BY chorak)</code>"],"a":0,"e":"Знаменатель — итог по этому кварталу через оконную функцию."},
+   {"q":"Главный недостаток агрегатного (материализованного) кубоида?","o":["При обновлении фактов его нужно обновлять, и он занимает память","Замедляет запросы","Даёт неверный результат","Бывает только с одним измерением"],"a":0,"e":"Скорость ценой памяти и затрат на обновление."}]
   </script></div>
 </section>
 
@@ -1327,18 +1327,18 @@ ORDER BY gid, mintaqa, bolim, chorak;
   <h2>Самостоятельная работа</h2>
   <p>Тема самостоятельной работы по программе дисциплины: <b>«OLAP-кубы и многомерный анализ с их помощью.»</b> (5 часов). На основе схемы «звезда», построенной на 6-м практическом занятии (или данных вашего варианта): (1) опишите куб не менее чем с 3 измерениями и иерархию каждого, вычислите число кубоидов; (2) для каждой из пяти OLAP-операций напишите бизнес-вопрос и SQL-запрос; (3) выполните эмуляцию ROLLUP или CUBE и не менее двух отчётов с оконными функциями; (4) повторите результаты в Excel PivotTable или Power BI и приложите скриншот.</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Корзинка: магазин (город → область) × продукт (категория → раздел) × время (день → месяц → квартал).",
-   "Uzum Market: sotuvchi hududi × kategoriya × hafta; ko‘rsatkichlar — tushum va buyurtmalar soni.",
-   "Payme: merchant turi × karta turi (Humo/Uzcard) × soat → kun; ko‘rsatkich — aylanma va tranzaksiyalar.",
-   "Ташкентское метро: станция (линия) × вид оплаты × час → тип дня (работа / отдых).",
-   "hh.uz: shahar × soha × oy; ko‘rsatkichlar — vakansiyalar soni va median maosh (noadditivlikka e’tibor!).",
-   "Universitet: fakultet (guruh) × fan × semestr; ko‘rsatkichlar — o‘rtacha ball (SUM/COUNT orqali) va qarzdorlar.",
-   "Poliklinika: bo‘lim × tashxis guruhi × oy; ko‘rsatkich — qabullar soni.",
-   "Yandex Go: tuman × tarif × soat; ko‘rsatkichlar — safarlar va daromad.",
-   "Makro ombori: ombor × yetkazib beruvchi × hafta; ko‘rsatkich — kirim (qoldiq yarim additiv ekanini hisobga oling).",
-   "Telekom: hudud × tarif × oy; ko‘rsatkichlar — trafik (GB) va daromad.",
-   "my.gov.uz: viloyat × xizmat turi × oy; ko‘rsatkichlar — arizalar va o‘rtacha ko‘rib chiqish muddati.",
-   "Mehmonxona: mamlakat × xona turi × oy; ko‘rsatkichlar — tunashlar va daromad, to‘lganlik foizi."]
+  ["Korzinka: магазин (город → область) × товар (категория → отдел) × время (день → месяц → квартал).",
+   "Uzum Market: регион продавца × категория × неделя; показатели — выручка и число заказов.",
+   "Payme: тип мерчанта × тип карты (Humo/Uzcard) × час → день; показатель — оборот и транзакции.",
+   "Ташкентское метро: станция (линия) × тип оплаты × час → тип дня (рабочий/выходной).",
+   "hh.uz: город × отрасль × месяц; показатели — число вакансий и медианная зарплата (учтите неаддитивность!).",
+   "Университет: факультет (группа) × предмет × семестр; показатели — средний балл (через SUM/COUNT) и задолжники.",
+   "Поликлиника: отделение × группа диагнозов × месяц; показатель — число приёмов.",
+   "Yandex Go: район × тариф × час; показатели — поездки и доход.",
+   "Склад Makro: склад × поставщик × неделя; показатель — приход (учтите, что остаток полуаддитивен).",
+   "Телеком: регион × тариф × месяц; показатели — трафик (ГБ) и доход.",
+   "my.gov.uz: область × тип услуги × месяц; показатели — заявления и средний срок рассмотрения.",
+   "Гостиница: страна × тип номера × месяц; показатели — ночёвки и доход, процент загрузки."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1570,7 +1570,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Запомните горячие клавиши');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' или ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1681,7 +1681,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

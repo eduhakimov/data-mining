@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/15_Real_vaqt_rejimida_malumotlarni_yigish_va_intellektual_tahlil.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/15_Real_vaqt_rejimida_malumotlarni_yigish_va_intellektual_tahlil.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/15_Real_vaqt_rejimida_malumotlarni_yigish_va_intellektual_tahlil.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/15_Real_vaqt_rejimida_malumotlarni_yigish_va_intellektual_tahlil.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/15_Real_vaqt_rejimida_malumotlarni_yigish_va_intellektual_tahlil.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A15", "kind": "amaliy", "num": 15, "prog": "dwdm", "title": "实时模式下的数据采集与智能分析", "lead": "每秒有数千笔支付通过 Payme，塔什干地铁闸机每分钟都发来新记录。对这类数据“先收集、再分析”为时已晚：欺诈在 3 秒内就发生了。今天我们处理<b>数据流</b>：窗口（滚动、滑动、会话）、单遍在线算法（EWMA、Welford）、SQL 窗口聚合，并亲手构建实时异常检测器。", "duration": "2 个学时（80 分钟）", "goals": ["区分批处理与流处理模式、事件时间与处理时间", "用 Python（生成器、deque）实现滚动、滑动和会话窗口", "用 EWMA 和 Welford 算法一遍扫描计算均值和方差", "基于 z-score 检测数据流中的异常，并评估阈值 k 的影响", "用 SQL 窗口函数（LAG、AVG OVER ROWS）构建分钟级和滑动聚合", "解释概念漂移（concept drift）以及自动更新模型的必要性", "编写含多条规则的实时欺诈检测器"], "plan": ["实时模式下的数据采集与智能分析"], "file": "15_Real_vaqt_rejimida_malumotlarni_yigish_va_intellektual_tahlil.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A15", "kind": "amaliy", "num": 15, "prog": "dwdm", "title": "实时模式下的数据采集与智能分析", "lead": "每秒有数千笔支付通过 Payme，塔什干地铁闸机每分钟都发来新记录。对这类数据“先收集、再分析”为时已晚：欺诈在 3 秒内就发生了。今天我们处理<b>数据流</b>：窗口（滚动、滑动、会话）、单遍在线算法（EWMA、Welford）、SQL 窗口聚合，并亲手构建实时异常检测器。", "duration": "2课时（80分钟）", "goals": ["区分批处理与流处理模式、事件时间与处理时间", "用 Python（生成器、deque）实现滚动、滑动和会话窗口", "用 EWMA 和 Welford 算法一遍扫描计算均值和方差", "基于 z-score 检测数据流中的异常，并评估阈值 k 的影响", "用 SQL 窗口函数（LAG、AVG OVER ROWS）构建分钟级和滑动聚合", "解释概念漂移（concept drift）以及自动更新模型的必要性", "编写含多条规则的实时欺诈检测器"], "plan": ["实时模式下的数据采集与智能分析"], "file": "15_Real_vaqt_rejimida_malumotlarni_yigish_va_intellektual_tahlil.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"数据流 （data stream）","d":"一个无限的，按时间排序的事件连续性：付款，轮转动，传感器测量. 每一个事件通常都在 <b>一次</b> 我们可以看到."},
-   {"t":"事件时间和处理时间","d":"<b>Event time</b> — hodisa haqiqatda sodir bo‘lgan payt; <b>processing time</b> — tizim uni qabul qilgan payt. Tarmoq kechikishi tufayli ular farq qiladi."},
-   {"t":"Tumbling oyna","d":"Bir-birini qoplamaydigan teng bo‘laklar: 00:00–00:59, 01:00–01:59 … Har hodisa aynan bitta oynaga tushadi."},
-   {"t":"滑动窗口","d":"\"最后一个W事件\"或\"最后5分钟\". 窗户被覆盖，每次新事件时，窗户会移动一步."},
-   {"t":"Session oyna","d":"当活动间歇超过 G 时关闭窗口. 用于分离用户会话 （Uzum 中的单个登录）."},
-   {"t":"Watermark","d":"标志着事件的时间到达了. 它决定了等待延迟事件的时间 （Apache Flink，Spark）."},
-   {"t":"在线 （增量） 算法","d":"这种算法不保留历史记录，而是随着数据的增加而更新结果：EWMA，Welford，水库采样."},
-   {"t":"概念驱动 （concept drift）","d":"随着时间的推移，数据分布的变化：节日前销售，新关税，通货膨胀."}
+   {"t":"数据流（data stream）","d":"无限的、按时间排序的事件序列：支付、闸机通行、传感器读数。每个事件通常只处理<b>一次</b>。"},
+   {"t":"事件时间与处理时间","d":"<b>事件时间（event time）</b>是事件实际发生的时刻；<b>处理时间（processing time）</b>是系统接收到它的时刻。由于网络延迟，两者并不相同。"},
+   {"t":"滚动窗口","d":"互不重叠的等长区间：00:00–00:59、01:00–01:59……每个事件恰好落入一个窗口。"},
+   {"t":"滑动（sliding）窗口","d":"“最近 W 个事件”或“最近 5 分钟”。窗口相互重叠，每来一个新事件，窗口向前移动一步。"},
+   {"t":"会话窗口","d":"当活动间隔超过 G 时关闭的窗口。用于划分用户会话（在 Uzum 应用中的一次访问）。"},
+   {"t":"水位线 (Watermark)","d":"表示“时间 T 之前的事件基本已到达”的标记。它决定对迟到事件等到何时（Apache Flink、Spark）。"},
+   {"t":"在线（增量）算法","d":"每来一个新值就更新结果、无需保存全部历史的算法：EWMA、Welford、蓄水池抽样。"},
+   {"t":"概念漂移（concept drift）","d":"数据分布随时间发生变化：节前促销、新套餐、通货膨胀。旧模型会逐渐“过时”。"}
   ]
   </script></div>
 </section>
@@ -695,10 +695,10 @@ code{color:var(--accent)}
   <b>Welford</b>（在线均值与方差）: <code>n ← n+1; δ = x − μ; μ ← μ + δ/n; M2 ← M2 + δ·(x − μ)</code>，方差 <code>σ² = M2/n</code>.<br>
   <b>z-score</b>: <code>z = (x − μ)/σ</code>; |z| &gt; k（通常 k = 3）即为异常。</p></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"在流动分析中，一个常见的方法是将所有事件记录在一列表中然后对其进行排序.","a":false,"e":"流量是无限的，因为内存不足.所以我们使用在线算法和窗口."},
-   {"s":"在一个滚动的窗口中，同样的事件可能会发生在两个窗口.","a":false,"e":"滚动窗口不会被覆盖，每个事件都在一个窗口上."},
-   {"s":"EWMA’da α = 1 bo‘lsa, silliqlangan qiymat har doim oxirgi kuzatuvga teng.","a":true,"e":"s = 1·x + 0·s(oldingi) = x. Silliqlash umuman yo‘q."},
-   {"s":"事件时间和处理时间总是相同的.","a":false,"e":"如果手机无法连接，支付信息会延迟几分钟，所以需要水印."}]
+  [{"s":"在流式分析中，通常的做法是把所有事件存入列表再排序。","a":false,"e":"数据流是无限的，内存装不下。因此要使用在线算法和窗口。"},
+   {"s":"在滚动（tumbling）窗口中，一个事件可能落入两个窗口。","a":false,"e":"滚动窗口互不重叠——每个事件只在一个窗口中。落入两个窗口是滑动窗口的特点。"},
+   {"s":"在 EWMA 中若 α = 1，平滑值总是等于最新的观测值。","a":true,"e":"s = 1·x + 0·s(上一个) = x。完全没有平滑。"},
+   {"s":"事件时间（event time）和处理时间总是相同的。","a":false,"e":"如果手机断网，支付数据会晚几分钟到达——因此需要水位线（watermark）。"}]
   </script></div>
 </section>
 
@@ -810,7 +810,7 @@ print("Yakuniy o'rtacha:", round(mu, 1))
     function col(n,d){var v=getComputedStyle(w).getPropertyValue(n).trim();return v||d;}
     function gauss(){var u=1-Math.random(),v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
     function W(){return +q('.a15-w').value;} function K(){return +q('.a15-k').value/10;}
-    function log(s){var l=q('.a15-log'); if(l.textContent.indexOf('开始')===0) l.textContent=''; l.textContent=s+'\n'+l.textContent;}
+    function log(s){var l=q('.a15-log'); if(l.textContent.indexOf('请点击')===0) l.textContent=''; l.textContent=s+'\n'+l.textContent;}
     function step(){
       var fr=false,x;
       if(pend>0&&D.length>=12){pend--;fr=true;nF++;x=base*(3.2+Math.random()*2.5);}
@@ -822,8 +822,8 @@ print("Yakuniy o'rtacha:", round(mu, 1))
         fl= s>0 && Math.abs(x-m)/s>K();
       }
       D.push({x:x,m:m,s:s,fl:fl,fr:fr,t:++t}); if(D.length>500) D.shift();
-      if(fl){nA++; if(fr){tp++;log('#'+t+'  '+Math.round(x)+' ming so‘m  z='+((x-m)/s).toFixed(1)+'  firibgarlik ushlandi');} else {fp++;log('#'+t+'  '+Math.round(x)+' ming so‘m  z='+((x-m)/s).toFixed(1)+'  yolg‘on signal');}}
-      else if(fr) log('#'+t+'  '+Math.round(x)+' 千苏姆的欺诈行为已被立案');
+      if(fl){nA++; if(fr){tp++;log('#'+t+'  '+Math.round(x)+' 千苏姆  z='+((x-m)/s).toFixed(1)+'  已拦截欺诈');} else {fp++;log('#'+t+'  '+Math.round(x)+' 千苏姆  z='+((x-m)/s).toFixed(1)+'  误报');}}
+      else if(fr) log('#'+t+'  '+Math.round(x)+' 千苏姆  欺诈被漏掉了');
       stat(); draw();
     }
     function stat(){
@@ -837,7 +837,7 @@ print("Yakuniy o'rtacha:", round(mu, 1))
       function X(i){return P+i*(Wd-P-10)/109;} function Y(y){return H-22-(y/mx)*(H-40);}
       cx.strokeStyle='rgba(255,255,255,.08)'; cx.fillStyle=col('--muted','#8C836F'); cx.font='11px JetBrains Mono, monospace';
       for(var g=0;g<=4;g++){var yy=mx*g/4; cx.beginPath(); cx.moveTo(P,Y(yy)); cx.lineTo(Wd-6,Y(yy)); cx.stroke(); cx.fillText(Math.round(yy),2,Y(yy)+4);}
-      cx.fillText('ming so‘m',P+4,14);
+      cx.fillText('千苏姆',P+4,14);
       var ok=v.filter(function(d){return d.s>0;});
       if(ok.length>1){
         cx.beginPath(); var st=true;
@@ -854,10 +854,10 @@ print("Yakuniy o'rtacha:", round(mu, 1))
       });
     }
     function run(){ if(tim){clearInterval(tim);} tim=setInterval(step,1000/+q('.a15-s').value); q('.a15-play').textContent='暂停'; }
-    function stop(){ clearInterval(tim); tim=null; q('.a15-play').textContent='▶ Davom etish'; }
+    function stop(){ clearInterval(tim); tim=null; q('.a15-play').textContent='▶ 继续'; }
     q('.a15-play').addEventListener('click',function(){ tim?stop():run(); });
     q('.a15-fr').addEventListener('click',function(){ pend+=3; if(!tim) run(); });
-    q('.a15-dr').addEventListener('click',function(){ base=base<200?base*1.9:120; log('--- 漂移：现在的平均值 '+Math.round(base)+' 一千苏姆 ---'); if(!tim) run(); });
+    q('.a15-dr').addEventListener('click',function(){ base=base<200?base*1.9:120; log('--- 漂移：平均金额现在为 '+Math.round(base)+' 千苏姆 ---'); if(!tim) run(); });
     q('.a15-rs').addEventListener('click',function(){ stop(); D=[];t=0;base=120;pend=0;nF=0;tp=0;fp=0;nA=0; q('.a15-log').textContent='请点击“开始”按钮……'; q('.a15-play').textContent='▶ 开始'; stat(); draw(); });
     q('.a15-w').addEventListener('input',function(){q('.a15-wv').textContent=W();});
     q('.a15-k').addEventListener('input',function(){q('.a15-kv').textContent=K().toFixed(1); draw();});
@@ -931,10 +931,10 @@ for i, km, y in oqim(400):
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"滚动窗口键","task":"<p>W = 60 soniya. Hodisa 119-soniyada keldi. <code>t // W</code> nechaga teng va hodisa qaysi oralikka tushadi?</p>","predict":{"q":"Javob?","o":["1-oyna: 60–119","2-oyna: 120–179","1-oyna: 119–178","0-oyna"],"a":0},"result":"<code>119 // 60 = 1</code> → oraliq [60, 120)","why":"Tumbling oyna raqami — butun bo‘lish natijasi; chegara o‘ng tomondan ochiq.","more":"120秒的事件已经进入了第二局."},
-   {"t":"EWMA xotirasi","task":"<p>α = 0.5, qiymatlar: 10, 10, 10, 50. Oxirgi silliqlangan qiymat qancha?</p>","predict":{"q":"s₄ = ?","o":["30","50","20","22.5"],"a":0},"result":"<code>30</code>","why":"s₁=s₂=s₃=10; s₄ = 0.5·50 + 0.5·10 = 30.","more":"Sirpanuvchi o‘rtacha (W=4) esa 20 berardi — EWMA yangi qiymatga ko‘proq vazn beradi."},
-   {"t":"将异常添加到自己的统计数据","task":"<p>Agar x ni <b>avval</b> o‘rtachaga qo‘shib, keyin z ni hisoblasak, katta anomaliya uchun |z| qanday o‘zgaradi?</p>","predict":{"q":"Natija?","o":["缩小异常部分隐藏","Kattalashadi","O‘zgarmaydi","永远是0"],"a":0},"result":"|z| kichrayadi","why":"x 拉向中位点，使得 σ 变大，从而减少 （x − μ） /σ.","more":"因此，探测器总是使用\"先评估然后更新\"的方法."},
-   {"t":"LAG funksiyasi","task":"<pre class=\"code\">SELECT vaqt, LAG(vaqt) OVER (ORDER BY vaqt) FROM tolov;</pre><p>Birinchi qatordagi LAG qiymati qanday?</p>","predict":{"q":"Javob?","o":["NULL","第一个时间本身","0","xato beradi"],"a":0},"result":"<code>NULL</code>","why":"Birinchi qatordan oldin qator yo‘q. LAG(vaqt, 1, standart) shaklida standart qiymat berish mumkin.","more":"这就是为什么Interval列的第一个行是NULL."}]
+  [{"t":"滚动窗口的键","task":"<p>W = 60 秒。事件在第 119 秒到达。<code>t // W</code> 等于多少，该事件落入哪个区间？</p>","predict":{"q":"答案是？","o":["窗口 1：60–119","窗口 2：120–179","窗口 1：119–178","0-oyna"],"a":0},"result":"<code>119 // 60 = 1</code> → oraliq [60, 120)","why":"滚动窗口编号是整除的结果；区间右端为开区间。","more":"第 120 秒的事件已经落入第 2 个窗口。"},
+   {"t":"EWMA xotirasi","task":"<p>α = 0.5，数值：10、10、10、50。最后的平滑值是多少？</p>","predict":{"q":"s₄ = ?","o":["30","50","20","22.5"],"a":0},"result":"<code>30</code>","why":"s₁=s₂=s₃=10; s₄ = 0.5·50 + 0.5·10 = 30.","more":"滑动平均（W=4）则得到 20——EWMA 给新值更大的权重。"},
+   {"t":"把异常值计入它自身的统计量","task":"<p>如果<b>先</b>把 x 计入均值，再计算 z，对于一个很大的异常值，|z| 会怎样变化？</p>","predict":{"q":"Natija?","o":["变小——异常值部分地掩盖了自己","变大","保持不变","总是等于 0"],"a":0},"result":"|z| 变小","why":"x 把均值拉向自己并使 σ 增大，因此 (x − μ)/σ 减小。","more":"因此检测器总是遵循“先评估、后更新”的顺序。"},
+   {"t":"LAG 函数","task":"<pre class=\"code\">SELECT vaqt, LAG(vaqt) OVER (ORDER BY vaqt) FROM tolov;</pre><p>Birinchi qatordagi LAG qiymati qanday?</p>","predict":{"q":"答案是？","o":["NULL","第一个时间值本身","0","报错"],"a":0},"result":"<code>NULL</code>","why":"第一行之前没有行。可以用 LAG(vaqt, 1, standart) 的形式给出默认值。","more":"这就是间隔列的第一行也是 NULL 的原因。"}]
   </script></div>
 </section>
 
@@ -1190,11 +1190,11 @@ if not bor:
     <div><span class="e">:ik-savat:</span><b>Uzum Market</b>订单流的激增——是促销奏效还是机器人攻击——立刻就能看出来。</div>
   </div>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"什么样的窗户能让每一个事件都落入到一个特定的窗口？","o":["Tumbling","Sliding","Session","Hopping"],"a":0,"e":"Tumbling oynalar qoplanmaydi; sliding va hopping oynalar qoplanadi."},
-   {"q":"α = 0.3 bo‘lgan EWMA’da s = 20, yangi x = 30. Yangi s = ?","o":["23","27","25","30"],"a":0,"e":"0.3·30 + 0.7·20 = 9 + 14 = 23."},
-   {"q":"韦尔福德算法的主要优点是什么？","o":["计算一次性和数值稳定的分散","准确地找到中位数","Ma’lumotni saralaydi","仅适用于整数"],"a":0,"e":"它不保存完整的历史记录，避免了 Σx2/n − μ2 的圆形错误."},
-   {"q":"处理迟到的事件时使用什么概念？","o":["Watermark","Primary key","Normalizatsiya","Indeks"],"a":0,"e":"水印表示 迄今为止事件主要已到来."},
-   {"q":"随着漂移，静态模型误差增加了，而在线模型误差减少.","o":["在线模型在每次事件后更新参数","在线模型使用更多的特性","在静态模型中不算错误","在线模型对数据进行排序"],"a":0,"e":"预测-然后-更新：模型逐渐适应新的分布."}]
+  [{"q":"哪种窗口类型让每个事件恰好落入一个窗口？","o":["Tumbling","Sliding","Session","Hopping"],"a":0,"e":"滚动窗口不重叠；滑动窗口和跳跃（hopping）窗口会重叠。"},
+   {"q":"在 α = 0.3 的 EWMA 中，s = 20，新值 x = 30。新的 s = ？","o":["23","27","25","30"],"a":0,"e":"0.3·30 + 0.7·20 = 9 + 14 = 23."},
+   {"q":"Welford 算法的主要优势是什么？","o":["单遍计算方差且数值稳定","能精确求出中位数","对数据排序","只能处理整数"],"a":0,"e":"它无需保存全部历史，并避免了 Σx²/n − μ² 中的舍入误差。"},
+   {"q":"处理迟到事件时使用哪个概念？","o":["水位线 (Watermark)","Primary key","Normalizatsiya","索引"],"a":0,"e":"水位线（watermark）是表示“此时刻之前的事件基本已到达”的标记。"},
+   {"q":"漂移之后，静态模型的误差上升，而在线模型的误差下降。原因是什么？","o":["在线模型在每个事件之后更新参数","在线模型使用了数量更多的各种特征","静态模型根本就不计算任何误差","在线模型会对输入数据进行排序"],"a":0,"e":"先预测后更新（predict-then-update）：模型逐步适应新分布。"}]
   </script></div>
 </section>
 
@@ -1218,18 +1218,18 @@ if not bor:
   <p>课程大纲中的自主学习题目：<b>“学习数据挖掘过程的主要阶段（KDD——Knowledge Discovery in Databases）并编写实践案例。”</b>（5 学时）。</p>
   <p>按照 <b>KDD 各阶段</b>对你变体中的流式任务进行规范化描述：（1）选择——取哪些事件和字段；（2）预处理——迟到/重复事件、缺失值；（3）变换——窗口类型和长度；（4）数据挖掘——规则、z-score 或在线模型；（5）评估——误报、precision/recall。用 Python 编写合成数据流生成器和检测器，并以表格和图表给出结果。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["Payme: bitta karta to‘lovlari oqimida sirpanuvchi oyna (W = 20) va z-score bilan anomaliya detektori; k = 2, 3, 4 uchun precision/recall jadvali.",
-   "Toshkent metrosi: 5 ta bekat turniket oqimi; har 5 daqiqalik tumbling oynada yuklama va «tirbandlik» ogohlantirishi (o‘rtachadan 2 baravar ko‘p).",
-   "Uzum Market: buyurtmalar oqimidagi soatlik sonlar; EWMA (α = 0.1 va 0.5) bilan silliqlash va keskin o‘sish (spike) detektori.",
-   "Korzinka kassalari: chek summalari oqimi; har kassa bo‘yicha Welford statistikasi va «g‘ayrioddiy katta chek» ogohlantirishi.",
-   "Click: kartalar bo‘yicha tezlik qoidasi (60 soniyada 3 ta) va GEO qoidasi; sintetik oqimda 5 ta firibgarlik ssenariysi.",
-   "IoT: issiqxona harorat datchigi oqimi; sirpanuvchi oyna minimum/maksimum va chegaradan chiqish ogohlantirishi.",
-   "Taksi buyurtmalari: session oyna (G = 15 daqiqa) bilan haydovchi smenalarini ajratish va smena uzunligi statistikasi.",
-   "hh.uz: vakansiyalar e’lon qilinishi oqimi; kunlik tumbling oyna va soha bo‘yicha top-3 (Misra–Gries yoki oddiy hisoblagich).",
-   "my.gov.uz: ariza yuborishlar oqimi; xizmat turlari bo‘yicha daqiqalik yuklama va server sekinlashuvi (javob vaqti EWMA) monitoringi.",
-   "Aqlli elektr hisoblagich: 15 daqiqalik iste’mol oqimi; tungi vaqtdagi g‘ayrioddiy iste’molni aniqlash (o‘g‘irlik signali).",
-   "交付时间模型：根据MAE，在三维合成流中比较静态和线性模型 （SGD）.",
-   "Telegram kanal: post ko‘rishlar oqimi; reservoir sampling bilan 100 ta tasodifiy namunani saqlash va to‘liq statistika bilan solishtirish."]
+  ["Payme：对单张银行卡的支付流使用滑动窗口（W = 20）和 z-score 异常检测器；给出 k = 2、3、4 时的精确率/召回率表。",
+   "塔什干地铁：5 个车站的闸机数据流；按 5 分钟滚动窗口统计客流量，并发出“拥挤”预警（超过平均值 2 倍）。",
+   "Uzum Market：订单流中的每小时订单数；用 EWMA（α = 0.1 和 0.5）平滑，并检测突增（spike）。",
+   "Korzinka 收银台：小票金额数据流；按收银台做 Welford 统计并发出“异常大额小票”预警。",
+   "Click：按银行卡的频次规则（60 秒内 3 次）和地理位置（GEO）规则；在合成数据流中设置 5 种欺诈场景。",
+   "物联网：温室温度传感器数据流；滑动窗口最小值/最大值及超限预警。",
+   "出租车订单：用会话窗口（G = 15 分钟）划分司机班次，并统计班次时长。",
+   "hh.uz：职位发布数据流；按天的滚动窗口和各行业前三名（Misra–Gries 或简单计数器）。",
+   "my.gov.uz：申请提交数据流；按服务类型统计每分钟负载，并监控服务器变慢（响应时间的 EWMA）。",
+   "智能电表：15 分钟用电量数据流；识别夜间异常用电（窃电信号）。",
+   "配送时间模型：在带漂移的合成数据流上，按 MAE 比较静态线性模型和在线（SGD）线性模型。",
+   "Telegram 频道：帖子浏览数据流；用蓄水池抽样保留 100 个随机样本，并与完整统计结果比较。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1427,7 +1427,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1441,7 +1441,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1573,7 +1573,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

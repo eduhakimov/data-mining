@@ -649,13 +649,13 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"Duplicate record","d":"Bir obyektni ifodalovchi bir nechta qator. Aniq takror — barcha ustunlar bir xil; yashirin takror — format farqi tufayli («+998 90 123 45 67» va «901234567»)."},
+   {"t":"Duplicate record","d":"Several rows representing one object. An exact duplicate: all columns are identical; a hidden duplicate: due to a format difference (“+998 90 123 45 67” and “901234567”)."},
    {"t":"Missing value","d":"NULL / NaN. Types: MCAR (completely random), MAR (depends on other columns), MNAR (depends on the value itself — for example, high earners do not report their income)."},
    {"t":"Imputatsiya","d":"Filling a missing value with an estimated value: the mean, median, mode, a group-wise value, regression or k-NN."},
-   {"t":"IQR and Tukey fences","d":"IQR = Q3 − Q1. Pastki to‘siq Q1 − 1.5·IQR, yuqori to‘siq Q3 + 1.5·IQR. Ulardan tashqaridagi qiymatlar — ehtimoliy anomaliya."},
+   {"t":"IQR and Tukey fences","d":"IQR = Q3 − Q1. Lower fence Q1 − 1.5·IQR, upper fence Q3 + 1.5·IQR. Values outside them are probable anomalies."},
    {"t":"Winsorization (clipping)","d":"Instead of deleting values that fall outside a threshold, setting them equal to the threshold itself. The row is kept, its influence is limited."},
-   {"t":"Min-max normalizatsiya","d":"x' = (x − min) / (max − min) → [0, 1] oralig‘i. Anomaliyalarga sezgir: bitta katta qiymat qolganlarini 0 ga yaqin «siqib» qo‘yadi."},
-   {"t":"z-ball standartlashtirish","d":"x' = (x − x̄) / s → o‘rtacha 0, std 1. Masofaga asoslangan algoritmlar (k-NN, K-means, SVM) uchun zarur."},
+   {"t":"Min-max normalizatsiya","d":"x' = (x − min) / (max − min) → the range [0, 1]. Sensitive to anomalies: one large value “squeezes” the rest close to 0."},
+   {"t":"z-score standardization","d":"x' = (x − x̄) / s → mean 0, std 1. Necessary for distance-based algorithms (k-NN, K-means, SVM)."},
    {"t":"One-hot encoding","d":"Turning a nominal column into a separate 0/1 column for each value: city → city_Andijon, city_Toshkent… Where there is no order, it does not create an artificial one."}
   ]
   </script></div>
@@ -684,9 +684,9 @@ code{color:var(--accent)}
     <tr><td>Flag column + filling</td><td>The “emptiness” itself is information (MNAR)</td><td>The number of columns grows</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"For filling empties in a salary column, the mean is always better than the median.","a":false,"e":"Maosh odatda o‘ngga qiyshiq; o‘rtacha yuqori maoshlar tomon siljiydi. Mediana ishonchliroq."},
+  [{"s":"For filling empties in a salary column, the mean is always better than the median.","a":false,"e":"Salary is usually right-skewed; the mean is pulled toward high salaries. The median is more reliable."},
    {"s":"An anomaly is always an error and must be deleted.","a":false,"e":"An anomaly can also be a genuine rare event (fraud, a VIP customer). First find out the cause."},
-   {"s":"After min-max normalization all values lie in the range [0, 1].","a":true,"e":"Lekin faqat o‘qitish to‘plami uchun; yangi ma’lumotda min/max’dan tashqari qiymatlar chiqishi mumkin."},
+   {"s":"After min-max normalization all values lie in the range [0, 1].","a":true,"e":"But only for the training set; new data may contain values outside the min/max."},
    {"s":"Encoding a “city” column with the numbers 1, 2, 3 is a good idea for k-NN.","a":false,"e":"This creates an artificial order and distance (the “distance” between Andijon and Toshkent is 2). A nominal column needs one-hot encoding."}]
   </script></div>
 </section>
@@ -826,10 +826,10 @@ print("\nOne-hot:\n", pd.get_dummies(toza["shahar"], prefix="sh", dtype=int).hea
     var m='iqr', cv=w.querySelector('canvas'), cx=cv.getContext('2d'), K=w.querySelector('.a04-k');
     function q(s,p){ var pos=(s.length-1)*p, lo=Math.floor(pos), hi=Math.ceil(pos); return s[lo]+(s[hi]-s[lo])*(pos-lo); }
     function stat(a){ var n=a.length, mu=a.reduce(function(x,y){return x+y;},0)/n, sd=Math.sqrt(a.reduce(function(x,y){return x+(y-mu)*(y-mu);},0)/(n-1)); var s=a.slice().sort(function(x,y){return x-y;}); return {mu:mu,sd:sd,med:q(s,.5),q1:q(s,.25),q3:q(s,.75),s:s}; }
-    function fmt(x){ return x>=1e6? (x/1e6).toFixed(2)+' mlrd' : x>=1000? (x/1000).toFixed(1)+' mln' : Math.round(x)+' ming'; }
+    function fmt(x){ return x>=1e6? (x/1e6).toFixed(2)+' mlrd' : x>=1000? (x/1000).toFixed(1)+' mln' : Math.round(x)+' thousand'; }
     function draw(){
       var k=K.value/10; w.querySelector('.a04-kv').textContent=k.toFixed(1);
-      w.querySelector('.a04-kl').textContent=m==='iqr'?'k (IQR koeff.)':'|z| chegarasi';
+      w.querySelector('.a04-kl').textContent=m==='iqr'?'k (IQR koeff.)':'|z| threshold';
       var d=base.slice(); if(w.querySelector('.a04-big').checked) d.push(2000000);
       var S=stat(d), lo, hi;
       if(m==='iqr'){ var iqr=S.q3-S.q1; lo=S.q1-k*iqr; hi=S.q3+k*iqr; } else { lo=S.mu-k*S.sd; hi=S.mu+k*S.sd; }
@@ -840,15 +840,15 @@ print("\nOne-hot:\n", pd.get_dummies(toza["shahar"], prefix="sh", dtype=int).hea
       function X(v){ return L+(Math.log10(Math.max(v,30))-mn)/(mx-mn)*(R-L); }
       cx.clearRect(0,0,W,H); cx.font='11px JetBrains Mono, monospace';
       cx.strokeStyle='rgba(200,190,168,.3)'; cx.fillStyle='#8C836F';
-      [30,100,300,1000,10000,100000,1000000].forEach(function(t){ var x=X(t); cx.beginPath(); cx.moveTo(x,20); cx.lineTo(x,H-28); cx.stroke(); cx.fillText(t>=1000000?(t/1e6)+' mlrd':t>=1000?(t/1000)+' mln':t+' ming',x-14,H-12); });
+      [30,100,300,1000,10000,100000,1000000].forEach(function(t){ var x=X(t); cx.beginPath(); cx.moveTo(x,20); cx.lineTo(x,H-28); cx.stroke(); cx.fillText(t>=1000000?(t/1e6)+' mlrd':t>=1000?(t/1000)+' mln':t+' thousand',x-14,H-12); });
       cx.fillStyle='rgba(79,209,197,.12)'; cx.fillRect(X(Math.max(lo,30)),20,X(Math.max(hi,30))-X(Math.max(lo,30)),H-48);
       cx.strokeStyle='#4FD1C5'; cx.lineWidth=2; [lo,hi].forEach(function(v){ if(v>30){ cx.beginPath(); cx.moveTo(X(v),18); cx.lineTo(X(v),H-28); cx.stroke(); } });
       d.forEach(function(v,i){ var y=45+((i*37)%90); cx.beginPath(); cx.arc(X(v),y,5,0,7); cx.fillStyle=flag[i]?'#FB7185':'#F5B83D'; cx.fill(); });
       cx.fillStyle='#C8BEA8'; cx.fillText('logarithmic axis, thousand soums', L, 13);
-      w.querySelector('.a04-st').innerHTML='<div>n<b>'+d.length+'</b></div><div>chegaralar<b>'+fmt(Math.max(lo,0))+' … '+fmt(hi)+'</b></div><div>anomaliyalar<b>'+nf+'</b></div><div>o‘rtacha (keyin)<b>'+fmt(A.mu)+'</b></div><div>mediana<b>'+fmt(A.med)+'</b></div><div>std (keyin)<b>'+fmt(A.sd)+'</b></div>';
+      w.querySelector('.a04-st').innerHTML='<div>n<b>'+d.length+'</b></div><div>bounds<b>'+fmt(Math.max(lo,0))+' … '+fmt(hi)+'</b></div><div>anomalies<b>'+nf+'</b></div><div>mean (after)<b>'+fmt(A.mu)+'</b></div><div>mediana<b>'+fmt(A.med)+'</b></div><div>std (after)<b>'+fmt(A.sd)+'</b></div>';
       var msg='';
       if(w.querySelector('.a04-big').checked && m==='z') msg='The erroneous row inflated the mean and std so much that the z-threshold also widened a lot: the “masking” effect — a large anomaly hides the others. IQR relies on quartiles and is resistant to this.';
-      else if(m==='iqr') msg='IQR to‘siqlari kvartillarga asoslanadi — anomaliyalarning o‘zi chegarani deyarli siljitmaydi. Qiyshiq taqsimotlarda (to‘lov summalari) k = 1.5 ko‘p «yolg‘on» signal berishi mumkin — k = 3 «ekstremal» anomaliyalarni ajratadi.';
+      else if(m==='iqr') msg='IQR fences are based on quartiles — the anomalies themselves hardly shift the boundary. In skewed distributions (payment amounts) k = 1.5 may give many “false” alerts — k = 3 picks out “extreme” anomalies.';
       else msg='The z-score method assumes the distribution is close to normal. Payments are right-skewed, so small amounts are never flagged.';
       w.querySelector('.a04-msg').textContent=msg;
     }
@@ -860,10 +860,10 @@ print("\nOne-hot:\n", pd.get_dummies(toza["shahar"], prefix="sh", dtype=int).hea
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"Comparing with NULL","task":"<pre class=\"code\">SELECT COUNT(*) FROM talaba WHERE ball = NULL;</pre><p>Jadvalda 2 ta bali NULL talaba bor.</p>","predict":{"q":"Natija?","o":["2","0","Error","The number of all rows"],"a":1},"result":"<code>0</code>","why":"Any comparison with NULL gives NULL (unknown), not true.","more":"To‘g‘risi: <code>WHERE ball IS NULL</code>. pandas’da: <code>df[\"ball\"].isna()</code>."},
-   {"t":"Filling with the median","task":"<pre class=\"code\">import pandas as pd\ns = pd.Series([10, None, 30, 1000])\nprint(s.fillna(s.median()).tolist())</pre>","predict":{"q":"What goes into the empty spot?","o":["30.0","346.67","10.0","0"],"a":0,"e":""},"result":"<code>[10.0, 30.0, 30.0, 1000.0]</code>","why":"Mediana [10, 30, 1000] → 30. O‘rtacha esa 346.67 bo‘lardi — 1000 ta’sirida.","more":"Filling with the median is safer in skewed columns."},
-   {"t":"Min-max and an anomaly","task":"<pre class=\"code\">x = [10, 20, 30, 40, 1000]\n# min-max dan keyin 40 qanday qiymat oladi?</pre>","predict":{"q":"Javob?","o":["≈ 0.03","0.8","1.0","0.04"],"a":0},"result":"<code>(40 − 10) / (1000 − 10) ≈ 0.0303</code>","why":"One large value stretched the range and “squeezed” all the other values toward 0.","more":"First deal with the anomaly or use robust scaling (with the median and IQR: <code>RobustScaler</code>)."},
-   {"t":"drop_duplicates","task":"<pre class=\"code\">import pandas as pd\ndf = pd.DataFrame({\"fio\": [\"Aziz\", \"aziz \", \"Aziz\"]})\nprint(len(df.drop_duplicates()))</pre>","predict":{"q":"How many rows remain?","o":["1","2","3","0"],"a":1},"result":"<code>2</code>","why":"\"aziz \" boshqa satr (kichik harf va bo‘sh joy). Faqat aynan bir xil qatorlar o‘chiriladi.","more":"Avval normallashtiring: <code>df[\"fio\"].str.strip().str.lower()</code>, keyin takrorlarni o‘chiring."}]
+  [{"t":"Comparing with NULL","task":"<pre class=\"code\">SELECT COUNT(*) FROM talaba WHERE ball = NULL;</pre><p>The table has 2 students with a NULL score.</p>","predict":{"q":"Natija?","o":["2","0","Error","The number of all rows"],"a":1},"result":"<code>0</code>","why":"Any comparison with NULL gives NULL (unknown), not true.","more":"Correct: <code>WHERE ball IS NULL</code>. In pandas: <code>df[\"ball\"].isna()</code>."},
+   {"t":"Filling with the median","task":"<pre class=\"code\">import pandas as pd\ns = pd.Series([10, None, 30, 1000])\nprint(s.fillna(s.median()).tolist())</pre>","predict":{"q":"What goes into the empty spot?","o":["30.0","346.67","10.0","0"],"a":0,"e":""},"result":"<code>[10.0, 30.0, 30.0, 1000.0]</code>","why":"The median of [10, 30, 1000] → 30. The mean would be 346.67 — because of the 1000.","more":"Filling with the median is safer in skewed columns."},
+   {"t":"Min-max and an anomaly","task":"<pre class=\"code\">x = [10, 20, 30, 40, 1000]\n# what value does 40 get after min-max?</pre>","predict":{"q":"Answer?","o":["≈ 0.03","0.8","1.0","0.04"],"a":0},"result":"<code>(40 − 10) / (1000 − 10) ≈ 0.0303</code>","why":"One large value stretched the range and “squeezed” all the other values toward 0.","more":"First deal with the anomaly or use robust scaling (with the median and IQR: <code>RobustScaler</code>)."},
+   {"t":"drop_duplicates","task":"<pre class=\"code\">import pandas as pd\ndf = pd.DataFrame({\"fio\": [\"Aziz\", \"aziz \", \"Aziz\"]})\nprint(len(df.drop_duplicates()))</pre>","predict":{"q":"How many rows remain?","o":["1","2","3","0"],"a":1},"result":"<code>2</code>","why":"\"aziz \" is a different string (lowercase and a space). Only exactly identical rows are removed.","more":"Normalize first: <code>df[\"fio\"].str.strip().str.lower()</code>, then remove duplicates."}]
   </script></div>
 </section>
 
@@ -1150,11 +1150,11 @@ print(f"Takrorlar: {takror}, xato ball: {xato}, to‘ldirildi: {toldi}")
     <div><span class="e">:ik-karta:</span><b>Payment systems</b>Errors such as confusing tiyin with soum are caught automatically by IQR and domain rules.</div>
   </div>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"Q1 = 80, Q3 = 100. k = 1.5 da yuqori to‘siq qancha?","o":["130","120","150","115"],"a":0,"e":"IQR = 20; 100 + 1.5·20 = 130."},
+  [{"q":"Q1 = 80, Q3 = 100. What is the upper fence for k = 1.5?","o":["130","120","150","115"],"a":0,"e":"IQR = 20; 100 + 1.5·20 = 130."},
    {"q":"Which statistic is most suitable for filling empties in a salary column?","o":["Mediana","Moderately often","Moda","Maksimum"],"a":0,"e":"Salary is right-skewed; the median is resistant to deviations."},
    {"q":"Why are normalization parameters taken only from the training set?","o":["So that test data does not “leak” into the model","To make the calculation faster","Because the test set is small","sklearn does not allow it otherwise"],"a":0,"e":"Otherwise the model “knows” about the test in advance and the estimate is overly optimistic (data leakage)."},
-   {"q":"If the “city” column (12 values) is one-hot encoded, how many columns result?","o":["12 (or 11, dropping one)","1","2","24"],"a":0,"e":"Har bir qiymat — alohida ustun; chiziqli modellarda multikollinearlikdan qochish uchun bittasi tashlanishi mumkin (drop_first)."},
-   {"q":"What does winsorization do?","o":["Sets values outside the threshold equal to the threshold value","Deletes rows with anomalies","Fills empties with the mean","Takrorlarni o‘chiradi"],"a":0,"e":"The row is kept, but the influence of the extreme value is limited."}]
+   {"q":"If the “city” column (12 values) is one-hot encoded, how many columns result?","o":["12 (or 11, dropping one)","1","2","24"],"a":0,"e":"Each value becomes a separate column; in linear models one of them can be dropped to avoid multicollinearity (drop_first)."},
+   {"q":"What does winsorization do?","o":["Sets values outside the threshold equal to the threshold value","Deletes rows with anomalies","Fills empties with the mean","Removes duplicates"],"a":0,"e":"The row is kept, but the influence of the extreme value is limited."}]
   </script></div>
 </section>
 
@@ -1178,14 +1178,14 @@ print(f"Takrorlar: {takror}, xato ball: {xato}, to‘ldirildi: {toldi}")
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
   ["Payme payments: tiyin/soum mix-up, duplicate transactions, card number formats.",
    "Korzinka customer database: phone formats, city names, empty birth dates.",
-   "Universitet kontingenti: F.I.Sh. registri, fakultet nomlari, 0–100 dan tashqari ballar.",
-   "hh.uz vakansiyalari: maosh «dan-gacha» matnda, valyutalar (so‘m/USD), bo‘sh tajriba.",
+   "University student body: a registry of full names, faculty names, scores outside 0–100.",
+   "hh.uz vacancies: salary written as “from–to” in text, currencies (soum/USD), empty experience.",
    "Tashkent metro: turnstile readings — negative values, sensor-fault zeros, duplicate records.",
    "Uzum Market orders: address formats, delivery time (future dates), duplicate orders.",
    "Polyclinic appointments: age and date-of-birth contradiction, anomalies in pressure values.",
    "Makro warehouse: units of measure (kg/g/pcs), negative balances, product name variants.",
    "Yandex Go trips: GPS jumps (a 1000 km trip), zero price, duplicate trips.",
-   "my.gov.uz arizalari: viloyat nomlari (lotin/kirill), bo‘sh holatlar, muddat anomaliyalari.",
+   "my.gov.uz applications: region names (Latin/Cyrillic), empty statuses, processing-time anomalies.",
    "Weather station: temperature sensor errors (−99), empty hours, units (°C/°F).",
    "Library: ISBN formats, author names, a return date earlier than the issue date."]
   </script></div>
@@ -1419,7 +1419,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Memorize the keyboard shortcuts');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' or ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1530,7 +1530,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

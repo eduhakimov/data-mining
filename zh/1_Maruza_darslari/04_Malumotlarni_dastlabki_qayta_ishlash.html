@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/04_Malumotlarni_dastlabki_qayta_ishlash.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/1_Maruza_darslari/04_Malumotlarni_dastlabki_qayta_ishlash.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/1_Maruza_darslari/04_Malumotlarni_dastlabki_qayta_ishlash.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/1_Maruza_darslari/04_Malumotlarni_dastlabki_qayta_ishlash.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/04_Malumotlarni_dastlabki_qayta_ishlash.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "M04", "kind": "maruza", "num": 4, "prog": "dwdm", "title": "数据预处理", "lead": "矿井里出来的矿石不会直接扔进熔炉：要先去掉石块和泥土，再破碎、分选。数据也一样。从业者常说“项目的大部分时间都花在数据准备上”，这并非没有道理。本课学习清洗原始数据、发现异常、填补空白单元格、编码、归一化、变换和挑选最有用的特征——借助公式、SQL、pandas 和 scikit-learn。", "duration": "2 个学时（80 分钟）", "goals": ["评估数据质量的各项指标（完整性、准确性、一致性、唯一性、时效性），并制定清洗计划", "用 z-score、IQR 和 MAD（修正 z-score）方法检测异常值，并比较它们的优缺点", "区分缺失值机制（MCAR、MAR、MNAR），并选择合适的填补策略", "用 label、ordinal 和 one-hot 方法对类别特征编码", "借助公式和代码应用 min-max、z-score 和稳健归一化", "应用对数变换、离散化和构造新特征的方法", "用 filter、wrapper 和 embedded 方法选择特征"], "plan": ["数据清洗、异常检测", "填充空值、编码、归一化", "转换与特征选择"], "file": "04_Malumotlarni_dastlabki_qayta_ishlash.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M04", "kind": "maruza", "num": 4, "prog": "dwdm", "title": "数据预处理", "lead": "矿井里出来的矿石不会直接扔进熔炉：要先去掉石块和泥土，再破碎、分选。数据也一样。从业者常说“项目的大部分时间都花在数据准备上”，这并非没有道理。本课学习清洗原始数据、发现异常、填补空白单元格、编码、归一化、变换和挑选最有用的特征——借助公式、SQL、pandas 和 scikit-learn。", "duration": "2课时（80分钟）", "goals": ["评估数据质量的各项指标（完整性、准确性、一致性、唯一性、时效性），并制定清洗计划", "用 z-score、IQR 和 MAD（修正 z-score）方法检测异常值，并比较它们的优缺点", "区分缺失值机制（MCAR、MAR、MNAR），并选择合适的填补策略", "用 label、ordinal 和 one-hot 方法对类别特征编码", "借助公式和代码应用 min-max、z-score 和稳健归一化", "应用对数变换、离散化和构造新特征的方法", "用 filter、wrapper 和 embedded 方法选择特征"], "plan": ["数据清洗、异常检测", "填充空值、编码、归一化", "转换与特征选择"], "file": "04_Malumotlarni_dastlabki_qayta_ishlash.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
@@ -651,14 +651,14 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
    {"t":"数据清洗（data cleaning）","d":"发现并纠正错误、重复、不一致和不完整记录的过程。"},
-   {"t":"Anomaliya (outlier)","d":"Boshqa kuzatuvlardan keskin farq qiladigan qiymat. U xato ham (yosh = 218), haqiqiy noyob hodisa ham (firibgarlik) bo‘lishi mumkin."},
-   {"t":"Z-score","d":"z = (x − x̄) / s. Qiymat o‘rtachadan necha standart og‘ish uzoqda. Odatda |z| &gt; 3 — anomaliya."},
-   {"t":"IQR qoidasi","d":"IQR = Q3 − Q1. [Q1 − 1,5·IQR; Q3 + 1,5·IQR] oralig‘idan tashqaridagi qiymatlar — shubhali (Tukey qoidasi)."},
+   {"t":"Anomaliya (outlier)","d":"与其他观测值差异极大的值。它可能是错误（年龄 = 218），也可能是真实的罕见事件（欺诈）。"},
+   {"t":"Z-score","d":"z = (x − x̄) / s。表示数值偏离均值多少个标准差。通常 |z| &gt; 3 视为异常。"},
+   {"t":"IQR 规则","d":"IQR = Q3 − Q1。落在区间 [Q1 − 1.5·IQR; Q3 + 1.5·IQR] 之外的值是可疑值（Tukey 法则）。"},
    {"t":"Imputatsiya (imputation)","d":"用估计值填补空（缺失）值：平均值、中位数、众数、前一个值、模型。"},
-   {"t":"One-hot kodlash","d":"Kategoriyali belgining har bir qiymati uchun alohida 0/1 ustun yaratish: shahar=Andijon → [1,0,0]."},
-   {"t":"Min-max normalizatsiya","d":"x′ = (x − min) / (max − min) — qiymatlarni [0; 1] oralig‘iga keltiradi."},
-   {"t":"标准化（z-score scaling）","d":"x′ = (x − x̄) / s — o‘rtachasi 0, standart og‘ishi 1 bo‘lgan shkala."},
-   {"t":"Diskretlash (binning)","d":"把连续值划分为区间：年龄 → “18–24”“25–34”……按等宽或等频划分。"},
+   {"t":"One-hot 编码","d":"为类别特征的每个取值建立单独的 0/1 列：城市=安集延 → [1,0,0]。"},
+   {"t":"Min-max normalizatsiya","d":"x′ = (x − min) / (max − min)——把数值缩放到区间 [0; 1]。"},
+   {"t":"标准化（z-score scaling）","d":"x′ = (x − x̄) / s——均值为 0、标准差为 1 的尺度。"},
+   {"t":"离散化（分箱）","d":"把连续值划分为区间：年龄 → “18–24”“25–34”……按等宽或等频划分。"},
    {"t":"特征选择（feature selection）","d":"保留对模型最有用的特征，去掉无用和重复的特征：filter、wrapper、embedded 方法。"}
   ]
   </script></div>
@@ -673,7 +673,7 @@ code{color:var(--accent)}
     <tr><td>完整性（completeness）</td><td>有空单元格吗？</td><td>缺少客户电话</td><td><code>COUNT(*) − COUNT(tel)</code>、<code>df.isna().sum()</code></td></tr>
     <tr><td>唯一性（uniqueness）</td><td>有重复记录吗？</td><td>同一订单出现两次</td><td><code>GROUP BY … HAVING COUNT(*)&gt;1</code>、<code>df.duplicated()</code></td></tr>
     <tr><td>有效性（validity）</td><td>数值在允许的范围内吗？</td><td>年龄 = 218，金额 &lt; 0</td><td><code>WHERE yosh NOT BETWEEN 16 AND 80</code></td></tr>
-    <tr><td>Izchillik (consistency)</td><td>同一事物的写法一致吗？</td><td>“Andijon” / “Andijan” / “Андижан”</td><td><code>SELECT DISTINCT shahar</code>，与词典对照</td></tr>
+    <tr><td>一致性（consistency）</td><td>同一事物的写法一致吗？</td><td>“Andijon” / “Andijan” / “Андижан”</td><td><code>SELECT DISTINCT shahar</code>，与词典对照</td></tr>
     <tr><td>准确性（accuracy）</td><td>与事实相符吗？</td><td>地址过时，价格录入错误</td><td>与可靠来源对照</td></tr>
     <tr><td>时效性（timeliness）</td><td>数据是新的吗？</td><td>汇率是 3 天前的</td><td><code>MAX(yangilangan_vaqt)</code></td></tr>
   </tbody></table></div>
@@ -776,13 +776,13 @@ ORDER BY toza;
       for(var t=0;t<=4;t++){var v=Math.round(mx*t/4);h+='<text x="'+X(v)+'" y="140" fill="'+tx+'" font-size="11" text-anchor="middle" font-family="JetBrains Mono, monospace">'+v+'</text>';}
       var jit=[0,-14,10,-6,14,-10,6,-18,18,-2];
       data.forEach(function(x,i){var bad=r.flag[i];
-        h+='<circle cx="'+X(x)+'" cy="'+(75+jit[i%10])+'" r="'+(bad?7:5)+'" fill="'+(bad?'#FB7185':acc)+'" fill-opacity="'+(bad?1:.8)+'"'+(bad?' stroke="#fff" stroke-width="1.5"':'')+'><title>'+x+' ming so‘m</title></circle>';});
-      h+='<text x="30" y="160" fill="'+tx+'" font-size="11" font-family="Work Sans, sans-serif">ming so‘m · yashil zona — «normal» oraliq</text>';
+        h+='<circle cx="'+X(x)+'" cy="'+(75+jit[i%10])+'" r="'+(bad?7:5)+'" fill="'+(bad?'#FB7185':acc)+'" fill-opacity="'+(bad?1:.8)+'"'+(bad?' stroke="#fff" stroke-width="1.5"':'')+'><title>'+x+' 千苏姆</title></circle>';});
+      h+='<text x="30" y="160" fill="'+tx+'" font-size="11" font-family="Work Sans, sans-serif">千苏姆 · 绿色区域为“正常”区间</text>';
       svg.innerHTML=h;
       var nb=r.flag.filter(Boolean).length, bad=data.filter(function(_,i){return r.flag[i];});
       w.querySelector('.m04-c').textContent=r.c; w.querySelector('.m04-s').textContent=r.s;
       w.querySelector('.m04-b').textContent='['+f(r.lo)+'; '+f(r.hi)+']'; w.querySelector('.m04-n').textContent=nb+' ta';
-      var msg='Belgilangan: '+(bad.length?bad.join(', '):'yo‘q')+'.';
+      var msg='已标记： '+(bad.length?bad.join(', '):'否')+'.';
       if(m==='z'&&data.indexOf(9000)>=0&&data.indexOf(560)>=0&&r.flag[data.indexOf(560)]===false) msg+=' <b>掩蔽效应：</b>9 000 把平均值和标准差拉得太高，以致 560 现在看起来“正常”了！试试换成 IQR 或 MAD。';
       else if(m==='mad') msg+=' MAD 基于中位数计算——即使加入大异常值，边界也几乎不变。';
       else if(m==='iqr') msg+=' IQR 基于四分位数——两端的值不会产生影响。经典系数是 1.5。';
@@ -834,7 +834,7 @@ print("\n", df.to_string(index=False))
   [{"s":"任何异常值都应该立即删除。","a":false,"e":"异常值可能是真实的罕见事件（欺诈、VIP 客户）。先标记，再依据领域规则决定。"},
    {"s":"在 z-score 方法中，特别大的异常值可能会“掩盖”其他异常值。","a":true,"e":"掩蔽效应：平均值和标准差变大，边界变宽。"},
    {"s":"MAD 方法基于中位数，因此比 z-score 更稳健。","a":true,"e":"中位数和 MAD 几乎不受两端数值的影响。"},
-   {"s":"合并“Andijon”和“Andijan”——解决唯一性（uniqueness）问题。","a":false,"e":"这是<b>一致性</b>（consistency）问题。唯一性针对的是重复记录。"}]
+   {"s":"合并“Andijon”和“Andijan”——解决唯一性（uniqueness）问题。","a":false,"e":"这是<b>一致性</b>（consistency）。唯一性关注的是重复记录。"}]
   </script></div>
 </section>
 
@@ -921,7 +921,7 @@ print(df.to_string(index=False))
     </style>
     <h4 style="margin-top:0">:ik-olcham: 归一化计算器</h4>
     <p style="margin-top:0;font-size:.9rem">用逗号输入数值（例如月收入，单位：千苏姆）。加入一个特别大的值，比较 min-max 和 robust 两列。</p>
-    <textarea rows="2" aria-label="qiymatlar">3200, 4100, 2800, 5000, 3900, 4500, 3600</textarea>
+    <textarea rows="2" aria-label="数值">3200, 4100, 2800, 5000, 3900, 4500, 3600</textarea>
     <div class="table-wrap"><table><thead><tr><th>x</th><th>min-max</th><th>z-score</th><th>robust</th></tr></thead><tbody></tbody></table></div>
     <div class="m04-bars"></div>
   </div>
@@ -1195,16 +1195,16 @@ print("Anomaliyalar:", " ".join(f"{x:g}" for x in anom) if anom else "yo‘q")
 <section class="sec" data-toc="总测验" data-sub="考核">
   <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 4 结业测试"><script type="application/json">
-  [{"q":"“Andijon”“Andijan”和“Андижан”这些写法的问题属于哪个质量指标？","o":["Izchillik (consistency)","Yagonalik","To‘liqlik","Dolzarblik"],"a":0,"e":"同一事物写法不同——一致性。"},
+  [{"q":"“Andijon”“Andijan”和“Андижан”这些写法的问题属于哪个质量指标？","o":["一致性（consistency）","Yagonalik","完整性","时效性"],"a":0,"e":"同一事物写法不同——一致性。"},
    {"q":"z-score 方法的主要弱点是什么？","o":["平均值和 std 会被异常值本身带偏（masking）","只适用于类别数据","需要中位数","计算开销非常大"],"a":0,"e":"大的异常值会拉大 s，从而掩盖其他异常值。"},
-   {"q":"IQR 规则中的上界如何计算？","o":["Q3 + 1,5·IQR","Q1 + 1,5·IQR","x̄ + 3s","med + MAD"],"a":0,"e":"Tukey qoidasi."},
-   {"q":"高负债客户不填写债务金额。这属于哪种机制？","o":["MNAR","MCAR","MAR","Bo‘shliq yo‘q"],"a":0,"e":"缺失取决于数值本身——非随机。"},
+   {"q":"IQR 规则中的上界如何计算？","o":["Q3 + 1,5·IQR","Q1 + 1,5·IQR","x̄ + 3s","med + MAD"],"a":0,"e":"Tukey 准则。"},
+   {"q":"高负债客户不填写债务金额。这属于哪种机制？","o":["MNAR","MCAR","MAR","没有缺失"],"a":0,"e":"缺失取决于数值本身——非随机。"},
    {"q":"对“城市”这类无序类别，为线性模型怎样编码才正确？","o":["One-hot","Ordinal","Label (0, 1, 2)","Min-max"],"a":0,"e":"可避免虚假的顺序。"},
-   {"q":"min-max 归一化的结果（在训练数据上）落在哪个区间？","o":["[0; 1]","[−1; 1]","o‘rtacha 0, std 1","[0; 100]"],"a":0,"e":"(x − min)/(max − min)."},
-   {"q":"归一化参数应从哪些数据中计算？","o":["只从训练部分","Butun ma’lumotdan","只从测试部分","每个部分分别计算"],"a":0,"e":"否则就是 data leakage。"},
+   {"q":"min-max 归一化的结果（在训练数据上）落在哪个区间？","o":["[0; 1]","[−1; 1]","均值 0，标准差 1","[0; 100]"],"a":0,"e":"(x − min)/(max − min)."},
+   {"q":"归一化参数应从哪些数据中计算？","o":["只从训练部分","基于全部数据","只从测试部分","每个部分分别计算"],"a":0,"e":"否则就是 data leakage。"},
    {"q":"要把付款金额的右偏分布拉平，应使用哪种变换？","o":["log(1 + x)","x²","1 − x","sign(x)"],"a":0,"e":"Log 会压缩大数值。"},
    {"q":"按模型质量评估并选出特征集合，这是哪种方法？","o":["Wrapper","Filter","Embedded","Binning"],"a":0,"e":"例如 RFE 或前向选择。"},
-   {"q":"对方差为 0 的特征（所有记录取值相同）应如何处理？","o":["删除——它不提供任何信息","Normalizatsiya qilinadi","One-hot qilinadi","给予双倍权重"],"a":0,"e":"VarianceThreshold 会把它丢掉。"}]
+   {"q":"对方差为 0 的特征（所有记录取值相同）应如何处理？","o":["删除——它不提供任何信息","进行归一化","进行独热编码","给予双倍权重"],"a":0,"e":"VarianceThreshold 会把它丢掉。"}]
   </script></div>
 </section>
 
@@ -1234,7 +1234,7 @@ print("Anomaliyalar:", " ".join(f"{x:g}" for x in anom) if anom else "yo‘q")
     <li>填补缺失值，对类别编码，应用两种归一化，并说明它们的差别。</li>
   </ol>
   <div class="w-variant" data-title="个人任务：数据集"><script type="application/json">
-  ["Uzum Market 订单：城市、类别、金额、送达天数。","Humo 卡付款：时间、MCC 类别、金额、城市。","学生成绩排名：小组、出勤、期中和期末分数。","hh.uz vakansiyalari: lavozim, shahar, maosh (dan–gacha), tajriba talabi.","Korzinka 小票：门店、商品、数量、价格、折扣。","塔什干地铁：站点、小时、乘客数、传感器状态。","房地产广告（OLX）：区、面积、房间数、价格。","my.gov.uz murojaatlari: xizmat turi, viloyat, ko‘rib chiqish muddati, holat.","气象传感器：温度、湿度、气压、时间。","移动运营商用户：资费、月流量、通话分钟数。","医院就诊：年龄、性别、科室、等待时间（匿名）。","出租车行程：距离、时长、价格、评分。"]
+  ["Uzum Market 订单：城市、类别、金额、送达天数。","Humo 卡付款：时间、MCC 类别、金额、城市。","学生成绩排名：小组、出勤、期中和期末分数。","hh.uz 职位：岗位、城市、薪资（从–到）、经验要求。","Korzinka 小票：门店、商品、数量、价格、折扣。","塔什干地铁：站点、小时、乘客数、传感器状态。","房地产广告（OLX）：区、面积、房间数、价格。","my.gov.uz 申请：服务类型、州、办理时长、状态。","气象传感器：温度、湿度、气压、时间。","移动运营商用户：资费、月流量、通话分钟数。","医院就诊：年龄、性别、科室、等待时间（匿名）。","出租车行程：距离、时长、价格、评分。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1432,7 +1432,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1446,7 +1446,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1578,7 +1578,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

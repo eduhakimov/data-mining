@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/21_Data_Warehousing_va_Data_Mining_asosida_intellektual_tahlil_l.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/21_Data_Warehousing_va_Data_Mining_asosida_intellektual_tahlil_l.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/21_Data_Warehousing_va_Data_Mining_asosida_intellektual_tahlil_l.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/21_Data_Warehousing_va_Data_Mining_asosida_intellektual_tahlil_l.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/21_Data_Warehousing_va_Data_Mining_asosida_intellektual_tahlil_l.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A21", "kind": "amaliy", "num": 21, "prog": "dwdm", "title": "基于Data Warehousing和Data Mining开发智能分析项目", "lead": "最后一次实践课：把你在整门课程中学到的知识汇成一个<b>全周期项目</b>：业务问题 → 数据源 → staging 和 ETL（清洗、代理键、SCD 2）→ 星型模式数据仓库 → OLAP 查询（ROLLUP）→ 数据挖掘（RFM 细分、关联规则、聚类/分类）→ 仪表板和报告。所有步骤按 CRISP-DM 规划，在浏览器中用 SQL 和 Python 完成。", "duration": "2 个学时（80 分钟）", "goals": ["按照 CRISP-DM 各阶段规划并记录一个数据挖掘项目", "用代理键从暂存（staging）表加载维度表和事实表（INSERT…SELECT）", "在 ETL 中应用数据质量规则（重复、NULL、错误值）并生成报告", "更新缓慢变化维（SCD Type 2）", "在数据仓库中用 UNION ALL 计算 ROLLUP 式的小计和总计", "用 SQL 窗口函数（NTILE）完成 RFM 分层", "用 Python 挖掘关联规则（support、confidence、lift），并把结果转化为业务语言"], "plan": ["基于Data Warehousing和Data Mining开发智能分析项目"], "file": "21_Data_Warehousing_va_Data_Mining_asosida_intellektual_tahlil_l.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A21", "kind": "amaliy", "num": 21, "prog": "dwdm", "title": "基于Data Warehousing和Data Mining开发智能分析项目", "lead": "最后一次实践课：把你在整门课程中学到的知识汇成一个<b>全周期项目</b>：业务问题 → 数据源 → staging 和 ETL（清洗、代理键、SCD 2）→ 星型模式数据仓库 → OLAP 查询（ROLLUP）→ 数据挖掘（RFM 细分、关联规则、聚类/分类）→ 仪表板和报告。所有步骤按 CRISP-DM 规划，在浏览器中用 SQL 和 Python 完成。", "duration": "2课时（80分钟）", "goals": ["按照 CRISP-DM 各阶段规划并记录一个数据挖掘项目", "用代理键从暂存（staging）表加载维度表和事实表（INSERT…SELECT）", "在 ETL 中应用数据质量规则（重复、NULL、错误值）并生成报告", "更新缓慢变化维（SCD Type 2）", "在数据仓库中用 UNION ALL 计算 ROLLUP 式的小计和总计", "用 SQL 窗口函数（NTILE）完成 RFM 分层", "用 Python 挖掘关联规则（support、confidence、lift），并把结果转化为业务语言"], "plan": ["基于Data Warehousing和Data Mining开发智能分析项目"], "file": "21_Data_Warehousing_va_Data_Mining_asosida_intellektual_tahlil_l.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"CRISP-DM","d":"数据挖掘项目的标准是：理解业务 → 理解数据 → 准备 → 建模 → 评估 → 实施.步骤是重复的 （代）."},
-   {"t":"Staging area","d":"它是一个中间层，可以容纳来自源的原始数据. 在这里进行清理和转换，而不会影响工作系统."},
-   {"t":"Surrogat kalit","d":"Ombor o‘zi beradigan sun’iy butun son kalit (mijoz_key). Manba kalitlari o‘zgarsa yoki to‘qnashsa ham ombor barqaror qoladi; SCD uchun zarur."},
-   {"t":"SCD Type 2","d":"Sekin o‘zgaruvchan o‘lcham: atribut o‘zgarganda eski yozuv yopiladi (amal_oxiri, joriy = 0) va yangi versiya qo‘shiladi — tarix saqlanadi."},
-   {"t":"ROLLUP","d":"在分组层次上，中间和总和为：地区 × 月 → 区域总 → 总.在SQLite中以UNION ALL进行模拟."},
-   {"t":"RFM tahlili","d":"根据Recency （自最后一次购买以来的日期），Frequency （购买次数） 和Monetary （金额） 的评估来细分客户."},
-   {"t":"Lift","d":"<code>lift(A→B) = confidence(A→B) / support(B)</code>. 1 dan katta — A va B birga tasodifdan ko‘ra ko‘proq uchraydi."},
-   {"t":"数据质量 （data quality）","d":"完整性，单一性 （无重复），准确性 （适合范围），连续性 （格式），及时性. 在ETL中，规则可被检查."}
+   {"t":"CRISP-DM","d":"数据挖掘项目的标准流程：业务理解 → 数据理解 → 数据准备 → 建模 → 评估 → 部署。各阶段是迭代的。"},
+   {"t":"Staging area","d":"临时存放来自各数据源原始数据的中间层。清洗和转换在这里进行，不触及业务系统。"},
+   {"t":"Surrogat kalit","d":"由数据仓库自己分配的人工整数键（mijoz_key）。即使源系统的键发生变化或冲突，仓库仍保持稳定；SCD 必须用到它。"},
+   {"t":"SCD Type 2","d":"缓慢变化维：属性变化时关闭旧记录（amal_oxiri、joriy = 0）并添加新版本——历史得以保留。"},
+   {"t":"ROLLUP","d":"按分组层次给出小计和总计：州 × 月 → 州合计 → 总计。SQLite 中用 UNION ALL 模拟。"},
+   {"t":"RFM 分析","d":"按 Recency（距上次购买天数）、Frequency（购买次数）、Monetary（金额）给客户评分并细分。"},
+   {"t":"Lift","d":"<code>lift(A→B) = confidence(A→B) / support(B)</code>。大于 1 表示 A 和 B 同时出现的频率高于随机情况。"},
+   {"t":"数据质量（data quality）","d":"完整性、唯一性（无重复）、准确性（在合理范围内）、一致性（格式）、及时性。在 ETL 中按规则检查。"}
   ]
   </script></div>
 </section>
@@ -692,7 +692,7 @@ code{color:var(--accent)}
     <tr><td>6. 部署</td><td>结果交付给谁、如何交付？</td><td>仪表盘、自动更新、演示汇报</td></tr>
   </tbody></table></div>
   <div class="w-order" data-title="还原 ETL 的顺序" data-desc="每晚向数据仓库加载的正确顺序是什么？"><script type="application/json">
-  ["从源中加载原始数据到阶段表 （Extract）","质量检查：重复，NULL，排除不正确的值","更新测量表 （新客户，SCD 2版本）","使用替代密钥写入事实表","重计算数据行列总量","更新仪表板缓存并创建上传日志"]
+  ["把源系统的原始数据装载到 staging 表（Extract）","质量检查：分离重复项、NULL 和无效值","更新维度表（新客户、SCD 2 版本）","用代理键写入事实表","重新计算数据集市的聚合","刷新仪表板缓存并写入装载日志"]
   </script></div>
 </section>
 
@@ -801,7 +801,7 @@ SELECT (SELECT COUNT(*) FROM stg_savdo) AS stagingda,
     var w=document.getElementById('a21-pl'); if(!w) return;
     function q(s){return w.querySelector(s);}
     var NS='http://www.w3.org/2000/svg', svg=q('svg'), busy=false;
-    var ST=[['Manbalar','#4FD1C5'],['Staging','#F5B83D'],['Sifat','#FB7185'],['Ombor','#F5B83D'],['Mart','#A78BFA'],['Dashboard','#34D399']];
+    var ST=[['数据来源','#4FD1C5'],['Staging','#F5B83D'],['质量','#FB7185'],['Ombor','#F5B83D'],['Mart','#A78BFA'],['Dashboard','#34D399']];
     var MIJ=['Aziz','Malika','Bek','Dilnoza','Sardor','Zarina','Olim','Nodira','Jasur','Kamola','Umid','Laylo'];
     function gen(){
       var seed=21; function r(){seed=(seed*16807)%2147483647;return seed/2147483647;}
@@ -822,7 +822,7 @@ SELECT (SELECT COUNT(*) FROM stg_savdo) AS stagingda,
         svg.appendChild(el('rect',{x:x,y:30,width:105,height:80,rx:10,fill:on?'rgba(245,184,61,.14)':'rgba(255,255,255,.04)',stroke:on?s[1]:'rgba(255,255,255,.2)','stroke-width':on?2:1}));
         svg.appendChild(el('text',{x:x+52,y:55,'text-anchor':'middle',fill:s[1]},s[0]));
         svg.appendChild(el('text',{x:x+52,y:85,'text-anchor':'middle',style:'font-size:18px;fill:#F4EEE2'},cnt&&cnt[i]!==undefined&&act>=i?cnt[i]:'·'));
-        svg.appendChild(el('text',{x:x+52,y:102,'text-anchor':'middle'},i===0||i===1||i===3?'qator':(i===2?'rad etildi':(i===4?'mijoz':'mln so‘m'))));
+        svg.appendChild(el('text',{x:x+52,y:102,'text-anchor':'middle'},i===0||i===1||i===3?'qator':(i===2?'已拒绝':(i===4?'mijoz':'百万苏姆'))));
       });
     }
     function fmt(x){return (x/1000).toFixed(2);}
@@ -839,17 +839,17 @@ SELECT (SELECT COUNT(*) FROM stg_savdo) AS stagingda,
         seen[r.id]=1; keep.push(r);
       });
       var truth=0; G.D.forEach(function(r){truth+=r.s;});
-      var tot=0, mj={}; keep.forEach(function(r){tot+=r.s; mj[r.m===null?'(bo‘sh)':r.m]=1;});
+      var tot=0, mj={}; keep.forEach(function(r){tot+=r.s; mj[r.m===null?'（空）':r.m]=1;});
       var nrej=rej.dub+rej.nul+rej.neg+rej.out, cnt=[rows.length,rows.length,nrej,keep.length,Object.keys(mj).length,fmt(tot)];
-      log.push('Manbalardan: '+rows.length+' qator (toza: 60).');
-      log.push('被拒绝的 副本： '+rej.dub+', bo‘sh mijoz: '+rej.nul+', narx ≤ 0: '+rej.neg+', ulkan summa: '+rej.out+'.');
-      var leak=[]; ['dub','nul','neg','out'].forEach(function(k){ if(on[k]&&!rule[k]) leak.push({dub:'副本计算了收入的两倍',nul:'（空） 客户进入了分段',neg:'负价格降低了收入',out:'错误输入的巨额资金大大增加了收入'}[k]); });
-      log.push(leak.length?'存储问题： '+leak.join('; ')+'.':'所有已启动的问题都在 ETL 中被捕获.');
+      log.push('来自源系统： '+rows.length+' 行（干净数据：60）。');
+      log.push('已拒绝——重复项： '+rej.dub+'，客户为空： '+rej.nul+', narx ≤ 0: '+rej.neg+'，巨额金额： '+rej.out+'.');
+      var leak=[]; ['dub','nul','neg','out'].forEach(function(k){ if(on[k]&&!rule[k]) leak.push({dub:'重复记录使营收被计算两次',nul:'“(bo‘sh)”客户进入了细分群体',neg:'负价格使营收减少',out:'录入错误的巨额数字使营收大幅虚高'}[k]); });
+      log.push(leak.length?'渗入数据仓库的问题： '+leak.join('; ')+'.':'所有已启用的问题都在 ETL 中被拦截。');
       var st=0; draw(cnt,-1);
       (function nx(){ draw(cnt,st); st++; if(st<ST.length) setTimeout(nx,420); else {
         busy=false; q('.a21-t1').textContent=fmt(truth)+' mln'; q('.a21-t2').textContent=fmt(tot)+' mln';
         var e=100*(tot-truth)/truth; q('.a21-t3').textContent=(e>=0?'+':'')+e.toFixed(1)+'%'; q('.a21-t3').style.color=Math.abs(e)<0.05?'var(--ok)':'var(--bad)';
-        q('.a21-t4').textContent=Object.keys(mj).length+(mj['(bo‘sh)']?' (bo‘sh ham!)':''); q('.a21-log').textContent=log.join('\n'); } })();
+        q('.a21-t4').textContent=Object.keys(mj).length+(mj['（空）']?' （还是空的！）':''); q('.a21-log').textContent=log.join('\n'); } })();
     }
     q('.a21-run').addEventListener('click',run);
     q('.a21-all').addEventListener('click',function(){[].forEach.call(w.querySelectorAll('.a21-r'),function(c){c.checked=false;}); run();});
@@ -910,10 +910,10 @@ for k in range(3):
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"简单的 UPDATE 和历史记录","task":"<p>SCD 2 o‘rniga <code>UPDATE dim_mijoz SET viloyat='Toshkent' WHERE mijoz_id=101</code> qilindi. Aziz’ning 2025-yildagi xaridlari dashboardda qaysi viloyatda ko‘rinadi?</p>","predict":{"q":"Javob?","o":["Toshkent","Andijon","ikkalasida","hech qayerda"],"a":0},"result":"Toshkent","why":"Fakt mijoz_key orqali o‘lchovga bog‘langan; kalit o‘zgarmadi, atribut esa ustiga yozildi.","more":"这种 SCD Type 1 历史对于不需要的属性 （如名称错误纠正） 是理想的."},
-   {"t":"ROLLUP qatorlari","task":"<p>我们有3个月和3个地区，每个组合都有销售额. 区域×月+区域总和+总共是多少行？</p>","predict":{"q":"Javob?","o":["13","9","12","16"],"a":0},"result":"9 + 3 + 1 = 13","why":"每个层次都会增加一个排行.","more":"CUBE esa oy bo‘yicha jamilarni ham qo‘shardi: 9 + 3 + 3 + 1 = 16."},
-   {"t":"NTILE","task":"<p>7 ta mijozga <code>NTILE(3) OVER (ORDER BY m)</code> qo‘llandi. Guruhlardagi mijozlar soni?</p>","predict":{"q":"Javob?","o":["3, 2, 2","2, 2, 3","3, 3, 1","2, 3, 2"],"a":0},"result":"3, 2, 2","why":"Qoldiq birinchi guruhlarga bittadan qo‘shiladi: 7 = 3·2 + 1.","more":"如果值相同，请为 ORDER BY 添加一个额外的关键 （客户端），以获得决定性的结果."},
-   {"t":"Lift","task":"<p>support(non, sut) = 0.3, support(non) = 0.6, support(sut) = 0.5. lift(non → sut) = ?</p>","predict":{"q":"Javob?","o":["1.0","0.5","2.0","0.6"],"a":0},"result":"confidence = 0.3/0.6 = 0.5; lift = 0.5/0.5 = 1.0","why":"lift = 1 — non va sut bir-biriga bog‘liq emas (mustaqil).","more":"这一规则对于交叉销售来说是无效的，即使支持率很高."}]
+  [{"t":"普通 UPDATE 与历史记录","task":"<p>没有使用 SCD 2，而是执行了 <code>UPDATE dim_mijoz SET viloyat='Toshkent' WHERE mijoz_id=101</code>。Aziz 在 2025 年的购买记录在仪表板上会显示在哪个州？</p>","predict":{"q":"答案是？","o":["塔什干","Andijon","ikkalasida","任何地方都没有"],"a":0},"result":"塔什干","why":"事实表通过 mijoz_key 关联维度；键没有变，而属性被覆盖了。","more":"这是 SCD Type 1——适用于无需保留历史的属性（例如更正姓名拼写错误）。"},
+   {"t":"ROLLUP 行","task":"<p>有 3 个州和 3 个月，每种组合都有销售。州×月 + 州合计 + 总计一共有多少行？</p>","predict":{"q":"答案是？","o":["13","9","12","16"],"a":0},"result":"9 + 3 + 1 = 13","why":"层次结构的每一级都会增加自己的行。","more":"而 CUBE 还会加上按月的合计：9 + 3 + 3 + 1 = 16。"},
+   {"t":"NTILE","task":"<p>对 7 位客户应用了 <code>NTILE(3) OVER (ORDER BY m)</code>。各组有多少客户？</p>","predict":{"q":"答案是？","o":["3, 2, 2","2, 2, 3","3, 3, 1","2, 3, 2"],"a":0},"result":"3, 2, 2","why":"余数逐个分给前面的组：7 = 3·2 + 1。","more":"如果有相同的值，请在 ORDER BY 中增加一个排序键（mijoz），以保证结果确定。"},
+   {"t":"Lift","task":"<p>support(non, sut) = 0.3, support(non) = 0.6, support(sut) = 0.5. lift(non → sut) = ?</p>","predict":{"q":"答案是？","o":["1.0","0.5","2.0","0.6"],"a":0},"result":"confidence = 0.3/0.6 = 0.5; lift = 0.5/0.5 = 1.0","why":"lift = 1——面包和牛奶彼此无关（相互独立）。","more":"这样的规则即使 support 很高，对交叉销售也没有用。"}]
   </script></div>
 </section>
 
@@ -1225,11 +1225,11 @@ WHERE o_rin = 1;
     <div><span class="e">:ik-bino:</span><b>公共部门</b>办事申请数据仓库和仪表板——监控服务办理时限。</div>
   </div>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"CRISP-DM 的第一个阶段是什么？","o":["Biznesni tushunish","Modellashtirish","Ma’lumotni tozalash","Joriy etish"],"a":0,"e":"首先，我们需要确定问题和成功标准."},
-   {"q":"在写入事实时，什么会被保存为源名？","o":["测量器的替代密钥","源的初级密钥","Matnli nom","Hech narsa"],"a":0,"e":"替代密钥对于仓库稳定性和SCD来说是非常重要的."},
-   {"q":"在 SCD Type 2 中，当属性发生变化时会发生什么？","o":["关闭旧记录，添加新版本","删除旧记录","标记属性","重新创建事实表"],"a":0,"e":"历史保存过去的事实依赖于旧版本."},
-   {"q":"在RFC中，R是什么意思？","o":["自上次购买以来的时间","Xaridlar soni","Daromad","Reyting"],"a":0,"e":"Recency — yaqinlik; F — chastota, M — pul."},
-   {"q":"在 ETL 中，我们应该如何处理被拒绝的行？","o":["记录到错误日志并显示在质量报告中","Indamay o‘chirish","仍然写入存储","返回原始文件"],"a":0,"e":"透明度：数据所有者可以看到问题，并对其进行更正."}]
+  [{"q":"CRISP-DM 的第一个阶段是什么？","o":["理解业务","Modellashtirish","清洗数据","部署"],"a":0,"e":"首先要明确问题和成功标准。"},
+   {"q":"写入事实表时，用什么代替源系统中的名称？","o":["维度的代理键","源系统的主键","文本名称","什么都没有"],"a":0,"e":"代理键是保证仓库稳定和实现 SCD 所必需的。"},
+   {"q":"在 SCD Type 2 中，属性变化时怎么处理？","o":["关闭旧记录，添加新版本","删除旧记录","直接覆盖属性","重新创建事实表"],"a":0,"e":"历史得以保留——过去的事实仍关联旧版本。"},
+   {"q":"RFM 中的 R 表示什么？","o":["距上次购买经过的时间","购买次数","Daromad","排名"],"a":0,"e":"R 是 Recency（新近度），F 是频率，M 是金额。"},
+   {"q":"对 ETL 中被拒绝的行，正确的处理方式是什么？","o":["写入错误日志并在质量报告中展示","悄悄删除","照样写入数据仓库","写回源系统"],"a":0,"e":"透明性：数据所有者可以看到问题并在源头修正。"}]
   </script></div>
 </section>
 
@@ -1252,18 +1252,18 @@ WHERE o_rin = 1;
   <p>课程大纲中的自主学习题目：<b>“使用现代数据仓库与数据挖掘软件工具（Oracle、Microsoft SSAS、IBM InfoSphere 等）开发软件产品”</b>（4 学时）。</p>
   <p>按你的题目完成<b>期末项目</b>，并遵循今天各阶段的模板。主要原型用 SQLite + Python 构建，然后把其中一部分在工业级工具中复现并比较：例如数据仓库用 PostgreSQL 或 Oracle XE，多维数据集用 Microsoft SSAS（或 Power BI 语义模型），ETL 用 IBM InfoSphere DataStage、SSIS 或 Apache Airflow，挖掘用 KNIME 或 RapidMiner。在报告中从功能、价格（许可证）、学习难度和运行速度几方面比较这些工具。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["Onlayn do‘kon (Uzum uslubida): savdo ombori, RFM segmentatsiya va kross-sotuv qoidalari; SSAS yoki Power BI kubi.",
-   "Supermarketlar tarmog‘i (Korzinka uslubida): filiallar ombori, savat tahlili va 14 kunlik prognoz; Oracle XE ombori.",
-   "To‘lov tizimi (Payme uslubida): tranzaksiyalar ombori, anomaliya detektori va real vaqt dashboardi; Airflow ETL.",
-   "Universitet: talabalar baholari ombori (SCD 2: guruh o‘zgarishi), «xavf guruhi» klassifikatori; KNIME workflow.",
-   "Toshkent metrosi: yo‘lovchilar oqimi ombori, soatlik prognoz va bekatlar graf tahlili; PostgreSQL + Superset.",
-   "Telekom operatori: abonentlar ombori, churn modeli va tarif segmentlari; RapidMiner bilan solishtirma.",
-   "Shifoxona: qabul va tashxislar ombori (anonimlashtirilgan), mavsumiy yuklama prognozi; Power BI dashboard.",
-   "hh.uz uslubidagi vakansiyalar ombori: ko‘nikmalar assotsiatsiyasi, maosh klasterlari; IBM InfoSphere yoki SSIS ETL.",
-   "my.gov.uz murojaatlari: xizmatlar ombori, bajarilish muddatini bashorat qilish va hududlar dashboardi.",
-   "Avtosalon: sotuv ombori, narx segmentlari (K-means) va oylik prognoz; SSAS kubi bilan drill-down.",
-   "咖啡馆和餐厅网络：订单存储，菜单组合 （Apriori） 和每小时的加载热图.",
-   "Aqlli energetika: hisoblagichlar ombori, iste’mol klasterlari va o‘g‘irlik anomaliyalari; Oracle + Python mining."]
+  ["网上商店（Uzum 风格）：销售数据仓库、RFM 细分和交叉销售规则；SSAS 或 Power BI 多维数据集。",
+   "连锁超市（Korzinka 风格）：门店数据仓库、购物篮分析和 14 天预测；Oracle XE 仓库。",
+   "支付系统（Payme 风格）：交易数据仓库、异常检测器和实时仪表板；Airflow ETL。",
+   "大学：学生成绩数据仓库（SCD 2：班级变动）、“风险群体”分类器；KNIME 工作流。",
+   "塔什干地铁：客流数据仓库、逐小时预测和车站图分析；PostgreSQL + Superset。",
+   "电信运营商：用户数据仓库、流失模型和套餐细分；与 RapidMiner 对比。",
+   "医院：接诊与诊断数据仓库（匿名化）、季节性负载预测；Power BI 仪表板。",
+   "hh.uz 风格的职位数据仓库：技能关联、薪资聚类；IBM InfoSphere 或 SSIS ETL。",
+   "my.gov.uz 申请：服务数据仓库、办理时长预测和地区仪表板。",
+   "汽车经销店：销售数据仓库、价格细分（K-means）和月度预测；用 SSAS 多维数据集下钻。",
+   "连锁咖啡餐厅：订单数据仓库、菜单组合（Apriori）和逐小时负载热力图。",
+   "智能能源：电表数据仓库、用电聚类和窃电异常；Oracle + Python 数据挖掘。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（期末项目）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1469,7 +1469,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1483,7 +1483,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1615,7 +1615,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

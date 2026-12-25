@@ -650,16 +650,16 @@ code{color:var(--accent)}
   <p class="lead-p">Сначала сами попробуйте вспомнить значение термина, затем щёлкните по карточке и проверьте.</p>
   <div class="w-flip" data-title="10 основных терминов"><script type="application/json">
   [
-   {"t":"Ma’lumotlar integratsiyasi","d":"Объединение данных из разных источников в единый согласованный вид: сопоставление схем, разрешение конфликтов, устранение дублей."},
+   {"t":"Интеграция данных","d":"Объединение данных из разных источников в единый согласованный вид: сопоставление схем, разрешение конфликтов, устранение дублей."},
    {"t":"Сопоставление объектов (entity resolution)","d":"Определение того, что записи из разных источников относятся к одному реальному объекту (клиенту, товару). Также называется record linkage, deduplication."},
    {"t":"ETL","d":"Extract (извлечение) → Transform (преобразование) → Load (загрузка). Классический процесс наполнения хранилища: преобразование выполняется до загрузки в хранилище."},
    {"t":"ELT","d":"Extract → Load → Transform: сырые данные сначала загружаются в хранилище (облачное DW или lake), преобразование выполняется внутри хранилища средствами SQL."},
    {"t":"Staging area","d":"Промежуточный слой, где временно хранятся сырые данные, полученные из источников. Здесь выполняются очистка и проверка."},
-   {"t":"Inkremental yuklash","d":"Каждый раз брать только записи, новые или изменённые после последней загрузки (водяной знак — watermark: updated_at, id)."},
+   {"t":"Инкрементная загрузка","d":"Каждый раз брать только записи, новые или изменённые после последней загрузки (водяной знак — watermark: updated_at, id)."},
    {"t":"SCD (Slowly Changing Dimension)","d":"Медленно меняющееся измерение: что делать, если у клиента изменился город. Тип 1 — перезапись, тип 2 — новая строка-версия (история сохраняется)."},
    {"t":"Data pipeline","d":"Цепочка этапов, автоматически доставляющая данные от источника к потребителю (часто в виде DAG), с планированием и мониторингом."},
    {"t":"Idempotentlik","d":"Многократное выполнение операции даёт тот же результат, что и однократное. При перезапуске ETL дубликаты не возникают."},
-   {"t":"Siqish koeffitsiyenti","d":"Asl hajmning siqilgan hajmga nisbati: 10 MB → 2 MB bo‘lsa, koeffitsiyent 5:1."}
+   {"t":"Коэффициент сжатия","d":"Отношение исходного объёма к сжатому: если 10 МБ → 2 МБ, коэффициент равен 5:1."}
   ]
   </script></div>
 </section>
@@ -863,7 +863,7 @@ for i in range(len(nomlar)):
       {k:'xalqaro',id:'X-2',sana:'27/11/2026',filial:'SAM-02',summa:10,val:'USD'},
       {k:'kassa',id:'K-3',sana:'27.11.2026',filial:'Andijon1',summa:83600,val:'UZS'}
     ];
-    var FIL={'AND-01':'Andijon-1','TSH-03':'Toshkent-3','SAM-02':'Samarqand-2','ANDIJON1':'Andijon-1'};
+    var FIL={'AND-01':'Andijon-1','TSH-03':'Toshkent-3','SAM-02':'Самарканд-2','ANDIJON1':'Andijon-1'};
     var TRUE=1524700;
     function on(r){return w.querySelector('[data-r='+r+']').checked;}
     function fmt(n){return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
@@ -881,7 +881,7 @@ for i in range(len(nomlar)):
         if(on('dup')){ if(seen[s.k+s.id]) rej='takror'; seen[s.k+s.id]=1; }
         if(!rej && on('neg') && (s.summa<0||s.test)) rej='manfiy/test';
         if(!rej){
-          if(s.val==='USD'){ if(on('usd')){t.summa=s.summa*12870;note.push('USD→so‘m');} else {issues.push('суммы в USD сложились как сумы');} }
+          if(s.val==='USD'){ if(on('usd')){t.summa=s.summa*12870;note.push('USD→сум');} else {issues.push('суммы в USD сложились как сумы');} }
           if(on('date')){var iv=iso(s.sana); if(iv!==s.sana)note.push('sana'); t.sana=iv;} else if(!/^\d{4}-/.test(s.sana)) issues.push('формат даты смешанный: «'+s.sana+'» не попадает в дневной фильтр');
           var key=s.filial.trim().toUpperCase();
           if(on('city')){ if(FIL[key]){t.filial=FIL[key]; if(key!==s.filial)note.push('filial');} } else if(!FIL[s.filial]) issues.push('«'+s.filial+'» не найден в измерении филиалов (факт-сирота)');
@@ -896,8 +896,8 @@ for i in range(len(nomlar)):
       setTimeout(function(){
         res.hidden=false; var uniq=issues.filter(function(x,i){return issues.indexOf(x)===i;}); var good=Math.round(sum)===TRUE&&uniq.length===0;
         res.className='m05-res '+(good?'ok':'no');
-        res.innerHTML=(good?':ik-ok: ':':ik-ogoh: ')+'«Дневная выручка за 2026-11-27» в хранилище: <b>'+fmt(sum)+' so‘m</b> (to‘g‘risi: '+fmt(TRUE)+'). Fakt qatorlari: '+fakt.length+'.'+
-          (good?' Все правила сработали — цифрам можно доверять.':'<br>Muammolar: '+(uniq.length?uniq.join('; '):'дубликаты или тестовые записи исказили сумму')+'.');
+        res.innerHTML=(good?':ik-ok: ':':ik-ogoh: ')+'«Дневная выручка за 2026-11-27» в хранилище: <b>'+fmt(sum)+' сум</b> (правильно: '+fmt(TRUE)+'). Строки фактов: '+fakt.length+'.'+
+          (good?' Все правила сработали — цифрам можно доверять.':'<br>Проблемы: '+(uniq.length?uniq.join('; '):'дубликаты или тестовые записи исказили сумму')+'.');
       },d+200);
     }
     w.querySelector('.m05-run').onclick=runIt;
@@ -1080,7 +1080,7 @@ while navbat:
   <script>
   (function(){
     var w=document.getElementById('m05-siq'); if(!w) return;
-    var base=[]; var cnt={'Toshkent-3':11,'Andijon-1':6,'Samarqand-2':4,'Namangan-1':3};
+    var base=[]; var cnt={'Toshkent-3':11,'Andijon-1':6,'Самарканд-2':4,'Namangan-1':3};
     Object.keys(cnt).forEach(function(k){for(var i=0;i<cnt[k];i++)base.push(k);});
     var col=base.slice();
     function shuffle(){for(var i=col.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=col[i];col[i]=col[j];col[j]=t;}}
@@ -1094,10 +1094,10 @@ while navbat:
       var bits=Math.ceil(Math.log2(dict.length)), packed=dictBytes+Math.ceil(a.length*bits/8);
       var r=rle(a), rleRaw=r.reduce(function(s,p){return s+p[0].length+1;},0);  // qiymat + 1 bayt soni
       var rleDict=dictBytes+r.length*2;                 // (kod, soni) = 2 bayt
-      var rows=[['Siqilmagan matn',raw],['Словарь (код 1 байт)',dictEnc],['Lug‘at + bit-packing ('+bits+' bit)',packed],['RLE (matn)',rleRaw],['Lug‘at + RLE',rleDict]];
+      var rows=[['Несжатый текст',raw],['Словарь (код 1 байт)',dictEnc],['Словарь + bit-packing ('+bits+' bit)',packed],['RLE (matn)',rleRaw],['Словарь + RLE',rleDict]];
       var mx=raw;
       w.querySelector('.m05-bars').innerHTML=rows.map(function(x){return '<span>'+x[0]+'</span><div class="m05-tr"><div class="m05-b" style="width:'+Math.max(2,x[1]/mx*100)+'%"></div></div><b>'+x[1]+' B ('+(raw/x[1]).toFixed(1)+':1)</b>';}).join('');
-      w.querySelector('.m05-enc').textContent='Lug‘at: '+dict.map(function(x,i){return i+'='+x;}).join(', ')+'\nRLE yugurishlari soni: '+r.length+' → '+r.slice(0,8).map(function(p){return '('+dict.indexOf(p[0])+','+p[1]+')';}).join('')+(r.length>8?'…':'');
+      w.querySelector('.m05-enc').textContent='Словарь: '+dict.map(function(x,i){return i+'='+x;}).join(', ')+'\nRLE yugurishlari soni: '+r.length+' → '+r.slice(0,8).map(function(p){return '('+dict.indexOf(p[0])+','+p[1]+')';}).join('')+(r.length>8?'…':'');
     }
     w.querySelector('.m05-sort').onchange=upd;
     w.querySelector('.m05-shuf').onclick=function(){shuffle();upd();};
@@ -1169,9 +1169,9 @@ print("Kategoriyalar (lug‘at):", list(df["filial"].cat.categories))
   </script></div>
 
   <div class="w-quiz" data-title="Какое кодирование?"><script type="application/json">
-  [{"q":"Какое кодирование наиболее эффективно для столбца «дата», отсортированного по дате (тысячи строк на каждый день)?","o":["RLE","Обычный текст без дельта-кодирования","Yo‘qotishli JPEG","One-hot"],"a":0,"e":"Одинаковые даты идут подряд — длинные серии."},
-   {"q":"А для монотонно возрастающих ID транзакций (1000001, 1000002, …)?","o":["Delta kodlash","Lug‘at kodlash","RLE","Yo‘qotishli kvantlash"],"a":0,"e":"Разности малы (+1) — мало бит."},
-   {"q":"Какой тип сжатия нельзя использовать при архивировании сумм банковских транзакций?","o":["Yo‘qotishli","Yo‘qotishsiz","Lug‘at","Delta"],"a":0,"e":"Финансовые данные должны восстанавливаться бит в бит."}]
+  [{"q":"Какое кодирование наиболее эффективно для столбца «дата», отсортированного по дате (тысячи строк на каждый день)?","o":["RLE","Обычный текст без дельта-кодирования","JPEG с потерями","One-hot"],"a":0,"e":"Одинаковые даты идут подряд — длинные серии."},
+   {"q":"А для монотонно возрастающих ID транзакций (1000001, 1000002, …)?","o":["Дельта-кодирование","Словарное кодирование","RLE","Квантование с потерями"],"a":0,"e":"Разности малы (+1) — мало бит."},
+   {"q":"Какой тип сжатия нельзя использовать при архивировании сумм банковских транзакций?","o":["С потерями","Без потерь","Словарь","Delta"],"a":0,"e":"Финансовые данные должны восстанавливаться бит в бит."}]
   </script></div>
 </section>
 
@@ -1348,16 +1348,16 @@ for k in kassa:
 <section class="sec" data-toc="Итоговый тест" data-sub="Контроль">
   <h2>Итоговый тест</h2>
   <div class="w-quiz" data-title="Итоговый тест по лекции 5"><script type="application/json">
-  [{"q":"Какой подход к интеграции обращается к источникам в момент запроса и объединяет результаты?","o":["Federativ (virtual)","Ma’lumotlar ombori","ETL","Data mart"],"a":0,"e":"Копия не делается, запрос направляется к источникам."},
-   {"q":"Сопоставление столбцов customer_id и mijoz_raqami — какая это проблема?","o":["Sxema integratsiyasi","Qiymat ziddiyati","Ortiqchalik","Siqish"],"a":0,"e":"Один смысл — разные названия (entity identification)."},
-   {"q":"Каким критерием проверяется связь (избыточность) между двумя категориальными атрибутами?","o":["χ² (xi-kvadrat)","Pirson korrelyatsiyasi","Levenshtein","RLE"],"a":0,"e":"Для числовых — корреляция, для категориальных — χ²."},
+  [{"q":"Какой подход к интеграции обращается к источникам в момент запроса и объединяет результаты?","o":["Federativ (virtual)","Хранилище данных","ETL","Data mart"],"a":0,"e":"Копия не делается, запрос направляется к источникам."},
+   {"q":"Сопоставление столбцов customer_id и mijoz_raqami — какая это проблема?","o":["Интеграция схем","Конфликт значений","Ortiqchalik","Siqish"],"a":0,"e":"Один смысл — разные названия (entity identification)."},
+   {"q":"Каким критерием проверяется связь (избыточность) между двумя категориальными атрибутами?","o":["χ² (хи-квадрат)","Корреляция Пирсона","Levenshtein","RLE"],"a":0,"e":"Для числовых — корреляция, для категориальных — χ²."},
    {"q":"Чему равно расстояние Левенштейна между «Karimov» и «Karimav»?","o":["1","0","2","7"],"a":0,"e":"Заменяется одна буква."},
    {"q":"Где в ETL выполняется этап «T»?","o":["До загрузки в хранилище, в отдельном слое","Внутри хранилища, после загрузки","Manba tizimida","Dashboardda"],"a":0,"e":"А в ELT — внутри хранилища."},
-   {"q":"Что такое «watermark» при инкрементальной загрузке?","o":["Граница времени/ID последней успешно загруженной записи","Зашифрованная метка данных","Siqish koeffitsiyenti","Число дублирующихся записей"],"a":0,"e":"В следующий раз берутся только записи после неё."},
-   {"q":"Какой тип SCD используется для сохранения истории при смене города клиента?","o":["Тип 2 (строка-версия)","Тип 1 (перезапись)","0-tur","Hech qaysi"],"a":0,"e":"Старая версия закрывается, новая добавляется."},
+   {"q":"Что такое «watermark» при инкрементальной загрузке?","o":["Граница времени/ID последней успешно загруженной записи","Зашифрованная метка данных","Коэффициент сжатия","Число дублирующихся записей"],"a":0,"e":"В следующий раз берутся только записи после неё."},
+   {"q":"Какой тип SCD используется для сохранения истории при смене города клиента?","o":["Тип 2 (строка-версия)","Тип 1 (перезапись)","0-tur","Ни один"],"a":0,"e":"Старая версия закрывается, новая добавляется."},
    {"q":"Что означает идемпотентность ETL?","o":["Перезапуск не создаёт дубликатов","Каждый раз даёт другой результат","Работает только один раз","Не может работать параллельно"],"a":0,"e":"NOT EXISTS, UPSERT, перезапись партиции."},
-   {"q":"Какое кодирование наиболее эффективно для отсортированного столбца с малым числом уникальных значений?","o":["RLE","Delta","Yo‘qotishli kvantlash","One-hot"],"a":0,"e":"Длинные серии повторов."},
-   {"q":"Файл 10 МБ сжали до 2 МБ. Каков коэффициент сжатия?","o":["5:1","1:5","8:1","20%"],"a":0,"e":"Asl / siqilgan = 10 / 2."}]
+   {"q":"Какое кодирование наиболее эффективно для отсортированного столбца с малым числом уникальных значений?","o":["RLE","Delta","Квантование с потерями","One-hot"],"a":0,"e":"Длинные серии повторов."},
+   {"q":"Файл 10 МБ сжали до 2 МБ. Каков коэффициент сжатия?","o":["5:1","1:5","8:1","20%"],"a":0,"e":"Исходный / сжатый = 10 / 2."}]
   </script></div>
 </section>
 
@@ -1387,7 +1387,7 @@ for k in kassa:
     <li>Сравните в таблице два инструмента ETL (например, SSIS и Apache Airflow или Talend и dbt).</li>
   </ol>
   <div class="w-variant" data-title="Индивидуальное задание: задача интеграции"><script type="application/json">
-  ["Korzinka: кассовые чеки + приложение лояльности + цены поставщиков.","Uzum Market: API заказов + Excel-отчёты продавцов + GPS курьеров.","Payme: платежи + профили клиентов (CRM) + курсы валют.","Университет: база деканата + результаты LMS + оплата контрактов.","hh.uz: vakansiyalar + kompaniyalar ma’lumotnomasi + maosh so‘rovnomasi.","Метро Ташкента: турникеты + пополнения карт + справочник станций.","Больница: система приёма + лаборатория + аптека (анонимно).","Makro: продажи филиалов + складские остатки + таблица акций.","Мобильный оператор: CDR + смена тарифов + платежи.","Yandex Go: поездки + профили водителей + API погоды.","my.gov.uz: murojaatlar + idoralar ma’lumotnomasi + SMS xabarnomalar jurnali.","Telegram-бот магазина: заказы + платежи Click + служба доставки."]
+  ["Korzinka: кассовые чеки + приложение лояльности + цены поставщиков.","Uzum Market: API заказов + Excel-отчёты продавцов + GPS курьеров.","Payme: платежи + профили клиентов (CRM) + курсы валют.","Университет: база деканата + результаты LMS + оплата контрактов.","hh.uz: вакансии + справочник компаний + опрос о зарплатах.","Метро Ташкента: турникеты + пополнения карт + справочник станций.","Больница: система приёма + лаборатория + аптека (анонимно).","Makro: продажи филиалов + складские остатки + таблица акций.","Мобильный оператор: CDR + смена тарифов + платежи.","Yandex Go: поездки + профили водителей + API погоды.","my.gov.uz: обращения + справочник ведомств + журнал SMS-уведомлений.","Telegram-бот магазина: заказы + платежи Click + служба доставки."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1731,7 +1731,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

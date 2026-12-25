@@ -653,12 +653,12 @@ code{color:var(--accent)}
    {"t":"Tasniflash (classification)","d":"Assigning an object to one of the classes known in advance: “grant the loan / do not grant”, “spam / not spam”. The result is a category."},
    {"t":"Bashoratlash (regressiya)","d":"Predicting a continuous numeric value in advance: next month’s sales, an apartment price, a delivery time."},
    {"t":"Training and test sets","d":"The model is built on the training set and evaluated on the test set, which it has never seen. Usually 70–80% / 20–30%."},
-   {"t":"Entropiya (entropy)","d":"To‘plamdagi sinflar aralashganlik o‘lchovi: H = −Σ pᵢ log₂ pᵢ. Toza tugunda 0, ikki sinf teng bo‘lsa 1 bit."},
+   {"t":"Entropy","d":"A measure of how mixed the classes in a set are: H = −Σ pᵢ log₂ pᵢ. It is 0 in a pure node and 1 bit if two classes are equal."},
    {"t":"Information gain","d":"The decrease in entropy after splitting by an attribute. ID3 picks the attribute with the largest gain."},
-   {"t":"Gini indeksi","d":"Gini = 1 − Σ pᵢ². CART algoritmi qo‘llaydigan aralashganlik o‘lchovi; hisoblash logarifmsiz."},
+   {"t":"Gini indeksi","d":"Gini = 1 − Σ pᵢ². The impurity measure used by the CART algorithm; computed without logarithms."},
    {"t":"K-NN","d":"K-nearest neighbors: the class of a new object is decided by the majority vote of the k training objects closest to it. A “lazy” learner."},
    {"t":"SVM (support vector machine)","d":"Finds the hyperplane that separates the classes with the maximum margin. With a kernel it gives non-linear boundaries."},
-   {"t":"Logistik regressiya","d":"Chiziqli kombinatsiyani sigmoid orqali 0…1 ehtimolga aylantiruvchi tasniflash modeli: p = 1 / (1 + e^(−z))."},
+   {"t":"Logistic regression","d":"Chiziqli kombinatsiyani sigmoid orqali 0…1 ehtimolga aylantiruvchi tasniflash modeli: p = 1 / (1 + e^(−z))."},
    {"t":"Overfitting","d":"The model “memorizes” the training data: the training error is small, the test error is large. The opposite is underfitting."}
   ]
   </script></div>
@@ -685,9 +685,9 @@ code{color:var(--accent)}
     <tr><td>Decision tree</td><td>Classification, regression</td><td>A chain of “if … then” questions</td><td>Easy to understand, no normalization needed</td><td>Prone to overfitting, unstable</td></tr>
     <tr><td>K-NN</td><td>Classification, regression</td><td>Vote of the k nearest neighbors</td><td>Simple, no training</td><td>Slow prediction, sensitive to scale</td></tr>
     <tr><td>SVM</td><td>Classification (SVR — regression)</td><td>A separator with the maximum margin</td><td>Strong in high dimensions, kernels</td><td>Slow for large N, gives no probability</td></tr>
-    <tr><td>Logistik regressiya</td><td>Classification</td><td>Sigmoid(linear combination)</td><td>Gives a probability, easy to interpret</td><td>The boundary is linear</td></tr>
+    <tr><td>Logistic regression</td><td>Classification</td><td>Sigmoid(linear combination)</td><td>Gives a probability, easy to interpret</td><td>The boundary is linear</td></tr>
     <tr><td>Linear regression</td><td>Regression</td><td>A straight line by least squares</td><td>Fast, easy to interpret</td><td>Only linear relationships</td></tr>
-    <tr><td>Polinomial regressiya</td><td>Regression</td><td>A linear model on the features x, x², …, xᵈ</td><td>Curved relationships</td><td>Heavy overfitting at high degree</td></tr>
+    <tr><td>Polynomial regression</td><td>Regression</td><td>A linear model on the features x, x², …, xᵈ</td><td>Curved relationships</td><td>Heavy overfitting at high degree</td></tr>
   </tbody></table></div>
 </section>
 
@@ -732,14 +732,14 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('m10-tree'); if(!w) return;
     var A=['Daromad','History','Staj','Age'];
-    var D=[['Past','Yomon','Kam','Age','Yo‘q'],['Past','Yomon','Ko‘p','Katta','Yo‘q'],['Past','Yaxshi','Kam','O‘rta','Yo‘q'],['Past','Yaxshi','Ko‘p','Katta','Ha'],['O‘rta','Yomon','Kam','Age','Yo‘q'],['O‘rta','Yomon','Ko‘p','O‘rta','Ha'],['O‘rta','Yaxshi','Kam','Age','Ha'],['O‘rta','Yaxshi','Ko‘p','Katta','Ha'],['Yuqori','Yomon','Kam','O‘rta','Yo‘q'],['Yuqori','Yomon','Ko‘p','Age','Ha'],['Yuqori','Yaxshi','Kam','Katta','Ha'],['Yuqori','Yaxshi','Ko‘p','O‘rta','Ha'],['O‘rta','Yaxshi','Kam','O‘rta','Ha'],['Past','Yaxshi','Kam','Age','Yo‘q']];
+    var D=[['Past','Bad','Kam','Age','No'],['Past','Bad','Many','Large','No'],['Past','Good','Kam','Medium','No'],['Past','Good','Many','Large','Ha'],['Medium','Bad','Kam','Age','No'],['Medium','Bad','Many','Medium','Ha'],['Medium','Good','Kam','Age','Ha'],['Medium','Good','Many','Large','Ha'],['Yuqori','Bad','Kam','Medium','No'],['Yuqori','Bad','Many','Age','Ha'],['Yuqori','Good','Kam','Large','Ha'],['Yuqori','Good','Many','Medium','Ha'],['Medium','Good','Kam','Medium','Ha'],['Past','Good','Kam','Age','No']];
     var root, act;
     function H(rows){ var n=rows.length, h=0, c={}; rows.forEach(function(i){ c[D[i][4]]=(c[D[i][4]]||0)+1; }); for(var k in c){ var p=c[k]/n; h-=p*Math.log2(p); } return h; }
     function G(rows){ var n=rows.length, g=1, c={}; rows.forEach(function(i){ c[D[i][4]]=(c[D[i][4]]||0)+1; }); for(var k in c){ var p=c[k]/n; g-=p*p; } return g; }
     function split(rows,a){ var m={}; rows.forEach(function(i){ var v=D[i][a]; (m[v]=m[v]||[]).push(i); }); return m; }
     function gain(rows,a){ var m=split(rows,a), n=rows.length, e=0, gi=0; for(var v in m){ e+=m[v].length/n*H(m[v]); gi+=m[v].length/n*G(m[v]); } return {ig:H(rows)-e, gd:G(rows)-gi}; }
-    function maj(rows){ var c={}; rows.forEach(function(i){ c[D[i][4]]=(c[D[i][4]]||0)+1; }); return (c['Ha']||0)>=(c['Yo‘q']||0)?'Ha':'Yo‘q'; }
-    function cnt(rows){ var h=0; rows.forEach(function(i){ if(D[i][4]==='Ha') h++; }); return h+' Ha / '+(rows.length-h)+' Yo‘q'; }
+    function maj(rows){ var c={}; rows.forEach(function(i){ c[D[i][4]]=(c[D[i][4]]||0)+1; }); return (c['Ha']||0)>=(c['No']||0)?'Ha':'No'; }
+    function cnt(rows){ var h=0; rows.forEach(function(i){ if(D[i][4]==='Ha') h++; }); return h+' Ha / '+(rows.length-h)+' No'; }
     function reset(){ root={rows:D.map(function(_,i){return i;}),used:[],label:'Ildiz',kids:null,attr:null}; act=root; render(); }
     function pure(n){ return H(n.rows)===0; }
     function doSplit(n,a){ var m=split(n.rows,a); n.attr=a; n.kids=[]; Object.keys(m).sort().forEach(function(v){ n.kids.push({rows:m[v],used:n.used.concat([a]),label:A[a]+' = '+v,kids:null,attr:null}); });
@@ -748,15 +748,15 @@ code{color:var(--accent)}
       var h=''; D.forEach(function(r,i){ var inn=act&&act.rows.indexOf(i)>=0; h+='<tr class="'+(act?(inn?'in':'out'):'')+'"><td>'+(i+1)+'</td><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td><td class="'+(r[4]==='Ha'?'ha':'yo')+'">'+r[4]+'</td></tr>'; });
       w.querySelector('.m10-tb').innerHTML=h;
       var g=w.querySelector('.gain');
-      if(act){ var t='<b>Faol tugun:</b> '+act.label+' ('+cnt(act.rows)+'), H = '+H(act.rows).toFixed(3)+', Gini = '+G(act.rows).toFixed(3)+'<table style="margin-top:6px"><thead><tr><th>Attribute</th><th>Gain (IG)</th><th>Gini decrease</th><th></th></tr></thead><tbody>';
+      if(act){ var t='<b>Active node:</b> '+act.label+' ('+cnt(act.rows)+'), H = '+H(act.rows).toFixed(3)+', Gini = '+G(act.rows).toFixed(3)+'<table style="margin-top:6px"><thead><tr><th>Attribute</th><th>Gain (IG)</th><th>Gini decrease</th><th></th></tr></thead><tbody>';
         var best=-1,bi=-1; A.forEach(function(_,a){ if(act.used.indexOf(a)>=0) return; var x=gain(act.rows,a); if(x.ig>best){best=x.ig;bi=a;} });
-        A.forEach(function(nm,a){ if(act.used.indexOf(a)>=0) return; var x=gain(act.rows,a); t+='<tr'+(a===bi?' style="color:var(--accent)"':'')+'><td>'+nm+'</td><td>'+x.ig.toFixed(3)+'</td><td>'+x.gd.toFixed(3)+'</td><td><button type="button" class="btn sm" data-a="'+a+'">Bo‘lish</button></td></tr>'; });
+        A.forEach(function(nm,a){ if(act.used.indexOf(a)>=0) return; var x=gain(act.rows,a); t+='<tr'+(a===bi?' style="color:var(--accent)"':'')+'><td>'+nm+'</td><td>'+x.ig.toFixed(3)+'</td><td>'+x.gd.toFixed(3)+'</td><td><button type="button" class="btn sm" data-a="'+a+'">Split</button></td></tr>'; });
         g.innerHTML=t+'</tbody></table>';
-        [].forEach.call(g.querySelectorAll('[data-a]'),function(b){ b.addEventListener('click',function(){ var lab=A[+b.dataset.a]; doSplit(act,+b.dataset.a); w.querySelector('.msg').textContent='Tugun «'+lab+'» bo‘yicha bo‘lindi.'; render(); }); });
+        [].forEach.call(g.querySelectorAll('[data-a]'),function(b){ b.addEventListener('click',function(){ var lab=A[+b.dataset.a]; doSplit(act,+b.dataset.a); w.querySelector('.msg').textContent='Tugun «'+lab+'» was used for the split.'; render(); }); });
       } else g.innerHTML='<b>The tree is ready:</b> all leaves are pure or the attributes have run out.';
       function li(n){ var cls='nd', txt=n.label+' · '+cnt(n.rows);
-        if(n===act) cls+=' act'; else if(!n.kids&&pure(n)){ cls+=maj(n.rows)==='Ha'?' leafH':' leafY'; txt+=' → '+maj(n.rows); } else if(!n.kids){ txt+=' → '+maj(n.rows)+' (ko‘pchilik)'; }
-        var s='<li><span class="'+cls+'" data-p="'+path(n)+'">'+txt+(n.kids?' — savol: '+A[n.attr]+'?':'')+'</span>';
+        if(n===act) cls+=' act'; else if(!n.kids&&pure(n)){ cls+=maj(n.rows)==='Ha'?' leafH':' leafY'; txt+=' → '+maj(n.rows); } else if(!n.kids){ txt+=' → '+maj(n.rows)+' (majority)'; }
+        var s='<li><span class="'+cls+'" data-p="'+path(n)+'">'+txt+(n.kids?' — question: '+A[n.attr]+'?':'')+'</span>';
         if(n.kids){ s+='<ul>'+n.kids.map(li).join('')+'</ul>'; } return s+'</li>'; }
       w.querySelector('.tr').innerHTML='<ul>'+li(root)+'</ul>';
       [].forEach.call(w.querySelectorAll('.tr .nd'),function(s){ s.addEventListener('click',function(){ var n=byPath(s.dataset.p); if(!n.kids&&!pure(n)&&n.used.length<4){ act=n; render(); } }); });
@@ -877,11 +877,11 @@ print("Yangi ariza:", model.predict(yangi)[0], "| ehtimollar:", model.predict_pr
       g.strokeStyle='#5c5444'; g.lineWidth=1; g.beginPath(); g.moveTo(L,T); g.lineTo(L,B); g.lineTo(R,B); g.stroke();
       g.fillStyle='#8C836F'; g.font='11px Work Sans, sans-serif';
       for(var t=0;t<=10;t+=2) g.fillText(t+'',sx(t)-3,B+15); for(var s=0;s<=100;s+=20) g.fillText(s+'',L-24,sy(s)+4);
-      g.fillText('tajriba, yil',R-62,B+30); g.save(); g.translate(14,200); g.rotate(-Math.PI/2); g.fillText('test balli',-20,0); g.restore();
+      g.fillText('experience, years',R-62,B+30); g.save(); g.translate(14,200); g.rotate(-Math.PI/2); g.fillText('test balli',-20,0); g.restore();
       if(q){ var r2=predict(q,k,norm); g.strokeStyle='rgba(245,184,61,.8)'; g.lineWidth=1.3; r2.nb.forEach(function(o){ g.beginPath(); g.moveTo(sx(q.x),sy(q.y)); g.lineTo(sx(o.p.x),sy(o.p.y)); g.stroke(); }); }
       P.forEach(function(p){ g.beginPath(); g.arc(sx(p.x),sy(p.y),5,0,7); g.fillStyle=p.c?'#34D399':'#FB7185'; g.fill(); });
       if(q){ var r3=predict(q,k,norm); g.beginPath(); g.moveTo(sx(q.x),sy(q.y)-9); g.lineTo(sx(q.x)+8,sy(q.y)+6); g.lineTo(sx(q.x)-8,sy(q.y)+6); g.closePath(); g.fillStyle='#F5B83D'; g.fill(); g.strokeStyle=r3.c?'#34D399':'#FB7185'; g.lineWidth=2.5; g.stroke();
-        w.querySelector('.msg').textContent='Nomzod: tajriba '+q.x.toFixed(1)+' yil, ball '+q.y.toFixed(0)+'. k = '+k+' qo‘shnidan '+r3.v+' of them “invited” → prediction: '+(r3.c?'SUHBATGA CHAQIRILADI':'CHAQIRILMAYDI')+(norm?'':' (normallashtirishsiz: masofaga deyarli faqat ball ta’sir qilmoqda)'); }
+        w.querySelector('.msg').textContent='Candidate: experience '+q.x.toFixed(1)+' yil, ball '+q.y.toFixed(0)+'. k = '+k+' neighbours, of which '+r3.v+' of them “invited” → prediction: '+(r3.c?'SUHBATGA CHAQIRILADI':'CHAQIRILMAYDI')+(norm?'':' (without normalization: the distance is affected almost only by the score)'); }
     }
     cv.addEventListener('click',function(e){ var r=cv.getBoundingClientRect(), x=(e.clientX-r.left)*640/r.width, y=(e.clientY-r.top)*400/r.height; if(x<L||x>R||y<T||y>B) return; q={x:(x-L)/(R-L)*10,y:(B-y)/(B-T)*100}; draw(); });
     w.querySelector('.m10-k').addEventListener('input',function(){ w.querySelector('.m10-kv').textContent=this.value; draw(); });
@@ -949,8 +949,8 @@ for nom, model in [("chiziqli, C=1", SVC(kernel="linear", C=1)),
   <p>Observation: a linear SVM cannot separate the “moons” well; the RBF kernel draws a curved boundary. With C = 100, γ = 10 the training accuracy rises, while the test accuracy usually falls — a sign of overfitting.</p>
 </section>
 
-<section class="sec" data-toc="Logistik regressiya" data-sub="Topic 10.1">
-  <h2>Logistik regressiya</h2>
+<section class="sec" data-toc="Logistic regression" data-sub="Topic 10.1">
+  <h2>Logistic regression</h2>
   <p class="lead-p">Despite “regression” in its name, this is a <b>classification</b> model. It computes a linear combination of the features and turns it, through the sigmoid function, into a <b>probability</b> between 0 and 1. If the probability is greater than 0.5, the object is class 1 (the threshold is changed according to the business).</p>
   <div class="callout def"><span class="ct">Formulas</span><p>z = w₀ + w₁x₁ + … + w<sub>n</sub>x<sub>n</sub>; &nbsp; p = σ(z) = 1 / (1 + e<sup>−z</sup>)<br>
   Log-odds: ln(p / (1 − p)) = z — that is, when the feature x<sub>j</sub> grows by one unit, the odds change by a factor of e<sup>w<sub>j</sub></sup> (w<sub>j</sub> is the coefficient of that feature).<br>
@@ -1044,7 +1044,7 @@ for talaba in ([72, 17], [90, 12], [58, 25]):
       w.querySelector('.er').innerHTML=e2;
       var best=0; E.forEach(function(e,i){ if(e.te<E[best].te) best=i; });
       w.querySelector('.m10-dv').textContent=d; w.querySelector('.m10-tr').textContent=E[d-1].tr.toFixed(2); w.querySelector('.m10-te').textContent=E[d-1].te.toFixed(2);
-      w.querySelector('.msg').textContent= d<best+1 ? 'On the underfitting side: the model cannot fully capture the relationship.' : d===best+1 ? 'Shu ma’lumot uchun test xatosi eng kichik daraja (d = '+(best+1)+').' : 'Overfitting: the training error is small, but the curve “wobbles” between the points and the test error grows.';
+      w.querySelector('.msg').textContent= d<best+1 ? 'On the underfitting side: the model cannot fully capture the relationship.' : d===best+1 ? 'The degree with the smallest test error for this data (d = '+(best+1)+').' : 'Overfitting: the training error is small, but the curve “wobbles” between the points and the test error grows.';
     }
     w.querySelector('.m10-d').addEventListener('input',draw); draw();
   })();
@@ -1115,10 +1115,10 @@ for nom, m in modellar.items():
   [{"t":"Entropiya","task":"<p>The node has 4 “Ha” (yes) and 4 “Yo‘q” (no).</p>","predict":{"q":"What is the entropy?","o":["0","0,5","1","2"],"a":2},"result":"1 bit","why":"H = −0,5·log₂0,5 − 0,5·log₂0,5 = 1. Ikki sinf teng aralashganda entropiya maksimal."},
    {"t":"K-NN and scale","task":"<p>Features: age (18–60) and monthly income (2,000,000 – 30,000,000 soum). No normalization was applied.</p>","predict":{"q":"What decides the distance?","o":["Age","Almost only income","Ikkalasi teng","Hech biri"],"a":1},"result":"Daromad","why":"Income differences are in the millions, age differences in the tens — age hardly affects the Euclidean distance. StandardScaler or min-max is needed."},
    {"t":"Sigmoid","task":"<p>Logistik regressiyada z = 0 chiqdi.</p>","predict":{"q":"Ehtimol p = ?","o":["0","0,5","1","e"],"a":1},"result":"0,5","why":"σ(0) = 1 / (1 + e⁰) = 1/2. z = 0 — qaror chegarasi."},
-   {"t":"Overfitting","task":"<p>The model showed 100% accuracy in training and 61% on the test.</p>","predict":{"q":"Bu nima?","o":["Kam moslashish","Ortiqcha moslashish","Ideal model","Ma’lumot yetishmasligi"],"a":1},"result":"Ortiqcha moslashish","why":"A big gap — the model has memorized the training data. Prune the tree, increase k, decrease C or add regularization."}]
+   {"t":"Overfitting","task":"<p>The model showed 100% accuracy in training and 61% on the test.</p>","predict":{"q":"What is this?","o":["Underfitting","Overfitting","Ideal model","Lack of data"],"a":1},"result":"Overfitting","why":"A big gap — the model has memorized the training data. Prune the tree, increase k, decrease C or add regularization."}]
   </script></div>
   <div class="w-match" data-title="Model and its main idea"><script type="application/json">
-  [["Decision tree","Successive splitting by information gain or Gini"],["K-NN","Majority vote of the k nearest objects"],["SVM","Maximum margin and support vectors"],["Logistik regressiya","Class probability through the sigmoid"],["Linear regression","A straight line by least squares"],["Polinomial regressiya","A linear model on the features x, x², …, xᵈ"]]
+  [["Decision tree","Successive splitting by information gain or Gini"],["K-NN","Majority vote of the k nearest objects"],["SVM","Maximum margin and support vectors"],["Logistic regression","Class probability through the sigmoid"],["Linear regression","A straight line by least squares"],["Polynomial regression","A linear model on the features x, x², …, xᵈ"]]
   </script></div>
 </section>
 
@@ -1152,7 +1152,7 @@ for nom, m in modellar.items():
   [{"s":"Logistic regression is a regression (numeric prediction) model.","a":false,"e":"It is a classification model: it gives the class probability."},
    {"s":"K-NN computes almost nothing in the training stage.","a":true,"e":"A “lazy learner”: all the computation happens at prediction time."},
    {"s":"In SVM only the support vectors define the boundary.","a":true,"e":"Even if we remove the other points, the boundary does not change."},
-   {"s":"Polynomial regression is not linear with respect to the coefficients.","a":false,"e":"U x, x², … belgilar ustida chiziqli model; shuning uchun OLS bilan yechiladi."},
+   {"s":"Polynomial regression is not linear with respect to the coefficients.","a":false,"e":"It is a linear model over the features x, x², …; so it is solved with OLS."},
    {"s":"The Gini index of a pure node equals 0.","a":true,"e":"Bitta sinf: 1 − 1² = 0."}]
   </script></div>
 </section>
@@ -1161,15 +1161,15 @@ for nom, m in modellar.items():
   <h2>Final test</h2>
   <div class="w-quiz" data-title="Final test for Lecture 10"><script type="application/json">
   [{"q":"Which task counts as regression?","o":["Predicting the number of orders next month","Whether a transaction is fraud or not","Xat spammi","Whether a student passes the exam session"],"a":0,"e":"The result is a continuous number."},
-   {"q":"Tugunda 6 ta «Ha» va 2 ta «Yo‘q» bor. Gini = ?","o":["0,375","0,25","0,811","0,5"],"a":0,"e":"1 − (0,75² + 0,25²) = 1 − 0,625 = 0,375."},
-   {"q":"How does the ID3 algorithm choose an attribute to split on?","o":["The attribute with the largest information gain","The attribute with the largest Gini","The attribute with the most values","Tasodifiy"],"a":0,"e":"C4.5 — yutuq nisbati, CART — Gini."},
-   {"q":"Nima uchun C4.5 yutuq nisbatidan (gain ratio) foydalanadi?","o":["To reduce the biased choice of attributes with many values (for example, an ID number)","To speed up the computation","To delete numeric attributes","To make the tree deeper"],"a":0,"e":"SplitInfo “penalizes” splits with many values."},
-   {"q":"K-NN da k = 1 bo‘lsa, odatda nima kuzatiladi?","o":["Sensitive to noise, an overfitted boundary","A very smooth boundary","Model o‘qitilmaydi","The prediction is always the majority class"],"a":0,"e":"Every point creates its own “islet”."},
+   {"q":"A node has 6 “Yes” and 2 “No”. Gini = ?","o":["0,375","0,25","0,811","0,5"],"a":0,"e":"1 − (0,75² + 0,25²) = 1 − 0,625 = 0,375."},
+   {"q":"How does the ID3 algorithm choose an attribute to split on?","o":["The attribute with the largest information gain","The attribute with the largest Gini","The attribute with the most values","Tasodifiy"],"a":0,"e":"C4.5 — gain ratio, CART — Gini."},
+   {"q":"Why does C4.5 use the gain ratio?","o":["To reduce the biased choice of attributes with many values (for example, an ID number)","To speed up the computation","To delete numeric attributes","To make the tree deeper"],"a":0,"e":"SplitInfo “penalizes” splits with many values."},
+   {"q":"What is usually observed in K-NN when k = 1?","o":["Sensitive to noise, an overfitted boundary","A very smooth boundary","The model is not trained","The prediction is always the majority class"],"a":0,"e":"Every point creates its own “islet”."},
    {"q":"How is the margin width expressed in SVM?","o":["2 / ‖w‖","‖w‖","1 / C","b / ‖w‖"],"a":0,"e":"That is why ½‖w‖² is minimized."},
    {"q":"What happens in an SVM with an RBF kernel if γ is very large?","o":["The boundary becomes very curved and the risk of overfitting grows","The model becomes linear","The support vectors disappear","Nothing changes"],"a":0,"e":"The radius of influence of each point shrinks."},
-   {"q":"Logistik regressiyada w₁ = 0,693 bo‘lsa, x₁ bir birlikka oshganda odds qanday o‘zgaradi?","o":["They grow about 2 times","0,693 ga oshadi","They decrease two times","O‘zgarmaydi"],"a":0,"e":"e^0,693 ≈ 2."},
-   {"q":"R² = 0,85 nimani bildiradi?","o":["The model explains 85% of the variance of the result","The model finds the correct class in 85% of cases","Xato 15 birlik","Korrelyatsiya 0,15"],"a":0,"e":"R² is the share of explained variance."},
-   {"q":"20 of 10,000 transactions are fraud. What is the recall (for the fraud class) of a model that says “everything is normal”?","o":["0","99,8%","50%","100%"],"a":0,"e":"TP = 0 → recall = 0, garchi accuracy 99,8% bo‘lsa ham."}]
+   {"q":"In logistic regression, if w₁ = 0.693, how do the odds change when x₁ increases by one unit?","o":["They grow about 2 times","Increases by 0.693","They decrease two times","Does not change"],"a":0,"e":"e^0,693 ≈ 2."},
+   {"q":"What does R² = 0.85 mean?","o":["The model explains 85% of the variance of the result","The model finds the correct class in 85% of cases","The error is 15 units","Korrelyatsiya 0,15"],"a":0,"e":"R² is the share of explained variance."},
+   {"q":"20 of 10,000 transactions are fraud. What is the recall (for the fraud class) of a model that says “everything is normal”?","o":["0","99,8%","50%","100%"],"a":0,"e":"TP = 0 → recall = 0, even though accuracy is 99.8%."}]
   </script></div>
 </section>
 
@@ -1199,7 +1199,7 @@ for nom, m in modellar.items():
     <li>For the numeric indicator of your variant build linear and polynomial (d = 1…5) regression and an <code>MLPRegressor</code> (a simple neural network); choose the best model by test RMSE and R² and write a conclusion.</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment: the task"><script type="application/json">
-  ["Humo: will a microloan be repaid (class) and the loan amount (number)","Uzum: will an order be returned (class) and the delivery time (number)","hh.uz: nomzod suhbatga chaqiriladimi (sinf) va taklif qilinadigan maosh (son)","University: will a student pass the exam session (class) and the final score (number)","Payme: is a transaction fraud (class) and the transaction amount (number)","Mobile operator: will a subscriber leave — churn (class) and monthly traffic (number)","Polyclinic: a patient’s risk of diabetes (class) and blood glucose (number)","Korzinka: will a customer respond to a promotion (class) and the receipt amount (number)","Tashkent metro: will a station be congested (class) and passengers per hour (number)","Taxi: will an order be canceled (class) and the trip price (number)","my.gov.uz: ariza rad etiladimi (sinf) va ko‘rib chiqish muddati (son)","Real estate: will an apartment sell within 30 days (class) and its price (number)"]
+  ["Humo: will a microloan be repaid (class) and the loan amount (number)","Uzum: will an order be returned (class) and the delivery time (number)","hh.uz: whether a candidate is invited to an interview (class) and the salary offered (number)","University: will a student pass the exam session (class) and the final score (number)","Payme: is a transaction fraud (class) and the transaction amount (number)","Mobile operator: will a subscriber leave — churn (class) and monthly traffic (number)","Polyclinic: a patient’s risk of diabetes (class) and blood glucose (number)","Korzinka: will a customer respond to a promotion (class) and the receipt amount (number)","Tashkent metro: will a station be congested (class) and passengers per hour (number)","Taxi: will an order be canceled (class) and the trip price (number)","my.gov.uz: whether an application is rejected (class) and the processing time (number)","Real estate: will an apartment sell within 30 days (class) and its price (number)"]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1544,7 +1544,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

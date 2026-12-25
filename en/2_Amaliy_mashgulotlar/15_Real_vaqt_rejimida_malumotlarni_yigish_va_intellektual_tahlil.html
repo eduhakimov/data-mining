@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"The data stream","d":"An infinite, chronologically ordered sequence of events: payments, turnstiles, sensor readings. <b>once</b> I'm going to see it."},
-   {"t":"Event time and processing time","d":"<b>Event time</b> — hodisa haqiqatda sodir bo‘lgan payt; <b>processing time</b> — tizim uni qabul qilgan payt. Tarmoq kechikishi tufayli ular farq qiladi."},
-   {"t":"Tumbling oyna","d":"Bir-birini qoplamaydigan teng bo‘laklar: 00:00–00:59, 01:00–01:59 … Har hodisa aynan bitta oynaga tushadi."},
-   {"t":"Sliding window","d":"The Last W Event or The Last 5 Minutes. The windows are covered, and the window moves one step for each new event."},
-   {"t":"Session oyna","d":"A window that closes when the pause between activities exceeds G. Used to separate user sessions (single logon in Ubuntu)."},
-   {"t":"Watermark","d":"T indicates that events up to the time have mostly arrived Decides how long to wait for delayed events (Apache Flink, Spark)."},
-   {"t":"Increase in the number of users","d":"An algorithm that updates the result with each new value, but doesn't keep a complete history: EWMA, Welford, reservoir sampling."},
-   {"t":"Concept Drift (also known as concept drift)","d":"How the distribution of data changes over time: pre-holiday sales, new tariffs, inflation."}
+   {"t":"Data stream","d":"An unbounded, time-ordered sequence of events: payments, turnstile passes, sensor readings. Each event is usually seen <b>once</b>."},
+   {"t":"Event time and processing time","d":"<b>Event time</b> is the moment the event actually happened; <b>processing time</b> is the moment the system received it. They differ because of network delay."},
+   {"t":"Tumbling window","d":"Non-overlapping equal intervals: 00:00–00:59, 01:00–01:59 … Each event falls into exactly one window."},
+   {"t":"Sliding window","d":"“The last W events” or “the last 5 minutes”. Windows overlap; with each new event the window moves one step."},
+   {"t":"Session window","d":"A window that closes when the pause in activity exceeds G. It is used to separate user sessions (one visit in the Uzum app)."},
+   {"t":"Watermark","d":"A marker saying “events up to time T have mostly arrived”. It decides how long to wait for late events (Apache Flink, Spark)."},
+   {"t":"Online (incremental) algorithm","d":"An algorithm that updates the result with each new value without storing the whole history: EWMA, Welford, reservoir sampling."},
+   {"t":"Concept drift","d":"A change in the data distribution over time: pre-holiday sales, a new tariff, inflation. The old model gradually goes “stale”."}
   ]
   </script></div>
 </section>
@@ -695,10 +695,10 @@ code{color:var(--accent)}
   <b>Welford</b> (online mean and variance): <code>n ← n+1; δ = x − μ; μ ← μ + δ/n; M2 ← M2 + δ·(x − μ)</code>, variance <code>σ² = M2/n</code>.<br>
   <b>z-score</b>: <code>z = (x − μ)/σ</code>; |z| &gt; k (usually k = 3) means an anomaly.</p></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"In fluid analysis, it's a common approach to keep all events in the list and then sort them.","a":false,"e":"The flow is infinite: there's not enough memory, so we use online algorithms and windows."},
-   {"s":"In a tumbling window, the same event can land on two windows.","a":false,"e":"Tumbling windows don't overlap each event is in exactly one window."},
-   {"s":"EWMA’da α = 1 bo‘lsa, silliqlangan qiymat har doim oxirgi kuzatuvga teng.","a":true,"e":"s = 1·x + 0·s(oldingi) = x. Silliqlash umuman yo‘q."},
-   {"s":"The event time and processing time are always the same.","a":false,"e":"If the phone goes offline, the billing information is delayed by a few minutes so you need to watermark."}]
+  [{"s":"In stream analytics the usual approach is to keep all events in a list and then sort them.","a":false,"e":"A stream is unbounded: memory will not be enough. That is why online algorithms and windows are used."},
+   {"s":"In a tumbling window one event can fall into two windows.","a":false,"e":"Tumbling windows do not overlap — each event is in exactly one window. Falling into two windows is typical of sliding windows."},
+   {"s":"If α = 1 in EWMA, the smoothed value always equals the latest observation.","a":true,"e":"s = 1·x + 0·s(previous) = x. There is no smoothing at all."},
+   {"s":"Event time and processing time are always the same.","a":false,"e":"If a phone loses internet, the payment data arrives a few minutes late — that is why a watermark is needed."}]
   </script></div>
 </section>
 
@@ -810,7 +810,7 @@ print("Yakuniy o'rtacha:", round(mu, 1))
     function col(n,d){var v=getComputedStyle(w).getPropertyValue(n).trim();return v||d;}
     function gauss(){var u=1-Math.random(),v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
     function W(){return +q('.a15-w').value;} function K(){return +q('.a15-k').value/10;}
-    function log(s){var l=q('.a15-log'); if(l.textContent.indexOf('Start')===0) l.textContent=''; l.textContent=s+'\n'+l.textContent;}
+    function log(s){var l=q('.a15-log'); if(l.textContent.indexOf('Press')===0) l.textContent=''; l.textContent=s+'\n'+l.textContent;}
     function step(){
       var fr=false,x;
       if(pend>0&&D.length>=12){pend--;fr=true;nF++;x=base*(3.2+Math.random()*2.5);}
@@ -822,8 +822,8 @@ print("Yakuniy o'rtacha:", round(mu, 1))
         fl= s>0 && Math.abs(x-m)/s>K();
       }
       D.push({x:x,m:m,s:s,fl:fl,fr:fr,t:++t}); if(D.length>500) D.shift();
-      if(fl){nA++; if(fr){tp++;log('#'+t+'  '+Math.round(x)+' ming so‘m  z='+((x-m)/s).toFixed(1)+'  firibgarlik ushlandi');} else {fp++;log('#'+t+'  '+Math.round(x)+' ming so‘m  z='+((x-m)/s).toFixed(1)+'  yolg‘on signal');}}
-      else if(fr) log('#'+t+'  '+Math.round(x)+' thousand soums of fraud committed');
+      if(fl){nA++; if(fr){tp++;log('#'+t+'  '+Math.round(x)+' thousand soum  z='+((x-m)/s).toFixed(1)+'  fraud caught');} else {fp++;log('#'+t+'  '+Math.round(x)+' thousand soum  z='+((x-m)/s).toFixed(1)+'  false alarm');}}
+      else if(fr) log('#'+t+'  '+Math.round(x)+' thousand soum  fraud SLIPPED THROUGH');
       stat(); draw();
     }
     function stat(){
@@ -837,7 +837,7 @@ print("Yakuniy o'rtacha:", round(mu, 1))
       function X(i){return P+i*(Wd-P-10)/109;} function Y(y){return H-22-(y/mx)*(H-40);}
       cx.strokeStyle='rgba(255,255,255,.08)'; cx.fillStyle=col('--muted','#8C836F'); cx.font='11px JetBrains Mono, monospace';
       for(var g=0;g<=4;g++){var yy=mx*g/4; cx.beginPath(); cx.moveTo(P,Y(yy)); cx.lineTo(Wd-6,Y(yy)); cx.stroke(); cx.fillText(Math.round(yy),2,Y(yy)+4);}
-      cx.fillText('ming so‘m',P+4,14);
+      cx.fillText('thousand soum',P+4,14);
       var ok=v.filter(function(d){return d.s>0;});
       if(ok.length>1){
         cx.beginPath(); var st=true;
@@ -854,10 +854,10 @@ print("Yakuniy o'rtacha:", round(mu, 1))
       });
     }
     function run(){ if(tim){clearInterval(tim);} tim=setInterval(step,1000/+q('.a15-s').value); q('.a15-play').textContent='Pause'; }
-    function stop(){ clearInterval(tim); tim=null; q('.a15-play').textContent='▶ Davom etish'; }
+    function stop(){ clearInterval(tim); tim=null; q('.a15-play').textContent='▶ Continue'; }
     q('.a15-play').addEventListener('click',function(){ tim?stop():run(); });
     q('.a15-fr').addEventListener('click',function(){ pend+=3; if(!tim) run(); });
-    q('.a15-dr').addEventListener('click',function(){ base=base<200?base*1.9:120; log('--- Drift: the mean is now '+Math.round(base)+' thousand soums ---'); if(!tim) run(); });
+    q('.a15-dr').addEventListener('click',function(){ base=base<200?base*1.9:120; log('--- Drift: the average amount is now '+Math.round(base)+' thousand soum ---'); if(!tim) run(); });
     q('.a15-rs').addEventListener('click',function(){ stop(); D=[];t=0;base=120;pend=0;nF=0;tp=0;fp=0;nA=0; q('.a15-log').textContent='Press the Start button…'; q('.a15-play').textContent='▶ Start'; stat(); draw(); });
     q('.a15-w').addEventListener('input',function(){q('.a15-wv').textContent=W();});
     q('.a15-k').addEventListener('input',function(){q('.a15-kv').textContent=K().toFixed(1); draw();});
@@ -931,10 +931,10 @@ for i, km, y in oqim(400):
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"Tumbling window key","task":"<p>W = 60 soniya. Hodisa 119-soniyada keldi. <code>t // W</code> nechaga teng va hodisa qaysi oralikka tushadi?</p>","predict":{"q":"Javob?","o":["1-oyna: 60–119","2-oyna: 120–179","1-oyna: 119–178","0-oyna"],"a":0},"result":"<code>119 // 60 = 1</code> → oraliq [60, 120)","why":"Tumbling oyna raqami — butun bo‘lish natijasi; chegara o‘ng tomondan ochiq.","more":"The 120-second event is already in game two."},
-   {"t":"EWMA xotirasi","task":"<p>α = 0.5, qiymatlar: 10, 10, 10, 50. Oxirgi silliqlangan qiymat qancha?</p>","predict":{"q":"s₄ = ?","o":["30","50","20","22.5"],"a":0},"result":"<code>30</code>","why":"s₁=s₂=s₃=10; s₄ = 0.5·50 + 0.5·10 = 30.","more":"Sirpanuvchi o‘rtacha (W=4) esa 20 berardi — EWMA yangi qiymatga ko‘proq vazn beradi."},
-   {"t":"Add the anomaly to its statistics","task":"<p>Agar x ni <b>avval</b> o‘rtachaga qo‘shib, keyin z ni hisoblasak, katta anomaliya uchun |z| qanday o‘zgaradi?</p>","predict":{"q":"Natija?","o":["Smaller the anomaly partially hides itself","Kattalashadi","O‘zgarmaydi","It will always be 0"],"a":0},"result":"|z| kichrayadi","why":"x is drawn to the center and σ increases, so that (x − μ) /σ decreases.","more":"That's why detectors always go through the process of \"first evaluate, then update\"."},
-   {"t":"LAG funksiyasi","task":"<pre class=\"code\">SELECT vaqt, LAG(vaqt) OVER (ORDER BY vaqt) FROM tolov;</pre><p>Birinchi qatordagi LAG qiymati qanday?</p>","predict":{"q":"Javob?","o":["NULL","first time itself","0","xato beradi"],"a":0},"result":"<code>NULL</code>","why":"Birinchi qatordan oldin qator yo‘q. LAG(vaqt, 1, standart) shaklida standart qiymat berish mumkin.","more":"That's why the first row in the Interval column is NULL."}]
+  [{"t":"Tumbling window key","task":"<p>W = 60 seconds. An event arrived at second 119. What is <code>t // W</code> and which interval does the event fall into?</p>","predict":{"q":"Answer?","o":["Window 1: 60–119","Window 2: 120–179","Window 1: 119–178","0-oyna"],"a":0},"result":"<code>119 // 60 = 1</code> → oraliq [60, 120)","why":"The tumbling window number is the result of integer division; the interval is open on the right.","more":"An event at second 120 already falls into window 2."},
+   {"t":"EWMA xotirasi","task":"<p>α = 0.5, values: 10, 10, 10, 50. What is the final smoothed value?</p>","predict":{"q":"s₄ = ?","o":["30","50","20","22.5"],"a":0},"result":"<code>30</code>","why":"s₁=s₂=s₃=10; s₄ = 0.5·50 + 0.5·10 = 30.","more":"A sliding average (W=4) would give 20 — EWMA puts more weight on the new value."},
+   {"t":"Adding an anomaly to its own statistics","task":"<p>If we add x to the mean <b>first</b> and then compute z, how does |z| change for a large anomaly?</p>","predict":{"q":"Natija?","o":["It shrinks — the anomaly partly hides itself","It grows","Does not change","It is always 0"],"a":0},"result":"|z| gets smaller","why":"x pulls the mean towards itself and enlarges σ, so (x − μ)/σ decreases.","more":"That is why detectors always follow the order “evaluate first, then update”."},
+   {"t":"The LAG function","task":"<pre class=\"code\">SELECT vaqt, LAG(vaqt) OVER (ORDER BY vaqt) FROM tolov;</pre><p>Birinchi qatordagi LAG qiymati qanday?</p>","predict":{"q":"Answer?","o":["NULL","the first time value itself","0","raises an error"],"a":0},"result":"<code>NULL</code>","why":"There is no row before the first one. A default value can be given in the form LAG(vaqt, 1, standart).","more":"That is why the first row of the interval column is also NULL."}]
   </script></div>
 </section>
 
@@ -1190,11 +1190,11 @@ if not bor:
     <div><span class="e">:ik-savat:</span><b>Uzum Market</b>A sharp rise in the order stream — whether a promotion worked or bots are attacking — is visible immediately.</div>
   </div>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"What is the type of window where each event falls into exactly one window?","o":["Tumbling","Sliding","Session","Hopping"],"a":0,"e":"Tumbling oynalar qoplanmaydi; sliding va hopping oynalar qoplanadi."},
-   {"q":"α = 0.3 bo‘lgan EWMA’da s = 20, yangi x = 30. Yangi s = ?","o":["23","27","25","30"],"a":0,"e":"0.3·30 + 0.7·20 = 9 + 14 = 23."},
-   {"q":"What is the main advantage of Welford's algorithm?","o":["Calculates dispersion in one pass and numerically constant","Finds the exact median","Ma’lumotni saralaydi","Works only with integers"],"a":0,"e":"It doesn't store the entire history and avoids a rounding error of Σx2/n − μ2."},
-   {"q":"What concepts are used when dealing with delayed events?","o":["Watermark","Primary key","Normalizatsiya","Indeks"],"a":0,"e":"The watermark means that events have mostly arrived by now."},
-   {"q":"After the drift, static model error increased and online model error decreased.","o":["The online model updates its parameters after each event","Online model uses more features","Static model does not count as error","The online model sorts the data"],"a":0,"e":"Predict-then-update: the model is slowly adapting to a new distribution."}]
+  [{"q":"In which window type does each event fall into exactly one window?","o":["Tumbling","Sliding","Session","Hopping"],"a":0,"e":"Tumbling windows do not overlap; sliding and hopping windows do."},
+   {"q":"In EWMA with α = 0.3, s = 20 and the new x = 30. What is the new s?","o":["23","27","25","30"],"a":0,"e":"0.3·30 + 0.7·20 = 9 + 14 = 23."},
+   {"q":"What is the main advantage of Welford's algorithm?","o":["It computes variance in one pass and is numerically stable","It finds the exact median","It sorts the data","It works only with integers"],"a":0,"e":"It does not store the whole history and avoids the rounding error in Σx²/n − μ²."},
+   {"q":"Which concept is used to handle late-arriving events?","o":["Watermark","Primary key","Normalizatsiya","Index"],"a":0,"e":"A watermark is a marker saying “events up to this time have mostly arrived”."},
+   {"q":"After the drift the static model's error rose while the online model's error fell. Why?","o":["The online model updates its parameters after every event","The online model uses a larger number of features","No error is computed at all for the static model","The online model sorts the incoming data"],"a":0,"e":"Predict-then-update: the model gradually adapts to the new distribution."}]
   </script></div>
 </section>
 
@@ -1218,18 +1218,18 @@ if not bor:
   <p>Independent study topic from the course syllabus: <b>“Studying the main stages of the data mining process (KDD – Knowledge Discovery in Databases) and preparing practical examples.”</b> (5 hours).</p>
   <p>Formalize the streaming task of your variant by the <b>KDD stages</b>: (1) selection — which events and fields are taken; (2) preprocessing — late/duplicate events, missing values; (3) transformation — window type and length; (4) data mining — a rule, z-score or online model; (5) evaluation — false alarms, precision/recall. Write a synthetic stream generator and a detector in Python and present the results in a table and a chart.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Payme: bitta karta to‘lovlari oqimida sirpanuvchi oyna (W = 20) va z-score bilan anomaliya detektori; k = 2, 3, 4 uchun precision/recall jadvali.",
-   "Toshkent metrosi: 5 ta bekat turniket oqimi; har 5 daqiqalik tumbling oynada yuklama va «tirbandlik» ogohlantirishi (o‘rtachadan 2 baravar ko‘p).",
-   "Uzum Market: buyurtmalar oqimidagi soatlik sonlar; EWMA (α = 0.1 va 0.5) bilan silliqlash va keskin o‘sish (spike) detektori.",
-   "Korzinka kassalari: chek summalari oqimi; har kassa bo‘yicha Welford statistikasi va «g‘ayrioddiy katta chek» ogohlantirishi.",
-   "Click: kartalar bo‘yicha tezlik qoidasi (60 soniyada 3 ta) va GEO qoidasi; sintetik oqimda 5 ta firibgarlik ssenariysi.",
-   "IoT: issiqxona harorat datchigi oqimi; sirpanuvchi oyna minimum/maksimum va chegaradan chiqish ogohlantirishi.",
-   "Taksi buyurtmalari: session oyna (G = 15 daqiqa) bilan haydovchi smenalarini ajratish va smena uzunligi statistikasi.",
-   "hh.uz: vakansiyalar e’lon qilinishi oqimi; kunlik tumbling oyna va soha bo‘yicha top-3 (Misra–Gries yoki oddiy hisoblagich).",
-   "my.gov.uz: ariza yuborishlar oqimi; xizmat turlari bo‘yicha daqiqalik yuklama va server sekinlashuvi (javob vaqti EWMA) monitoringi.",
-   "Aqlli elektr hisoblagich: 15 daqiqalik iste’mol oqimi; tungi vaqtdagi g‘ayrioddiy iste’molni aniqlash (o‘g‘irlik signali).",
-   "Delivery time model: comparison of static and online (SGD) linear models in a three-dimensional synthetic flow over an EMA.",
-   "Telegram kanal: post ko‘rishlar oqimi; reservoir sampling bilan 100 ta tasodifiy namunani saqlash va to‘liq statistika bilan solishtirish."]
+  ["Payme: a sliding window (W = 20) over one card's payment stream and a z-score anomaly detector; a precision/recall table for k = 2, 3, 4.",
+   "Tashkent metro: turnstile streams of 5 stations; load in 5-minute tumbling windows and a “congestion” warning (2 times above average).",
+   "Uzum Market: hourly counts in the order stream; smoothing with EWMA (α = 0.1 and 0.5) and a spike detector.",
+   "Korzinka checkouts: a stream of receipt totals; Welford statistics per checkout and an “unusually large receipt” warning.",
+   "Click: a velocity rule per card (3 in 60 seconds) and a GEO rule; 5 fraud scenarios in a synthetic stream.",
+   "IoT: a stream from a greenhouse temperature sensor; sliding window minimum/maximum and an out-of-limits warning.",
+   "Taxi orders: separating driver shifts with a session window (G = 15 minutes) and shift length statistics.",
+   "hh.uz: a stream of vacancy postings; a daily tumbling window and top 3 by industry (Misra–Gries or a simple counter).",
+   "my.gov.uz: a stream of application submissions; per-minute load by service type and monitoring of server slowdown (EWMA of response time).",
+   "Smart electricity meter: a stream of 15-minute consumption; detecting unusual night-time usage (a theft signal).",
+   "Delivery time model: comparing a static and an online (SGD) linear model by MAE on a synthetic stream with drift.",
+   "Telegram channel: a stream of post views; keeping a random sample of 100 with reservoir sampling and comparing it with the full statistics."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1573,7 +1573,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

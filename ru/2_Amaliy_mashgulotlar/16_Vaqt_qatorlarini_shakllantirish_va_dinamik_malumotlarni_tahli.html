@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"Серия времен (time series)","d":"Последовательность значений, измеряемых в равных шагах времени: ежедневная торговля, количество пассажиров в час, месячная инфляция."},
-   {"t":"Переобработка","d":"Изменение шага: чеки → суточная сумма (downsampling, агрегация) или месячные → суточные (upsampling, интерполяция)."},
-   {"t":"Lag (kechikish)","d":"Qatorning k qadam oldingi qiymati: <code>x<sub>t−k</sub></code>. Pandas’da <code>shift(k)</code>, SQL’da <code>LAG(x, k)</code>."},
-   {"t":"Дифференцирование","d":"<code>Δx<sub>t</sub> = x<sub>t</sub> − x<sub>t−1</sub></code>. Trendni olib tashlaydi; mavsumiy farq: <code>x<sub>t</sub> − x<sub>t−s</sub></code>."},
-   {"t":"Trend","d":"Долгосрочное направление строки (вверх или вниз), обычно оценивается с помощью скользящей средней или регрессии."},
-   {"t":"Mavsumiylik (seasonality)","d":"Вибрация , повторяющаяся с определенным периодом: дни недели (7), месяцы (12), часы суток (24)."},
-   {"t":"Avtokorrelyatsiya (ACF)","d":"Корреляция строки с собственными задержками <code>r<sub>k</sub></code>. Периодический пик знак сезонности."},
-   {"t":"Statsionarlik","d":"Среднее, дисперсия и автокорреляция - это последовательности, которые не изменяются с течением времени."}
+   {"t":"Временной ряд (time series)","d":"Последовательность значений, измеренных через равные промежутки времени: дневные продажи, почасовое число пассажиров, месячная инфляция."},
+   {"t":"Resampling (передискретизация)","d":"Изменение шага: чеки → дневная сумма (downsampling, агрегация) или месяц → день (upsampling, интерполяция)."},
+   {"t":"Лаг (запаздывание)","d":"Значение ряда на k шагов назад: <code>x<sub>t−k</sub></code>. В Pandas — <code>shift(k)</code>, в SQL — <code>LAG(x, k)</code>."},
+   {"t":"Взятие разностей (differencing)","d":"<code>Δx<sub>t</sub> = x<sub>t</sub> − x<sub>t−1</sub></code>. Trendni olib tashlaydi; mavsumiy farq: <code>x<sub>t</sub> − x<sub>t−s</sub></code>."},
+   {"t":"Trend","d":"Долгосрочное направление ряда (рост или спад). Обычно оценивается скользящим средним или регрессией."},
+   {"t":"Сезонность (seasonality)","d":"Колебание, повторяющееся с определённым периодом: дни недели (7), месяцы (12), часы суток (24)."},
+   {"t":"Avtokorrelyatsiya (ACF)","d":"Корреляция ряда с его собственными лагами <code>r<sub>k</sub></code>. Периодический пик — признак сезонности."},
+   {"t":"Statsionarlik","d":"Ряд, у которого среднее, дисперсия и автокорреляция не меняются со временем. Этого требуют модели вроде ARIMA."}
   ]
   </script></div>
 </section>
@@ -675,10 +675,10 @@ code{color:var(--accent)}
   </tbody></table></div>
   <div class="callout info"><span class="ct">В хранилище данных</span><p>В подходе Кимбалла время — самое важное измерение: каждая таблица фактов связана с <b>измерением даты</b> (<code>dim_sana</code>: дата, день недели, месяц, квартал, год, признак праздника). В этой таблице есть <b>все</b> дни — в том числе дни без продаж. Именно это свойство упрощает заполнение пропусков.</p></div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
-  [{"s":"Если вы начертите таблицу чеков прямо, то получите линию дневных торговых часов.","a":false,"e":"Проверки неравномерны необходимо провести ресамплинг по предыдущему дню и заполнить пустые дни."},
-   {"s":"Семидневный централизованный сироп является среднеудобным способом для устранения сезонности.","a":true,"e":"Если окно равно периоду, то каждый день недели участвует в окне один раз и сезонные колебания усредняются."},
-   {"s":"Первоочередное различие нарушает линейный тренд.","a":true,"e":"x = a + bt bo‘lsa, Δx = b — doimiy son."},
-   {"s":"Рост YoY более чувствителен к сезонным изменениям, чем ежемесячный рост (MoM).","a":false,"e":"Наоборот: YES сравнивает периоды в одном и том же сезоне, поэтому сезонность имеет меньшее влияние."}]
+  [{"s":"Если построить график прямо по таблице чеков, получится временной ряд дневных продаж.","a":false,"e":"Чеки не идут через равные промежутки — сначала нужна агрегация по дням (resampling) и заполнение пустых дней."},
+   {"s":"Для гашения недельной сезонности удобно 7-дневное центрированное скользящее среднее.","a":true,"e":"Если окно равно периоду, каждый день недели входит в него по одному разу и сезонное колебание усредняется."},
+   {"s":"Взятие разностей первого порядка устраняет линейный тренд.","a":true,"e":"Если x = a + bt, то Δx = b — постоянное число."},
+   {"s":"Рост YoY чувствительнее к сезонности, чем рост месяц к месяцу (MoM).","a":false,"e":"Наоборот: YoY сравнивает периоды одного и того же сезона, поэтому влияние сезонности меньше."}]
   </script></div>
 </section>
 
@@ -845,9 +845,9 @@ print(f"Eng gavjum soat (o'rtacha): {s.groupby(s.index.hour).mean().idxmax()}:00
     function draw(){
       var P=par(); q('.a16-v1').textContent=P.sl.toFixed(1); q('.a16-v2').textContent=P.am; q('.a16-v3').textContent=P.no; q('.a16-v4').textContent=P.k;
       var r=calc(P); g1.clearRect(0,0,c1.width,c1.height);
-      var a=rng(r.x.concat(r.tr)), p1=panel(g1,6,150,a[0],a[1],'строка и тренд');
+      var a=rng(r.x.concat(r.tr)), p1=panel(g1,6,150,a[0],a[1],'ряд и тренд');
       line(g1,r.x,p1.X,p1.Y,'#4FD1C5',1.5); line(g1,r.tr,p1.X,p1.Y,'#C8BEA8',1,[5,4]); line(g1,r.T,p1.X,p1.Y,'#F5B83D',2.5);
-      var Sf=[]; for(var i=0;i<N;i++) Sf.push(r.S[i%P.p]); var b=rng(Sf.concat([-P.am-1,P.am+1])), p2=panel(g1,166,120,b[0],b[1],'сезонный компонент С (период '+P.p+')');
+      var Sf=[]; for(var i=0;i<N;i++) Sf.push(r.S[i%P.p]); var b=rng(Sf.concat([-P.am-1,P.am+1])), p2=panel(g1,166,120,b[0],b[1],'сезонная компонента S (период '+P.p+')');
       line(g1,Sf,p2.X,p2.Y,'#A78BFA',2);
       var rr=rng(r.R.concat([-5,5])), m=Math.max(Math.abs(rr[0]),Math.abs(rr[1])), p3=panel(g1,296,128,-m,m,'qoldiq R = x − T − S');
       g1.fillStyle='#FB7185'; for(i=0;i<N;i++) if(r.R[i]!==null){var y0=p3.Y(0),y1=p3.Y(r.R[i]); g1.fillRect(p3.X(i)-2,Math.min(y0,y1),4,Math.abs(y1-y0)||1);}
@@ -858,10 +858,10 @@ print(f"Eng gavjum soat (o'rtacha): {s.groupby(s.index.hour).mean().idxmax()}:00
       var bw=(Wd-L)/30, best=0;
       for(var k=0;k<30;k++){ var v=r.A[k]; if(v>r.A[best]) best=k; g2.fillStyle=(k+1)%P.p===0?'#F5B83D':'#4FD1C5'; var y=mid-v*(H/2-14); g2.fillRect(L+k*bw+bw*.2,Math.min(mid,y),bw*.6,Math.abs(y-mid)||1); if((k+1)%5===0){g2.fillStyle='#8C836F'; g2.fillText(k+1,L+k*bw+bw*.15,H-4);} }
       var sd=0,cn=0; r.R.forEach(function(v){if(v!==null){sd+=v*v;cn++;}}); sd=Math.sqrt(sd/cn);
-      var msg='Qoldiq σ = '+sd.toFixed(2)+' (haqiqiy shovqin σ = '+P.no+'ACF Максимальный: лаг '+(best+1)+' (r = '+r.A[best].toFixed(2)+').';
-      if(P.k===P.p) msg+='  k = davr: trend bahosida mavsumiy to‘lqin to‘liq so‘ndi.';
-      else if(P.am>0 && P.p%2===0) msg+='  Невозможно полностью погасить нечетный k за четные периоды 2×'+P.p+'-MA kerak.';
-      else if(P.am>0) msg+='  k ≠ период: сезонная волна осталась в трендовой цене, и S оценивается неправильно.';
+      var msg='Qoldiq σ = '+sd.toFixed(2)+' (haqiqiy shovqin σ = '+P.no+').  Наибольшая ACF: лаг '+(best+1)+' (r = '+r.A[best].toFixed(2)+').';
+      if(P.k===P.p) msg+='  k = период: сезонная волна в оценке тренда полностью погашена.';
+      else if(P.am>0 && P.p%2===0) msg+='  Нечётным k чётный период полностью не погасить — нужно 2×'+P.p+'-MA.';
+      else if(P.am>0) msg+='  k ≠ период: в оценке тренда осталась сезонная волна, и S оценивается неверно.';
       q('.a16-msg').textContent=msg;
     }
     w.querySelectorAll('input,select').forEach(function(e){e.addEventListener('input',draw);});
@@ -894,10 +894,10 @@ print("Eng kuchli lag:", int(np.argmax(r)) + 1)
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
-  [{"t":"LEFT JOIN и COUNT","task":"<p>Kalendar (7 kun) LEFT JOIN kunlik savdo; bir kunda savdo yo‘q. <code>COUNT(d.jami)</code> nechaga teng?</p>","predict":{"q":"Javob?","o":["6","7","0","xato"],"a":0},"result":"<code>6</code>","why":"COUNT(ustun) NULL larni sanamaydi; COUNT(*) esa 7 beradi.","more":"Bo‘sh kunlar sonini topish: <code>SUM(d.jami IS NULL)</code>."},
-   {"t":"Централизованные границы МО","task":"<p>20 ta qiymatli qatorga k = 7 markazlashgan MA qo‘llandi. Nechta qiymat aniqlanmagan (NaN) bo‘ladi?</p>","predict":{"q":"Javob?","o":["6","7","3","0"],"a":0},"result":"<code>6</code> (в начале 3 шт., в конце 3)","why":"h = (7 − 1)/2 = 3 — har ikki chetda 3 tadan qiymatga to‘liq oyna yetmaydi.","more":"Pandas: <code>s.rolling(7, center=True).mean()</code>."},
-   {"t":"pct_change и ноль","task":"<p><code>pd.Series([0, 5, 10]).pct_change()</code> ning ikkinchi qiymati nima?</p>","predict":{"q":"Javob?","o":["inf","5.0","NaN","xato"],"a":0},"result":"<code>inf</code>","why":"(5 − 0)/0 — nolga bo‘lish; pandas xato bermaydi, inf qaytaradi.","more":"Определите абсолютную разницу вместо процента в показателях с нулевой базой."},
-   {"t":"ACF и тренд","task":"<p>Как выглядит ACF строки с сильной линейной тенденцией роста, без сезонности?</p>","predict":{"q":"Javob?","o":["Положительная и очень медленно убывающая","Пик только в лагере 1","Все задержки близки к нулю","Davriy cho‘qqilar"],"a":0},"result":"Положительная ACF замедленного отключения","why":"Из-за тенденции, даже более отдаленные значения имеют высокую корреляцию по одной стороне от средней.","more":"Bu nostatsionarlik belgisi; farq olingandan keyin ACF tez so‘nadi."}]
+  [{"t":"LEFT JOIN и COUNT","task":"<p>Календарь (7 дней) LEFT JOIN дневные продажи; в один день продаж нет. Чему равно <code>COUNT(d.jami)</code>?</p>","predict":{"q":"Ответ?","o":["6","7","0","xato"],"a":0},"result":"<code>6</code>","why":"COUNT(столбец) не считает NULL; а COUNT(*) даёт 7.","more":"Как найти число пустых дней: <code>SUM(d.jami IS NULL)</code>."},
+   {"t":"Края центрированной MA","task":"<p>К ряду из 20 значений применили центрированную MA с k = 7. Сколько значений будут не определены (NaN)?</p>","predict":{"q":"Ответ?","o":["6","7","3","0"],"a":0},"result":"<code>6</code> (3 в начале, 3 в конце)","why":"h = (7 − 1)/2 = 3 — на каждом краю по 3 значениям не хватает полного окна.","more":"Pandas: <code>s.rolling(7, center=True).mean()</code>."},
+   {"t":"pct_change и ноль","task":"<p><code>Чему равно второе значение </code>pd.Series([0, 5, 10]).pct_change()</p>?","predict":{"q":"Ответ?","o":["inf","5.0","NaN","xato"],"a":0},"result":"<code>inf</code>","why":"(5 − 0)/0 — деление на ноль; pandas не выдаёт ошибку, а возвращает inf.","more":"Для показателей, база которых может быть нулевой, вместо процента показывайте абсолютную разность."},
+   {"t":"ACF и тренд","task":"<p>Как выглядит ACF ряда с сильным линейным возрастающим трендом без сезонности?</p>","predict":{"q":"Ответ?","o":["Положительна и убывает очень медленно","Пик только на лаге 1","Близка к нулю на всех лагах","Периодические пики"],"a":0},"result":"Медленно затухающая положительная ACF","why":"Из-за тренда значения даже на дальних лагах лежат по одну сторону от среднего — корреляция высокая.","more":"Это признак нестационарности; после взятия разностей ACF быстро затухает."}]
   </script></div>
 </section>
 
@@ -1160,11 +1160,11 @@ print(f"Qoldiq std: {(sum((r - mq) ** 2 for r in qoldiq) / len(qoldiq)) ** 0.5:.
     <div><span class="e">:ik-pul:</span><b>Центральный банк</b>Статистика инфляции и курса всегда анализируется с сезонной корректировкой.</div>
   </div>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"Какова цена тренда, которая отменяет сезонность в годовом исчислении?","o":["2×12-MA","MA(3)","MA(7)","MA(11)"],"a":0,"e":"Период 12 (двойная) централизованный 2×12-MA."},
-   {"q":"Что нужно в SQL, чтобы включить в строку дни без торгов?","o":["Календарный стол + LEFT JOIN + COALESCE","INNER JOIN","DISTINCT","HAVING"],"a":0,"e":"Если календарь находится слева, то и свободные дни остаются."},
-   {"q":"100, 110, 121, вторая скорость роста?","o":["10%","11%","21%","9,1%"],"a":0,"e":"(121 − 110)/110 = 0,10."},
-   {"q":"ACF достиг максимума в 12, 24, 36.","o":["Сезонность с периодом 12","Trend yo‘qligini","Определить , что строка случайная","Недостаточно данных"],"a":0,"e":"Периодические вершины знак сезонности."},
-   {"q":"Простой способ превратить умножающую модель в аддитивную?","o":["Logarifm olish","Farq olish","Kvadratga ko‘tarish","Normallashtirish"],"a":0,"e":"log(T·S·R) = log T + log S + log R."}]
+  [{"q":"Какая оценка тренда гасит годовую сезонность в месячном ряду?","o":["2×12-MA","MA(3)","MA(7)","MA(11)"],"a":0,"e":"Период 12 (чётный) — центрированная 2×12-MA."},
+   {"q":"Что нужно в SQL, чтобы включить в ряд и дни без продаж?","o":["Таблица-календарь + LEFT JOIN + COALESCE","INNER JOIN","DISTINCT","HAVING"],"a":0,"e":"Если календарь стоит слева, пустые дни тоже сохраняются."},
+   {"q":"Ряд: 100, 110, 121. Второй темп роста?","o":["10%","11%","21%","9,1%"],"a":0,"e":"(121 − 110)/110 = 0,10."},
+   {"q":"ACF дала пики на лагах 12, 24, 36. О чём это говорит?","o":["О сезонности с периодом 12","Об отсутствии тренда","О случайности ряда","О нехватке данных"],"a":0,"e":"Периодические пики — признак сезонности."},
+   {"q":"Простой способ превратить мультипликативную модель в аддитивную?","o":["Взять логарифм","Взять разности","Возвести в квадрат","Normallashtirish"],"a":0,"e":"log(T·S·R) = log T + log S + log R."}]
   </script></div>
 </section>
 
@@ -1188,18 +1188,18 @@ print(f"Qoldiq std: {(sum((r - mq) ** 2 for r in qoldiq) / len(qoldiq)) ** 0.5:.
   <p>Тема самостоятельной работы из программы дисциплины: <b>«Значение фактора времени в data warehousing. Анализ понятия и основных целей data mining.»</b> (5 часов).</p>
   <p>Согласно своему варианту: (1) создайте таблицу <code>dim_sana</code> (не менее 1 года, день недели, месяц, квартал, признак праздника) рекурсивным CTE; (2) сформируйте из таблицы фактов временной ряд и правильно заполните пропуски; (3) вычислите MoM, YoY, скользящее среднее и ACF; (4) выполните классическую декомпозицию; (5) письменно обоснуйте, почему фактор времени (историчность, неизменяемость, временные срезы) важен в хранилище и какой цели data mining (описание, прогнозирование) служит этот анализ.</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Korzinka filiali: 6 oylik kunlik savdo (sintetik), haftalik profil va dekompozitsiya (p = 7).",
-   "Toshkent metrosi: bitta bekatning 4 haftalik soatlik oqimi; sutkalik (p = 24) va haftalik profil.",
-   "Uzum Market: 3 yillik oylik buyurtmalar; YoY, 2×12-MA trend va Yangi yil cho‘qqisi tahlili.",
-   "Оплата: количество коммунальных платежей (суточные), начало и конец месяца, анализ ACF.",
-   "Makro supermarketi: non va sut mahsulotlari kunlik sotuvi; ikki qatorni taqqoslash va hafta kunlari indeksi.",
-   "Потребление электроэнергии (в часах): летний и зимний профили, мультипликативная декомпозиция (через лог).",
-   "hh.uz: haftalik yangi vakansiyalar soni (2 yil); mavsumiylik (yanvar, sentabr) va trend.",
-   "my.gov.uz: kunlik arizalar soni; bayram kunlari bo‘shliqlari va ularni to‘ldirish strategiyasi.",
-   "Universitet: talabalarning LMS’ga kunlik kirishlari; semestr, sessiya va ta’til davrlari tahlili.",
-   "Авиакасса: количество пассажиров в месяц (Ташкент Стамбул), сезонность и годовые показатели.",
-   "Kafe: 30 minutlik buyurtmalar soni; tushlik va kechki cho‘qqilar, resample 30min → 1h → kun.",
-   "Погода: дневная температура Андижана (2 года), интерполяция промежутков и годовая сезонность как показатель состояния."]
+  ["Филиал Korzinka: дневные продажи за 6 месяцев (синтетика), недельный профиль и декомпозиция (p = 7).",
+   "Ташкентское метро: почасовой поток одной станции за 4 недели; суточный (p = 24) и недельный профили.",
+   "Uzum Market: месячные заказы за 3 года; YoY, тренд 2×12-MA и анализ новогоднего пика.",
+   "Payme: число коммунальных платежей (по дням), эффект начала и конца месяца, анализ ACF.",
+   "Супермаркет Makro: дневные продажи хлеба и молочных продуктов; сравнение двух рядов и индекс дней недели.",
+   "Потребление электроэнергии (почасовое): летний и зимний профили, мультипликативная декомпозиция (через log).",
+   "hh.uz: недельное число новых вакансий (2 года); сезонность (январь, сентябрь) и тренд.",
+   "my.gov.uz: дневное число заявлений; пропуски в праздники и стратегия их заполнения.",
+   "Университет: ежедневные входы студентов в LMS; анализ периодов семестра, сессии и каникул.",
+   "Авиакасса: месячное число пассажиров (Ташкент — Стамбул), сезонность и YoY.",
+   "Кафе: число заказов за 30 минут; обеденный и вечерний пики, resample 30min → 1h → день.",
+   "Погода: дневная температура в Андижане (2 года), интерполяция пропусков для показателя состояния и годовая сезонность."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1432,7 +1432,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Запомните горячие клавиши');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' или ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1543,7 +1543,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

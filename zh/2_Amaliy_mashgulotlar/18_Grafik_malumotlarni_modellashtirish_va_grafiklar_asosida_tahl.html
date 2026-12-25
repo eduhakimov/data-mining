@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/18_Grafik_malumotlarni_modellashtirish_va_grafiklar_asosida_tahl.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/18_Grafik_malumotlarni_modellashtirish_va_grafiklar_asosida_tahl.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/18_Grafik_malumotlarni_modellashtirish_va_grafiklar_asosida_tahl.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/18_Grafik_malumotlarni_modellashtirish_va_grafiklar_asosida_tahl.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/18_Grafik_malumotlarni_modellashtirish_va_grafiklar_asosida_tahl.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A18", "kind": "amaliy", "num": 18, "prog": "dwdm", "title": "图数据建模与基于图的分析", "lead": "塔什干地铁是车站及其间的线路；Telegram 是用户和订阅关系；Payme 是银行卡和转账。这些全都是<b>图</b>。今天你将用三种方式对图数据建模（邻接表、矩阵、数据仓库中的边表），并从零编写基本分析：度、BFS 和 Dijkstra 路径、连通分量、接近中心性（closeness）、中介中心性（betweenness）和聚类系数。", "duration": "2 个学时（80 分钟）", "goals": ["将图数据建模为邻接表（dict）、邻接矩阵（numpy）和边表（SQL）", "用 BFS 求最短路径（按步数），用 Dijkstra 求加权最短路径", "识别连通分量并评估网络的“薄弱点”", "计算度中心性、接近中心性和中介中心性并解读结果", "计算局部聚类系数和三角形数量", "用 SQL 求度数，并用递归 CTE 找出“k 步内可到达”的节点"], "plan": ["图数据建模与基于图的分析"], "file": "18_Grafik_malumotlarni_modellashtirish_va_grafiklar_asosida_tahl.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A18", "kind": "amaliy", "num": 18, "prog": "dwdm", "title": "图数据建模与基于图的分析", "lead": "塔什干地铁是车站及其间的线路；Telegram 是用户和订阅关系；Payme 是银行卡和转账。这些全都是<b>图</b>。今天你将用三种方式对图数据建模（邻接表、矩阵、数据仓库中的边表），并从零编写基本分析：度、BFS 和 Dijkstra 路径、连通分量、接近中心性（closeness）、中介中心性（betweenness）和聚类系数。", "duration": "2课时（80分钟）", "goals": ["将图数据建模为邻接表（dict）、邻接矩阵（numpy）和边表（SQL）", "用 BFS 求最短路径（按步数），用 Dijkstra 求加权最短路径", "识别连通分量并评估网络的“薄弱点”", "计算度中心性、接近中心性和中介中心性并解读结果", "计算局部聚类系数和三角形数量", "用 SQL 求度数，并用递归 CTE 找出“k 步内可到达”的节点"], "plan": ["图数据建模与基于图的分析"], "file": "18_Grafik_malumotlarni_modellashtirish_va_grafiklar_asosida_tahl.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"Graf G = (V, E)","d":"顶点 （vertex， node） 的集合 V 和它们之间的边缘 （edge） 的集合 E. 有重量 （时间，总和） 或无重量."},
-   {"t":"邻接表","d":"Har bir tugun uchun qo‘shnilari ro‘yxati: <code>{\"Chorsu\": [\"Tinchlik\", \"G‘afur G‘ulom\"]}</code>. Siyrak graflar uchun tejamkor — xotira O(V + E)."},
-   {"t":"邻接矩阵","d":"n×n matritsa A, A[i][j] = 1 agar i–j qirra bo‘lsa. Xotira O(n²), lekin chiziqli algebra imkoniyati: A² — 2 qadamli yo‘llar soni."},
-   {"t":"Daraja (degree)","d":"边数的数量. 在导向图中，进度和外度是不同的."},
-   {"t":"BFS / Dijkstra","d":"BFS — vaznsiz grafda eng kam qadamli yo‘l; Dijkstra — manfiy bo‘lmagan vaznli grafda eng qisqa (eng arzon) yo‘l, ustuvor navbat (heap) bilan."},
-   {"t":"接近中心 （closeness）","d":"<code>C(v) = (n−1) / Σ d(v, u)</code> — tugun boshqalarga o‘rtacha qanchalik yaqin. Katta qiymat — markazda joylashgan."},
-   {"t":"中间中心 （betweenness）","d":"<code>B(v) = Σ σ<sub>st</sub>(v)/σ<sub>st</sub></code> — v orqali o‘tadigan eng qisqa yo‘llar ulushi yig‘indisi. «Ko‘prik» tugunlarni topadi (Brandes algoritmi)."},
-   {"t":"Klaster koeffitsienti","d":"Tugun qo‘shnilari orasidagi mavjud qirralar ulushi: <code>C(v) = 2L / (k(k−1))</code>. «Do‘stlarimning do‘stlari ham do‘stmi?»"}
+   {"t":"Graf G = (V, E)","d":"顶点（vertex、node）集合 V 及它们之间的边（edge）集合 E。可以是有向的（关注）或无向的（好友），带权的（时间、金额）或无权的。"},
+   {"t":"邻接表","d":"为每个顶点保存其邻居列表：<code>{\"Chorsu\": [\"Tinchlik\", \"G‘afur G‘ulom\"]}</code>。对稀疏图很节省——内存为 O(V + E)。"},
+   {"t":"邻接矩阵","d":"n×n 矩阵 A，若存在边 i–j 则 A[i][j] = 1。内存为 O(n²)，但可以使用线性代数：A² 给出长度为 2 的路径数。"},
+   {"t":"度（degree）","d":"与一个顶点相连的边数。有向图中区分入度（in-degree）和出度（out-degree）。"},
+   {"t":"BFS / Dijkstra","d":"BFS 求无权图中步数最少的路径；Dijkstra 借助优先队列（堆）求非负权图中的最短（代价最小）路径。"},
+   {"t":"接近中心性（closeness）","d":"<code>C(v) = (n−1) / Σ d(v, u)</code>——顶点平均而言离其他顶点有多近。数值大表示位于中心。"},
+   {"t":"中介中心性（betweenness）","d":"<code>B(v) = Σ σ<sub>st</sub>(v)/σ<sub>st</sub></code>——经过 v 的最短路径所占比例之和。用于找出“桥梁”顶点（Brandes 算法）。"},
+   {"t":"Klaster koeffitsienti","d":"顶点的邻居之间实际存在的边所占比例：<code>C(v) = 2L / (k(k−1))</code>。“我朋友的朋友也是朋友吗？”"}
   ]
   </script></div>
 </section>
@@ -689,10 +689,10 @@ code{color:var(--accent)}
     <figcaption><b>图 18.1</b> 同一个图在内存中的两种表示。矩阵是对称的：该图为无向图</figcaption>
   </figure>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"在非定向图中，所有节点的等级和边数的总和是两倍.","a":true,"e":"每个边都增加了两个端的每个级别 （握手门）."},
-   {"s":"对于一个拥有100万用户的社交网络来说，邻近矩阵是最省钱的方式.","a":false,"e":"几乎所有1012个单元格都需要一个列表或奇数矩阵 （CSR） 来实现0奇数图."},
-   {"s":"在重量图中，BFS也能找到最短的路径.","a":false,"e":"如果重量不同，BFS会减少步数."},
-   {"s":"一个有1的点，它的所有邻居都相互关联.","a":true,"e":"这意味着一个结和它的邻居组成了一个完整的子图."}]
+  [{"s":"无向图中所有顶点的度数之和等于边数的两倍。","a":true,"e":"每条边为它的两个端点各贡献 1 度（握手引理）。"},
+   {"s":"对拥有百万用户的社交网络，邻接矩阵是最节省的表示方式。","a":false,"e":"10¹² 个单元格几乎全是 0——稀疏图需要用列表或稀疏矩阵（CSR）。"},
+   {"s":"BFS 在带权图中也能找到最短（耗时最少）的路径。","a":false,"e":"BFS 使步数最少。如果权重不同，应使用 Dijkstra。"},
+   {"s":"聚类系数为 1 的顶点，其所有邻居两两相连。","a":true,"e":"也就是说，该顶点与其邻居构成一个完全子图（团）。"}]
   </script></div>
 </section>
 
@@ -831,12 +831,12 @@ for i, c in enumerate(komponentlar(graf(yollar, yopiq)), 1):
   (function(){
     var w=document.getElementById('a18-mt'); if(!w) return;
     var NS='http://www.w3.org/2000/svg', svg=w.querySelector('svg');
-    var L={C:['#FB7185',[['Olmazor',55,420],['Chilonzor',95,392],['Mirzo Ulug‘bek',135,364],['Novza',175,336],['Milliy bog‘',215,308],['Bunyodkor',258,280],['Paxtakor',305,250],['Mustaqillik maydoni',365,222],['阿米尔·泰穆尔广场',430,200],['Hamid Olimjon',525,178],['Pushkin',585,160],['伟大的丝之路',645,142]]],
+    var L={C:['#FB7185',[['Olmazor',55,420],['Chilonzor',95,392],['Mirzo Ulug‘bek',135,364],['Novza',175,336],['国家公园',215,308],['Bunyodkor',258,280],['Paxtakor',305,250],['Mustaqillik maydoni',365,222],['Amir Temur xiyoboni',430,200],['Hamid Olimjon',525,178],['Pushkin',585,160],['Buyuk Ipak Yo‘li',645,142]]],
            O:['#60A5FA',[['Beruniy',40,70],['Tinchlik',95,100],['Chorsu',150,130],['G‘afur G‘ulom',205,160],['Alisher Navoiy',265,205],['O‘zbekiston',330,300],['Kosmonavtlar',385,325],['Oybek',445,345],['Toshkent',510,365],['Mashinasozlar',570,385],['Do‘stlik',630,405]]],
            Y:['#34D399',[['Turkiston',480,18],['Yunusobod',480,44],['Shahriston',480,70],['Bodomzor',480,96],['Minor',480,122],['Abdulla Qodiriy',480,150],['Yunus Rajabiy',470,228],['Ming O‘rik',465,318]]]};
     var N=[],idx={},E=[],k;
     for(k in L){ L[k][1].forEach(function(s,i){ idx[s[0]]=N.length; N.push({n:s[0],x:s[1],y:s[2],c:L[k][0]}); if(i>0) E.push([idx[L[k][1][i-1][0]],idx[s[0]],0]); }); }
-    [['Paxtakor','Alisher Navoiy'],['阿米尔·泰穆尔广场','Yunus Rajabiy'],['Oybek','Ming O‘rik']].forEach(function(p){E.push([idx[p[0]],idx[p[1]],1]);});
+    [['Paxtakor','Alisher Navoiy'],['Amir Temur xiyoboni','Yunus Rajabiy'],['Oybek','Ming O‘rik']].forEach(function(p){E.push([idx[p[0]],idx[p[1]],1]);});
     var closed={}, metric='deg', mode='info', sel=[], path=[];
     function adj(){var A=N.map(function(){return [];}); E.forEach(function(e){ if(closed[e[0]]||closed[e[1]]) return; A[e[0]].push(e[1]); A[e[1]].push(e[0]); }); return A;}
     function bfs(A,s){var d=N.map(function(){return -1;}),p=N.map(function(){return -1;}),q=[s];d[s]=0;while(q.length){var v=q.shift();A[v].forEach(function(u){if(d[u]<0){d[u]=d[v]+1;p[u]=v;q.push(u);}});}return [d,p];}
@@ -869,20 +869,20 @@ for i, c in enumerate(komponentlar(graf(yollar, yopiq)), 1):
       var ord=N.map(function(_,i){return i;}).filter(function(i){return !closed[i];}).sort(function(a,b){return v[b]-v[a]||(N[a].n<N[b].n?-1:1);}).slice(0,5);
       var nm={deg:'度',clo:'Yaqinlik',bet:'中介'}[metric];
       w.querySelector('.a18-side').innerHTML='<b>Top-5: '+nm+'</b><br>'+ord.map(function(i,j){return (j+1)+'. '+N[i].n+' — '+(metric==='clo'?v[i].toFixed(3):v[i].toFixed(metric==='bet'?1:0));}).join('<br>')+
-        '<br><br><b>网络：</b><br>开放的站点： '+N.filter(function(_,i){return !closed[i];}).length+'<br>Qirralar: '+E.filter(function(e){return !closed[e[0]]&&!closed[e[1]];}).length+'<br>Komponentlar: '+comps(A)+'<br>O‘rtacha yo‘l: '+avgpath(A).toFixed(2)+' bekat';
+        '<br><br><b>网络</b><br>开放车站： '+N.filter(function(_,i){return !closed[i];}).length+'<br>边数： '+E.filter(function(e){return !closed[e[0]]&&!closed[e[1]];}).length+'<br>连通分量： '+comps(A)+'<br>平均路径： '+avgpath(A).toFixed(2)+' bekat';
     }
     function msg(s){w.querySelector('.a18-msg').textContent=s;}
     function click(i){
       if(mode==='yop'){ closed[i]=!closed[i]; path=[]; sel=[]; var A=adj(); msg(N[i].n+(closed[i]?' yopildi.':' ochildi.')+' Komponentlar: '+comps(A)+'.'); draw(); return; }
       if(mode==='yol'){ if(closed[i]) return; sel.push(i); if(sel.length>2) sel=[i]; path=[];
-        if(sel.length===2){ var r=bfs(adj(),sel[0]); if(r[0][sel[1]]<0){msg('没有路线：站点在不同的组件.');} else { var x=sel[1]; while(x>=0){path.unshift(x); x=r[1][x];} msg('最少站点的路径 （'+(path.length-1)+' oraliq): '+path.map(function(j){return N[j].n;}).join(' → ')); } }
-        else msg('选择第二站. 开始： '+N[i].n);
+        if(sel.length===2){ var r=bfs(adj(),sel[0]); if(r[0][sel[1]]<0){msg('没有路径：两个车站位于不同的连通分量中。');} else { var x=sel[1]; while(x>=0){path.unshift(x); x=r[1][x];} msg('经过车站最少的路径（'+(path.length-1)+' 区间）： '+path.map(function(j){return N[j].n;}).join(' → ')); } }
+        else msg('请选择第二个车站。起点： '+N[i].n);
         draw(); return; }
-      var M=metrics(adj()); msg(N[i].n+': daraja '+M.deg[i]+', yaqinlik '+M.clo[i].toFixed(3)+', oraliq '+M.bet[i].toFixed(1));
+      var M=metrics(adj()); msg(N[i].n+': daraja '+M.deg[i]+'，接近中心性 '+M.clo[i].toFixed(3)+'，区间 '+M.bet[i].toFixed(1));
     }
     w.querySelectorAll('[data-m]').forEach(function(b){b.addEventListener('click',function(){w.querySelectorAll('[data-m]').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); metric=b.getAttribute('data-m'); draw();});});
-    w.querySelectorAll('[data-r]').forEach(function(b){b.addEventListener('click',function(){w.querySelectorAll('[data-r]').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); mode=b.getAttribute('data-r'); sel=[]; path=[]; msg({info:'点击站点会显示一个指标.',yol:'点击开始站.',yop:'点击您想要关闭的站点.'}[mode]); draw();});});
-    w.querySelector('.a18-rs').addEventListener('click',function(){closed={};sel=[];path=[];msg('所有的车站都开放.');draw();});
+    w.querySelectorAll('[data-r]').forEach(function(b){b.addEventListener('click',function(){w.querySelectorAll('[data-r]').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); mode=b.getAttribute('data-r'); sel=[]; path=[]; msg({info:'点击车站即可查看它的指标。',yol:'请点击起点车站。',yop:'请点击要关闭的车站。'}[mode]); draw();});});
+    w.querySelector('.a18-rs').addEventListener('click',function(){closed={};sel=[];path=[];msg('所有车站均已开放。');draw();});
     draw();
   })();
   </script>
@@ -919,10 +919,10 @@ for ism, c in zip(ismlar, lokal):
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"Darajalar yig‘indisi","task":"<p>这是一个有14个边的非定向图，所有的等级和值是多少？</p>","predict":{"q":"Javob?","o":["28","14","7","196"],"a":0},"result":"<code>28</code>","why":"Har qirra ikki tugun darajasiga 1 dan qo‘shadi: Σdeg = 2|E|.","more":"Shuning uchun SQL’dagi UNION ALL dan keyingi qatorlar soni ham 2|E|."},
-   {"t":"A² diagonali","task":"<p>对于非定向图形的矩阵A （A2）<sub>在</sub> 这等于什么？</p>","predict":{"q":"Javob?","o":["i tugunning darajasiga","0 ga","uchburchaklar soniga","1 ga"],"a":0},"result":"daraja(i)","why":"从i开始，到一个邻居然后回到i的2步路径数邻里数.","more":"(A³)<sub>ii</sub> esa i qatnashgan uchburchaklar sonining 2 barobari."},
-   {"t":"Zanjirning o‘rtasi","task":"<p>一个链的图 A  B  C  D  E. 哪一个节点是最大的中心距离，它有多少？</p>","predict":{"q":"Javob?","o":["C, 4","B, 3","C, 6","barchasi teng"],"a":0},"result":"C: 4 (A–D, A–E, B–D, B–E juftliklari)","why":"C orqali o‘tadigan juftliklar: chap tomondagi {A, B} × o‘ng tomondagi {D, E} = 4 ta.","more":"对于B和D：有3个 （例如，B是AC，AD，AE）."},
-   {"t":"迪克斯特拉和负重量","task":"<p>图中有一个负权重边 （比如， -5）.</p>","predict":{"q":"Javob?","o":["可能是错误的","始终是正确的","Xato beradi","Cheksiz sikl"],"a":0},"result":"Kafolatlanmaydi","why":"迪克斯特拉假设已关闭的结没有更便宜的路径.","more":"用贝尔曼福特算法来计算负权重."}]
+  [{"t":"度数之和","task":"<p>一个无向图有 14 条边。所有度数之和是多少？</p>","predict":{"q":"答案是？","o":["28","14","7","196"],"a":0},"result":"<code>28</code>","why":"每条边使两个顶点的度各加 1：Σdeg = 2|E|。","more":"因此 SQL 中 UNION ALL 之后的行数也是 2|E|。"},
+   {"t":"A² 的对角线","task":"<p>对无向图的矩阵 A，(A²)<sub>ii</sub> 等于什么？</p>","predict":{"q":"答案是？","o":["顶点 i 的度","0 ga","三角形的个数","1 ga"],"a":0},"result":"daraja(i)","why":"从 i 出发到邻居再回到 i 的两步路径数——即邻居的个数。","more":"而 (A³)<sub>ii</sub> 是包含 i 的三角形个数的 2 倍。"},
+   {"t":"链的中间","task":"<p>链状图 A – B – C – D – E。哪个顶点的中介中心性最大，数值是多少？</p>","predict":{"q":"答案是？","o":["C, 4","B, 3","C, 6","全部相等"],"a":0},"result":"C: 4 (A–D, A–E, B–D, B–E juftliklari)","why":"经过 C 的点对：左侧 {A, B} × 右侧 {D, E} = 4 对。","more":"B 和 D：各 3 对（例如 B：A–C、A–D、A–E）。"},
+   {"t":"Dijkstra 与负权","task":"<p>图中有一条负权边（例如返现 −5）。Dijkstra 的结果会怎样？</p>","predict":{"q":"答案是？","o":["可能是错误的","总是正确的","报错","死循环"],"a":0},"result":"Kafolatlanmaydi","why":"Dijkstra 假定：已确定的顶点之后不会再找到代价更小的路径。","more":"负权情况应使用 Bellman–Ford 算法。"}]
   </script></div>
 </section>
 
@@ -1304,11 +1304,11 @@ for v in sorted(CB, key=lambda v: (-CB[v], v))[:3]:
     <div><span class="e">:ik-tarmoq:</span><b>电信</b>通话图中的中心用户对资费推荐和流失（churn）分析很重要。</div>
   </div>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"哪个算法可以在以分钟为单位的地铁图中找到最快的路径？","o":["Dijkstra","BFS","DFS","Apriori"],"a":0,"e":"对于非负面权重，我们使用了Dijkstra."},
-   {"q":"星座图 （中心 + 5 页） 中心的中间点 （非规范）？","o":["10","5","4","0"],"a":0,"e":"Barglar juftliklari C(5,2) = 10, barchasi markaz orqali o‘tadi."},
-   {"q":"龙有四个邻居，其中三个边缘.","o":["0.5","0.75","0.25","1"],"a":0,"e":"2·3 / (4·3) = 0.5."},
-   {"q":"如果邻域矩阵是A，那么 （A2）<sub>这里</sub> 这意味着什么？","o":["从 i 到 j 的 2 步行距离","i 和 j 之间的距离","j ning darajasini","uchburchaklar sonini"],"a":0,"e":"在非定向图中，是i和j的共同邻居数."},
-   {"q":"在循环图中，我们如何避免 CTE 无限期？","o":["深度限制 （WHERE hop） &lt; （k） 或联合国","ORDER BY","LIMIT 1","在 DISTINCT 外部查询中"],"a":0,"e":"抛弃边界或重复的行将停止递归."}]
+  [{"q":"在以时间（分钟）为权的地铁图中，哪种算法能找到最快路线？","o":["Dijkstra","BFS","DFS","Apriori"],"a":0,"e":"对非负权使用 Dijkstra。"},
+   {"q":"星形图（中心 + 5 个叶节点）中，中心的中介中心性（未归一化）是多少？","o":["10","5","4","0"],"a":0,"e":"叶节点对数为 C(5,2) = 10，全部经过中心。"},
+   {"q":"某顶点有 4 个邻居，邻居之间有 3 条边。聚类系数是多少？","o":["0.5","0.75","0.25","1"],"a":0,"e":"2·3 / (4·3) = 0.5."},
+   {"q":"若 A 是邻接矩阵，(A²)<sub>ij</sub> 表示什么？","o":["从 i 到 j 的两步路径数","i 与 j 之间的距离","顶点 j 的度","三角形的个数"],"a":0,"e":"在无向图中，它是 i 和 j 的公共邻居数。"},
+   {"q":"在有环图中，如何防止递归 CTE 无限循环？","o":["限制深度（WHERE hop &lt; k）或使用 UNION","ORDER BY","LIMIT 1","在外层查询中用 DISTINCT"],"a":0,"e":"设置上限或丢弃重复行即可终止递归。"}]
   </script></div>
 </section>
 
@@ -1331,18 +1331,18 @@ for v in sorted(CB, key=lambda v: (-CB[v], v))[:3]:
   <p>课程大纲中的自主学习题目：<b>“数据挖掘中的社交网络分析（SNA）。解决数据挖掘中的数据隐私与安全问题。”</b>（5 学时）。</p>
   <p>为你所分到的图建模（数据表 + Python 字典），计算主要指标（度数、连通分量、closeness、betweenness、聚类系数）并解读结果。单设一节阐述<b>隐私</b>：图数据中的身份再识别（去匿名化）风险、姓名假名化、低度节点的泛化、乌兹别克斯坦共和国《个人数据法》的要求以及防护措施。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["塔什干地铁 （三条线）：最重要的5个站点和关节点.",
-   "团队友图 （25人，合成）：集群系数和\"领先的学生\".",
-   "点击传输图 （定向）：可疑的枢纽卡分入/退出级别",
-   "讯频道间的回复图：最受影响的频道 （级别，接近度）.",
-   "地区中心公路图 （重量公里）：与Dijkstra最短的道路矩阵.",
-   "部门教师的共同作者图：组件和学术桥.",
-   "电网 （变电站）：哪个节点失效最多的消费者会被关闭.",
-   "葡萄市场：购买的产品图 （重量频率），中心产品.",
-   "hh.uz: ko‘nikmalar grafi (bir vakansiyada uchragan ko‘nikmalar bog‘lanadi), eng markaziy ko‘nikmalar.",
-   "城市巴士路线图：交叉站和平均路长.",
-   "维基百科的30个中文文章之间的链接图 （指向）：入门级排名.",
-   "公司内部电子邮件图 （合成，匿名）：部门间通信和隐私风险."]
+  ["塔什干地铁（三条线路）：按 betweenness 排名最重要的 5 个车站以及割点。",
+   "同组同学好友关系图（25 人，合成数据）：聚类系数和“带头”学生。",
+   "Click 转账图（有向）：按入度/出度找出可疑的枢纽银行卡。",
+   "Telegram 频道间的转发图：最有影响力的频道（度、closeness）。",
+   "各州首府公路图（权重为公里）：用 Dijkstra 求最短路径矩阵。",
+   "教研室教师合著关系图：连通分量与学术“桥梁”。",
+   "电网（变电站）：哪个节点故障会导致最多用户停电。",
+   "Uzum Market：“一起购买的商品”图（权重为频次），找出中心商品。",
+   "hh.uz：技能图（出现在同一职位中的技能相连），找出最核心的技能。",
+   "城市公交线路图：换乘站和平均路径长度。",
+   "乌兹别克语 Wikipedia 中 30 篇条目间的链接图（有向）：按入度排名。",
+   "公司内部邮件图（合成、匿名化）：部门间沟通与隐私风险。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1539,7 +1539,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1553,7 +1553,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1574,7 +1574,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','记住快捷键');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' 或 ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1685,7 +1685,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

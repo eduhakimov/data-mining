@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"Kuboid (cuboid)","d":"Kubning bitta «guruhlash darajasi»: o‘lchovlar to‘plamining bitta qism-to‘plami bo‘yicha GROUP BY. 3 o‘lchovda 2³ = 8 ta kuboid bor."},
-   {"t":"Apex kuboid","d":"Eng yuqori, umuman guruhlanmagan kuboid — butun jadval bitta katakka yig‘iladi (ALL, ALL, ALL). SQL’da: GROUP BY’siz SELECT SUM(...)."},
-   {"t":"The base cuboid","d":"The lowest cuboid grouped by all dimensions: GROUP BY branch, category, month."},
-   {"t":"Iceberg kub","d":"Faqat sharti bajarilgan kataklarni (masalan, COUNT(*) ≥ min_sup) saqlaydigan qisman kub. «Aysbergning suv ustidagi qismi»."},
-   {"t":"BUC (bottom-up computing) is","d":"Iceberg cube algorithm: slices the data by size, immediately discarding a piece smaller than min_sup whose whole generations are not counted."},
-   {"t":"Materializatsiya","d":"Calculate the aggregate result in advance and save it to a separate table (svod table, materialized view)."},
-   {"t":"Bo‘lak (chunk)","d":"The part of big data that holds memory, where the fractions are calculated and then combined."},
-   {"t":"MapReduce","d":"Katta hisoblash sxemasi: Map — har bir yozuvdan (kalit, qiymat) juftligi; Shuffle — kalit bo‘yicha guruhlash; Reduce — har guruhni agregatlash."}
+   {"t":"Kuboid (cuboid)","d":"One “grouping level” of the cube: GROUP BY over one subset of the set of dimensions. With 3 dimensions there are 2³ = 8 cuboids."},
+   {"t":"Apex kuboid","d":"The topmost cuboid, not grouped at all — the whole table is collected into one cell (ALL, ALL, ALL). In SQL: SELECT SUM(...) without GROUP BY."},
+   {"t":"Base cuboid","d":"The lowest cuboid, grouped by all dimensions: GROUP BY filial, toifa, oy."},
+   {"t":"Iceberg kub","d":"A partial cube that keeps only the cells satisfying a condition (for example COUNT(*) ≥ min_sup). “The part of the iceberg above water”."},
+   {"t":"BUC (Bottom-Up Computation)","d":"An algorithm for computing an iceberg cube: it partitions the data by a dimension and immediately discards any partition smaller than min_sup — none of its “descendants” are computed either."},
+   {"t":"Materializatsiya","d":"Precomputing an aggregate result and storing it in a separate table (summary table, materialized view). There are full / partial / none variants."},
+   {"t":"Chunk","d":"A part of big data that fits in memory. A partial result (sum, count) is computed per chunk and then combined."},
+   {"t":"MapReduce","d":"A large-scale computing scheme: Map — a (key, value) pair from each record; Shuffle — grouping by key; Reduce — aggregating each group."}
   ]
   </script></div>
 </section>
@@ -681,10 +681,10 @@ code{color:var(--accent)}
   </tbody></table></div>
   <div class="callout def"><span class="ct">Definition</span><p>A <strong>distributive</strong> aggregate is a function whose overall result can be obtained directly from the results of the chunks: <code>SUM</code>, <code>COUNT</code>, <code>MIN</code>, <code>MAX</code>. An <strong>algebraic</strong> one is computed from several distributive aggregates: <code>AVG = SUM / COUNT</code>. A <strong>holistic</strong> one cannot be computed exactly from chunks: <code>MEDIAN</code>, <code>MODE</code>. Cube computation and chunking rely on exactly this classification.</p></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"A cube of 4 dimensions (without a hierarchy) has 16 cubes.","a":true,"e":"2⁴ = 16, apex va bazaviy kuboid ham shu songa kiradi."},
-   {"s":"The mean can always be accurately calculated as the mean of the averages.","a":false,"e":"Only if the pieces are equal. The correct way is to take a pair of SUM, COUNT from each piece and end up with SUM/COUNT."},
-   {"s":"Median holistic aggregate.","a":true,"e":"You can't exactly subtract the common median from the medians of the fractions."},
-   {"s":"Increasing the min_sup per iceberg cube increases the number of storage cells.","a":false,"e":"On the contrary: as conditions become more rigid, fewer cells remain on top of the water."}]
+  [{"s":"A cube with 4 dimensions (without hierarchies) has 16 cuboids.","a":true,"e":"2⁴ = 16, and this number includes the apex and the base cuboid."},
+   {"s":"The average can always be computed exactly as the average of the chunk averages.","a":false,"e":"Only if the chunks are equal. The right way is to take a (SUM, COUNT) pair from each chunk and compute SUM/COUNT at the end."},
+   {"s":"The median is a holistic aggregate.","a":true,"e":"The overall median cannot be derived exactly from the chunk medians."},
+   {"s":"If we raise min_sup in an iceberg cube, the number of stored cells increases.","a":false,"e":"On the contrary: the condition becomes stricter and fewer cells stay “above water”."}]
   </script></div>
 </section>
 
@@ -804,14 +804,14 @@ ORDER BY 1, 2;
           });
         }
       }
-      visited=1; var apexOk=ok(R,ms); if(apexOk){ ice=1; buc(R,0,[]); log.unshift('<span class="y">✓ ALL ('+R.length+' ta)</span>'); } else log.unshift('<span class="n">ALL didn \' t even pass the apex</span>');
+      visited=1; var apexOk=ok(R,ms); if(apexOk){ ice=1; buc(R,0,[]); log.unshift('<span class="y">✓ ALL ('+R.length+' ta)</span>'); } else log.unshift('<span class="n">✕ ALL — even the apex did not pass</span>');
       var h='';
       edges.forEach(function(e){ var a=pos[e[0]], b=pos[e[1]]; h+='<line x1="'+a[0]+'" y1="'+(a[1]+16)+'" x2="'+b[0]+'" y2="'+(b[1]-16)+'" stroke="rgba(255,255,255,.22)" stroke-width="1.5"/>'; });
       cub.forEach(function(c,ci){ var p=pos[ci], f=per[ci]/Math.max(1,tot[ci]);
         var col=per[ci]===0?'#FB7185':(f===1?'#34D399':'#F5B83D');
         h+='<rect x="'+(p[0]-78)+'" y="'+(p[1]-18)+'" width="156" height="36" rx="10" fill="rgba(20,17,12,.9)" stroke="'+col+'" stroke-width="2"/>';
         h+='<text x="'+p[0]+'" y="'+(p[1]-2)+'" fill="#F4EEE2" font-size="12" text-anchor="middle" font-family="JetBrains Mono,monospace">'+nom(c)+'</text>';
-        h+='<text x="'+p[0]+'" y="'+(p[1]+13)+'" fill="'+col+'" font-size="11" text-anchor="middle" font-family="JetBrains Mono,monospace">'+per[ci]+' / '+tot[ci]+' katak</text>'; });
+        h+='<text x="'+p[0]+'" y="'+(p[1]+13)+'" fill="'+col+'" font-size="11" text-anchor="middle" font-family="JetBrains Mono,monospace">'+per[ci]+' / '+tot[ci]+' cells</text>'; });
       svg.innerHTML=h;
       w.querySelector('.a08-nv').textContent=naive; w.querySelector('.a08-bv').textContent=visited; w.querySelector('.a08-ic').textContent=ice;
       w.querySelector('.a08-log').innerHTML=log.join('<br>')+(log.length>=60?'<br>…':'');
@@ -835,19 +835,19 @@ ORDER BY 1, 2;
   <script>
   (function(){
     var w=document.getElementById('a08-calc'); if(!w) return;
-    var dims=[['Viloyat',14,1],['Toifa',9,2],['Sana',365,3]], box=w.querySelector('.a08-dims'), out=w.querySelector('.a08-out');
+    var dims=[['Viloyat',14,1],['Category',9,2],['Date',365,3]], box=w.querySelector('.a08-dims'), out=w.querySelector('.a08-out');
     function fmt(x){ return x>=1e15? x.toExponential(2) : Math.round(x).toLocaleString('ru-RU'); }
     function draw(){
-      box.innerHTML=dims.map(function(d,i){ return '<div class="a08-row"><b style="min-width:90px">'+d[0]+'</b> kardinallik <input type="number" min="1" value="'+d[1]+'" data-i="'+i+'" data-k="1"> darajalar <input type="number" min="1" max="6" value="'+d[2]+'" data-i="'+i+'" data-k="2"></div>'; }).join('');
+      box.innerHTML=dims.map(function(d,i){ return '<div class="a08-row"><b style="min-width:90px">'+d[0]+'</b> cardinality <input type="number" min="1" value="'+d[1]+'" data-i="'+i+'" data-k="1"> levels <input type="number" min="1" max="6" value="'+d[2]+'" data-i="'+i+'" data-k="2"></div>'; }).join('');
       box.querySelectorAll('input').forEach(function(inp){ inp.addEventListener('input',function(){ dims[+inp.dataset.i][+inp.dataset.k]=Math.max(1,+inp.value||1); calc(); }); });
       calc();
     }
     function calc(){
       var n=dims.length, t1=Math.pow(2,n), t2=1, cells=1;
       dims.forEach(function(d){ t2*=(d[2]+1); cells*=(d[1]+1); });
-      out.innerHTML='O‘lchovlar: '+n+'<br>Kuboidlar (ierarxiyasiz) 2<sup>n</sup> = <b>'+fmt(t1)+'</b><br>Kuboidlar (ierarxiya bilan) Π(L<sub>i</sub>+1) = <b>'+fmt(t2)+'</b><br>Bazaviy + barcha agregat kataklarning yuqori chegarasi Π(c<sub>i</sub>+1) = <b>'+fmt(cells)+'</b>'+(cells>1e7?'<br><span style="color:var(--bad)">Full materialization is practically impossible iceberg or partial materialization is required.</span>':'');
+      out.innerHTML='Dimensions: '+n+'<br>Cuboids (without hierarchies) 2<sup>n</sup> = <b>'+fmt(t1)+'</b><br>Cuboids (with hierarchies) Π(L<sub>i</sub>+1) = <b>'+fmt(t2)+'</b><br>Upper bound on base plus all aggregate cells Π(c<sub>i</sub>+1) = <b>'+fmt(cells)+'</b>'+(cells>1e7?'<br><span style="color:var(--bad)">Full materialization is practically impossible — an iceberg or partial materialization is needed.</span>':'');
     }
-    w.querySelector('.a08-add').addEventListener('click',function(){ if(dims.length<12){ dims.push(['O‘lchov '+(dims.length+1),20,1]); draw(); } });
+    w.querySelector('.a08-add').addEventListener('click',function(){ if(dims.length<12){ dims.push(['Dimension '+(dims.length+1),20,1]); draw(); } });
     w.querySelector('.a08-del').addEventListener('click',function(){ if(dims.length>1){ dims.pop(); draw(); } });
     draw();
   })();
@@ -941,10 +941,10 @@ print(df.groupby("viloyat", observed=True)["summa"].agg(["count", "sum"]).head(3
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"CUBE hajmi","task":"<p>Jadvalda 5 ta o‘lchov bor, ierarxiya yo‘q. <code>GROUP BY CUBE(a,b,c,d,e)</code> nechta guruhlashni hisoblaydi?</p>","predict":{"q":"Nechta?","o":["5","10","32","120"],"a":2},"result":"<b>32</b> ta grouping (cuboid)","why":"Har bir o‘lchov guruhlashda bor yoki yo‘q: 2⁵ = 32, shulardan biri — apex (), biri — bazaviy (a,b,c,d,e).","more":"With a hierarchy: for example, if the scale of a date is day-month-year (3 degrees), its contribution will be 4 instead of 2."},
-   {"t":"Bo‘laklar o‘rtachasi","task":"<p>Ma’lumot: [10, 20, 30]. Bo‘lak hajmi 2. Bo‘laklar o‘rtachalari: 15 va 30. Ularning o‘rtachasi = ?</p>","predict":{"q":"Is this really the mean?","o":["Ha, 20","Yo‘q: 22.5 chiqadi, to‘g‘risi 20","Yo‘q: 15","Ha, 22.5"],"a":1},"result":"(15 + 30) / 2 = <b>22.5</b>, haqiqiy o‘rtacha — <b>20</b>","why":"The last piece has one element, but the middle piece weighs as much as the two-element piece.","more":"Always combine the pairs SUM and COUNT."},
-   {"t":"Iceberg and the apriori property","task":"<p>(filial=Andijon) katagida 4 ta sotuv. min_sup = 5. (filial=Andijon, toifa=Sut) katagi iceberg’ga kiradimi?</p>","predict":{"q":"Javob?","o":["Albatta kirmaydi","Kirishi mumkin","Albatta kiradi","Toifaga bog‘liq"],"a":0},"result":"<b>Does not fit</b> You don ' t have to calculate it","why":"Aniqroq katak umumiyroq katakning qism-to‘plami: COUNT(Andijon, Sut) ≤ COUNT(Andijon) = 4 &lt; 5.","more":"The BUC relies on this to cut the entire branch, but it doesn't work for conditions like AVG ≥ threshold!"},
-   {"t":"Index and GROUP BY","task":"<p><code>EXPLAIN QUERY PLAN SELECT SUM(summa) FROM buyurtma WHERE viloyat = 3;</code> — buyurtma jadvalida viloyat bo‘yicha indeks yo‘q.</p>","predict":{"q":"What's the plan?","o":["Search ... USING INDEX is not supported","SCAN buyurtma","Hech narsa","Error"],"a":1},"result":"<code>SCAN buyurtma</code>","why":"Without an index, SQLite reads and filters all 200,000 rows.","more":"<code>CREATE INDEX ix_v ON buyurtma(viloyat, summa);</code> dan keyin reja <code>SEARCH ... USING COVERING INDEX</code> ga o‘zgaradi."}]
+  [{"t":"CUBE size","task":"<p>The table has 5 dimensions and no hierarchies. How many groupings does <code>GROUP BY CUBE(a,b,c,d,e)</code> compute?</p>","predict":{"q":"How many?","o":["5","10","32","120"],"a":2},"result":"<b>32</b> groupings (cuboids)","why":"Each dimension is either in the grouping or not: 2⁵ = 32, one of them is the apex () and one is the base (a,b,c,d,e).","more":"With a hierarchy: for example, if the date dimension is day-month-year (3 levels), its contribution is 4, not 2."},
+   {"t":"Average of the chunks","task":"<p>Data: [10, 20, 30]. Chunk size 2. Chunk averages: 15 and 30. Their average = ?</p>","predict":{"q":"Is it equal to the true overall average?","o":["Ha, 20","No: it gives 22.5, the correct value is 20","No: 15","Ha, 22.5"],"a":1},"result":"(15 + 30) / 2 = <b>22.5</b>, the true average is <b>20</b>","why":"The last chunk has 1 element, but its average got the same weight as the 2-element chunk.","more":"Always combine (SUM, COUNT) pairs."},
+   {"t":"Iceberg and the Apriori property","task":"<p>The cell (filial=Andijon) has 4 sales. min_sup = 5. Will the cell (filial=Andijon, toifa=Sut) be in the iceberg?</p>","predict":{"q":"Answer?","o":["Definitely not included","May be included","It certainly will","It depends on the category"],"a":0},"result":"<b>It will not</b> — it does not even need to be computed","why":"A more specific cell is a subset of a more general one: COUNT(Andijon, Sut) ≤ COUNT(Andijon) = 4 &lt; 5.","more":"BUC relies exactly on this to prune a whole branch. But the property does not hold for conditions like AVG ≥ threshold!"},
+   {"t":"Index and GROUP BY","task":"<p><code>EXPLAIN QUERY PLAN SELECT SUM(summa) FROM buyurtma WHERE viloyat = 3;</code> — the buyurtma table has no index on viloyat.</p>","predict":{"q":"What will the plan show?","o":["SEARCH ... USING INDEX","SCAN buyurtma","Nothing","Error"],"a":1},"result":"<code>SCAN buyurtma</code>","why":"Without an index SQLite reads all 200 000 rows and filters them.","more":"After <code>CREATE INDEX ix_v ON buyurtma(viloyat, summa);</code> the plan changes to <code>SEARCH ... USING COVERING INDEX</code>."}]
   </script></div>
 </section>
 
@@ -1197,11 +1197,11 @@ print("Jami:", jami)
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"There are 3 dimensions: date (day → month → year), product (product → category), branch (without hierarchy).","o":["(3+1)(2+1)(1+1) = 24","2³ = 8","3 × 2 × 1 = 6","3 + 2 + 1 = 6"],"a":0,"e":"Har o‘lchov uchun Lᵢ daraja + ALL: 4 · 3 · 2 = 24."},
-   {"q":"Which of the following is a distributive aggregate?","o":["SUM","AVG","MEDIAN","MODE"],"a":0,"e":"The SUM fractions are directly derived from the SUMs. AVG is algebraic, MEDIAN/MODE is integral."},
-   {"q":"SQLite’da <code>GROUP BY ROLLUP(a, b)</code> o‘rniga nima yoziladi?","o":["(a,b), (a), () guruhlashlarining UNION ALL i","GROUP BY a, b only","GROUP BY a UNION GROUP BY b","PARTITION BY with the WINDOW function"],"a":0,"e":"ROLLUP is a hierarchical subset: n+1 groupings."},
-   {"q":"What is the property of BUC that prevents it from counting whole branches?","o":["Anti-monotony of the condition COUNT ≥ min_sup","Indekslar tufayli","Data for selected","Apex for cuboid size"],"a":0,"e":"If the more general cell doesn't go through the condition, then neither will the more specific cells."},
-   {"q":"What is the main disadvantage of a SWOT table?","o":["Requires refresh when source changes","So‘rovlar sekinlashadi","Index cannot be inserted","Only COUNT is stored"],"a":0,"e":"The pre-calculated result may be out of date Updated during the ETL process."}]
+  [{"q":"3 dimensions: date (day → month → year), product (product → category), branch (no hierarchy). The number of cuboids?","o":["(3+1)(2+1)(1+1) = 24","2³ = 8","3 × 2 × 1 = 6","3 + 2 + 1 = 6"],"a":0,"e":"For each dimension Lᵢ levels + ALL: 4 · 3 · 2 = 24."},
+   {"q":"Which of the following is a distributive aggregate?","o":["SUM","AVG","MEDIAN","MODE"],"a":0,"e":"SUM is obtained directly from the chunk SUMs. AVG is algebraic, MEDIAN/MODE are holistic."},
+   {"q":"What is written in SQLite instead of <code>GROUP BY ROLLUP(a, b)</code>?","o":["A UNION ALL of the groupings (a,b), (a), ()","Just GROUP BY a, b","GROUP BY a UNION GROUP BY b","PARTITION BY a with a WINDOW function"],"a":0,"e":"ROLLUP gives hierarchical subtotals: n+1 groupings."},
+   {"q":"Thanks to which property does the BUC algorithm skip computing whole branches?","o":["Anti-monotonicity of the condition COUNT ≥ min_sup","Thanks to indexes","Because the data is sorted","Because the apex cuboid is small"],"a":0,"e":"If a more general cell fails the condition, more specific cells fail it too."},
+   {"q":"What is the main drawback of a summary table (materialization)?","o":["It must be refreshed when the source changes","Queries become slower","Indexes cannot be created on it","Only COUNT is stored"],"a":0,"e":"A precomputed result can become stale — it is updated during the ETL process."}]
   </script></div>
 </section>
 
@@ -1224,17 +1224,17 @@ print("Jami:", jami)
   <p>Independent study topic from the course syllabus: <b>“Big Data and data mining: problems and opportunities. Implementing the integration of a data warehouse and cloud computing.”</b> (5 hours). According to your variant: (1) generate an artificial table of at least 100,000 rows in SQLite; (2) materialise 2–3 summary tables and show their benefit with <code>EXPLAIN QUERY PLAN</code>; (3) compute an iceberg cube in SQL or Python; (4) describe on 1 page how the solution would be placed in a cloud warehouse (BigQuery, Snowflake, Yandex ClickHouse, etc.): storage, computation, price.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
   ["Uzum Market buyurtmalari: viloyat × toifa × oy; iceberg sharti COUNT ≥ 50.",
-   "Korzinka chek pozitsiyalari: filial × mahsulot guruhi × hafta kuni; SUM(summa) ≥ 1 mln so‘m.",
-   "Payme tranzaksiyalari: xizmat turi × soat × kun; har soat bo‘yicha svod jadval.",
-   "Click to‘lovlari: provayder × viloyat × oy; ROLLUP(viloyat, oy) ni UNION ALL bilan.",
-   "Humo karta operatsiyalari: bank × terminal turi × sana; 3 ta svod va ularning indekslari.",
-   "Toshkent metrosi turniketlari: bekat × soat × hafta kuni; tig‘iz soatlar iceberg’i (COUNT ≥ 1000).",
-   "my.gov.uz murojaatlari: xizmat × viloyat × oy; MapReduce bilan xizmatlar reytingi.",
-   "hh.uz vakansiyalari: soha × shahar × tajriba; CUBE(soha, shahar) ni UNION ALL bilan.",
-   "Universitet baholari: fakultet × fan × semestr; o‘rtacha ballni bo‘laklab hisoblash.",
-   "Makro savdosi: do‘kon × brend × oy; Python’da BUC kesishi bilan iceberg kub.",
-   "Yandex Go safarlari: tuman × soat × tarif; numpy bilan 1 mln safar ustida vektorlashtirish.",
-   "Elektr energiyasi hisoblagichlari (smart meter): tuman × soat × iste’molchi turi; int64 → int32 xotira tejamkorligi tahlili."]
+   "Korzinka receipt lines: branch × product group × weekday; SUM(summa) ≥ 1 million soum.",
+   "Payme transactions: service type × hour × day; a summary table for each hour.",
+   "Click payments: provider × region × month; ROLLUP(viloyat, oy) with UNION ALL.",
+   "Humo card operations: bank × terminal type × date; 3 summaries and their indexes.",
+   "Tashkent metro turnstiles: station × hour × weekday; a rush-hour iceberg (COUNT ≥ 1000).",
+   "my.gov.uz requests: service × region × month; ranking services with MapReduce.",
+   "hh.uz vacancies: industry × city × experience; CUBE(soha, shahar) with UNION ALL.",
+   "University grades: faculty × course × semester; computing the average score chunk by chunk.",
+   "Makro sales: store × brand × month; an iceberg cube with BUC pruning in Python.",
+   "Yandex Go trips: district × hour × tariff; vectorization with numpy over 1 million trips.",
+   "Electricity meters (smart meter): district × hour × consumer type; analysis of the int64 → int32 memory saving."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1466,7 +1466,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Memorize the keyboard shortcuts');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' or ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1577,7 +1577,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

@@ -785,19 +785,19 @@ ORDER BY tushum DESC;
       {id:104,mijoz:'M5',shahar:'Tashkent',kat:'Oziq-ovqat',summa:64000,manba:'ilova'},
       {id:105,mijoz:'M9',shahar:'',kat:'Kiyim',summa:230000,manba:'sayt'},
       {id:106,mijoz:'M3',shahar:'Andijon',kat:'Elektronika',summa:1250000,manba:'sayt'},
-      {id:107,mijoz:'M4',shahar:'Samarqand',kat:'Oziq-ovqat',summa:-50000,manba:'ilova'},
+      {id:107,mijoz:'M4',shahar:'Самарканд',kat:'Oziq-ovqat',summa:-50000,manba:'ilova'},
       {id:108,mijoz:'M1',shahar:'Toshkent',kat:'Elektronika',summa:310000,manba:'ilova'},
       {id:109,mijoz:'M6',shahar:'Andijon',kat:'Kiyim',summa:99000,manba:'ilova'},
-      {id:110,mijoz:'M8',shahar:'Samarqand',kat:'Elektronika',summa:560000,manba:'sayt'}
+      {id:110,mijoz:'M8',shahar:'Самарканд',kat:'Elektronika',summa:560000,manba:'sayt'}
     ];
-    var mijozShahar={M9:'Samarqand'};
+    var mijozShahar={M9:'Самарканд'};
     var yosh={M1:'18-24',M2:'25-34',M3:'25-34',M4:'35-44',M5:'18-24',M6:'35-44',M7:'18-24',M8:'25-34',M9:'18-24'};
     function norm(s){s=(s||'').trim().toLowerCase(); if(s==='tashkent'||s==='toshkent') return 'Toshkent'; return s? s.charAt(0).toUpperCase()+s.slice(1):'';}
     var B=[
-      {n:'0. Xom ma’lumot',d:'10 заказов из двух источников (приложение и сайт). Бросаются в глаза: <b>повторяющиеся</b> записи (101 и 103), <b>по-разному написанные</b> названия городов, <b>пустой</b> город и <b>отрицательная</b> сумма.'},
-      {n:'1. Tozalash',d:'Cleaning: takror yozuv (103) va mantiqan imkonsiz qator (107: summa &lt; 0) olib tashlanadi; shahar nomlari bir xil yozuvga keltiriladi (trim + yagona lug‘at).'},
-      {n:'2. Integratsiya',d:'Integration: объединяем с данными клиентов из базы CRM (JOIN). Пустой город заказа 105 заполнен из профиля клиента, к каждой строке добавлена <b>возрастная группа</b>.'},
-      {n:'3. Tanlash',d:'Selection: цель анализа — «в каком регионе какая категория продаётся больше». Ненужные столбцы (id, клиент, источник) отбрасываются — меньше шума, быстрее расчёт.'},
+      {n:'0. Сырые данные',d:'10 заказов из двух источников (приложение и сайт). Бросаются в глаза: <b>повторяющиеся</b> записи (101 и 103), <b>по-разному написанные</b> названия городов, <b>пустой</b> город и <b>отрицательная</b> сумма.'},
+      {n:'1. Очистка',d:'Очистка: удаляются повторная запись (103) и логически невозможная строка (107: сумма &lt; 0); названия городов приводятся к единому написанию (trim + единый словарь).'},
+      {n:'2. Integratsiya',d:'Интеграция: объединяем с информацией о клиентах из базы CRM (JOIN). Пустой город заказа 105 заполнен из профиля клиента, к каждой строке добавлена <b>возрастная группа</b>.'},
+      {n:'3. Отбор',d:'Selection: цель анализа — «в каком регионе какая категория продаётся больше». Ненужные столбцы (id, клиент, источник) отбрасываются — меньше шума, быстрее расчёт.'},
       {n:'4. Transformatsiya',d:'Transformation: строки агрегируются по городу × категории (SUM), вычисляется доля (%). Это небольшая версия roll-up в OLAP.'},
       {n:'5. Data Mining',d:'Mining: алгоритм (здесь — простой поиск правил) находит для каждого города доминирующую категорию и её долю.'},
       {n:'6. Оценка и представление',d:'Evaluation &amp; presentation: полезна и надёжна ли найденная закономерность? При малом объёме данных (8 заказов) это гипотеза, а не твёрдый вывод. Результат подаётся на языке, понятном бизнесу.'}
@@ -813,8 +813,8 @@ ORDER BY tushum DESC;
       w.querySelector('thead').innerHTML='<tr>'+cols.map(function(c){return '<th>'+c+'</th>';}).join('')+'</tr>';
       w.querySelector('tbody').innerHTML=rows.map(function(r){var del=opt.del&&opt.del(r);
         return '<tr class="'+(del?'m01-del':'')+'">'+cols.map(function(c){var nw=opt.nw&&opt.nw(r,c);return '<td class="'+(nw?'m01-new':'')+'">'+fmt(r[c])+'</td>';}).join('')+'</tr>';}).join('');
-      w.querySelector('.m01-rows').textContent='Qatorlar: '+rows.filter(function(r){return !(opt.del&&opt.del(r));}).length;
-      w.querySelector('.m01-cols').textContent='Ustunlar: '+cols.length;}
+      w.querySelector('.m01-rows').textContent='Строки: '+rows.filter(function(r){return !(opt.del&&opt.del(r));}).length;
+      w.querySelector('.m01-cols').textContent='Столбцы: '+cols.length;}
     function draw(){
       [].forEach.call(steps.children,function(b,k){b.className='m01-st'+(k===i?' on':(k<i?' done':''));});
       w.querySelector('.m01-desc').innerHTML=B[i].d;
@@ -829,8 +829,8 @@ ORDER BY tushum DESC;
         var rows=Object.keys(best).map(function(s){return best[s];});
         table(['shahar','kat','summa','ulush'],rows,{nw:function(r,c){return c==='kat';}});
         g.hidden=false;
-        g.innerHTML=i===5?':ik-qidiruv: <b>Topilgan qonuniyat:</b> '+rows.map(function(r){return r.shahar+' — '+r.kat+' ('+r.ulush+')';}).join('; ')
-          :':ik-kubok: <b>Oltin (bilim):</b> Andijonda elektronika tushumning asosiy qismini beradi va 18–34 yoshli mijozlar ustun. <i>Tavsiya:</i> Andijon uchun quloqchin va smartfon aksiyasini sinab ko‘rish (A/B test). <br><small>Ogohlantirish: 8 ta yozuv — faqat gipoteza; real xulosa uchun ming-minglab buyurtma va statistik tekshiruv kerak.</small>';}
+        g.innerHTML=i===5?':ik-qidiruv: <b>Найденная закономерность:</b> '+rows.map(function(r){return r.shahar+' — '+r.kat+' ('+r.ulush+')';}).join('; ')
+          :':ik-kubok: <b>Золото (знание):</b> в Андижане электроника приносит основную часть выручки, а среди клиентов преобладают люди 18–34 лет. <i>Рекомендация:</i> проверить для Андижана акцию на наушники и смартфоны (A/B-тест). <br><small>Предупреждение: 8 записей — это лишь гипотеза; для реального вывода нужны тысячи и тысячи заказов и статистическая проверка.</small>';}
       w.querySelector('.m01-prev').disabled=i===0; w.querySelector('.m01-next').disabled=i===6;
     }
     w.querySelector('.m01-prev').onclick=function(){if(i>0){i--;draw();}};
@@ -1024,12 +1024,12 @@ A: 2 исходящих, 1 входящая</pre></div>
     var w=document.getElementById('m01-sort'); if(!w) return;
     var D=[
       ['Таблица «транзакции» в Payme: id, дата, сумма, тип_карты','s','Столбцы и типы определены заранее — классическая реляционная таблица.'],
-      ['Uzum API javobi: {"id":5001,"mijoz":{"ism":"Aziz"},"mahsulotlar":[…]}','y','JSON: ключи есть, но число полей и вложенность переменные.'],
-      ['Аудиозапись звонка в колл-центр','t','Nutq — tabiiy ma’lumot; tahlil uchun avval matnga o‘giriladi (speech-to-text).'],
+      ['Ответ API Uzum: {"id":5001,"mijoz":{"ism":"Aziz"},"mahsulotlar":[…]}','y','JSON: ключи есть, но число полей и вложенность переменные.'],
+      ['Аудиозапись звонка в колл-центр','t','Речь — это естественные данные; для анализа её сначала переводят в текст (speech-to-text).'],
       ['Метро Ташкента: счётчик турникета каждые 5 минут','m','Временной ряд — порядок значений важен, это сложный тип данных.'],
       ['Nginx server logi: 10.0.0.5 - - [27/Nov/2026:10:01:22] "GET /pay HTTP/1.1" 200','y','У строки лога есть свой формат (IP, время, запрос, код) — её можно разобрать с помощью регулярного выражения.'],
-      ['Отношения «кто на кого подписан» между пользователями Telegram','m','Graf — tugunlar va qirralar; tahlil uchun graf algoritmlari kerak.'],
-      ['hh.uz’dagi vakansiyaning erkin matni','t','Текст на естественном языке — заранее заданной модели нет, обрабатывается методами NLP.'],
+      ['Отношения «кто на кого подписан» между пользователями Telegram','m','Граф — это узлы и рёбра; для его анализа нужны графовые алгоритмы.'],
+      ['свободный текст вакансии на hh.uz','t','Текст на естественном языке — заранее заданной модели нет, обрабатывается методами NLP.'],
       ['XML-отчёт, поданный в налоговый комитет','y','XML размечен тегами — полуструктурированные данные.'],
       ['Рейтинговая ведомость студентов: talaba_id, fan, ball','s','Таблица с жёсткой схемой.'],
       ['GPS-треки такси Yandex Go (широта, долгота, время)','m','Пространственно-временные (spatio-temporal) данные — сложный тип.'],
@@ -1040,15 +1040,15 @@ A: 2 исходящих, 1 входящая</pre></div>
     var order,i,ok,lock;
     function start(){order=D.map(function(_,k){return k;}).sort(function(){return Math.random()-.5;});i=0;ok=0;lock=false;w.querySelector('.m01-again').hidden=true;show();}
     function show(){
-      w.querySelector('.m01-score').textContent='Namuna '+(i+1)+' / '+D.length+'   ·   to‘g‘ri: '+ok;
+      w.querySelector('.m01-score').textContent='Пример '+(i+1)+' / '+D.length+'   ·   верно: '+ok;
       w.querySelector('.m01-item').textContent=D[order[i]][0]; w.querySelector('.m01-fb').innerHTML='';lock=false;}
     [].forEach.call(w.querySelectorAll('[data-k]'),function(b){b.onclick=function(){
       if(lock||i>=D.length) return; lock=true; var d=D[order[i]], fb=w.querySelector('.m01-fb');
-      if(b.getAttribute('data-k')===d[1]){ok++;fb.innerHTML='<span style="color:var(--ok)">:ik-ok: To‘g‘ri!</span> '+d[2];}
-      else fb.innerHTML='<span style="color:var(--bad)">:ik-xato: Bu — «'+nom[d[1]]+'».</span> '+d[2];
+      if(b.getAttribute('data-k')===d[1]){ok++;fb.innerHTML='<span style="color:var(--ok)">:ik-ok: Верно!</span> '+d[2];}
+      else fb.innerHTML='<span style="color:var(--bad)">:ik-xato: Это — «'+nom[d[1]]+'».</span> '+d[2];
       setTimeout(function(){i++; if(i<D.length) show(); else {
         w.querySelector('.m01-score').textContent='Natija: '+ok+' / '+D.length;
-        w.querySelector('.m01-item').textContent=ok>=10?'Отлично! Вы рассортировали руду как профессиональный геолог.':(ok>=7?'Хороший результат. Ещё раз посмотрите в таблице типы, в которых вы ошиблись.':'1.4-jadvalni yana bir bor o‘qib, qaytadan urinib ko‘ring.');
+        w.querySelector('.m01-item').textContent=ok>=10?'Отлично! Вы рассортировали руду как профессиональный геолог.':(ok>=7?'Хороший результат. Ещё раз посмотрите в таблице типы, в которых вы ошиблись.':'Ещё раз прочитайте таблицу 1.4 и попробуйте снова.');
         w.querySelector('.m01-again').hidden=false;}},1600);
     };});
     w.querySelector('.m01-again').onclick=start; start();
@@ -1114,7 +1114,7 @@ ORDER BY tushum DESC;
     <div><span class="e">:ik-avtobus:</span><b>Метро Ташкента</b>Логи турникетов — временной ряд: почасовой прогноз потока влияет на расписание поездов.</div>
   </div>
   <div class="w-tf" data-title="Верно или неверно?"><script type="application/json">
-  [{"s":"В звёздной схеме измеряемые значения (сумма, количество) хранятся в таблицах измерений.","a":false,"e":"O‘lchanadigan qiymatlar — <b>fakt</b> jadvalida; o‘lchov jadvallari kontekstni (vaqt, joy, mahsulot) beradi."},
+  [{"s":"В звёздной схеме измеряемые значения (сумма, количество) хранятся в таблицах измерений.","a":false,"e":"Измеримые значения — в таблице <b>фактов</b>; таблицы измерений дают контекст (время, место, товар)."},
    {"s":"XML-налоговый отчёт — полуструктурированные данные.","a":true,"e":"Теги задают структуру, но схема не является жёсткой таблицей."},
    {"s":"«Сколько пассажиров будет завтра?» — вопрос описательной аналитики.","a":false,"e":"Вопрос о будущем — <b>прогнозная</b> аналитика."},
    {"s":"Реляционная модель была предложена Э. Коддом в 1970 году.","a":true,"e":"Она стала основой OLTP, а позднее и хранилищ."},
@@ -1211,13 +1211,13 @@ print(f"Lider: {lider} ({jami[lider]})")
   <h2>Итоговый тест</h2>
   <div class="w-quiz" data-title="Итоговый тест по лекции 1"><script type="application/json">
   [{"q":"В какой строке верно указаны свойства хранилища данных по определению Инмона?","o":["Предметно-ориентированное, интегрированное, привязанное ко времени, неизменяемое","Транзакционное, нормализованное, в реальном времени, изменяемое","Распределённое, зашифрованное, сжатое, резервируемое","Реляционное, объектное, графовое, документное"],"a":0,"e":"Subject-oriented, integrated, time-variant, non-volatile."},
-   {"q":"Какой этап процесса KDD идёт НЕПОСРЕДСТВЕННО ПЕРЕД этапом Data Mining?","o":["Transformatsiya","Baholash","Taqdimot","Ma’lumot yig‘ish"],"a":0,"e":"… выбор → преобразование → data mining → оценка → представление."},
-   {"q":"В чём главное отличие Data Mining от обычного SQL-запроса?","o":["Ищет заранее неизвестные закономерности","Работает только на больших таблицах","SQL ishlatmaydi","Его результат всегда число"],"a":0,"e":"SQL aniq savolga javob beradi; mining esa yashirin, oldindan noma’lum pattern topadi."},
-   {"q":"Какая таблица находится в центре звёздной схемы?","o":["Fakt jadvali","O‘lchov jadvali","Staging jadvali","Metadata jadvali"],"a":0,"e":"Таблица фактов хранит меры и ключи к таблицам измерений."},
+   {"q":"Какой этап процесса KDD идёт НЕПОСРЕДСТВЕННО ПЕРЕД этапом Data Mining?","o":["Transformatsiya","Оценка","Представление","Сбор данных"],"a":0,"e":"… выбор → преобразование → data mining → оценка → представление."},
+   {"q":"В чём главное отличие Data Mining от обычного SQL-запроса?","o":["Ищет заранее неизвестные закономерности","Работает только на больших таблицах","SQL ishlatmaydi","Его результат всегда число"],"a":0,"e":"SQL отвечает на точный вопрос, а майнинг находит скрытые, заранее неизвестные закономерности."},
+   {"q":"Какая таблица находится в центре звёздной схемы?","o":["Таблица фактов","Таблица измерений","Таблица Staging","Таблица метаданных"],"a":0,"e":"Таблица фактов хранит меры и ключи к таблицам измерений."},
    {"q":"К какому типу относятся серверные логи?","o":["Полуструктурированные","Strukturali","Strukturasiz","Grafli"],"a":0,"e":"У строк логов есть свой формат (время, IP, код), но это не жёсткая таблица."},
    {"q":"Какому уровню аналитики соответствует вопрос «Почему в понедельник вырос поток в метро?»","o":["Diagnostik","Tavsifiy","Bashoratli","Tavsiyaviy"],"a":0,"e":"«Почему?» — поиск причин, диагностическая аналитика."},
-   {"q":"В какой период появилась реляционная модель данных?","o":["1970-yillar","1950-yillar","1990-yillar","2010-е годы"],"a":0,"e":"Статья Э. Кодда — 1970 год."},
-   {"q":"Что означает характеристика «Variety» больших данных?","o":["Разнообразие данных (таблица, JSON, изображение, аудио)","Скорость потока данных","Ma’lumotlar hajmi","Ma’lumot sifati"],"a":0,"e":"Variety — xilma-xillik."},
+   {"q":"В какой период появилась реляционная модель данных?","o":["1970-е годы","1950-е годы","1990-е годы","2010-е годы"],"a":0,"e":"Статья Э. Кодда — 1970 год."},
+   {"q":"Что означает характеристика «Variety» больших данных?","o":["Разнообразие данных (таблица, JSON, изображение, аудио)","Скорость потока данных","Объём данных","Качество данных"],"a":0,"e":"Variety — разнообразие."},
    {"q":"Что означает «привязка ко времени» (time-variant) в хранилище?","o":["Исторические данные с метками времени хранятся долго","Данные обновляются каждую секунду","Скорость запросов зависит от времени","Данные удаляются через определённое время"],"a":0,"e":"Хранилище сохраняет историю: отвечает на вопрос «как менялось?»."},
    {"q":"Что подчёркивает принцип «Garbage In, Garbage Out»?","o":["Некачественные входные данные дают некачественный результат","Старые данные нужно удалять","Алгоритм сам очищает данные","Чем больше данных, тем лучше"],"a":0,"e":"Поэтому в KDD очистка и подготовка — одни из самых времязатратных этапов."}]
   </script></div>
@@ -1249,7 +1249,7 @@ print(f"Lider: {lider} ({jami[lider]})")
     <li>Для этой организации составьте по одному вопросу для каждого из 4 уровней аналитики.</li>
   </ol>
   <div class="w-variant" data-title="Индивидуальное задание: концепция хранилища для организации"><script type="application/json">
-  ["Uzum Market: заказы, возвраты и курьерская доставка.","Сеть супермаркетов Korzinka: кассовые чеки и складские остатки.","Платёжная система Payme: транзакции и сигналы мошенничества.","Метро Ташкента: логи турникетов и движение поездов.","Андижанский государственный университет: баллы студентов, посещаемость и платежи по контракту.","hh.uz: vakansiyalar, rezyumelar va arizalar.","my.gov.uz: davlat xizmatlariga murojaatlar va ularning holati.","Процессинг карт Humo: операции по картам и банкоматы.","Супермаркеты Makro: поставщики и изменения цен.","Областная многопрофильная больница: приём пациентов и диагнозы (анонимизированные).","Сервис такси Yandex Go: поездки, GPS-треки и оценки.","Мобильный оператор: звонки, интернет-трафик и изменения тарифов."]
+  ["Uzum Market: заказы, возвраты и курьерская доставка.","Сеть супермаркетов Korzinka: кассовые чеки и складские остатки.","Платёжная система Payme: транзакции и сигналы мошенничества.","Метро Ташкента: логи турникетов и движение поездов.","Андижанский государственный университет: баллы студентов, посещаемость и платежи по контракту.","hh.uz: вакансии, резюме и отклики.","my.gov.uz: обращения за государственными услугами и их статус.","Процессинг карт Humo: операции по картам и банкоматы.","Супермаркеты Makro: поставщики и изменения цен.","Областная многопрофильная больница: приём пациентов и диагнозы (анонимизированные).","Сервис такси Yandex Go: поездки, GPS-треки и оценки.","Мобильный оператор: звонки, интернет-трафик и изменения тарифов."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1593,7 +1593,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

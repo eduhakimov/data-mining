@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/09_Malumotlar_oxshashligini_aniqlash_va_korrelyatsion_tahlilni_a.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/09_Malumotlar_oxshashligini_aniqlash_va_korrelyatsion_tahlilni_a.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/09_Malumotlar_oxshashligini_aniqlash_va_korrelyatsion_tahlilni_a.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/09_Malumotlar_oxshashligini_aniqlash_va_korrelyatsion_tahlilni_a.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/09_Malumotlar_oxshashligini_aniqlash_va_korrelyatsion_tahlilni_a.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A09", "kind": "amaliy", "num": 9, "prog": "dwdm", "title": "确定数据相似性并进行相关性分析", "lead": "用数字来说，“相似”是什么意思？今天以 Uzum 购物篮、hh.uz 候选人、学生成绩和塔什干天气为例，手工计算<b>距离与相似度度量</b>（欧几里得、曼哈顿、余弦、Jaccard）和<b>相关性</b>（Pearson、Spearman、χ²），再用 numpy、pandas 和 sklearn 验证。最后构建一个基于相似度的小型<b>推荐系统</b>。", "duration": "2 个学时（80 分钟）", "goals": ["根据数据类型选择并计算合适的相似度/距离度量（欧几里得、曼哈顿、切比雪夫、余弦、Jaccard）", "用实例证明计算距离之前为什么必须归一化", "用公式和库计算皮尔逊与斯皮尔曼相关系数，并说明两者区别", "用 χ²（卡方）检验判断名义属性之间是否相关", "阅读并解释热力图（heatmap）形式的相关矩阵", "直接在数据仓库内用 SQL 聚合计算协方差和 r²"], "plan": ["确定数据相似性并进行相关性分析"], "file": "09_Malumotlar_oxshashligini_aniqlash_va_korrelyatsion_tahlilni_a.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A09", "kind": "amaliy", "num": 9, "prog": "dwdm", "title": "确定数据相似性并进行相关性分析", "lead": "用数字来说，“相似”是什么意思？今天以 Uzum 购物篮、hh.uz 候选人、学生成绩和塔什干天气为例，手工计算<b>距离与相似度度量</b>（欧几里得、曼哈顿、余弦、Jaccard）和<b>相关性</b>（Pearson、Spearman、χ²），再用 numpy、pandas 和 sklearn 验证。最后构建一个基于相似度的小型<b>推荐系统</b>。", "duration": "2课时（80分钟）", "goals": ["根据数据类型选择并计算合适的相似度/距离度量（欧几里得、曼哈顿、切比雪夫、余弦、Jaccard）", "用实例证明计算距离之前为什么必须归一化", "用公式和库计算皮尔逊与斯皮尔曼相关系数，并说明两者区别", "用 χ²（卡方）检验判断名义属性之间是否相关", "阅读并解释热力图（heatmap）形式的相关矩阵", "直接在数据仓库内用 SQL 聚合计算协方差和 r²"], "plan": ["确定数据相似性并进行相关性分析"], "file": "09_Malumotlar_oxshashligini_aniqlash_va_korrelyatsion_tahlilni_a.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"Masofa (distance)","d":"Ikki obyekt qanchalik farqli ekanini ko‘rsatuvchi son: d(x,x)=0, d(x,y)=d(y,x), uchburchak tengsizligi bajariladi. Kichik masofa — katta o‘xshashlik."},
-   {"t":"Minkovski masofasi","d":"d = (Σ|xᵢ−yᵢ|ᵖ)^(1/p). p=1 — Manxetten, p=2 — Evklid, p→∞ — Chebishev (eng katta farq)."},
-   {"t":"Kosinus o‘xshashlik","d":"cos θ = (x·y)/(|x|·|y|). Vektorlar uzunligiga emas, yo‘nalishiga qaraydi — matnlar va reytinglar uchun qulay."},
-   {"t":"Jaccard koeffitsienti","d":"J(A,B) = |A∩B| / |A∪B|. To‘plamlar (savatlar, teglar) o‘xshashligi; ikkalasida yo‘q elementlar hisobga olinmaydi."},
-   {"t":"Pirson korrelyatsiyasi (r)","d":"Ikki son o‘zgaruvchi orasidagi chiziqli bog‘lanish kuchi: −1 ≤ r ≤ 1. r = cov(X,Y)/(σₓσᵧ)."},
-   {"t":"Spirmen korrelyatsiyasi (ρ)","d":"根据颜色 （序号） 而不是价值的皮尔森. 耐和异常价值的单调 （也非线性）."},
-   {"t":"χ² (xi-kvadrat) mezoni","d":"Nominal atributlar bog‘liqligini tekshiradi: χ² = Σ(O−E)²/E. 2×2 jadvalda 3.841 dan katta bo‘lsa — 0.05 darajada bog‘liq."},
-   {"t":"Korrelyatsiya matritsasi","d":"Barcha ustunlar juftliklari uchun r qiymatlari jadvali; ko‘pincha rangli issiqlik xaritasi (heatmap) bilan ko‘rsatiladi."}
+   {"t":"距离（distance）","d":"表示两个对象差异程度的数值：d(x,x)=0，d(x,y)=d(y,x)，满足三角不等式。距离越小，相似度越高。"},
+   {"t":"闵可夫斯基距离","d":"d = (Σ|xᵢ−yᵢ|ᵖ)^(1/p)。p=1 为曼哈顿距离，p=2 为欧几里得距离，p→∞ 为切比雪夫距离（最大差值）。"},
+   {"t":"余弦相似度","d":"cos θ = (x·y)/(|x|·|y|)。关注向量的方向而非长度——适用于文本和评分。"},
+   {"t":"Jaccard koeffitsienti","d":"J(A,B) = |A∩B| / |A∪B|。集合（购物篮、标签）的相似度；两者都没有的元素不计。"},
+   {"t":"Pirson korrelyatsiyasi (r)","d":"两个数值变量之间线性关系的强度：−1 ≤ r ≤ 1。r = cov(X,Y)/(σₓσᵧ)。"},
+   {"t":"Spirmen korrelyatsiyasi (ρ)","d":"用数值的秩（排序名次）代替数值本身计算皮尔逊系数。能反映单调（包括非线性）关系，且对离群值稳健。"},
+   {"t":"χ²（卡方）检验","d":"检验名义属性之间的关联：χ² = Σ(O−E)²/E。在 2×2 表中若大于 3.841，则在 0.05 水平上相关。"},
+   {"t":"Korrelyatsiya matritsasi","d":"所有列两两之间 r 值的表格；通常用彩色热力图（heatmap）展示。"}
   ]
   </script></div>
 </section>
@@ -679,10 +679,10 @@ r = ─────────────────────────�
      √Σ(xᵢ − x̄)²  ·  √Σ(yᵢ − ȳ)²                dᵢ — i-obyektning X va Y dagi ranglari farqi</pre>
   <div class="callout warn"><span class="ct">注意</span><p><b>相关 ≠ 因果。</b>冰淇淋销量和溺水事件在夏天同时增加，但二者并无因果关系——它们有共同原因：天气炎热（隐变量）。另外，<code>r ≈ 0</code> 并不意味着“没有关系”：即使存在很强的抛物线型关系，r 也会接近于零。</p></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"如果共相似度是1，那么向量必然是等的.","a":false,"e":"Faqat yo‘nalishi bir xil: (1,2) va (10,20) uchun ham cos = 1."},
-   {"s":"r = −0.9 — kuchli bog‘lanish.","a":true,"e":"Ishora yo‘nalishni, modul kuchni bildiradi. −0.9 — kuchli teskari bog‘lanish."},
-   {"s":"贾卡德系数考虑了两个篮子都没有的产品.","a":false,"e":"这就是它与SMC的不同之处：00不存在."},
-   {"s":"对于 ρ 的一个大偏差值，斯皮尔曼的感知度比皮尔森更小.","a":true,"e":"颜色方法使得最大值也只是n位."}]
+  [{"s":"如果余弦相似度为 1，两个向量一定相等。","a":false,"e":"只是方向相同：(1,2) 和 (10,20) 的 cos 也等于 1。"},
+   {"s":"r = −0.9 是强相关。","a":true,"e":"符号表示方向，绝对值表示强度。−0.9 是很强的负相关。"},
+   {"s":"Jaccard 系数会计入两个购物篮中都没有的商品。","a":false,"e":"这正是它与 SMC 的区别：忽略 0–0 匹配。"},
+   {"s":"斯皮尔曼 ρ 对单个大离群值的敏感度低于皮尔逊 r。","a":true,"e":"秩方法把最大值也仅仅当作“第 n 名”。"}]
   </script></div>
 </section>
 
@@ -812,11 +812,11 @@ print("Qo‘lda:", round(a @ r / (np.linalg.norm(a) * np.linalg.norm(r)), 3))
         if(sxx){var b=sxy/sxx,a=my-b*mx;cx.strokeStyle='#4FD1C5';cx.lineWidth=2;cx.beginPath();cx.moveTo(X(0),Y(a));cx.lineTo(X(10),Y(a+b*10));cx.stroke();}
         w.querySelector('.a09-r').textContent=isNaN(r)?'—':r.toFixed(3); w.querySelector('.a09-rho').textContent=isNaN(rho)?'—':rho.toFixed(3); w.querySelector('.a09-r2').textContent=isNaN(r)?'—':(r*r).toFixed(3);
         var t, ar=Math.abs(r);
-        t=isNaN(r)?'所有的点都不是在一个垂直或水平线上.':(ar>=.7?'Kuchli':ar>=.4?'O‘rtacha':ar>=.2?'Kuchsiz':'Deyarli yo‘q')+' chiziqli bog‘lanish ('+(r>0?'to‘g‘ri':'teskari')+').';
-        if(!isNaN(r)&&Math.abs(rho)-ar>.15) t+=' 比r大得多：连接是单调的，但不是线性或突出的点破坏了r.';
-        if(!isNaN(r)&&ar<.3&&n>=10) t+=' 注意：虽然r小，但看点形状可能是非线性连接.';
+        t=isNaN(r)?'所有点位于同一条竖直线或水平线上——r 无定义。':(ar>=.7?'Kuchli':ar>=.4?'中等':ar>=.2?'Kuchsiz':'几乎没有')+' 线性相关（'+(r>0?'正确':'teskari')+').';
+        if(!isNaN(r)&&Math.abs(rho)-ar>.15) t+=' ρ 明显大于 r：关系是单调的但非线性，或者离群点扭曲了 r。';
+        if(!isNaN(r)&&ar<.3&&n>=10) t+=' 注意：即使 r 很小，也要观察点的形状——可能存在非线性关系。';
         w.querySelector('.a09-izoh').textContent=t;
-      } else { ['.a09-r','.a09-rho','.a09-r2'].forEach(function(s){w.querySelector(s).textContent='—';}); w.querySelector('.a09-izoh').textContent='我们至少需要3分.'; }
+      } else { ['.a09-r','.a09-rho','.a09-r2'].forEach(function(s){w.querySelector(s).textContent='—';}); w.querySelector('.a09-izoh').textContent='至少需要 3 个点。'; }
       w.querySelector('.a09-n').textContent=n;
       P.forEach(function(p,i){cx.fillStyle=(i===P.length-1&&P.length>25)?'#FB7185':'#F5B83D';cx.beginPath();cx.arc(X(p[0]),Y(p[1]),5,0,7);cx.fill();});
     }
@@ -878,8 +878,8 @@ print(juft.abs().sort_values(ascending=False).head(3))
       svg.innerHTML=h;
       svg.querySelectorAll('rect.c').forEach(function(el){el.addEventListener('click',function(){
         var i=+el.dataset.i,j=+el.dataset.j,r=+el.dataset.r,a=Math.abs(r);
-        if(i===j){hi.textContent=N[i]+' o‘zi bilan: r = 1 (diagonal har doim 1).';return;}
-        hi.textContent=N[i]+' ↔ '+N[j]+': '+(mode==='p'?'r':'ρ')+' = '+r.toFixed(3)+' — '+(a>=.7?'kuchli':a>=.4?'o‘rtacha':a>=.2?'kuchsiz':'deyarli yo‘q')+' '+(r>0?'to‘g‘ri':'teskari')+' bog‘lanish. '+((i<3&&j<3)?'热天，冰淋多，茶少：一个共同因素是温度.':'Kichik tanlamada (n = 10) bunday qiymatlar tasodifan ham chiqishi mumkin — p-qiymatni tekshiring.');
+        if(i===j){hi.textContent=N[i]+' 与自身：r = 1（对角线恒为 1）。';return;}
+        hi.textContent=N[i]+' ↔ '+N[j]+': '+(mode==='p'?'r':'ρ')+' = '+r.toFixed(3)+' — '+(a>=.7?'kuchli':a>=.4?'中等':a>=.2?'kuchsiz':'几乎没有')+' '+(r>0?'正确':'teskari')+' 相关。 '+((i<3&&j<3)?'天热——冰淇淋卖得多，茶卖得少：共同因素是气温。':'在小样本（n = 10）中，这样的值也可能偶然出现——请检查 p 值。');
       });});
     }
     w.querySelectorAll('[data-m]').forEach(function(b){b.addEventListener('click',function(){mode=b.dataset.m;w.querySelectorAll('[data-m]').forEach(function(x){x.classList.toggle('primary',x===b);});draw();hi.textContent='请点击单元格。';});});
@@ -913,10 +913,10 @@ print("chi2 =", round(chi2, 2), "| bog‘liq" if chi2 > 3.841 else "| bog‘liq 
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"小数和等级","task":"<p>a = (1, 2, 3), b = (10, 20, 30). Kosinus o‘xshashlik va Evklid masofasi?</p>","predict":{"q":"哪一个是正确的？","o":["cos = 1, Evklid katta (≈33.7)","cos = 0.1, Evklid = 0","cos = 1, Evklid = 0","cos = 0, Evklid = 1"],"a":0},"result":"cos = 1, d ≈ 33.67","why":"Yo‘nalish bir xil (b = 10a), lekin uchlari uzoq.","more":"在文本中，共值偏好：如果长篇文章和短篇文章都在同一主题上，则 cos 的比例会更高."},
-   {"t":"Parabola","task":"<p>x = −2, −1, 0, 1, 2; y = x². Pirson r = ?</p>","predict":{"q":"r qiymati?","o":["0","1","−1","0.5"],"a":0},"result":"<b>r = 0</b>","why":"连接是完整的 （y与确切的x相关），但非线性且对称：正和负两种关系相互抵消.","more":"总是看散射图 （安斯康伯四重奏）."},
-   {"t":"Jaccard","task":"<p>Savat A = {non, sut, tuxum}, B = {sut, tuxum, choy, shakar}.</p>","predict":{"q":"J(A, B) = ?","o":["2/5 = 0.4","2/3","2/4 = 0.5","2/7"],"a":0},"result":"<b>0.4</b>","why":"Kesishma {sut, tuxum} — 2 ta; birlashma {non, sut, tuxum, choy, shakar} — 5 ta.","more":"接下来我们将把这个数字与关联规则联系起来."},
-   {"t":"Outlier ta’siri","task":"<p>Harorat ↔ muzqaymoq ma’lumotida (r ≈ 0.98) eng issiq kundagi savdo 9.8 o‘rniga xato bilan <b>98</b> deb kiritildi. Tartib (ranglar) o‘zgarmadi — u baribir eng katta qiymat.</p>","predict":{"q":"Nima bo‘ladi?","o":["虽然r显著下降，但 ρ完全不变.","r va ρ o‘zgarmaydi","ρ急剧下降，r保持不变","这两个都等于1"],"a":0},"result":"r ≈ 0.98 dan ≈ 0.53 gacha tushadi, ρ esa o‘zgarishsiz (1.0)","why":"Pirson kvadratlarga tayanadi — bitta ulkan og‘ish yig‘indini «tortib ketadi». Spirmen uchun 98 ham, 9.8 ham shunchaki «eng katta qiymat» (10-rang).","more":"但如果异常点也违反了这个规则 （模拟器中的\"远点\"是x最大，y最小），那么 ρ 也会显著下降. 检查一下！"}]
+  [{"t":"余弦与尺度","task":"<p>a = (1, 2, 3)，b = (10, 20, 30)。余弦相似度和欧几里得距离分别是多少？</p>","predict":{"q":"哪一组是正确的？","o":["cos = 1，欧几里得距离很大（≈33.7）","cos = 0.1, Evklid = 0","cos = 1, Evklid = 0","cos = 0, Evklid = 1"],"a":0},"result":"cos = 1, d ≈ 33.67","why":"方向相同（b = 10a），但端点相距很远。","more":"文本宜用余弦：长短两篇文档若主题相同，cos 会很高。"},
+   {"t":"Parabola","task":"<p>x = −2, −1, 0, 1, 2; y = x². Pirson r = ?</p>","predict":{"q":"r 的值？","o":["0","1","−1","0.5"],"a":0},"result":"<b>r = 0</b>","why":"关系是完全确定的（y 由 x 唯一决定），但非线性且对称：正负贡献相互抵消。","more":"一定要看散点图（安斯库姆四重奏）。"},
+   {"t":"Jaccard","task":"<p>Savat A = {non, sut, tuxum}, B = {sut, tuxum, choy, shakar}.</p>","predict":{"q":"J(A, B) = ?","o":["2/5 = 0.4","2/3","2/4 = 0.5","2/7"],"a":0},"result":"<b>0.4</b>","why":"交集 {牛奶, 鸡蛋} 有 2 个；并集 {面包, 牛奶, 鸡蛋, 茶, 糖} 有 5 个。","more":"这个数与下一课的关联规则直接相关。"},
+   {"t":"离群值的影响","task":"<p>在气温 ↔ 冰淇淋数据中（r ≈ 0.98），最热一天的销量被误录为 <b>98</b>，应为 9.8。排序（秩）没有变化——它仍然是最大值。</p>","predict":{"q":"会发生什么？","o":["r 明显下降，ρ 完全不变","r 和 ρ 都不变","ρ 急剧下降，r 不变","两者都变为 1"],"a":0},"result":"r 从 ≈ 0.98 降到 ≈ 0.53，而 ρ 保持不变（1.0）","why":"皮尔逊依赖平方项——一个巨大的偏差会“带偏”总和。对斯皮尔曼来说，98 和 9.8 都只是“最大值”（第 10 名）。","more":"但如果离群值连排序也打乱了（模拟器中的“远点”——x 最大、y 最小），ρ 也会明显下降。试试看！"}]
   </script></div>
 </section>
 
@@ -1146,11 +1146,11 @@ print("Tavsiya:", ", ".join(M[i] for i in t) if t else "yo‘q")
 <section class="sec" data-toc="巩固" data-sub="练习">
   <h2>巩固</h2>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"两篇论文是关于同一个主题，但其中一篇长10倍.","o":["Kosinus o‘xshashlik","Evklid masofasi","Manxetten masofasi","Chebishev masofasi"],"a":0,"e":"坐标是指向量，而不是向量的长度."},
-   {"q":"Minkovski masofasida p = 1 qaysi masofani beradi?","o":["Manxetten","Evklid","Chebishev","Kosinus"],"a":0,"e":"p=1 — modullar yig‘indisi, p=2 — Evklid, p→∞ — Chebishev."},
-   {"q":"y = eˣ bog‘lanishi uchun qaysi gap to‘g‘ri?","o":["ρ = 1, r &lt; 1","r = 1, ρ &lt; 1","r = ρ = 0","r = −1"],"a":0,"e":"连接是固定的单调 （颜色完全一致），但不是线性."},
-   {"q":"如何检查两个标记 （例如地区和支付方式） 的相关性？","o":["χ² mezoni","Pirson r","Evklid masofasi","Kosinus"],"a":0,"e":"在分类数据中，应使用机率表和 χ2."},
-   {"q":"相关性矩阵的对角线总是等于什么？","o":["1","0","−1","n"],"a":0,"e":"每个变量都与它自身完全相关."}]
+  [{"q":"两篇文档主题相同，但其中一篇长 10 倍。哪种度量会认为它们相似？","o":["余弦相似度","欧几里得距离","曼哈顿距离","切比雪夫距离"],"a":0,"e":"余弦关注向量的方向，而不是长度。"},
+   {"q":"闵可夫斯基距离中 p = 1 给出哪种距离？","o":["Manxetten","Evklid","Chebishev","Kosinus"],"a":0,"e":"p=1 为绝对值之和，p=2 为欧几里得距离，p→∞ 为切比雪夫距离。"},
+   {"q":"对关系 y = eˣ，下列哪种说法正确？","o":["ρ = 1, r &lt; 1","r = 1, ρ &lt; 1","r = ρ = 0","r = −1"],"a":0,"e":"关系是严格单调的（秩完全一致），但非线性。"},
+   {"q":"如何检验两个名义特征（例如州和支付方式）的关联？","o":["χ² 检验","Pirson r","欧几里得距离","Kosinus"],"a":0,"e":"类别数据使用列联表和 χ²。"},
+   {"q":"相关矩阵的对角线总是等于多少？","o":["1","0","−1","n"],"a":0,"e":"每个变量与自身完全相关。"}]
   </script></div>
 </section>
 
@@ -1172,18 +1172,18 @@ print("Tavsiya:", ", ".join(M[i] for i in t) if t else "yo‘q")
   <h2>自主学习</h2>
   <p>课程大纲中的自主学习题目：<b>“数据挖掘中的文本挖掘方法。Web 挖掘：网络数据的搜索与分析。”</b>（5 学时）。按照你的选题，收集或自拟 15–30 条短文本（评论、招聘信息、新闻标题）；把它们转换为词袋和 TF-IDF 向量；计算余弦相似度矩阵；找出最相似的 3 对文本以及每个文本的“最近邻”。附加：对从文本中提取的数值特征（长度、评分）构建相关矩阵。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["在Uzum Market的智能手机评论：对类似评论进行分组，价格与评论长度之间的相关性.",
-   "hh.uz’dagi IT vakansiyalar: rezyumega eng mos 3 vakansiyani kosinus bo‘yicha topish.",
-   "Kun.uz va Gazeta.uz yangiliklar sarlavhalari: bir voqea haqidagi sarlavhalarni Jaccard va kosinus bilan topish.",
-   "my.gov.uz xizmatlari tavsiflari: foydalanuvchi so‘roviga eng yaqin xizmatni topish (qidiruv tizimi prototipi).",
-   "大学科目注释：识别类似学科的对和重复的主题.",
-   "电信频道的帖子：帖子相似度和浏览量 （Spirmen）",
-   "产品标题：使用 Jaccard 来查找相同产品的不同版本 （副本）.",
-   "餐厅评论 （Yandex地图）：正面/负面词汇和评价的相关性.",
-   "Olx.uz e’lonlari: narx ↔ maydon ↔ xonalar soni korrelyatsiya matritsasi va o‘xshash e’lonlar.",
-   "学术文章注释 （根据您的士课题）：找到最近5篇学术文章.",
-   "移动应用程序评论 （Payme，Click）：与 χ2 的关系是：平台 （Android/iOS） 投诉类型.",
-   "网站页面的文本 （15个你自己选择的页面）：页面相似度图和内部链接分析."]
+  ["Uzum Market 上的智能手机评论：对相似评论分组，并分析评分 ↔ 评论长度的相关性。",
+   "hh.uz 上的 IT 职位：用余弦相似度找出与简历最匹配的 3 个职位。",
+   "Kun.uz 和 Gazeta.uz 的新闻标题：用 Jaccard 和余弦找出报道同一事件的标题。",
+   "my.gov.uz 服务说明：查找与用户请求最接近的服务（搜索引擎原型）。",
+   "大学课程简介：找出相似课程对和重复的主题。",
+   "Telegram 频道帖子：帖子相似度，以及浏览量 ↔ 帖子长度（斯皮尔曼）。",
+   "Korzinka 商品名称：用 Jaccard 找出同一商品的不同写法（重复项）。",
+   "餐厅评论（Yandex 地图）：正面/负面词词典，以及评分 ↔ 词数的相关性。",
+   "Olx.uz 广告：价格 ↔ 面积 ↔ 房间数的相关矩阵以及相似广告。",
+   "学术论文摘要（围绕你的硕士论文题目）：找出最接近的 5 篇论文。",
+   "手机应用评论（Payme、Click）：用 χ² 检验“平台（Android/iOS）↔ 投诉类型”的关联。",
+   "网站页面文本（自选 15 个页面）：页面相似度图和内部链接分析。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1381,7 +1381,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1395,7 +1395,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1416,7 +1416,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','记住快捷键');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' 或 ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1527,7 +1527,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

@@ -653,13 +653,13 @@ code{color:var(--accent)}
    {"t":"Data Warehouse (DWH)","d":"A collection of subject-oriented, integrated, time-variant and non-volatile data gathered from various sources to support decision making (B. Inmon's definition)."},
    {"t":"OLTP (Online Transaction Processing)","d":"A system that performs everyday operations: an order, a payment, a registration. Short read-write transactions, ACID, high concurrency."},
    {"t":"OLAP (Online Analytical Processing)","d":"A technology for multidimensional analysis of large volumes of historical data: aggregation, comparison, trends. Mostly reading."},
-   {"t":"Staging area","d":"Manbalardan olingan xom ma’lumot vaqtincha joylashadigan «yuklash maydoni». Bu yerda tozalash va o‘zgartirish bajariladi; foydalanuvchilar unga kirmaydi."},
+   {"t":"Staging area","d":"A “staging area” where raw data from the sources is placed temporarily. Cleaning and transformation are done here; users have no access to it."},
    {"t":"ODS (Operational Data Store)","d":"A layer that holds data integrated from several operational sources, but <b>current</b> (almost real-time) and detailed. Updated frequently, keeps no history."},
    {"t":"Data mart","d":"A small warehouse set aside for one department or subject (marketing, finance, logistics). It can be dependent (fed from the EDW) or independent (directly from the source)."},
    {"t":"ETL / ELT","d":"Extract – Transform – Load: extracting data, transforming it and loading it into the warehouse. In ELT the data is loaded first and transformed inside the warehouse afterwards (widespread in cloud warehouses)."},
    {"t":"Fact table","d":"The central table that stores the measurable indicators of business events (amount, count, quantity) and foreign keys to the dimension tables."},
    {"t":"Dimension table","d":"The context that describes a fact: who, where, when, what. For example, dim_mijoz, dim_sana, dim_mahsulot."},
-   {"t":"Metama’lumot (metadata)","d":"\"Data about data\": the meaning of tables and columns, the source, load time, transformation rules, the owner. The \"map\" of the warehouse."}
+   {"t":"Metadata","d":"\"Data about data\": the meaning of tables and columns, the source, load time, transformation rules, the owner. The \"map\" of the warehouse."}
   ]
   </script></div>
 </section>
@@ -765,7 +765,7 @@ code{color:var(--accent)}
       draw();
       if(t>=150){ clearInterval(tm); tm=null; w.querySelector('.m06-go').textContent='▶ Simulyatsiya'; }
     }
-    function start(){ if(tm){ clearInterval(tm); tm=null; w.querySelector('.m06-go').textContent='▶ Simulyatsiya'; return; } t=0; data=[]; tm=setInterval(tick,100); w.querySelector('.m06-go').textContent='■ To‘xtatish'; }
+    function start(){ if(tm){ clearInterval(tm); tm=null; w.querySelector('.m06-go').textContent='▶ Simulyatsiya'; return; } t=0; data=[]; tm=setInterval(tick,100); w.querySelector('.m06-go').textContent='■ Stop'; }
     w.querySelector('.m06-go').addEventListener('click',start);
     sl.addEventListener('input',function(){ w.querySelector('.m06-q').textContent=q(); });
     [].forEach.call(w.querySelectorAll('.seg button'),function(b){ b.addEventListener('click',function(){
@@ -890,11 +890,11 @@ GROUP BY b.id, m.ism, b.holat;
     var L=[
       {n:'1. Source (Payme API)',h:'Source: raw ore',d:'The payment system returns JSON. The date format is different, the amount is in tiyin, the region is free text, the name has extra spaces.',p:'{"txn":"PM-88412","user":"  aziz KARIMOV ","amt":12500000,\n "ts":"05/03/2026 14:07","region":"andijon vil.","svc":"elektr"}'},
       {n:'2. Staging area',h:'Staging: an "as is" copy',d:'The raw record lands in the table unchanged + technical columns (when and from where it was loaded). If an error appears at a later stage, we reprocess from here without going back to the source.',p:'stg_payme(txn, user_raw, amt_raw, ts_raw, region_raw, svc, _load_id, _loaded_at)\nPM-88412 | "  aziz KARIMOV " | 12500000 | "05/03/2026 14:07"\n         | "andijon vil." | elektr | L-0305-14 | 2026-03-05 15:00'},
-      {n:'3. Transform (tozalash)',h:'The washing plant: cleaning and standardization',d:'Bo‘sh joylar olinadi, ism Title-case, summa so‘mga (100 tiyin = 1 so‘m), sana ISO formatga, viloyat ma’lumotnoma (lookup) orqali kodga keltiriladi.',p:'ism      = "Aziz Karimov"\nsumma    = 125000.00 so‘m\nsana     = 2026-03-05 14:07:00\nviloyat  = 03 (Andijon)  -- lookup jadvalidan\nxizmat   = "Elektr energiyasi"'},
+      {n:'3. Transform (cleaning)',h:'The washing plant: cleaning and standardization',d:'Spaces are trimmed, the name is converted to Title-case, the amount to soum (100 tiyin = 1 soum), the date to ISO format, and the region to a code via a lookup table.',p:'ism      = "Aziz Karimov"\nsumma    = 125000.00 so‘m\nsana     = 2026-03-05 14:07:00\nviloyat  = 03 (Andijon)  -- lookup jadvalidan\nxizmat   = "Elektr energiyasi"'},
       {n:'4. ODS',h:'ODS: current, integrated state',d:'The customer\'s profile as of today is merged from Payme, Uzum and CRM. The new value overwrites the old — there is no history, but the operator sees the current state at once.',p:'ods_mijoz: id=5521 | Aziz Karimov | Andijon | tel +99890***12\n           oxirgi_tolov=2026-03-05 | jami_bu_oy=125000'},
       {n:'5. EDW (fact + dimension)',h:'The enterprise warehouse: the gold bar',d:'The payment is written into the fact table with surrogate keys. Dimensions are separate: date, customer, region, service. The record no longer changes, history is kept for years.',p:'fact_tolov(sana_key=20260305, mijoz_key=88017, hudud_key=3,\n           xizmat_key=12, summa=125000, soni=1)'},
       {n:'6. Data mart',h:'Data mart: the jewelry shop',d:'A monthly aggregate for the "Utility payments" department: the report query reads a few rows instead of millions.',p:'mart_kommunal_oylik\noy       | viloyat | xizmat | tolovlar | summa\n2026-03  | Andijon | Elektr |  184 230 | 21.4 mlrd so‘m'},
-      {n:'7. BI / Mining',h:'Foydalanuvchi: qaror',d:'A dashboard chart, a forecasting model or an anomaly detector reads from this mart. For example: "In March, electricity payments in Andijan rose 12%".',p:'Power BI: chiziqli grafik (oylar × viloyatlar)\nPython:   model.fit(mart_kommunal_oylik)  -> aprel prognozi'}
+      {n:'7. BI / Mining',h:'User: decision',d:'A dashboard chart, a forecasting model or an anomaly detector reads from this mart. For example: "In March, electricity payments in Andijan rose 12%".',p:'Power BI: line chart (months × regions)\nPython:   model.fit(mart_kommunal_oylik)  -> April forecast'}
     ];
     var shaft=w.querySelector('.shaft'), cart=w.querySelector('.cart'), i=0;
     L.forEach(function(l,k){ var d=document.createElement('div'); d.className='lvl'; d.style.top=(8+k*48)+'px'; d.textContent=l.n; d.addEventListener('click',function(){ i=k; show(); }); shaft.appendChild(d); });
@@ -1062,9 +1062,9 @@ ORDER BY savdo DESC;
   </script></div>
 
   <div class="w-trials" data-title="Predict: which system does it go to?"><script type="application/json">
-  [{"t":"Humo card balance","task":"<p>A customer checks the current balance on their card at an ATM.</p>","predict":{"q":"Where does the query go?","o":["OLTP (operational database)","Ma’lumotlar ombori","Data mart","Staging area"],"a":0},"result":"OLTP","why":"Current, exact, a single record and a millisecond response are needed. In the warehouse the data lags depending on the ETL schedule."},
+  [{"t":"Humo card balance","task":"<p>A customer checks the current balance on their card at an ATM.</p>","predict":{"q":"Where does the query go?","o":["OLTP (operational database)","Data store","Data mart","Staging area"],"a":0},"result":"OLTP","why":"Current, exact, a single record and a millisecond response are needed. In the warehouse the data lags depending on the ETL schedule."},
    {"t":"Metro passenger flow","task":"<p>The management of the Tashkent metro asks for the trend of hourly passenger flow by station over the last 3 years.</p>","predict":{"q":"Best source?","o":["Turnstile OLTP database","Data warehouse (or a transport data mart)","ODS","Staging area"],"a":1},"result":"Warehouse / data mart","why":"Three years of history, aggregates and a trend — a classic OLAP question. The ODS keeps no history, and staging is not for users."},
-   {"t":"Call-markaz operatori","task":"<p>The operator must see the customer's <b>today's</b> consolidated profile across Uzum, Payme and CRM.</p>","predict":{"q":"Qaysi qatlam?","o":["Data mart","Staging area","ODS","EDW historical fact table"],"a":2},"result":"ODS","why":"Integrated, but current and detailed data — exactly the job of the ODS."},
+   {"t":"Call centre operator","task":"<p>The operator must see the customer's <b>today's</b> consolidated profile across Uzum, Payme and CRM.</p>","predict":{"q":"Which layer?","o":["Data mart","Staging area","ODS","EDW historical fact table"],"a":2},"result":"ODS","why":"Integrated, but current and detailed data — exactly the job of the ODS."},
    {"t":"A canceled order","task":"<p>A customer canceled an order. The warehouse already had a fact record from last week.</p>","predict":{"q":"How does the warehouse reflect it?","o":["Deletes the fact record","UPDATEs the fact record","Adds a new correcting record (negative or with a \"canceled\" status)","Does nothing"],"a":2},"result":"A correcting record is added","why":"The warehouse is non-volatile: so as not to corrupt history, a change is added as a new record. That way even when \"last week's report\" is recalculated it can be explained."}]
   </script></div>
 </section>
@@ -1113,8 +1113,8 @@ ORDER BY savdo DESC;
   [{"q":"According to Inmon's definition, what are the four properties of a data warehouse?","o":["Subject-oriented, integrated, time-variant, non-volatile","Normalized, transactional, current, fast","Distributed, replicated, encrypted, compressed","Relational, object, graph, document"],"a":0,"e":"Subject-oriented, integrated, time-variant, non-volatile."},
    {"q":"Which of the following is a typical OLTP operation?","o":["Adding an order and reducing the stock balance","Totaling three years of sales by region","Training a clustering model","Updating the monthly KPI dashboard"],"a":0,"e":"A short write transaction — OLTP."},
    {"q":"What is the main role of the staging area?","o":["To temporarily hold raw data and prepare it for cleaning and transformation","To give reports to users","To show the current customer profile in real time","To keep history for 10 years"],"a":0,"e":"Staging is the internal work area of the ETL."},
-   {"q":"What is the main difference of the ODS from the EDW?","o":["The ODS is current and frequently updated, the EDW is historical and non-volatile","The ODS stores only aggregates","The ODS takes from only one source","Farqi yo‘q"],"a":0,"e":"The ODS is the integrated current state."},
-   {"q":"What is a \"conformed dimension\" in the Kimball approach?","o":["A shared dimension used with the same meaning in several data marts","A dimension belonging to only one fact table","Normallashtirilgan ER-jadval","A temporary staging table"],"a":0,"e":"For example, a single dim_sana and dim_mijoz across all marts."},
+   {"q":"What is the main difference of the ODS from the EDW?","o":["The ODS is current and frequently updated, the EDW is historical and non-volatile","The ODS stores only aggregates","The ODS takes from only one source","It makes no difference"],"a":0,"e":"The ODS is the integrated current state."},
+   {"q":"What is a \"conformed dimension\" in the Kimball approach?","o":["A shared dimension used with the same meaning in several data marts","A dimension belonging to only one fact table","Normalized ER table","A temporary staging table"],"a":0,"e":"For example, a single dim_sana and dim_mijoz across all marts."},
    {"q":"What is the main risk of an independent data mart?","o":["The same indicator being calculated differently in different departments","It is built too slowly","It requires an EDW","It works only in MOLAP"],"a":0,"e":"Without unified rules, \"several versions of the truth\" appear."},
    {"q":"Why do analytical warehouses often use column storage?","o":["A query reads only the needed columns, and they compress well","Writing a single row is faster","It is easier to guarantee ACID","No index is needed"],"a":0,"e":"Aggregate queries read a few columns across millions of rows."},
    {"q":"What is the middle tier of the three-tier architecture?","o":["The OLAP server (ROLAP/MOLAP)","Ombor MBBT serveri","BI dashboard","Manba tizimlari"],"a":0,"e":"Bottom — the warehouse server, middle — the OLAP server, top — client tools."},
@@ -1149,7 +1149,7 @@ ORDER BY savdo DESC;
     <li>Build a table comparing OLTP and OLAP on 10 criteria using your own organization as the example; give the similarities and differences of a data mart and the EDW in a separate short table.</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment: an organization"><script type="application/json">
-  ["Uzum Market: orders, sellers, delivery","Korzinka supermarket chain: checkout, warehouse, loyalty cards","Payme payment system: payments, providers, users","Humo card processing center: transactions, ATMs, banks","Tashkent metro: turnstiles, stations, passenger flow","hh.uz vakansiyalar portali: vakansiyalar, rezyumelar, arizalar","my.gov.uz yagona interaktiv davlat xizmatlari portali: arizalar, xizmatlar, hududlar","University: students, grades, attendance, tuition payments","City polyclinic: patients, admissions, diagnoses, medicines","Mobile operator: calls, internet traffic, tariffs","Makro supermarkets: suppliers, prices, promotions","Taxi service: orders, drivers, routes"]
+  ["Uzum Market: orders, sellers, delivery","Korzinka supermarket chain: checkout, warehouse, loyalty cards","Payme payment system: payments, providers, users","Humo card processing center: transactions, ATMs, banks","Tashkent metro: turnstiles, stations, passenger flow","hh.uz vacancy portal: vacancies, résumés, applications","my.gov.uz Single Portal of Interactive Public Services: applications, services, regions","University: students, grades, attendance, tuition payments","City polyclinic: patients, admissions, diagnoses, medicines","Mobile operator: calls, internet traffic, tariffs","Makro supermarkets: suppliers, prices, promotions","Taxi service: orders, drivers, routes"]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1494,7 +1494,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"ETL (Extract, Transform, Load) - извлечение, преобразование и загрузка","d":"Процесс извлечения, изменения (очистки, адаптации, агрегации) и загрузки в хранилище."},
-   {"t":"ELT","d":"Сначала сырые данные загружаются в хранилище (или data lake), а преобразование выполняется на самом хранилище с помощью SQL."},
-   {"t":"Картографирование схем","d":"Manba ustunlarini maqsad ustunlariga bog‘lash qoidalari: «summa_usd» → «summa_som» (× kurs), «sana (DD.MM.YYYY)» → «sana (ISO)»."},
-   {"t":"Таблица отображения (mapping table)","d":"Manbadagi kod yoki nomni yagona (master) identifikatorga bog‘lovchi jadval: «GURUCH LAZER 5 KG» → mahsulot_id = 17."},
-   {"t":"Diskretizatsiya (binning)","d":"Разделение непрерывного значения на интервалы: возраст → 1824, 2534... Одинаковой ширины (одинаковый интервал) или одинаковой частоты (одинаковое количество записей в каждом интервале)."},
-   {"t":"Спираль (расширение по столбцам)","d":"Qator qiymatlarini ustunlarga aylantirish: oylar → «yan», «fev», «mar» ustunlari. SQL’da SUM(CASE WHEN …), pandas’da pivot_table."},
-   {"t":"Инкрементальная загрузка и UPSERT","d":"Загружать только новые/измененные строки, а не все. UPSERT: INSERT без ключа, UPDATE (SQLite: INSERT ... ON CONFLICT DO UPDATE) с ключом ."},
-   {"t":"Журнал отклонений","d":"Таблица, которая будет записываться из-за невалидированных строк. Владелец источника может исправить и переслать ее."}
+   {"t":"ETL (Extract, Transform, Load)","d":"Процесс извлечения данных из источников, преобразования (очистка, согласование, агрегация) и загрузки в хранилище. Трансформация выполняется вне хранилища, на отдельном сервере."},
+   {"t":"ELT","d":"Сначала сырые данные загружаются в хранилище (или data lake), а трансформация выполняется средствами SQL прямо в хранилище. Широко распространено в облачных хранилищах (BigQuery, Snowflake) и с dbt."},
+   {"t":"Сопоставление схем (schema mapping)","d":"Правила связи столбцов источника со столбцами назначения: «summa_usd» → «summa_som» (× курс), «sana (DD.MM.YYYY)» → «sana (ISO)»."},
+   {"t":"Таблица соответствий (mapping table)","d":"Таблица, связывающая код или название из источника с единым (master) идентификатором: «GURUCH LAZER 5 KG» → mahsulot_id = 17."},
+   {"t":"Дискретизация (binning)","d":"Разбиение непрерывного значения на интервалы: возраст → «18–24», «25–34»… Равная ширина (одинаковый интервал) или равная частота (одинаковое число записей в каждом интервале)."},
+   {"t":"Pivot (разворот в столбцы)","d":"Превращение значений строк в столбцы: месяцы → столбцы «yan», «fev», «mar». В SQL — SUM(CASE WHEN …), в pandas — pivot_table."},
+   {"t":"Инкрементальная загрузка и UPSERT","d":"Загрузка не всего каждый раз, а только новых и изменённых строк. UPSERT: ключа нет — INSERT, есть — UPDATE (SQLite: INSERT … ON CONFLICT DO UPDATE)."},
+   {"t":"Журнал отклонённых записей (reject log)","d":"Таблица, куда записываются не прошедшие проверку строки с указанием причины. Владелец источника может исправить их и отправить заново."}
   ]
   </script></div>
 </section>
@@ -692,10 +692,10 @@ code{color:var(--accent)}
     <figcaption>Рис. 5.1. ETL и ELT: где выполняется преобразование?</figcaption>
   </figure>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
-  [{"s":"В ELT трансформация выполняется в хранилище, обычно с помощью SQL.","a":true,"e":"Облачные хранилища имеют большую вычислительную мощность, поэтому сырые данные загружаются первыми."},
-   {"s":"Для конвертации долларовых сделок в сумы следует использовать один, текущий курс.","a":false,"e":"Каждая транзакция должна быть конвертирована по курсу на дату Курс таблицы JOIN  датой."},
-   {"s":"При равночастотной дискретизации в каждый промежуток попадает примерно одинаковое количество записей.","a":true,"e":"Oraliq chegaralari kvantillar bo‘yicha tanlanadi; kengliklar har xil bo‘ladi."},
-   {"s":"При инкрементальной загрузке необходимо удалять и перезагружать всю таблицу каждый раз.","a":false,"e":"Это полная загрузка. Инкрементальная только новые и измененные строки (UPSERT, CDC)."}]
+  [{"s":"В ELT трансформация выполняется внутри хранилища, обычно с помощью SQL.","a":true,"e":"У облачных хранилищ большая вычислительная мощность, поэтому сначала загружаются сырые данные."},
+   {"s":"При переводе долларовых продаж в сумы правильно использовать один, сегодняшний курс.","a":false,"e":"Каждая транзакция должна конвертироваться по курсу на свою дату — таблица курсов присоединяется через JOIN по дате."},
+   {"s":"При равночастотной дискретизации в каждый интервал попадает примерно одинаковое число записей.","a":true,"e":"Границы интервалов выбираются по квантилям; ширины получаются разными."},
+   {"s":"При инкрементальной загрузке каждый раз нужно удалять всю таблицу и загружать заново.","a":false,"e":"Это полная (full) загрузка. Инкрементальная — только новые и изменённые строки (UPSERT, CDC)."}]
   </script></div>
 </section>
 
@@ -738,15 +738,15 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('a05-etl'); if(!w) return;
     var KURS={'2026-04-01':12650,'2026-04-02':12700,'2026-04-03':12720};
-    var MAP={'рисовый лазер 5 кг':'Guruch 5kg','рисовый лазер 5 кг':'Guruch 5kg','rice 5kg':'Guruch 5kg','yog‘ 1l':'Yog‘ 1L','oil 1l':'Yog‘ 1L','yog‘ 1 l':'Yog‘ 1L'};
+    var MAP={'guruch lazer 5kg':'Guruch 5kg','guruch lazer 5 kg':'Guruch 5kg','rice 5kg':'Guruch 5kg','yog‘ 1l':'Yog‘ 1L','oil 1l':'Yog‘ 1L','yog‘ 1 l':'Yog‘ 1L'};
     var SRC=[
-      {m:'k',t:'kassa',sana:'01.04.2026',mah:'Лазерный рис 5 кг',sum:78000,val:'UZS'},
+      {m:'k',t:'kassa',sana:'01.04.2026',mah:'Guruch Lazer 5kg',sum:78000,val:'UZS'},
       {m:'i',t:'internet',sana:'2026-04-01',mah:'Rice 5kg',sum:6.2,val:'USD'},
-      {m:'h',t:'hamkor',sana:'20260402',mah:'GURUCH LAZER 5 кг . (полностью)',sum:1560000,val:'UZS'},
+      {m:'h',t:'hamkor',sana:'20260402',mah:'GURUCH LAZER 5 KG',sum:1560000,val:'UZS'},
       {m:'k',t:'kassa',sana:'02.04.2026',mah:'Yog‘ 1L',sum:21000,val:'UZS'},
       {m:'i',t:'internet',sana:'2026-04-02',mah:'Oil 1L',sum:1.7,val:'USD'},
       {m:'h',t:'hamkor',sana:'20260403',mah:'Yog‘ 1 L',sum:-420000,val:'UZS'},
-      {m:'k',t:'kassa',sana:'31.04.2026',mah:'Лазерный рис 5 кг',sum:78000,val:'UZS'},
+      {m:'k',t:'kassa',sana:'31.04.2026',mah:'Guruch Lazer 5kg',sum:78000,val:'UZS'},
       {m:'i',t:'internet',sana:'2026-04-03',mah:'Rice 5kg',sum:12.4,val:'USD'},
       {m:'k',t:'kassa',sana:'03.04.2026',mah:'Yog‘ 1L',sum:42000,val:'UZS'}];
     var i=0, out=[], rej=0;
@@ -764,17 +764,17 @@ code{color:var(--accent)}
       w.querySelector('.a05-dw').innerHTML=out.map(function(o){ return rec(o.r,o.rej?'rej':'',o.txt); }).join('');
       var tot=out.filter(function(o){return !o.rej;}).reduce(function(a,o){return a+o.som;},0);
       var mah={}; out.forEach(function(o){ if(!o.rej) mah[o.mah]=1; });
-      w.querySelector('.a05-sum').innerHTML='Jami tushum: '+Math.round(tot).toLocaleString('ru-RU')+' so‘m<br><small style="color:var(--muted);font-weight:400">mahsulotlar: '+Object.keys(mah).length+' · rad etildi: '+rej+'</small>';
+      w.querySelector('.a05-sum').innerHTML='Jami tushum: '+Math.round(tot).toLocaleString('ru-RU')+' сум<br><small style="color:var(--muted);font-weight:400">товары: '+Object.keys(mah).length+' · отклонено: '+rej+'</small>';
     }
     function step(){
-      if(i>=SRC.length){ w.querySelector('.a05-log').textContent='Все записи были отредактированы. Нажмите Вновь начать, чтобы изменить правила'; return; }
+      if(i>=SRC.length){ w.querySelector('.a05-log').textContent='Все записи обработаны. Измените правила и нажмите «Заново».'; return; }
       var r=SRC[i], log=[], sana=r.sana, som=r.sum, mah=r.mah, why='';
       if(on('sana')){ sana=iso(r.sana); if(sana!==r.sana) log.push('sana '+r.sana+' → '+sana); }
-      if(r.val==='USD'){ if(on('val')){ var k=KURS[sana]; if(k){ som=r.sum*k; log.push(r.sum+' USD × '+k+' = '+Math.round(som)); } else log.push('kurs topilmadi'); } else log.push('USD добавлено без конвертации!'); }
+      if(r.val==='USD'){ if(on('val')){ var k=KURS[sana]; if(k){ som=r.sum*k; log.push(r.sum+' USD × '+k+' = '+Math.round(som)); } else log.push('курс не найден'); } else log.push('USD добавлены без конвертации!'); }
       if(on('map')){ var key=r.mah.toLowerCase(); if(MAP[key]){ mah=MAP[key]; log.push('«'+r.mah+'» → «'+mah+'»'); } }
-      if(on('vld')){ if(som<=0) why='summa ≤ 0'; else if(!okDate(sana)) why='sana noto‘g‘ri ('+sana+')'; }
-      w.querySelector('.a05-tr').innerHTML=rec(r,'cur',(log.join('<br>')||'o‘zgarishsiz')+(why?'<br><b style="color:#FB7185">RAD: '+why+'</b>':''));
-      w.querySelector('.a05-log').textContent=why?'Запись попала в таблицу reject возвращается владельцу источника.':'Запись загружена в хранилище.';
+      if(on('vld')){ if(som<=0) why='summa ≤ 0'; else if(!okDate(sana)) why='неверная дата ('+sana+')'; }
+      w.querySelector('.a05-tr').innerHTML=rec(r,'cur',(log.join('<br>')||'без изменений')+(why?'<br><b style="color:#FB7185">RAD: '+why+'</b>':''));
+      w.querySelector('.a05-log').textContent=why?'Запись попала в таблицу reject — возвращается владельцу источника.':'Запись загружена в хранилище.';
       if(why) rej++;
       out.push({r:r,rej:!!why,som:som,mah:mah,txt:sana+' · '+mah+' · '+Math.round(som).toLocaleString('ru-RU')+(why?' · '+why:'')});
       i++; render();
@@ -864,10 +864,10 @@ print(pv.reset_index().melt(id_vars="yosh_guruh", var_name="oy", value_name="sum
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
-  [{"t":"Сортировка дат в виде текста","task":"<pre class=\"code\">SELECT s FROM t ORDER BY s;\n-- qiymatlar: '03.04.2026', '15.03.2026', '01.05.2025'</pre>","predict":{"q":"Какая из них выйдет первой?","o":["01.05.2025","15.03.2026","03.04.2026"],"a":0},"result":"<code>01.05.2025, 03.04.2026, 15.03.2026</code>","why":"Текст сортируется по буквам: 01 &lt; «03» &lt; 15. Случайно первое оказалось верным, но апрель 2026 года стоит перед мартом нарушен порядок.","more":"Формат ISO (YYYY-MM-DD) также правильно отсортирован как текст поэтому дата в хранилище всегда сохраняется в ISO."},
-   {"t":"INNER JOIN и дата отсутствия курса","task":"<p>onlayn: 4 ta savdo, kurs jadvalida 4-aprel kursi yo‘q (Namuna 1).</p><pre class=\"code\">SELECT COUNT(*) FROM onlayn o JOIN kurs k ON …;</pre>","predict":{"q":"Natija?","o":["4","3","0","Ошибка"],"a":1},"result":"<code>3</code>","why":"Торговля 4 апреля без пар INNER JOIN бросила его тихо.","more":"Сравните количество \" входящих / выходящих / отвергаемых \" на каждом этапе ETL (row count reconciliation)."},
-   {"t":"pd.cut chegarasi","task":"<pre class=\"code\">pd.cut([24, 25], bins=[17, 24, 34]).astype(str).tolist()</pre>","predict":{"q":"24 на каком расстоянии?","o":["(17, 24]","(24, 34]","NaN","[17, 24)"],"a":0},"result":"<code>['(17, 24]', '(24, 34]']</code>","why":"pd.cut sukut bo‘yicha o‘ngdan yopiq (right=True) oraliqlar yasaydi: 24 birinchi oraliqqa kiradi.","more":"Chap tomondan yopiq kerak bo‘lsa — <code>right=False</code>."},
-   {"t":"UPSERT","task":"<pre class=\"code\">CREATE TABLE m(id INTEGER PRIMARY KEY, tel TEXT);\nINSERT INTO m VALUES (1, '901');\nINSERT INTO m VALUES (1, '902')\n  ON CONFLICT(id) DO UPDATE SET tel = excluded.tel;\nSELECT * FROM m;</pre>","predict":{"q":"Natija?","o":["1 | 902","1 | 901","Ikki qator","Ошибка ограничения UNIQUE"],"a":0},"result":"<code>1 | 902</code>","why":"Kalit to‘qnashganda INSERT o‘rniga UPDATE bajarildi; <code>excluded</code> — kiritilmoqchi bo‘lgan qator.","more":"Это SCD 1 (перезаписывает предыдущее значение). Сохранить историю (SCD 2) в следующей практике."}]
+  [{"t":"Сортировка дат в виде текста","task":"<pre class=\"code\">SELECT s FROM t ORDER BY s;\n-- значения: '03.04.2026', '15.03.2026', '01.05.2025'</pre>","predict":{"q":"Что выведется первым?","o":["01.05.2025","15.03.2026","03.04.2026"],"a":0},"result":"<code>01.05.2025, 03.04.2026, 15.03.2026</code>","why":"Текст сортируется посимвольно: «01» &lt; «03» &lt; «15». Случайно первым вышло верное значение, но апрельская дата 2026 года стоит раньше мартовской — порядок нарушен.","more":"Формат ISO (YYYY-MM-DD) правильно сортируется даже как текст — поэтому в хранилище дата всегда хранится в ISO."},
+   {"t":"INNER JOIN и дата без курса","task":"<p>onlayn: 4 продажи, в таблице курсов нет курса на 4 апреля (Образец 1).</p><pre class=\"code\">SELECT COUNT(*) FROM onlayn o JOIN kurs k ON …;</pre>","predict":{"q":"Natija?","o":["4","3","0","Ошибка"],"a":1},"result":"<code>3</code>","why":"Продажа 4 апреля осталась без пары — INNER JOIN молча её отбросил. Никакой ошибки не возникло!","more":"На каждом этапе ETL сверяйте числа «вошло / вышло / отклонено» (row count reconciliation)."},
+   {"t":"Граница pd.cut","task":"<pre class=\"code\">pd.cut([24, 25], bins=[17, 24, 34]).astype(str).tolist()</pre>","predict":{"q":"В какой интервал попадает 24?","o":["(17, 24]","(24, 34]","NaN","[17, 24)"],"a":0},"result":"<code>['(17, 24]', '(24, 34]']</code>","why":"По умолчанию pd.cut создаёт интервалы, закрытые справа (right=True): 24 входит в первый интервал.","more":"Если нужны закрытые слева — <code>right=False</code>."},
+   {"t":"UPSERT","task":"<pre class=\"code\">CREATE TABLE m(id INTEGER PRIMARY KEY, tel TEXT);\nINSERT INTO m VALUES (1, '901');\nINSERT INTO m VALUES (1, '902')\n  ON CONFLICT(id) DO UPDATE SET tel = excluded.tel;\nSELECT * FROM m;</pre>","predict":{"q":"Natija?","o":["1 | 902","1 | 901","Две строки","Ошибка UNIQUE constraint"],"a":0},"result":"<code>1 | 902</code>","why":"При конфликте ключей вместо INSERT выполнен UPDATE; <code>excluded</code> — строка, которую собирались вставить.","more":"Это SCD 1-го типа (старое значение перезаписывается). Сохранение истории (SCD 2) — на следующем практическом занятии."}]
   </script></div>
 </section>
 
@@ -1163,11 +1163,11 @@ for t, sabab in rad:
     <div><span class="e">:ik-bino:</span><b>Государственная статистика</b>Отчёты из областей объединяются по единым классификаторам (SOATO, OKED).</div>
   </div>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"В чем главная разница между ЕЛТ и ETL?","o":["Трансформация выполняется внутри склада, после загрузки","Никаких этапов Extract","Данные никогда не изменяются","Работает только в NoSQL"],"a":0,"e":"В ELT исходные данные сначала загружаются, а затем преобразуются в SQL с помощью вычислительной мощности хранилища."},
-   {"q":"Что используется для привязки названий одного продукта из разных источников к одному продукту?","o":["Картографирование / мастер- данные","UNION","Diskretizatsiya","Pivot"],"a":0,"e":"Имя источника → таблица совпадений master ID."},
-   {"q":"Преимущества дискретизации с одинаковой частотой?","o":["Даже сложные данные содержат достаточно записей в каждом промежутке","Одинаковые интервалы","Наиболее быстрый подсчет","Границы будут целыми числами"],"a":0,"e":"Большая часть информации , находящейся в одинаковой ширине , попадает в один диапазон (задача 7: 7 1 1)."},
-   {"q":"<code>INSERT … ON CONFLICT(id) DO UPDATE SET tel = excluded.tel</code> nima qiladi?","o":["Обновляет телефон с существующим идентификатором, добавляет новый","Всегда добавлять новую строку","Повторный id также возвращает ошибку","Jadvalni tozalaydi"],"a":0,"e":"UPSERT является основным инструментом для инкрементальной загрузки."},
-   {"q":"Как использовать график курса при конвертации долларовых сделок в сумы?","o":["Каждая торговля JOINется с курсом на свою дату","Последний курс на все торги","Среднегодовой курс","Не требуется курс"],"a":0,"e":"В противном случае исторические записи будут меняться каждый день."}]
+  [{"q":"В чём главное отличие ELT от ETL?","o":["Преобразование идёт внутри хранилища, после загрузки","Нет этапа Extract","Данные никогда не меняются","Работает только в NoSQL"],"a":0,"e":"В ELT сырые данные сначала загружаются, а затем преобразуются на SQL за счёт вычислительной мощности хранилища."},
+   {"q":"Что используют, чтобы связать названия одного товара из разных источников с единым товаром?","o":["Таблица соответствий (mapping) / master data","UNION","Diskretizatsiya","Pivot"],"a":0,"e":"Таблица соответствия: название в источнике → master ID."},
+   {"q":"В чём преимущество равночастотной дискретизации?","o":["Даже при скошенных данных в каждом интервале достаточно записей","Ширина интервалов одинакова","Вычисляется быстрее всего","Границы — целые числа"],"a":0,"e":"При равной ширине большая часть скошенных данных попадает в один интервал (задание 7: 7 1 1)."},
+   {"q":"Что делает <code>INSERT … ON CONFLICT(id) DO UPDATE SET tel = excluded.tel</code>?","o":["Обновляет телефон у существующего id и добавляет новый id","Всегда добавляет новую строку","Выдаёт ошибку при повторном id","Очищает таблицу"],"a":0,"e":"UPSERT — главный инструмент инкрементальной загрузки."},
+   {"q":"Как используется таблица курсов при переводе долларовых продаж в сумы?","o":["Каждая продажа соединяется (JOIN) с курсом на свою дату","Последний курс применяется ко всем продажам","Средний годовой курс","Курс не нужен"],"a":0,"e":"Иначе исторические отчёты каждый день будут «меняться»."}]
   </script></div>
 </section>
 
@@ -1189,18 +1189,18 @@ for t, sabab in rad:
   <h2>Самостоятельная работа</h2>
   <p>Тема самостоятельной работы по программе дисциплины: <b>«Изучение этапов и инструментов процесса ETL (Extract, Transform, Load).»</b> (5 часов). По своему варианту: (1) изобразите этапы ETL в виде схемы; (2) сравните два промышленных инструмента (например, Apache Airflow, SSIS, Talend, Informatica, Pentaho, dbt, NiFi): архитектура, лицензия, преимущества и недостатки; (3) напишите на Python мини-ETL для двух источников вашего варианта: не менее 3 правил преобразования, валидация и журнал отклонённых; результат загрузите в хранилище SQLite.</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Korzinka kassasi (DD.MM.YYYY, so‘m) + internet-do‘kon (ISO, USD) → kunlik savdo fakti.",
-   "Заказы Uzum Market + статус службы доставки → факт состояния заказа.",
-   "Платежные и Клик-транзакции (различные JSON схемы) → факт единых платежей.",
-   "Турникеты Ташкентского метрополитена (2 формата) + справочник станций → часовой поток.",
-   "hh.uz va boshqa ish portali vakansiyalari (maosh matnda, valyutalar) → yagona vakansiyalar jadvali.",
-   "Университет: оценки HEMIS + результаты теста LMS → фактический результат студента по предмету.",
-   "Макро: поставщики накладные (кг/коробка) + складские остатки → факт движения продукции.",
-   "Поликлиника: приемы + лаборатория (разные единицы mg/dL и mmol/L) → факт посещений больного.",
-   "Поездки Yandex Go и других служб такси (км/миль, сум/USD) → факт поездки.",
-   "my.gov.uz arizalari + vazirlik javoblari (turli sana formatlari) → xizmat ko‘rsatish fakti.",
-   "Погода: 3 станции (°C/°F, разные часовые пояса) → часовой температурный факт.",
-   "Библиотека: система ARM + загрузки электронной библиотеки → факт использования книги."]
+  ["Касса Korzinka (DD.MM.YYYY, сум) + интернет-магазин (ISO, USD) → факт дневных продаж.",
+   "Заказы Uzum Market + статусы службы доставки → факт состояния заказа.",
+   "Транзакции Payme и Click (разные JSON-схемы) → единый факт платежей.",
+   "Турникеты Ташкентского метро (2 формата) + справочник станций → факт почасового потока.",
+   "Вакансии hh.uz и другого портала работы (зарплата в тексте, валюты) → единая таблица вакансий.",
+   "Университет: оценки HEMIS + результаты тестов LMS → факт результатов «студент–предмет».",
+   "Makro: накладные поставщиков (кг/коробка) + складские остатки → факт движения товаров.",
+   "Поликлиника: приёмы + лаборатория (разные единицы mg/dL и mmol/L) → факт посещений пациентов.",
+   "Поездки Yandex Go и другого такси-сервиса (км/миля, сум/USD) → факт поездок.",
+   "Заявления my.gov.uz + ответы министерств (разные форматы дат) → факт оказания услуг.",
+   "Погода: 3 станции (°C/°F, разные часовые пояса) → факт почасовой температуры.",
+   "Библиотека: АБИС + скачивания из электронной библиотеки → факт использования книг."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1543,7 +1543,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

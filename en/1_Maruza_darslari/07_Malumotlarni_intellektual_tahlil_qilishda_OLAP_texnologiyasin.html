@@ -651,14 +651,14 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="10 key terms"><script type="application/json">
   [
    {"t":"Data cube","d":"A model for viewing data along several dimensions. Each cell is a measure for a combination of dimension values (for example, Q2 × Andijon × Electronics → 340 million soum)."},
-   {"t":"O‘lchov (dimension)","d":"A point of view for analysis: time, region, product, customer. The dimension table stores its attributes."},
+   {"t":"Dimension","d":"A point of view for analysis: time, region, product, customer. The dimension table stores its attributes."},
    {"t":"Measure (fact)","d":"A numeric value in the cube: sales amount, quantity, profit. It is aggregated with an aggregate function (SUM, COUNT, AVG)."},
-   {"t":"Ierarxiya (hierarchy)","d":"O‘lchov darajalari zanjiri: kun → oy → chorak → yil; tuman → viloyat → mintaqa → mamlakat."},
+   {"t":"Ierarxiya (hierarchy)","d":"A chain of dimension levels: day → month → quarter → year; district → region → macro-region → country."},
    {"t":"Roll-up (drill-up)","d":"Aggregating data at a coarser level by going up the hierarchy or removing a dimension: from months to quarters."},
    {"t":"Drill-down","d":"The opposite of roll-up: going down to a more detailed level (from quarter to months) or adding a new dimension."},
    {"t":"Slice and dice","d":"Slice — cutting a “layer” from the cube by choosing one value in one dimension. Dice — choosing a set of values across several dimensions to get a smaller cube (subcube)."},
    {"t":"Pivot (rotate)","d":"Rotating the axes without changing the data: swapping the dimensions on rows and columns."},
-   {"t":"Kuboid (cuboid)","d":"O‘lchovlarning qism to‘plami bo‘yicha guruhlangan agregat. n o‘lchovli kubda (ierarxiyasiz) 2ⁿ ta kuboid bor; eng yuqorisi — apex (hammasi jamlangan)."},
+   {"t":"Kuboid (cuboid)","d":"An aggregate grouped by a subset of the dimensions. A cube with n dimensions (no hierarchies) has 2ⁿ cuboids; the topmost is the apex (everything summed up)."},
    {"t":"ROLAP / MOLAP / HOLAP","d":"Types of OLAP server: on top of relational tables (ROLAP), on a multidimensional array (MOLAP), or hybrid (HOLAP)."}
   ]
   </script></div>
@@ -720,13 +720,13 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('m07-cube'); if(!w) return;
     var OY=['Yan','Fev','Mar','Apr','May','Iyun','Iyul','Avg','Sen','Okt','Noy','Dek'];
-    var VIL=['Toshkent','Andijon','Samarqand','Farg‘ona'], HUD={'Toshkent':'Poytaxt','Andijon':'Farg‘ona vodiysi','Farg‘ona':'Farg‘ona vodiysi','Samarqand':'Zarafshon'};
+    var VIL=['Toshkent','Andijon','Samarqand','Fergana'], HUD={'Toshkent':'Poytaxt','Andijon':'Fergana Valley','Fergana':'Fergana Valley','Samarqand':'Zarafshon'};
     var KAT=['Elektronika','Kiyim','Oziq-ovqat'];
     var base=[120,62,54,48], kw=[1.0,0.55,0.8];
     var sez=[[0,-.1,0,0,0,0,.05,.1,.15,.1,.35,.55],[-.2,-.15,.25,.3,.2,.05,0,.1,.3,.1,.15,.35],[.05,0,.1,.05,0,.1,.15,.1,0,0,.05,.25]];
     function val(m,c,k){ return Math.round(base[c]*kw[k]*(1+sez[k][m])/3+((m*7+c*3+k*5)%9)); }
     var D={
-      t:{nom:'Vaqt',lv:['oy','chorak','yil'],cur:1,base:OY.length,up:[function(i){return OY[i];},function(i){return 'Q'+(Math.floor(i/3)+1);},function(){return '2026';}],col:['oy','chorak','yil']},
+      t:{nom:'Time',lv:['oy','chorak','yil'],cur:1,base:OY.length,up:[function(i){return OY[i];},function(i){return 'Q'+(Math.floor(i/3)+1);},function(){return '2026';}],col:['oy','chorak','yil']},
       g:{nom:'Hudud',lv:['viloyat','iqtisodiy hudud'],cur:0,base:4,up:[function(i){return VIL[i];},function(i){return HUD[VIL[i]];}],col:['viloyat','hudud']},
       k:{nom:'Kategoriya',lv:['kategoriya'],cur:0,base:3,up:[function(i){return KAT[i];}],col:['kategoriya']}
     };
@@ -746,12 +746,12 @@ code{color:var(--accent)}
         h+='</div>'; div.innerHTML=h;
         var ms=members(d).list; ms.forEach(function(m){ var s=document.createElement('span'); s.className='chip2'+(memOn(d,m)?' on':''); s.textContent=m; s.addEventListener('click',function(){
             var on=memOn(d,m); var cnt=ms.filter(function(x){return memOn(d,x);}).length; if(on&&cnt===1){ log.textContent='At least one value must stay selected.'; return; }
-            setMem(d,m,!on); log.textContent='Dice: '+o.nom+' o‘lchovida «'+m+'» '+(on?'olib tashlandi':'qo‘shildi')+' — a subcube is being selected.'; render(); });
+            setMem(d,m,!on); log.textContent='Dice: '+o.nom+' dimension: «'+m+'» '+(on?'removed':'added')+' — a subcube is being selected.'; render(); });
           div.appendChild(s); });
         box.appendChild(div);
       });
-      [].forEach.call(box.querySelectorAll('[data-up]'),function(b){ b.addEventListener('click',function(){ var o=D[b.dataset.up]; if(o.cur<o.lv.length-1){ var a=o.lv[o.cur]; o.cur++; log.textContent='Roll-up (drill-up): '+o.nom+' '+a+' → '+o.lv[o.cur]+'. Qiymatlar SUM bilan yirikroq darajaga jamlandi.'; } else log.textContent='This is the top level of the hierarchy.'; render(); }); });
-      [].forEach.call(box.querySelectorAll('[data-dn]'),function(b){ b.addEventListener('click',function(){ var o=D[b.dataset.dn]; if(o.cur>0){ var a=o.lv[o.cur]; o.cur--; log.textContent='Drill-down: '+o.nom+' '+a+' → '+o.lv[o.cur]+'. Batafsilroq ko‘rinish.'; } else log.textContent='This is the most detailed level.'; render(); }); });
+      [].forEach.call(box.querySelectorAll('[data-up]'),function(b){ b.addEventListener('click',function(){ var o=D[b.dataset.up]; if(o.cur<o.lv.length-1){ var a=o.lv[o.cur]; o.cur++; log.textContent='Roll-up (drill-up): '+o.nom+' '+a+' → '+o.lv[o.cur]+'. The values were aggregated with SUM to a coarser level.'; } else log.textContent='This is the top level of the hierarchy.'; render(); }); });
+      [].forEach.call(box.querySelectorAll('[data-dn]'),function(b){ b.addEventListener('click',function(){ var o=D[b.dataset.dn]; if(o.cur>0){ var a=o.lv[o.cur]; o.cur--; log.textContent='Drill-down: '+o.nom+' '+a+' → '+o.lv[o.cur]+'. A more detailed view.'; } else log.textContent='This is the most detailed level.'; render(); }); });
     }
     function agg(){
       var R=members(rows), C=members(cols), T=third(), res={}, rt={}, ct={}, tot=0;
@@ -765,7 +765,7 @@ code{color:var(--accent)}
       rl.forEach(function(r){ h+='<tr><td class="t">'+r+'</td>'; cl.forEach(function(c){ h+='<td>'+(res[r+'|'+c]||0)+'</td>'; }); h+='<td>'+(rt[r]||0)+'</td></tr>'; });
       h+='<tr class="tot"><td class="t">Jami</td>'; cl.forEach(function(c){ h+='<td>'+(ct[c]||0)+'</td>'; }); h+='<td>'+tot+'</td></tr></tbody></table>';
       var tm=members(T).list.filter(function(x){return memOn(T,x);});
-      h+='<div class="log">Uchinchi o‘lchov (<b>'+D[T].nom+'</b>: '+tm.join(', ')+'). Unit: million soum.</div>';
+      h+='<div class="log">Third dimension (<b>'+D[T].nom+'</b>: '+tm.join(', ')+'). Unit: million soum.</div>';
       w.querySelector('.res').innerHTML=h;
       var wh=[]; ['t','g','k'].forEach(function(d){ var ms=members(d).list, on=ms.filter(function(x){return memOn(d,x);}); if(on.length<ms.length) wh.push(D[d].col[D[d].cur]+(on.length===1?" = '"+on[0]+"'":" IN ('"+on.join("', '")+"')")); });
       var gb=[D[rows].col[D[rows].cur],D[cols].col[D[cols].cur]];
@@ -800,7 +800,7 @@ code{color:var(--accent)}
       members(d).list.forEach(function(x){ setMem(d,x,x===m); });
       log.textContent='Slice: '+D[d].nom+' = «'+m+'”. One layer has been cut from the cube — this dimension is now fixed to a single value.'; render(); w.querySelector('.m07-sd').value=d; fillSlice(); });
     w.querySelector('.m07-pivot').addEventListener('click',function(){ var r=rows; rows=cols; cols=r;
-      log.textContent='Pivot: rows are now '+D[rows].nom+', ustunlarda '+D[cols].nom+'. Ma’lumot o‘zgarmadi — faqat ko‘rinish aylandi.'; render(); });
+      log.textContent='Pivot: rows are now '+D[rows].nom+', ustunlarda '+D[cols].nom+'. The data did not change — only the view was rotated.'; render(); });
     w.querySelector('.m07-pivot').addEventListener('dblclick',function(){ var t=third(); cols=t; log.textContent='Pivot (3rd dimension to columns): columns are now '+D[cols].nom+'.'; render(); });
     w.querySelector('.m07-reset').addEventListener('click',function(){ reset(); log.textContent='Initial state restored.'; render(); });
     reset(); render();
@@ -1127,9 +1127,9 @@ print(df.groupby("chorak")["summa"].agg(["sum", "mean", "count"]))
     <li><div class="st-title">Action</div><p>Alerts, report subscriptions, feeding data to data mining models.</p></li>
   </ol>
   <div class="w-tf" data-title="Quick check: Topic 7.3"><script type="application/json">
-  [{"s":"MOLAP is usually better suited than ROLAP for storing larger volumes of detailed data.","a":false,"e":"Aksincha: MOLAP tez, lekin hajm cheklanadi; katta batafsil ma’lumot uchun ROLAP qulay."},
+  [{"s":"MOLAP is usually better suited than ROLAP for storing larger volumes of detailed data.","a":false,"e":"On the contrary: MOLAP is fast but limited in size; ROLAP suits large detailed data."},
    {"s":"A filter button on a dashboard actually performs a slice or dice operation.","a":true,"e":"A filter turns into a WHERE condition."},
-   {"s":"MDX is a language for querying multidimensional cubes.","a":true,"e":"Multidimensional Expressions; SSAS, Essbase va boshqa OLAP serverlarida ishlatiladi."},
+   {"s":"MDX is a language for querying multidimensional cubes.","a":true,"e":"Multidimensional Expressions; used in SSAS, Essbase and other OLAP servers."},
    {"s":"A semantic layer requires rewriting measure formulas in every dashboard.","a":false,"e":"The purpose of a semantic layer is to define a formula once and use it identically everywhere."}]
   </script></div>
 </section>
@@ -1162,7 +1162,7 @@ print(df.groupby("chorak")["summa"].agg(["sum", "mean", "count"]))
   </div>
   <div class="w-tf" data-title="True or false?"><script type="application/json">
   [{"s":"Drill-up and roll-up are the same operation.","a":true,"e":"Both go up the hierarchy and aggregate data at a coarser level."},
-   {"s":"A 4-dimensional cube (without hierarchies) has 8 cuboids.","a":false,"e":"2⁴ = 16 ta kuboid."},
+   {"s":"A 4-dimensional cube (without hierarchies) has 8 cuboids.","a":false,"e":"2⁴ = 16 cuboids."},
    {"s":"AVG is an algebraic aggregate function.","a":true,"e":"It is computed from two distributive values — SUM and COUNT."},
    {"s":"In a galaxy schema, several fact tables use common dimensions.","a":true,"e":"That is why it is also called a fact constellation."},
    {"s":"The pivot operation changes the values in the cube.","a":false,"e":"Pivot only rotates the view (the axes)."}]
@@ -1173,14 +1173,14 @@ print(df.groupby("chorak")["summa"].agg(["sum", "mean", "count"]))
   <h2>Final test</h2>
   <div class="w-quiz" data-title="Final test for Lecture 7"><script type="application/json">
   [{"q":"Which operation is “moving the time dimension from months to quarters”?","o":["Roll-up (drill-up)","Drill-down","Slice","Pivot"],"a":0,"e":"Going up the hierarchy."},
-   {"q":"Which is the SQL equivalent of the slice operation?","o":["Bitta o‘lchov bo‘yicha WHERE ustun = qiymat","Adding a column to GROUP BY","Swapping rows and columns","ORDER BY"],"a":0,"e":"One dimension is fixed to a single value."},
-   {"q":"How does dice differ from slice?","o":["A set of values is chosen across several dimensions","Dice works only on the time dimension","Dice removes the aggregates","Farqi yo‘q"],"a":0,"e":"The result of dice is a subcube."},
+   {"q":"Which is the SQL equivalent of the slice operation?","o":["WHERE column = value on a single dimension","Adding a column to GROUP BY","Swapping rows and columns","ORDER BY"],"a":0,"e":"One dimension is fixed to a single value."},
+   {"q":"How does dice differ from slice?","o":["A set of values is chosen across several dimensions","Dice works only on the time dimension","Dice removes the aggregates","It makes no difference"],"a":0,"e":"The result of dice is a subcube."},
    {"q":"If time has 4 levels, region 3 levels and product 2 levels, how many cuboids are there?","o":["5 × 4 × 3 = 60","2³ = 8","4 × 3 × 2 = 24","4 + 3 + 2 = 9"],"a":0,"e":"T = ∏(L_i + 1)."},
    {"q":"Which aggregate function is holistic?","o":["MEDIAN","SUM","COUNT","AVG"],"a":0,"e":"A median cannot be computed from bounded intermediate results of the parts."},
-   {"q":"What kind of measure is a bank card balance?","o":["Yarim additiv","Additiv","Noadditiv","Golistik"],"a":0,"e":"It is summed across accounts but not across time."},
-   {"q":"What is the second step in Kimball’s design?","o":["Declare the grain of the fact table","Faktlarni tanlash","Install an OLAP server","Dashboard chizish"],"a":0,"e":"Process → grain → dimensions → facts."},
+   {"q":"What kind of measure is a bank card balance?","o":["Semi-additive","Additiv","Noadditiv","Golistik"],"a":0,"e":"It is summed across accounts but not across time."},
+   {"q":"What is the second step in Kimball’s design?","o":["Declare the grain of the fact table","Selecting the facts","Install an OLAP server","Drawing a dashboard"],"a":0,"e":"Process → grain → dimensions → facts."},
    {"q":"What is the main difference between a snowflake schema and a star schema?","o":["Dimension tables are normalized along the hierarchy","There are several fact tables","There are no dimension tables","Facts are in text form"],"a":0,"e":"For example, dim_mahsulot → dim_kategoriya."},
-   {"q":"How does SCD type 2 work?","o":["A new row with a new surrogate key and a validity period is added","The old value is overwritten","A column is added for the previous value","O‘lchov o‘chiriladi"],"a":0,"e":"This is why full history is preserved."},
+   {"q":"How does SCD type 2 work?","o":["A new row with a new surrogate key and a validity period is added","The old value is overwritten","A column is added for the previous value","A dimension is removed"],"a":0,"e":"This is why full history is preserved."},
    {"q":"Which model stores aggregates in a multidimensional array and detailed data in a relational warehouse?","o":["HOLAP","ROLAP","MOLAP","OLTP"],"a":0,"e":"Gibrid OLAP."}]
   </script></div>
 </section>
@@ -1211,7 +1211,7 @@ print(df.groupby("chorak")["summa"].agg(["sum", "mean", "count"]))
     <li>Calculate the number of cuboids with the formula ∏(L<sub>i</sub> + 1) and justify which 3 cuboids it is useful to precompute.</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment: cube topic"><script type="application/json">
-  ["Uzum Market orders: time × seller × category × region","Korzinka cash receipts: date × store × product × promotion","Payme payments: time × provider × region × channel","Humo card transactions: time × bank × MCC category × region","Toshkent metro passenger flow: hour × station × line × payment type","hh.uz vakansiyalari: oy × soha × shahar × tajriba darajasi","University grades: semester × faculty × subject × instructor","my.gov.uz arizalari: kun × xizmat × hudud × holat","Polyclinic visits: date × doctor × department × diagnosis group","Mobile operator traffic: hour × tariff × region × service type","Makro suppliers: week × supplier × warehouse × category","Taxi rides: hour × district × tariff × payment method"]
+  ["Uzum Market orders: time × seller × category × region","Korzinka cash receipts: date × store × product × promotion","Payme payments: time × provider × region × channel","Humo card transactions: time × bank × MCC category × region","Toshkent metro passenger flow: hour × station × line × payment type","hh.uz vacancies: month × industry × city × experience level","University grades: semester × faculty × subject × instructor","my.gov.uz applications: day × service × region × status","Polyclinic visits: date × doctor × department × diagnosis group","Mobile operator traffic: hour × tariff × region × service type","Makro suppliers: week × supplier × warehouse × category","Taxi rides: hour × district × tariff × payment method"]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1556,7 +1556,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

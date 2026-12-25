@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/08_Malumotlar_hajmini_samarali_hisoblash.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/1_Maruza_darslari/08_Malumotlar_hajmini_samarali_hisoblash.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/1_Maruza_darslari/08_Malumotlar_hajmini_samarali_hisoblash.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/1_Maruza_darslari/08_Malumotlar_hajmini_samarali_hisoblash.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/08_Malumotlar_hajmini_samarali_hisoblash.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "M08", "kind": "maruza", "num": 8, "prog": "dwdm", "title": "高效计算数据量", "lead": "上一课我们“玩”了立方体。现在来看一个工程问题：如果 Uzum 有 10 个维度，每个维度有 4 个层次级别，立方体中就有 5¹⁰ ≈ 980 万个方体（cuboid）。把它们全部计算并存储是不可能的。本课中，你将在模拟器里逐步了解缩小立方体的方法：<b>顶点方体（apex cuboid）</b>和 <b>BUC</b> 算法、<b>冰山立方体</b>，以及在<b>方体格</b>中选择哪些视图需要预先计算的贪心（greedy）算法。", "duration": "2 个学时（80 分钟）", "goals": ["计算 n 维立方体中的方体数和单元格数，并解释“维度灾难”和稀疏性（sparsity）问题", "比较完全、部分和零物化，以及冰山、闭立方体（closed cube）和立方体外壳（shell）方法", "区分顶点方体与基本方体，并解释自顶向下和自底向上的计算顺序", "手工执行 BUC 算法，并展示按 min_sup 剪枝（pruning）分块是如何工作的", "用 SQL（HAVING）和 Python 计算冰山立方体", "用 HRU 贪心算法在方体格中选择要物化的视图"], "plan": ["减小立方体体积的方法", "Apex Cuboid与BUC算法基础", "Iceberg与lattice模型"], "file": "08_Malumotlar_hajmini_samarali_hisoblash.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M08", "kind": "maruza", "num": 8, "prog": "dwdm", "title": "高效计算数据量", "lead": "上一课我们“玩”了立方体。现在来看一个工程问题：如果 Uzum 有 10 个维度，每个维度有 4 个层次级别，立方体中就有 5¹⁰ ≈ 980 万个方体（cuboid）。把它们全部计算并存储是不可能的。本课中，你将在模拟器里逐步了解缩小立方体的方法：<b>顶点方体（apex cuboid）</b>和 <b>BUC</b> 算法、<b>冰山立方体</b>，以及在<b>方体格</b>中选择哪些视图需要预先计算的贪心（greedy）算法。", "duration": "2课时（80分钟）", "goals": ["计算 n 维立方体中的方体数和单元格数，并解释“维度灾难”和稀疏性（sparsity）问题", "比较完全、部分和零物化，以及冰山、闭立方体（closed cube）和立方体外壳（shell）方法", "区分顶点方体与基本方体，并解释自顶向下和自底向上的计算顺序", "手工执行 BUC 算法，并展示按 min_sup 剪枝（pruning）分块是如何工作的", "用 SQL（HAVING）和 Python 计算冰山立方体", "用 HRU 贪心算法在方体格中选择要物化的视图"], "plan": ["减小立方体体积的方法", "Apex Cuboid与BUC算法基础", "Iceberg与lattice模型"], "file": "08_Malumotlar_hajmini_samarali_hisoblash.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
@@ -656,7 +656,7 @@ code{color:var(--accent)}
    {"t":"稀疏立方体（sparse cube）","d":"可能的单元格中只有极小一部分非空。例如，并非每位客户每天都会购买所有商品。"},
    {"t":"Iceberg kub","d":"只计算满足条件（例如 COUNT ≥ min_sup）的单元格的立方体：“冰山露出水面的部分”。"},
    {"t":"min_sup（最小支持度）","d":"冰山条件中的阈值：单元格中的行数至少要达到这个值。"},
-   {"t":"BUC (Bottom-Up Computation)","d":"Beyer 和 Ramakrishnan（1999）提出的算法：从顶点开始按维度分块，剪掉小于 min_sup 的块，从而计算冰山立方体。"},
+   {"t":"BUC（Bottom-Up Computation）","d":"Beyer 和 Ramakrishnan（1999）提出的算法：从顶点开始按维度分块，剪掉小于 min_sup 的块，从而计算冰山立方体。"},
    {"t":"Anti-monotonlik","d":"如果一个单元格不满足条件，它任何更详细的“后代”也不会满足（COUNT 只会变小）。这是剪枝的依据。"},
    {"t":"方体格（lattice）","d":"方体及“可由……计算”关系：（时间）可以由（时间，地区）计算。物化的选择就在这张图上进行。"},
    {"t":"闭单元格（closed cell）","d":"其后代中没有任何一个与它具有相同度量值的单元格。闭立方体只存储这样的单元格，实现无损压缩。"}
@@ -729,9 +729,9 @@ print(f"Iceberg (min_sup={MIN_SUP}) to‘liq kubning {jami_ice / jami_hay:.1%} q
   <div class="callout info"><span class="ct">闭单元格示例</span><p>数据中只有 2 行：(a1, b1, c1) 和 (a1, b1, c2)。此时单元格 (a1, *, *)、(a1, b1, *)、(*, b1, *) 的 COUNT 都等于 2——它们重复了同样的信息。闭立方体只存储一个闭单元格 (a1, b1, *) 来代替它们，其余的由它恢复。</p></div>
 
   <div class="w-trials" data-title="请预测"><script type="application/json">
-  [{"t":"O‘lchov qo‘shildi","task":"<p>立方体原有 6 个无层次的维度。又增加了 1 个维度。</p>","predict":{"q":"方体数会如何变化？","o":["1 taga ko‘payadi","2 barobar ko‘payadi (64 → 128)","6 taga ko‘payadi","O‘zgarmaydi"],"a":1},"result":"64 → 128","why":"2ⁿ：每增加一个维度，每个现有方体都一分为二——含该维度和不含该维度。"},
-   {"t":"Iceberg chegarasi","task":"<p>min_sup = 1 dan min_sup = 10 ga oshirildi.</p>","predict":{"q":"Apex kuboiddagi hujayra nima bo‘ladi (N = 2000)?","o":["Yo‘qoladi","Saqlanadi, chunki COUNT = 2000 ≥ 10","Ikkiga bo‘linadi","Bo‘sh bo‘ladi"],"a":1},"result":"Saqlanadi","why":"Apex — barcha qatorlar; u shartni har doim bajaradi (N ≥ min_sup bo‘lsa). Eng ko‘p kesiladigani — batafsil kuboidlar."},
-   {"t":"AVG 与冰山","task":"<p>Shart: <code>AVG(summa) ≥ 500 000</code>. Hujayra (Q1, Toshkent, *) shartni bajarmadi.</p>","predict":{"q":"它的后代 (Q1, Toshkent, Elektronika) 也一定不满足吗？","o":["Ha, albatta","否，可能满足","仅当是 SUM 时","Faqat min_sup = 1 bo‘lsa"],"a":1},"result":"Bajarishi mumkin","why":"AVG 不是反单调的：即使总体平均值较低，其中某一组（电子产品）的平均值也可能很高。因此 BUC 中的剪枝只对反单调条件（COUNT ≥ k，非负值的 SUM ≥ k）才正确。"}]
+  [{"t":"添加了一个维度","task":"<p>立方体原有 6 个无层次的维度。又增加了 1 个维度。</p>","predict":{"q":"方体数会如何变化？","o":["增加 1 个","增加到 2 倍（64 → 128）","增加 6 个","保持不变"],"a":1},"result":"64 → 128","why":"2ⁿ：每增加一个维度，每个现有方体都一分为二——含该维度和不含该维度。"},
+   {"t":"冰山 (Iceberg) 阈值","task":"<p>min_sup 从 1 提高到 10。</p>","predict":{"q":"顶点方体中的单元格会怎样（N = 2000）？","o":["会消失","会保留，因为 COUNT = 2000 ≥ 10","会一分为二","会变为空"],"a":1},"result":"保留","why":"顶点方体包含所有行；它总是满足条件（只要 N ≥ min_sup）。被剪枝最多的是明细方体。"},
+   {"t":"AVG 与冰山","task":"<p>条件：<code>AVG(summa) ≥ 500 000</code>。单元格（Q1，塔什干，*）不满足条件。</p>","predict":{"q":"它的后代 (Q1, Toshkent, Elektronika) 也一定不满足吗？","o":["是的，当然","否，可能满足","仅当是 SUM 时","仅当 min_sup = 1 时"],"a":1},"result":"可以执行","why":"AVG 不是反单调的：即使总体平均值较低，其中某一组（电子产品）的平均值也可能很高。因此 BUC 中的剪枝只对反单调条件（COUNT ≥ k，非负值的 SUM ≥ k）才正确。"}]
   </script></div>
 </section>
 
@@ -788,7 +788,7 @@ print(f"Iceberg (min_sup={MIN_SUP}) to‘liq kubning {jami_ice / jami_hay:.1%} q
   <script>
   (function(){
     var w=document.getElementById('m08-buc'); if(!w) return;
-    var R=[['Q1','Toshkent','Elektronika'],['Q1','Toshkent','Kiyim'],['Q1','Andijon','Elektronika'],['Q2','Toshkent','Elektronika'],['Q2','Andijon','Kiyim'],['Q2','Samarqand','Elektronika'],['Q1','Toshkent','Elektronika'],['Q2','Toshkent','Kiyim']];
+    var R=[['Q1','塔什干','Elektronika'],['Q1','塔什干','Kiyim'],['Q1','Andijon','Elektronika'],['Q2','塔什干','Elektronika'],['Q2','Andijon','Kiyim'],['Q2','撒马尔罕','Elektronika'],['Q1','塔什干','Elektronika'],['Q2','塔什干','Kiyim']];
     var ev=[], pos=0, full=0;
     function run(ms){
       var out=[];
@@ -819,7 +819,7 @@ print(f"Iceberg (min_sup={MIN_SUP}) to‘liq kubning {jami_ice / jami_hay:.1%} q
       var d=document.createElement('div'); d.className=(e.t==='o'?'o':'p')+' cur';
       d.textContent=new Array(e.d+1).join('   ')+(e.t==='o'?'✓ yozildi  ':'✗ kesildi  ')+cs(e.cell)+'  count = '+e.n+(e.t==='p'?'  < min_sup':'');
       box.appendChild(d); box.scrollTop=1e9; table(e.rows); pos++; stats();
-      if(pos===ev.length){ var f=document.createElement('div'); f.textContent='— Tugadi: '+ev.filter(function(x){return x.t==='o';}).length+' 个冰山单元格（完整立方体中 '+full+' ta).'; box.appendChild(f); }
+      if(pos===ev.length){ var f=document.createElement('div'); f.textContent='— 完成： '+ev.filter(function(x){return x.t==='o';}).length+' 个冰山单元格（完整立方体中 '+full+' ta).'; box.appendChild(f); }
       return true;
     }
     w.querySelector('.m08-step').addEventListener('click',step);
@@ -867,7 +867,7 @@ print(f"\nIceberg hujayralar: {len(chiqish)}, kesilgan bo‘laklar: {kesildi}")
   <div class="callout tip"><span class="ct">实用建议</span><p>BUC 的效率取决于维度的顺序：把<b>基数高</b>（取值多）的维度放在最前面有好处——块缩小得更快，剪枝更早。此外，用<b>计数排序（counting sort）</b>或 hash 代替排序来分块可以提速。BUC 的后续发展：<i>Star-Cubing</i>（结合自顶向下与自底向上的思路）、<i>MM-Cubing</i>。</p></div>
 
   <div class="w-order" data-title="排列 BUC 的步骤" data-desc="一次递归调用内部的操作顺序。"><script type="application/json">
-  ["对输入块做聚合（COUNT、SUM）","如果 count ≥ min_sup，写出当前单元格","按下一个维度把数据分块","把每个块的大小与 min_sup 比较","Yetarli bo‘lak uchun rekursiv BUC(bo‘lak, d + 1) chaqirish","剪掉小块，转到下一个取值"]
+  ["对输入块做聚合（COUNT、SUM）","如果 count ≥ min_sup，写出当前单元格","按下一个维度把数据分块","把每个块的大小与 min_sup 比较","对足够大的分区递归调用 BUC(bo‘lak, d + 1)","剪掉小块，转到下一个取值"]
   </script></div>
 </section>
 
@@ -949,7 +949,7 @@ HAVING COUNT(*) >= 2;
           '<text x="'+u.x+'" y="'+(u.y-3)+'" text-anchor="middle" font-family="JetBrains Mono" font-size="13" font-weight="700" fill="'+(on?'#14110C':'#F4EEE2')+'">'+u.id+'</text>'+
           '<text x="'+u.x+'" y="'+(u.y+13)+'" text-anchor="middle" font-family="Work Sans" font-size="10" fill="'+(on?'#14110C':'#C8BEA8')+'">|v| = '+f(u.s)+'k · narx '+f(per[u.id])+'</text></g>'; });
       s.innerHTML=h;
-      [].forEach.call(s.querySelectorAll('.nd'),function(g){ g.addEventListener('click',function(){ var id=g.dataset.id; if(id==='THM'){ w.querySelector('.lg').textContent='基本方体始终被存储：其他一切都由它计算。'; return; } mat[id]=!mat[id]; upd('Qo‘lda: '+id+(mat[id]?' saqlandi.':' olib tashlandi.')); }); });
+      [].forEach.call(s.querySelectorAll('.nd'),function(g){ g.addEventListener('click',function(){ var id=g.dataset.id; if(id==='THM'){ w.querySelector('.lg').textContent='基本方体始终被存储：其他一切都由它计算。'; return; } mat[id]=!mat[id]; upd('手工计算： '+id+(mat[id]?' saqlandi.':' 已移除。')); }); });
     }
     function upd(msg){ var c=cost(mat), sp=0; N.forEach(function(u){ if(mat[u.id]) sp+=u.s; }); w.querySelector('.m08-sp').textContent=f(sp)+'k'; w.querySelector('.m08-c').textContent=f(c.tot); draw(c.per); if(msg) w.querySelector('.lg').textContent=msg; }
     w.querySelector('.m08-clr').addEventListener('click',function(){ mat={'THM':true}; upd('仅基本方体：每个查询读取 6 000k 行。'); });
@@ -957,8 +957,8 @@ HAVING COUNT(*) >= 2;
       mat={'THM':true}; var k=+w.querySelector('.m08-k').value, log='';
       for(var r=1;r<=k;r++){ var cur=cost(mat).per, best=null, bb=-1, rows=[];
         N.forEach(function(v){ if(mat[v.id]) return; var b=0; N.forEach(function(u){ if(anc(u.id,v.id)) b+=Math.max(0,cur[u.id]-v.s); }); rows.push(v.id+'='+f(b)); if(b>bb){bb=b;best=v.id;} });
-        mat[best]=true; log+=r+'-qadam: foydalar ['+rows.join(', ')+']\n   -> tanlandi: '+best+' (foyda '+f(bb)+')\n'; }
-      upd(log+'结果：总代价 '+f(cost(mat).tot)+' (48 000 o‘rniga).'); });
+        mat[best]=true; log+=r+'步：收益 ['+rows.join(', ')+']\n   -> tanlandi: '+best+' (foyda '+f(bb)+')\n'; }
+      upd(log+'结果：总代价 '+f(cost(mat).tot)+' （而不是 48 000）。'); });
     upd();
   })();
   </script>
@@ -997,7 +997,7 @@ HAVING COUNT(*) >= 2;
   <div class="w-tf" data-title="对还是错？"><script type="application/json">
   [{"s":"条件 COUNT ≥ min_sup 是反单调的。","a":true,"e":"更详细的单元格中的行数不会超过其祖先。"},
    {"s":"BUC 从基本方体开始计算。","a":false,"e":"BUC 从顶点开始，通过分块向更详细的方体深入。"},
-   {"s":"Multiway array aggregation 非常适合在冰山条件下剪枝。","a":false,"e":"U top-down usul; kichik hujayralarni ham hisoblab qo‘yadi. Iceberg uchun BUC qulayroq."},
+   {"s":"Multiway array aggregation 非常适合在冰山条件下剪枝。","a":false,"e":"它是自顶向下的方法，连小单元格也会计算。冰山立方体用 BUC 更合适。"},
    {"s":"HRU 算法中始终假定基本方体已被物化。","a":true,"e":"否则有些查询根本无法回答。"},
    {"s":"闭立方体压缩数据时会有损失。","a":false,"e":"闭立方体是无损的：被舍去的单元格可由闭单元格恢复。"}]
   </script></div>
@@ -1009,13 +1009,13 @@ HAVING COUNT(*) >= 2;
   [{"q":"无层次的 6 维立方体中有多少个方体？","o":["64","36","12","720"],"a":0,"e":"2⁶ = 64."},
    {"q":"各维度分别有 3、2 和 1 个级别。方体数是多少？","o":["4 × 3 × 2 = 24","3 × 2 × 1 = 6","2³ = 8","3 + 2 + 1 = 6"],"a":0,"e":"T = ∏(L_i + 1)."},
    {"q":"什么是顶点方体？","o":["所有维度均为“all”、只有一个单元格的方体","最详细的方体","体积最大的方体","不满足冰山条件的方体"],"a":0,"e":"(*, *, …, *) — umumiy jami."},
-   {"q":"BUC 凭借什么性质可以剪掉块？","o":["条件 COUNT ≥ min_sup 的反单调性","SUM 的分配性","Ma’lumotning saralanganligi","基本方体的物化"],"a":0,"e":"祖先不满足条件，后代也不满足。"},
-   {"q":"冰山立方体在 SQL 中如何表示？","o":["GROUP BY CUBE(...) HAVING COUNT(*) >= min_sup","SELECT DISTINCT ...","GROUP BY ... ORDER BY COUNT(*)","WHERE COUNT(*) >= min_sup"],"a":0,"e":"Agregatga shart — HAVING; WHERE agregatdan oldin ishlaydi."},
-   {"q":"哪个条件用于 BUC 剪枝是不安全的？","o":["AVG(summa) >= 500","COUNT(*) >= 10","Manfiy bo‘lmagan summa uchun SUM(summa) >= 1000","COUNT(*) >= 2"],"a":0,"e":"AVG 不是反单调的。"},
-   {"q":"在 HRU 算法中，方体 v 的收益如何计算？","o":["v dan hisoblanadigan har bir w uchun max(0, C(w) − |v|) yig‘indisi","|v| ning o‘zi","v 的祖先数","Bazaviy kuboid hajmidan |v| ni ayirish"],"a":0,"e":"在线性代价模型中。"},
-   {"q":"为什么存储与基本方体大小相同的方体没有用？","o":["由它计算的代价与由基本方体计算相同","它无法回答查询","U siyrak emas","U apex’ga teng"],"a":0,"e":"线性模型中，代价就是行数。"},
-   {"q":"什么样的单元格称为闭单元格？","o":["其后代中没有任何一个与它具有相同度量值的单元格","COUNT = 0 bo‘lgan hujayra","Apex hujayrasi","没有被物化的单元格"],"a":0,"e":"闭立方体只存储这些单元格。"},
-   {"q":"哪种方法适合数百个维度的数据？","o":["立方体外壳 / shell fragments","To‘liq materializatsiya","仅限 MOLAP 数组","用 HRU 选择所有方体"],"a":0,"e":"存储低维片段，其余在查询时拼装。"}]
+   {"q":"BUC 凭借什么性质可以剪掉块？","o":["条件 COUNT ≥ min_sup 的反单调性","SUM 的分配性","数据是否已排序","基本方体的物化"],"a":0,"e":"祖先不满足条件，后代也不满足。"},
+   {"q":"冰山立方体在 SQL 中如何表示？","o":["GROUP BY CUBE(...) HAVING COUNT(*) >= min_sup","SELECT DISTINCT ...","GROUP BY ... ORDER BY COUNT(*)","WHERE COUNT(*) >= min_sup"],"a":0,"e":"对聚合值的条件用 HAVING；WHERE 在聚合之前执行。"},
+   {"q":"哪个条件用于 BUC 剪枝是不安全的？","o":["AVG(summa) >= 500","COUNT(*) >= 10","金额非负时的 SUM(summa) >= 1000","COUNT(*) >= 2"],"a":0,"e":"AVG 不是反单调的。"},
+   {"q":"在 HRU 算法中，方体 v 的收益如何计算？","o":["对所有可由 v 计算出的 w 求 max(0, C(w) − |v|) 之和","|v| 本身","v 的祖先数","用基本方体的大小减去 |v|"],"a":0,"e":"在线性代价模型中。"},
+   {"q":"为什么存储与基本方体大小相同的方体没有用？","o":["由它计算的代价与由基本方体计算相同","它无法回答查询","它不稀疏","它等于顶点方体"],"a":0,"e":"线性模型中，代价就是行数。"},
+   {"q":"什么样的单元格称为闭单元格？","o":["其后代中没有任何一个与它具有相同度量值的单元格","COUNT = 0 的单元格","Apex hujayrasi","没有被物化的单元格"],"a":0,"e":"闭立方体只存储这些单元格。"},
+   {"q":"哪种方法适合数百个维度的数据？","o":["立方体外壳 / shell fragments","完全物化","仅限 MOLAP 数组","用 HRU 选择所有方体"],"a":0,"e":"存储低维片段，其余在查询时拼装。"}]
   </script></div>
 </section>
 
@@ -1045,7 +1045,7 @@ HAVING COUNT(*) >= 2;
     <li>为你自己的方体格用 HRU 贪心算法选出 k = 3 个视图。用 1 页说明如何在云数据仓库（BigQuery、Snowflake 或 ClickHouse Cloud）中把这些视图创建并刷新为 materialized view，以及 Big Data 环境下的问题与机遇。</li>
   </ol>
   <div class="w-variant" data-title="个人作业：数据立方体"><script type="application/json">
-  ["Uzum Market：日 × 卖家 × 商品 × 州 × 配送方式","Korzinka：小时 × 商店 × 商品 × 促销","Payme：日 × 服务商 × 地区 × 渠道 × 设备类型","Humo：日 × 银行 × MCC × 地区 × 卡类型","Toshkent 地铁：小时 × 站点 × 线路 × 支付方式","hh.uz: oy × soha × shahar × tajriba × ish shakli","大学：学期 × 院系 × 班级 × 课程 × 成绩类型","my.gov.uz: kun × xizmat × hudud × kanal × holat","综合诊所：日期 × 科室 × 医生 × 诊断 × 年龄组","移动运营商：小时 × 资费 × 地区 × 服务 × 设备","Makro：周 × 仓库 × 供应商 × 类别","出租车：小时 × 区 × 费率 × 支付方式 × 天气"]
+  ["Uzum Market：日 × 卖家 × 商品 × 州 × 配送方式","Korzinka：小时 × 商店 × 商品 × 促销","Payme：日 × 服务商 × 地区 × 渠道 × 设备类型","Humo：日 × 银行 × MCC × 地区 × 卡类型","Toshkent 地铁：小时 × 站点 × 线路 × 支付方式","hh.uz：月 × 行业 × 城市 × 经验 × 工作形式","大学：学期 × 院系 × 班级 × 课程 × 成绩类型","my.gov.uz：日 × 服务 × 地区 × 渠道 × 状态","综合诊所：日期 × 科室 × 医生 × 诊断 × 年龄组","移动运营商：小时 × 资费 × 地区 × 服务 × 设备","Makro：周 × 仓库 × 供应商 × 类别","出租车：小时 × 区 × 费率 × 支付方式 × 天气"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1244,7 +1244,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1258,7 +1258,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1390,7 +1390,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

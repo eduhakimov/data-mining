@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/05_Malumotlarni_integratsiyalash_va_transformatsiya_qilish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/05_Malumotlarni_integratsiyalash_va_transformatsiya_qilish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/05_Malumotlarni_integratsiyalash_va_transformatsiya_qilish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/05_Malumotlarni_integratsiyalash_va_transformatsiya_qilish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/05_Malumotlarni_integratsiyalash_va_transformatsiya_qilish.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A05", "kind": "amaliy", "num": 5, "prog": "dwdm", "title": "数据集成与转换", "lead": "洗净的矿石现在进入熔炉：来自不同矿井的矿块变成<b>一块金锭</b>。在数据仓库中，这就是集成与转换：日期统一为一种格式，货币换算成苏姆，«Guruch Lazer 5kg» 和 «GURUCH LAZER 5 KG» 归为同一个商品，月份变成列。今天我们构建完整的 <b>ETL</b> 链条——在 SQL 中使用 INSERT…SELECT、UPSERT 和透视，在 Python 中编写自己的迷你流水线。", "duration": "2 个学时（80 分钟）", "goals": ["结合实际例子解释 ETL 的三个阶段（Extract、Transform、Load）以及与 ELT 的区别", "匹配数据源模式（schema mapping），并通过映射表统一实体", "把日期格式、货币和计量单位转换为统一标准", "完成离散化（等宽和等频）、聚合和透视（CASE WHEN）转换", "用 UPSERT（INSERT … ON CONFLICT）实现增量加载", "用 Python 编写带拒绝记录日志的小型 ETL 管道"], "plan": ["数据集成与转换"], "file": "05_Malumotlarni_integratsiyalash_va_transformatsiya_qilish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A05", "kind": "amaliy", "num": 5, "prog": "dwdm", "title": "数据集成与转换", "lead": "洗净的矿石现在进入熔炉：来自不同矿井的矿块变成<b>一块金锭</b>。在数据仓库中，这就是集成与转换：日期统一为一种格式，货币换算成苏姆，«Guruch Lazer 5kg» 和 «GURUCH LAZER 5 KG» 归为同一个商品，月份变成列。今天我们构建完整的 <b>ETL</b> 链条——在 SQL 中使用 INSERT…SELECT、UPSERT 和透视，在 Python 中编写自己的迷你流水线。", "duration": "2课时（80分钟）", "goals": ["结合实际例子解释 ETL 的三个阶段（Extract、Transform、Load）以及与 ELT 的区别", "匹配数据源模式（schema mapping），并通过映射表统一实体", "把日期格式、货币和计量单位转换为统一标准", "完成离散化（等宽和等频）、聚合和透视（CASE WHEN）转换", "用 UPSERT（INSERT … ON CONFLICT）实现增量加载", "用 Python 编写带拒绝记录日志的小型 ETL 管道"], "plan": ["数据集成与转换"], "file": "05_Malumotlarni_integratsiyalash_va_transformatsiya_qilish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"ETL （提取，转换和加载）","d":"这是从源中取，修改 （清理，调整，聚合） 和上传到仓库的过程. 转换是在一个独立的服务器上完成的，而不是在存储室内."},
-   {"t":"ELT","d":"原始数据首先被加载到存储库 （或数据湖），然后通过SQL在存储库中进行转换. 云存储 （BigQuery，Snowflake） 和dbT很常见."},
-   {"t":"调整图表 （图表映射）","d":"Manba ustunlarini maqsad ustunlariga bog‘lash qoidalari: «summa_usd» → «summa_som» (× kurs), «sana (DD.MM.YYYY)» → «sana (ISO)»."},
-   {"t":"映射表 （mapping table）","d":"Manbadagi kod yoki nomni yagona (master) identifikatorga bog‘lovchi jadval: «GURUCH LAZER 5 KG» → mahsulot_id = 17."},
-   {"t":"Diskretizatsiya (binning)","d":"将一个连续值分为区间：年龄 → 1824， 2534...等宽度 （相同的区间） 或等频率 （每个区间中的记录数量相同）."},
-   {"t":"旋转 （扩展到柱子）","d":"Qator qiymatlarini ustunlarga aylantirish: oylar → «yan», «fev», «mar» ustunlari. SQL’da SUM(CASE WHEN …), pandas’da pivot_table."},
-   {"t":"增量加载和UPSERT","d":"每次只加载新的/已更改的行，而不是全部. UPSERT：如果没有密钥则是INSERT，如果有密码则是UPDATE （SQLite： INSERT ... ON CONFLICT DO UPDATE）."},
-   {"t":"拒绝记录 （reject log）","d":"由于未经验证的行被写入表格.源主可以修复并重新提交它."}
+   {"t":"ETL（Extract, Transform, Load）","d":"从数据源抽取数据、进行转换（清洗、对齐、聚合）并装载到数据仓库的过程。转换在仓库之外的独立服务器上执行。"},
+   {"t":"ELT","d":"先把原始数据装载到数据仓库（或数据湖），再在仓库内部用 SQL 完成转换。在云数据仓库（BigQuery、Snowflake）和 dbt 中非常普遍。"},
+   {"t":"模式映射（schema mapping）","d":"把源列对应到目标列的规则：“summa_usd” → “summa_som”（× 汇率）、“sana (DD.MM.YYYY)” → “sana (ISO)”。"},
+   {"t":"映射表（mapping table）","d":"把源系统中的代码或名称对应到统一（主数据）标识符的表：“GURUCH LAZER 5 KG” → mahsulot_id = 17。"},
+   {"t":"离散化（分箱）","d":"把连续值划分为区间：年龄 → “18–24”“25–34”……可按等宽（区间长度相同）或等频（每个区间记录数相同）划分。"},
+   {"t":"透视（Pivot，展开为列）","d":"把行中的值转成列：月份 → 列“yan”“fev”“mar”。SQL 中用 SUM(CASE WHEN …)，pandas 中用 pivot_table。"},
+   {"t":"增量装载与 UPSERT","d":"每次只装载新增或变化的行，而不是全部。UPSERT：键不存在则 INSERT，存在则 UPDATE（SQLite：INSERT … ON CONFLICT DO UPDATE）。"},
+   {"t":"拒绝记录日志（reject log）","d":"记录未通过校验的行及其原因的表。数据源负责人可以修正后重新发送。"}
   ]
   </script></div>
 </section>
@@ -692,10 +692,10 @@ code{color:var(--accent)}
     <figcaption>图 5.1 ETL 与 ELT：转换在哪里执行？</figcaption>
   </figure>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"在 ELT 中，转换通常是通过 SQL 进行的.","a":true,"e":"云存储具有较高的计算能力，因此原始数据会先被加载."},
-   {"s":"美元交易转换为苏姆，最好只使用一个当前汇率.","a":false,"e":"每笔交易都必须以其日期的汇率转换."},
-   {"s":"在相同频率的分离中，每个间隔都会包含大约相同数量的记录.","a":true,"e":"Oraliq chegaralari kvantillar bo‘yicha tanlanadi; kengliklar har xil bo‘ladi."},
-   {"s":"每次加载时，你必须删除整个表格并重新加载.","a":false,"e":"这是一个完整的加载.增量仅限于新的和已更改的行 （UPSERT，CDC）."}]
+  [{"s":"在 ELT 中，转换在数据仓库内部进行，通常用 SQL。","a":true,"e":"云数据仓库的算力很强，所以先装载原始数据。"},
+   {"s":"把美元销售额换算成苏姆时，应统一使用今天这一个汇率。","a":false,"e":"每笔交易必须按其当天的汇率换算——汇率表要按日期做 JOIN。"},
+   {"s":"在等频离散化中，每个区间落入的记录数大致相同。","a":true,"e":"区间边界按分位数确定，因此各区间宽度不同。"},
+   {"s":"增量装载时每次都要删除整张表再重新装载。","a":false,"e":"那是全量（full）装载。增量装载只处理新增和变化的行（UPSERT、CDC）。"}]
   </script></div>
 </section>
 
@@ -738,15 +738,15 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('a05-etl'); if(!w) return;
     var KURS={'2026-04-01':12650,'2026-04-02':12700,'2026-04-03':12720};
-    var MAP={'米激光器 5 公斤':'Guruch 5kg','米激光器 5 公斤':'Guruch 5kg','rice 5kg':'Guruch 5kg','yog‘ 1l':'Yog‘ 1L','oil 1l':'Yog‘ 1L','yog‘ 1 l':'Yog‘ 1L'};
+    var MAP={'guruch lazer 5kg':'Guruch 5kg','guruch lazer 5 kg':'Guruch 5kg','rice 5kg':'Guruch 5kg','yog‘ 1l':'Yog‘ 1L','oil 1l':'Yog‘ 1L','yog‘ 1 l':'Yog‘ 1L'};
     var SRC=[
-      {m:'k',t:'kassa',sana:'01.04.2026',mah:'米激光器 5 公斤',sum:78000,val:'UZS'},
+      {m:'k',t:'kassa',sana:'01.04.2026',mah:'Guruch Lazer 5kg',sum:78000,val:'UZS'},
       {m:'i',t:'internet',sana:'2026-04-01',mah:'Rice 5kg',sum:6.2,val:'USD'},
-      {m:'h',t:'hamkor',sana:'20260402',mah:'大型激光器 5KG',sum:1560000,val:'UZS'},
+      {m:'h',t:'hamkor',sana:'20260402',mah:'GURUCH LAZER 5 KG',sum:1560000,val:'UZS'},
       {m:'k',t:'kassa',sana:'02.04.2026',mah:'Yog‘ 1L',sum:21000,val:'UZS'},
       {m:'i',t:'internet',sana:'2026-04-02',mah:'Oil 1L',sum:1.7,val:'USD'},
       {m:'h',t:'hamkor',sana:'20260403',mah:'Yog‘ 1 L',sum:-420000,val:'UZS'},
-      {m:'k',t:'kassa',sana:'31.04.2026',mah:'米激光器 5 公斤',sum:78000,val:'UZS'},
+      {m:'k',t:'kassa',sana:'31.04.2026',mah:'Guruch Lazer 5kg',sum:78000,val:'UZS'},
       {m:'i',t:'internet',sana:'2026-04-03',mah:'Rice 5kg',sum:12.4,val:'USD'},
       {m:'k',t:'kassa',sana:'03.04.2026',mah:'Yog‘ 1L',sum:42000,val:'UZS'}];
     var i=0, out=[], rej=0;
@@ -764,17 +764,17 @@ code{color:var(--accent)}
       w.querySelector('.a05-dw').innerHTML=out.map(function(o){ return rec(o.r,o.rej?'rej':'',o.txt); }).join('');
       var tot=out.filter(function(o){return !o.rej;}).reduce(function(a,o){return a+o.som;},0);
       var mah={}; out.forEach(function(o){ if(!o.rej) mah[o.mah]=1; });
-      w.querySelector('.a05-sum').innerHTML='Jami tushum: '+Math.round(tot).toLocaleString('ru-RU')+' so‘m<br><small style="color:var(--muted);font-weight:400">mahsulotlar: '+Object.keys(mah).length+' · rad etildi: '+rej+'</small>';
+      w.querySelector('.a05-sum').innerHTML='Jami tushum: '+Math.round(tot).toLocaleString('ru-RU')+' 苏姆<br><small style="color:var(--muted);font-weight:400">商品： '+Object.keys(mah).length+' · 已拒绝： '+rej+'</small>';
     }
     function step(){
-      if(i>=SRC.length){ w.querySelector('.a05-log').textContent='所有的记录都已被重新处理. 修改规则，请点击"重启".'; return; }
+      if(i>=SRC.length){ w.querySelector('.a05-log').textContent='所有记录都已处理。修改规则后请按“重新开始”。'; return; }
       var r=SRC[i], log=[], sana=r.sana, som=r.sum, mah=r.mah, why='';
       if(on('sana')){ sana=iso(r.sana); if(sana!==r.sana) log.push('sana '+r.sana+' → '+sana); }
-      if(r.val==='USD'){ if(on('val')){ var k=KURS[sana]; if(k){ som=r.sum*k; log.push(r.sum+' USD × '+k+' = '+Math.round(som)); } else log.push('kurs topilmadi'); } else log.push('加入没有转换的USD！'); }
+      if(r.val==='USD'){ if(on('val')){ var k=KURS[sana]; if(k){ som=r.sum*k; log.push(r.sum+' USD × '+k+' = '+Math.round(som)); } else log.push('未找到汇率'); } else log.push('USD 未经换算就加进去了！'); }
       if(on('map')){ var key=r.mah.toLowerCase(); if(MAP[key]){ mah=MAP[key]; log.push('«'+r.mah+'» → «'+mah+'»'); } }
-      if(on('vld')){ if(som<=0) why='summa ≤ 0'; else if(!okDate(sana)) why='sana noto‘g‘ri ('+sana+')'; }
-      w.querySelector('.a05-tr').innerHTML=rec(r,'cur',(log.join('<br>')||'o‘zgarishsiz')+(why?'<br><b style="color:#FB7185">RAD: '+why+'</b>':''));
-      w.querySelector('.a05-log').textContent=why?'记录被丢弃了，返回给源头的主人.':'记录已上传到存储中';
+      if(on('vld')){ if(som<=0) why='summa ≤ 0'; else if(!okDate(sana)) why='日期错误（'+sana+')'; }
+      w.querySelector('.a05-tr').innerHTML=rec(r,'cur',(log.join('<br>')||'无变化')+(why?'<br><b style="color:#FB7185">RAD: '+why+'</b>':''));
+      w.querySelector('.a05-log').textContent=why?'该记录进入了 reject 表——将退回给数据源负责人。':'该记录已装载到数据仓库。';
       if(why) rej++;
       out.push({r:r,rej:!!why,som:som,mah:mah,txt:sana+' · '+mah+' · '+Math.round(som).toLocaleString('ru-RU')+(why?' · '+why:'')});
       i++; render();
@@ -864,10 +864,10 @@ print(pv.reset_index().melt(id_vars="yosh_guruh", var_name="oy", value_name="sum
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"将日期作为文本进行排序","task":"<pre class=\"code\">SELECT s FROM t ORDER BY s;\n-- qiymatlar: '03.04.2026', '15.03.2026', '01.05.2025'</pre>","predict":{"q":"哪个是第一个？","o":["01.05.2025","15.03.2026","03.04.2026"],"a":0},"result":"<code>01.05.2025, 03.04.2026, 15.03.2026</code>","why":"字母分类： 01 &lt; «03» &lt; 15.第一个是正确的，但2026年4月号比3月号更早.","more":"ISO格式 （YYYY-MM-DD） 也可以被正确地分类为文本，因此存储日期将始终以ISO格式保存."},
-   {"t":"INNER JOIN 和没有课程日期","task":"<p>onlayn: 4 ta savdo, kurs jadvalida 4-aprel kursi yo‘q (Namuna 1).</p><pre class=\"code\">SELECT COUNT(*) FROM onlayn o JOIN kurs k ON …;</pre>","predict":{"q":"Natija?","o":["4","3","0","错误"],"a":1},"result":"<code>3</code>","why":"4月4日的交易是单双INNER JOIN默默地抛出了它.没有任何错误！","more":"在每个 ETL 阶段 ，对比一行数调整 （row count reconciliation） 的入/退出/被拒绝的次数 ."},
-   {"t":"pd.cut chegarasi","task":"<pre class=\"code\">pd.cut([24, 25], bins=[17, 24, 34]).astype(str).tolist()</pre>","predict":{"q":"24 什么样的差距呢？","o":["(17, 24]","(24, 34]","NaN","[17, 24)"],"a":0},"result":"<code>['(17, 24]', '(24, 34]']</code>","why":"pd.cut sukut bo‘yicha o‘ngdan yopiq (right=True) oraliqlar yasaydi: 24 birinchi oraliqqa kiradi.","more":"Chap tomondan yopiq kerak bo‘lsa — <code>right=False</code>."},
-   {"t":"UPSERT","task":"<pre class=\"code\">CREATE TABLE m(id INTEGER PRIMARY KEY, tel TEXT);\nINSERT INTO m VALUES (1, '901');\nINSERT INTO m VALUES (1, '902')\n  ON CONFLICT(id) DO UPDATE SET tel = excluded.tel;\nSELECT * FROM m;</pre>","predict":{"q":"Natija?","o":["1 | 902","1 | 901","Ikki qator","UNIQUE 约束错误"],"a":0},"result":"<code>1 | 902</code>","why":"Kalit to‘qnashganda INSERT o‘rniga UPDATE bajarildi; <code>excluded</code> — kiritilmoqchi bo‘lgan qator.","more":"这就是SCD 1 （重写旧值）. 保存历史记录 （SCD 2） 在下一个实践中."}]
+  [{"t":"对文本格式的日期排序","task":"<pre class=\"code\">SELECT s FROM t ORDER BY s;\n-- 值：'03.04.2026', '15.03.2026', '01.05.2025'</pre>","predict":{"q":"哪一个排在第一位？","o":["01.05.2025","15.03.2026","03.04.2026"],"a":0},"result":"<code>01.05.2025, 03.04.2026, 15.03.2026</code>","why":"文本是逐字符排序的：“01” &lt; “03” &lt; “15”。第一个碰巧排对了，但 2026 年 4 月的日期排在了 3 月之前——顺序乱了。","more":"ISO 格式（YYYY-MM-DD）即使作为文本也能正确排序——因此数据仓库中的日期一律按 ISO 保存。"},
+   {"t":"INNER JOIN 与没有汇率的日期","task":"<p>onlayn：4 笔销售，汇率表中没有 4月4日的汇率（示例 1）。</p><pre class=\"code\">SELECT COUNT(*) FROM onlayn o JOIN kurs k ON …;</pre>","predict":{"q":"Natija?","o":["4","3","0","错误"],"a":1},"result":"<code>3</code>","why":"4月4日的那笔销售没有匹配——INNER JOIN 悄无声息地把它丢掉了。没有任何报错！","more":"在 ETL 的每个阶段核对“输入 / 输出 / 拒绝”的数量（row count reconciliation）。"},
+   {"t":"pd.cut 的边界","task":"<pre class=\"code\">pd.cut([24, 25], bins=[17, 24, 34]).astype(str).tolist()</pre>","predict":{"q":"24 落在哪个区间？","o":["(17, 24]","(24, 34]","NaN","[17, 24)"],"a":0},"result":"<code>['(17, 24]', '(24, 34]']</code>","why":"pd.cut 默认生成右闭区间（right=True）：24 归入第一个区间。","more":"如果需要左闭区间，请用 <code>right=False</code>。"},
+   {"t":"UPSERT","task":"<pre class=\"code\">CREATE TABLE m(id INTEGER PRIMARY KEY, tel TEXT);\nINSERT INTO m VALUES (1, '901');\nINSERT INTO m VALUES (1, '902')\n  ON CONFLICT(id) DO UPDATE SET tel = excluded.tel;\nSELECT * FROM m;</pre>","predict":{"q":"Natija?","o":["1 | 902","1 | 901","两行","UNIQUE constraint 错误"],"a":0},"result":"<code>1 | 902</code>","why":"键发生冲突时，执行的是 UPDATE 而不是 INSERT；<code>excluded</code> 是原本要插入的那一行。","more":"这是 SCD 类型 1（直接覆盖旧值）。保留历史（SCD 2）见下一次实践课。"}]
   </script></div>
 </section>
 
@@ -1163,11 +1163,11 @@ for t, sabab in rad:
     <div><span class="e">:ik-bino:</span><b>政府统计</b>各州报送的报表通过统一分类目录（SOATO、OKED）合并。</div>
   </div>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"什么是ELT与ETL的主要区别？","o":["转换是在仓库内进行的，在装载后","没有提取步骤","永远不会更改数据","只有在 NoSQL 上运行"],"a":0,"e":"在 ELT 中，原始数据首先被加载，然后用仓库的计算能力在 SQL 中进行转换."},
-   {"q":"如何将来自不同来源的同一产品名称与单一产品联系起来？","o":["地图表 / 主数据","UNION","Diskretizatsiya","Pivot"],"a":0,"e":"源名 → 主ID 相匹配表"},
-   {"q":"一致频率的分离有什么好处？","o":["复杂的数据也会有足够的记录","间隔宽度相同","最快计算时间","边界是整数"],"a":0,"e":"在相同的宽度中 ，大多数严格的数据都会落入一个区间 （任务7： 7 1 1）."},
-   {"q":"<code>INSERT … ON CONFLICT(id) DO UPDATE SET tel = excluded.tel</code> nima qiladi?","o":["在现有ID上更新手机，添加新的id","始终添加新行","重复的id也会返回错误","Jadvalni tozalaydi"],"a":0,"e":"UPSERT 是增量加载的主要工具."},
-   {"q":"如何使用汇率表来转换美元交易为苏姆？","o":["每个交易以其日期的汇率 JOIN","最后一个交易对所有","年均课程","不需要课程"],"a":0,"e":"历史记录每天都在发生变化."}]
+  [{"q":"ELT 与 ETL 的主要区别是什么？","o":["转换在装载之后、于仓库内部进行","没有 Extract 阶段","数据永远不会被修改","只能用于 NoSQL"],"a":0,"e":"在 ELT 中，先装载原始数据，再利用仓库的算力用 SQL 做转换。"},
+   {"q":"用什么把不同来源中同一商品的各种名称对应到唯一的商品？","o":["映射（mapping）表 / 主数据","UNION","Diskretizatsiya","Pivot"],"a":0,"e":"来源名称 → 主 ID 的对照表。"},
+   {"q":"等频离散化的优点是什么？","o":["即使数据偏斜，每个区间也有足够的记录","各区间宽度相同","计算速度最快","边界都是整数"],"a":0,"e":"等宽划分时，偏斜数据的大部分落入同一个区间（任务 7：7 1 1）。"},
+   {"q":"<code>INSERT … ON CONFLICT(id) DO UPDATE SET tel = excluded.tel</code> 有什么作用？","o":["更新已有 id 的电话，并添加新的 id","总是添加新行","遇到重复 id 时报错","清空数据表"],"a":0,"e":"UPSERT 是增量装载的主要手段。"},
+   {"q":"把美元销售额换算成苏姆时，汇率表怎么用？","o":["每笔销售按其日期与汇率做 JOIN","对所有销售使用最新汇率","年平均汇率","不需要汇率"],"a":0,"e":"否则历史报表每天都会“变化”。"}]
   </script></div>
 </section>
 
@@ -1189,18 +1189,18 @@ for t, sabab in rad:
   <h2>自主学习</h2>
   <p>课程大纲中的自主学习题目：<b>“学习 ETL（Extract、Transform、Load）过程的阶段与工具。”</b>（5 学时）。按照你的选题：(1) 用示意图描述 ETL 各阶段；(2) 比较两种工业级工具（例如 Apache Airflow、SSIS、Talend、Informatica、Pentaho、dbt、NiFi）：架构、许可证、优缺点；(3) 用 Python 为你选题中的两个数据源编写 mini-ETL：至少 3 条转换规则、校验以及拒绝记录日志；把结果加载到 SQLite 仓库。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["Korzinka kassasi (DD.MM.YYYY, so‘m) + internet-do‘kon (ISO, USD) → kunlik savdo fakti.",
-   "葡萄酒市场订单 + 供应服务状态 → 订单状况事实.",
-   "付款和点击交易 （各种JSON模式） →单一支付的事实.",
-   "塔什干地铁的车 （2格式） + 站点目录 → 每小时流量事实.",
-   "hh.uz va boshqa ish portali vakansiyalari (maosh matnda, valyutalar) → yagona vakansiyalar jadvali.",
-   "大学：HEMIS评分 + LMS测试结果 → 学生学科成绩事实.",
-   "宏观：供应商的货物 （千克/盒） +仓库剩余 →产品流动的事实.",
-   "诊所：接待 + 实验室 （mg/dL和mmol/L的不同单位） → 患者访问的事实.",
-   "扬德克斯Go和其他出租车服务的行程 （公里/英里，苏姆/美元） → 行程事实.",
-   "my.gov.uz arizalari + vazirlik javoblari (turli sana formatlari) → xizmat ko‘rsatish fakti.",
-   "天气：3个站 （°C/°F，不同时区） →每小时的温度数据.",
-   "图书馆：ARM系统+电子图书馆下载 → 使用本书的事实."]
+  ["Korzinka 收银台（DD.MM.YYYY，苏姆）+ 网上商店（ISO，USD）→ 每日销售事实表。",
+   "Uzum Market 订单 + 配送服务状态 → 订单状态事实表。",
+   "Payme 和 Click 交易（不同的 JSON 模式）→ 统一的支付事实表。",
+   "塔什干地铁闸机（2 种格式）+ 车站名录 → 小时客流事实表。",
+   "hh.uz 和另一个招聘网站的职位（文本薪资、多币种）→ 统一的职位表。",
+   "大学：HEMIS 成绩 + LMS 测验结果 → 学生—课程成绩事实表。",
+   "Makro：供应商送货单（千克/箱）+ 仓库库存 → 商品流转事实表。",
+   "门诊部：就诊记录 + 化验室（mg/dL 和 mmol/L 不同单位）→ 患者就诊事实表。",
+   "Yandex Go 和另一家出租车服务的行程（公里/英里，苏姆/USD）→ 行程事实表。",
+   "my.gov.uz 申请 + 各部委回复（不同日期格式）→ 服务办理事实表。",
+   "天气：3 个气象站（°C/°F，不同时区）→ 小时气温事实表。",
+   "图书馆：图书馆自动化系统 + 电子图书馆下载记录 → 图书使用事实表。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1397,7 +1397,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1411,7 +1411,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1543,7 +1543,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

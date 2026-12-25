@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/12_Bashoratlash_modellarini_yaratish_va_model_aniqligini_baholas.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/12_Bashoratlash_modellarini_yaratish_va_model_aniqligini_baholas.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/12_Bashoratlash_modellarini_yaratish_va_model_aniqligini_baholas.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/12_Bashoratlash_modellarini_yaratish_va_model_aniqligini_baholas.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/12_Bashoratlash_modellarini_yaratish_va_model_aniqligini_baholas.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A12", "kind": "amaliy", "num": 12, "prog": "dwdm", "title": "创建预测模型并评估模型准确度", "lead": "建模只是工作的一半。另一半是如实衡量它<b>到底有多好</b>。今天我们用 Olx.uz 的公寓价格构建线性回归和多项式回归，用 Payme 欺诈数据构建逻辑回归；手工计算 MAE、RMSE、R²、混淆矩阵、precision/recall/F1、ROC-AUC 和交叉验证，再用 sklearn 核对。", "duration": "2 个学时（80 分钟）", "goals": ["建立回归模型（线性、多项式）并用 MAE、RMSE、R² 评估", "用最小二乘公式计算线性回归系数", "根据混淆矩阵计算 accuracy、precision、recall、F1，并按场景选择最重要的指标", "解释阈值（threshold）变化对 precision/recall 的影响以及 ROC-AUC 的含义", "用 k 折交叉验证客观地选择模型和超参数", "根据训练/测试误差曲线识别欠拟合和过拟合"], "plan": ["创建预测模型并评估模型准确度"], "file": "12_Bashoratlash_modellarini_yaratish_va_model_aniqligini_baholas.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A12", "kind": "amaliy", "num": 12, "prog": "dwdm", "title": "创建预测模型并评估模型准确度", "lead": "建模只是工作的一半。另一半是如实衡量它<b>到底有多好</b>。今天我们用 Olx.uz 的公寓价格构建线性回归和多项式回归，用 Payme 欺诈数据构建逻辑回归；手工计算 MAE、RMSE、R²、混淆矩阵、precision/recall/F1、ROC-AUC 和交叉验证，再用 sklearn 核对。", "duration": "2课时（80分钟）", "goals": ["建立回归模型（线性、多项式）并用 MAE、RMSE、R² 评估", "用最小二乘公式计算线性回归系数", "根据混淆矩阵计算 accuracy、precision、recall、F1，并按场景选择最重要的指标", "解释阈值（threshold）变化对 precision/recall 的影响以及 ROC-AUC 的含义", "用 k 折交叉验证客观地选择模型和超参数", "根据训练/测试误差曲线识别欠拟合和过拟合"], "plan": ["创建预测模型并评估模型准确度"], "file": "12_Bashoratlash_modellarini_yaratish_va_model_aniqligini_baholas.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"MAE / RMSE","d":"Regressiya xatolari: MAE = Σ|y − ŷ|/n (o‘rtacha mutlaq xato), RMSE = √(Σ(y − ŷ)²/n) — katta xatolarni qattiqroq jazolaydi."},
-   {"t":"R² (determinatsiya koeffitsienti)","d":"R² = 1 − Σ(y − ŷ)² / Σ(y − ȳ)². Model dispersiyaning qancha qismini tushuntiradi. 1 — ideal, 0 — o‘rtacha qiymat darajasida, manfiy — undan ham yomon."},
-   {"t":"Chalkashlik matritsasi","d":"一个正/错，正负预测表. 所有的分类指标都来自此."},
-   {"t":"Precision / Recall","d":"Precision = TP/(TP+FP): «firibgar» deganlarimizdan qanchasi rost. Recall = TP/(TP+FN): haqiqiy firibgarlarning qanchasini topdik."},
-   {"t":"F1","d":"精度和召回的平均值是2PR/{P+R}.如果其中一个较低，F1也就很低了."},
-   {"t":"ROC-AUC","d":"ROC 为所有边界 （FPR，TPR） 的曲线. AUC 是它下的面积：随机正值的样本价值可能高于随机负值."},
-   {"t":"Kross-validatsiya (k-fold)","d":"Ma’lumot k qismga bo‘linadi; har qism navbat bilan test, qolganlari o‘quv. k ta natijaning o‘rtachasi — barqarorroq baho."},
-   {"t":"Overfitting / underfitting","d":"过量在学习中错误较小，在测试中错误较大 （模型已被记住）. 不太合适在两者之间错误较大 （模式非常简单）."}
+   {"t":"MAE / RMSE","d":"回归误差：MAE = Σ|y − ŷ|/n（平均绝对误差），RMSE = √(Σ(y − ŷ)²/n)——对大误差惩罚更重。"},
+   {"t":"R² (determinatsiya koeffitsienti)","d":"R² = 1 − Σ(y − ŷ)² / Σ(y − ȳ)²。模型解释了多少方差。1 为理想，0 相当于直接用均值，负值则更差。"},
+   {"t":"混淆矩阵","d":"TP、FP、FN、TN——正确/错误的正、负预测结果表。所有分类指标都由它得出。"},
+   {"t":"Precision / Recall","d":"Precision = TP/(TP+FP)：被判为“欺诈者”的有多少是真的。Recall = TP/(TP+FN)：真正的欺诈者中找出了多少。"},
+   {"t":"F1","d":"precision 与 recall 的调和平均数：2PR/(P+R)。只要其中一个低，F1 也低。"},
+   {"t":"ROC-AUC","d":"ROC 是所有阈值下 (FPR, TPR) 构成的曲线。AUC 是曲线下面积：随机一个正样本的得分高于随机一个负样本的概率。"},
+   {"t":"交叉验证（k-fold）","d":"把数据分成 k 份；每份轮流作测试集，其余作训练集。k 个结果的平均值是更稳定的估计。"},
+   {"t":"Overfitting / underfitting","d":"过拟合——训练误差小、测试误差大（模型死记硬背）。欠拟合——两者都大（模型过于简单）。"}
   ]
   </script></div>
 </section>
@@ -683,10 +683,10 @@ code{color:var(--accent)}
     <div><span class="e">:ik-yurak:</span><b>医学筛查</b>不能漏掉患者 → 高 recall，然后做确诊检查。</div>
   </div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"R² 可以为负。","a":true,"e":"如果模型比预测平均值更差 （通常在测试集中）."},
-   {"s":"Chegarani 0.5 dan 0.3 ga tushirsak, recall odatda oshadi.","a":true,"e":"越多的物体被标记为\"相对\"：FN下降，FP增加 （精度可能下降）."},
-   {"s":"AUC = 0.5 — ideal tasniflagich.","a":false,"e":"0.5 — tasodifiy tanga darajasi, 1.0 — ideal."},
-   {"s":"提高多项数的水平通常会降低学习误差.","a":true,"e":"更多的参数是离读点更近的曲线.测试误差在某个水平之后会增加."}]
+  [{"s":"R² 可以为负。","a":true,"e":"当模型比直接预测均值还差时（通常出现在测试集上）。"},
+   {"s":"把阈值从 0.5 降到 0.3，recall 通常会上升。","a":true,"e":"更多对象被标为“正例”：FN 减少，FP 增加（precision 可能下降）。"},
+   {"s":"AUC = 0.5 — ideal tasniflagich.","a":false,"e":"0.5 相当于抛硬币的水平，1.0 为理想值。"},
+   {"s":"提高多项式次数通常会降低训练误差。","a":true,"e":"参数越多，曲线越贴近训练点。但超过一定次数后测试误差会上升。"}]
   </script></div>
 </section>
 
@@ -890,10 +890,10 @@ print("Tanlangan daraja:", best, "| test RMSE:", round(mean_squared_error(yte, m
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"Muvozanatsiz sinflar","task":"<p>每1000个交易中，就有10个是骗局.</p>","predict":{"q":"准确性和回忆？","o":["0.99 va 0","0.01 va 1","0.99 va 0.99","0.5 va 0.5"],"a":0},"result":"accuracy = <b>0.99</b>, recall = <b>0</b>","why":"990个TN是正确的，但没有找到10个骗子.","more":"在这个问题上，我们可以看一下精度/回忆率，F1，PR-AUC或ROC-AUC并与基线进行比较."},
-   {"t":"经过","task":"<p>Xatolar: 1, 1, 1, 1, 6.</p>","predict":{"q":"美国的MAE和RMSE？","o":["MAE = 2, RMSE ≈ 2.83","MAE = 2, RMSE = 2","MAE ≈ 2.83, RMSE = 2","Ikkalasi 10"],"a":0},"result":"MAE = 10/5 = <b>2</b>; RMSE = √(40/5) ≈ <b>2.83</b>","why":"由于RMSE的平方值，它更容易发现一个大错误.","more":"总是 RMSE ≥ MAE.如果它们差异很大，则小，但存在较大的误差."},
-   {"t":"从测试集合中选择","task":"<p>Talaba 20 ta modelni test to‘plamida sinab, eng yaxshisini «test aniqligi 0.93» deb hisobotga yozdi.</p>","predict":{"q":"这是一个什么样的估计？","o":["过于乐观","清晰而诚实","Pessimistik","Farqi yo‘q"],"a":0},"result":"<b>乐观的</b> （向上移动）","why":"测试套件被用来选择模型，现在它变成了验证.","more":"考试在简历/验证中，测试只有最后一次."},
-   {"t":"F1","task":"<p>precision = 1.0, recall = 0.1.</p>","predict":{"q":"F1 = ?","o":["≈ 0.18","0.55","1.0","0.1"],"a":0},"result":"F1 = 2·1·0.1/1.1 ≈ <b>0.18</b>","why":"调平均值很小，一个好度数不能取代另一个好度数.","more":"Oddiy o‘rtacha 0.55 bo‘lardi — chalg‘ituvchi."}]
+  [{"t":"类别不平衡","task":"<p>1000 笔交易中有 10 笔欺诈。模型把全部都判为“0”。</p>","predict":{"q":"accuracy 和 recall 分别是多少？","o":["0.99 和 0","0.01 和 1","0.99 和 0.99","0.5 和 0.5"],"a":0},"result":"accuracy = <b>0.99</b>, recall = <b>0</b>","why":"990 个 TN 正确，但 10 个欺诈者一个都没找到。","more":"这类问题应查看 precision/recall、F1、PR-AUC 或 ROC-AUC，并与基线比较。"},
+   {"t":"RMSE 与 MAE","task":"<p>误差：1, 1, 1, 1, 6。</p>","predict":{"q":"MAE 和 RMSE 分别是多少？","o":["MAE = 2, RMSE ≈ 2.83","MAE = 2, RMSE = 2","MAE ≈ 2.83, RMSE = 2","两个都是 10"],"a":0},"result":"MAE = 10/5 = <b>2</b>; RMSE = √(40/5) ≈ <b>2.83</b>","why":"由于取平方，RMSE 对单个大误差更“敏感”。","more":"始终有 RMSE ≥ MAE。两者相差很大说明存在少量但很大的误差。"},
+   {"t":"用测试集做选择","task":"<p>一名学生在测试集上试了 20 个模型，把最好的那个以“测试准确率 0.93”写进报告。</p>","predict":{"q":"这个评估结果如何？","o":["过于乐观","准确而诚实","Pessimistik","没有区别"],"a":0},"result":"<b>偏乐观</b>（向上偏）","why":"测试集被用来挑选模型——它已经变成“验证集”了。选中的是碰巧结果好的模型。","more":"用 CV/验证集做选择，测试集只在最后用一次。"},
+   {"t":"F1","task":"<p>precision = 1.0, recall = 0.1.</p>","predict":{"q":"F1 = ?","o":["≈ 0.18","0.55","1.0","0.1"],"a":0},"result":"F1 = 2·1·0.1/1.1 ≈ <b>0.18</b>","why":"调和平均数靠近较小值——一个好指标无法“掩盖”另一个。","more":"简单平均会是 0.55——具有误导性。"}]
   </script></div>
 </section>
 
@@ -1137,11 +1137,11 @@ print("Eng yaxshi k:", min(nat, key=lambda k: (round(nat[k], 12), k)))
 <section class="sec" data-toc="巩固" data-sub="练习">
   <h2>巩固</h2>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"TP = 30, FP = 10, FN = 20. Precision va recall?","o":["0.75 va 0.6","0.6 va 0.75","0.75 va 0.75","0.5 va 0.6"],"a":0,"e":"P = 30/40 = 0.75, R = 30/50 = 0.6."},
+  [{"q":"TP = 30，FP = 10，FN = 20。Precision 和 recall 是多少？","o":["0.75 和 0.6","0.6 和 0.75","0.75 和 0.75","0.5 和 0.6"],"a":0,"e":"P = 30/40 = 0.75, R = 30/50 = 0.6."},
    {"q":"在癌症筛查中，哪个指标最重要？","o":["Recall","Precision","Accuracy","R²"],"a":0,"e":"漏诊（FN）是代价最高的错误。"},
-   {"q":"在 5-fold CV 中模型要训练多少次？","o":["5","1","4","10"],"a":0,"e":"每个部分都是一次测试，这就是5次训练."},
-   {"q":"O‘quv RMSE = 0.01, test RMSE = 2.5. Tashxis?","o":["Overfitting","Underfitting","Ideal model","没有数据泄露"],"a":0,"e":"模型记住了学习点，而不是概括."},
-   {"q":"ROC-AUC = 0.82 ning ma’nosi?","o":["随机正面样本的值比随机负数高82%","Accuracy 82%","Precision 82%","82% 的样本被正确分类"],"a":0,"e":"AUC 的评分质量不依赖于边界."}]
+   {"q":"在 5-fold CV 中模型要训练多少次？","o":["5","1","4","10"],"a":0,"e":"每一份各当一次测试集——共训练 5 次。"},
+   {"q":"训练 RMSE = 0.01，测试 RMSE = 2.5。如何诊断？","o":["Overfitting","Underfitting","Ideal model","没有数据泄漏"],"a":0,"e":"模型记住了训练点，无法泛化。"},
+   {"q":"ROC-AUC = 0.82 是什么意思？","o":["随机正样本得分高于随机负样本的概率为 82%","Accuracy 82%","Precision 82%","82% 的样本分类正确"],"a":0,"e":"AUC 衡量排序质量，与阈值无关。"}]
   </script></div>
 </section>
 
@@ -1163,18 +1163,18 @@ print("Eng yaxshi k:", min(nat, key=lambda k: (round(nat[k], 12), k)))
   <h2>自主学习</h2>
   <p>课程大纲中的自主学习题目：<b>“神经网络及其在数据挖掘中的作用。回归分析在数据挖掘中的应用与模型开发。”</b>（5 学时）。按照自己的变体：（1）构建线性和多项式回归模型，用 5 折交叉验证选择次数；（2）用 <code>sklearn.neural_network.MLPRegressor</code>（分类问题则用 <code>MLPClassifier</code>）解决同一问题——尝试 2–3 种隐藏层数量和规模；（3）在同一张表中按 MAE、RMSE、R²（分类时按 precision、recall、F1、ROC-AUC）比较所有模型；（4）总结神经网络何时有用、何时多余。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["Olx.uz: kvartira narxini maydon, xonalar soni, qavat va tuman bo‘yicha bashorat qilish.",
-   "塔什干地铁：根据每小时和每周的日期预测站内乘客数量.",
-   "科尔辛卡：根据温度，节日和周日预测每天的销售量.",
-   "付款：交易欺诈的分类 （精确/回调平衡）.",
-   "学生们：根据间隔检查和持续预测最终分数.",
-   "Avtomobil: ikkilamchi bozor narxini yili, probegi va markasi bo‘yicha (Avtoelon.uz uslubida).",
-   "能源：一个家庭每月的电力消耗量，按面积和人数计算.",
-   "葡萄：根据距离，重量和小时预测订单的交货时间.",
-   "电信：分类用户缩的可能性 （逻辑回归和MLP）.",
-   "农业：根据降雨，温度和肥料量预测产量.",
-   "hh.uz: vakansiya maoshini tajriba, shahar va ko‘nikmalar soni bo‘yicha bashorat qilish.",
-   "医疗保健 （人工）：对患者重新入院的可能性进行分类."]
+  ["Olx.uz：根据面积、房间数、楼层和区预测公寓价格。",
+   "塔什干地铁：按小时和星期几预测车站客流量。",
+   "Korzinka：根据气温、节假日和星期几预测每日销售量。",
+   "Payme：交易欺诈分类（precision/recall 的权衡）。",
+   "学生：根据期中考核和出勤预测期末成绩。",
+   "汽车：根据年份、里程和品牌预测二手车价格（类似 Avtoelon.uz）。",
+   "能源：根据面积和家庭人数预测住户月用电量。",
+   "Uzum：根据距离、重量和时段预测订单送达时间。",
+   "电信：用户流失概率分类（逻辑回归和 MLP）。",
+   "农业：根据降水、气温和化肥用量预测产量。",
+   "hh.uz：根据经验、城市和技能数量预测职位薪资。",
+   "医疗卫生（合成数据）：患者再次住院概率分类。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1371,7 +1371,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1385,7 +1385,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1406,7 +1406,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','记住快捷键');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' 或 ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1517,7 +1517,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

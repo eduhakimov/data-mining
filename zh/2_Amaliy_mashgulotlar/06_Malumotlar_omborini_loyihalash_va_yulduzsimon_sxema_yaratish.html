@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A06", "kind": "amaliy", "num": 6, "prog": "dwdm", "title": "设计数据仓库并创建星型模式（Star Schema）", "lead": "没有矿井地图，矿工就会迷路。数据仓库的“地图”就是它的模式。今天我们用 Korzinka、Makro 和 Havas 的小票构建一个完整的<b>星型模式</b>（star schema）：中心是销售事实表，周围是日期、门店、商品和客户维度。代理键、“粒度”（grain）、用 SQL 生成日期维度，以及在客户搬迁时保留历史的 <b>SCD 类型 2</b>——全部在浏览器中的 SQLite 里完成。", "duration": "2 个学时（80 分钟）", "goals": ["运用 Kimball 的四步维度建模法（业务过程 → 粒度 → 维度 → 事实）", "把扁平小票表中的属性正确划分到事实表和维度表", "创建带代理键的维度表和完整的日期维度（用递归 CTE）", "通过在维度中查找键（lookup），从 staging 表加载事实表", "在星型模式上编写 JOIN + GROUP BY 分析查询", "区分缓慢变化维（SCD）的类型 1 和类型 2，并用 SQL 实现类型 2"], "plan": ["设计数据仓库并创建星型模式（Star Schema）"], "file": "06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A06", "kind": "amaliy", "num": 6, "prog": "dwdm", "title": "设计数据仓库并创建星型模式（Star Schema）", "lead": "没有矿井地图，矿工就会迷路。数据仓库的“地图”就是它的模式。今天我们用 Korzinka、Makro 和 Havas 的小票构建一个完整的<b>星型模式</b>（star schema）：中心是销售事实表，周围是日期、门店、商品和客户维度。代理键、“粒度”（grain）、用 SQL 生成日期维度，以及在客户搬迁时保留历史的 <b>SCD 类型 2</b>——全部在浏览器中的 SQLite 里完成。", "duration": "2课时（80分钟）", "goals": ["运用 Kimball 的四步维度建模法（业务过程 → 粒度 → 维度 → 事实）", "把扁平小票表中的属性正确划分到事实表和维度表", "创建带代理键的维度表和完整的日期维度（用递归 CTE）", "通过在维度中查找键（lookup），从 staging 表加载事实表", "在星型模式上编写 JOIN + GROUP BY 分析查询", "区分缓慢变化维（SCD）的类型 1 和类型 2，并用 SQL 实现类型 2"], "plan": ["设计数据仓库并创建星型模式（Star Schema）"], "file": "06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"星座图 （明星图）","d":"在中心，有一个事实表和与之直接关联的非正常化测量表. 查询很简单：事实 + 一层 JOIN."},
-   {"t":"Fakt jadvali","d":"业务流程的可测量事件：数，和，减. 列是外部键对尺度和数字指标 （measures）. 最大的表格."},
-   {"t":"尺寸表 （dimension）","d":"描述属性为事实提供了背景：日期 （月份，季度，周日），商店 （城市，格式），产品 （类别，品牌）. 这里是过和分组的位置."},
-   {"t":"Donadorlik (grain)","d":"事实表中的一行代表的是： 边界上的一个产品位置. 最低的 （原子） 分量是建议的，可以从中获得任何积分."},
-   {"t":"Surrogat kalit","d":"在存储器中创建的无意义的整数密钥 （1， 2， 3...）. 独立于源系统的自然密钥 （卡号， SKU），即使该源已被更改或保存历史记录."},
-   {"t":"添加式，半添加式，非添加式","d":"Additiv (summa, soni) — har qanday o‘lchov bo‘yicha qo‘shiladi; yarim additiv (ombor qoldig‘i, hisob balansi) — vaqt bo‘yicha qo‘shilmaydi; noadditiv (narx, foiz) — umuman qo‘shilmaydi."},
-   {"t":"SCD （缓慢变化的维度）","d":"缓慢的变量. 第1种覆盖旧值 （没有日期）. 第二种添加到新版本行中 （valid_from， valid_to，当前符号） 保存日期."},
-   {"t":"雪花图","d":"尺寸是规范化的：产品 → 分类 → 部门在单独的表格中.节省了空间，但增加了 JOINs. Galaxy  多个事实表共享总量."}
+   {"t":"星型模式（star schema）","d":"中心是一张事实表，与之直接相连的是反规范化的维度表。查询很简单：事实表 + 一层 JOIN。"},
+   {"t":"事实表","d":"业务过程中可度量的事件：数量、金额、折扣。它的列是指向各维度的外键和数值度量（measures）。是最大的表。"},
+   {"t":"维度表（dimension）","d":"为事实提供上下文的描述性属性：日期（月、季度、星期几）、门店（城市、业态）、商品（类别、品牌）。过滤和分组都在这里进行。"},
+   {"t":"粒度（grain）","d":"事实表中一行代表什么：“小票上的一个商品条目”。建议采用最细（原子）粒度——由它可以得到任何聚合。"},
+   {"t":"Surrogat kalit","d":"在数据仓库内部生成的无业务含义的整数键（1、2、3……）。它独立于源系统的自然键（卡号、SKU）——即使源数据变化、需要保留历史，也照常有效。"},
+   {"t":"可加、半可加、不可加","d":"可加（金额、数量）——可沿任何维度求和；半可加（库存、账户余额）——不能沿时间求和；不可加（价格、百分比）——完全不能求和。"},
+   {"t":"SCD（Slowly Changing Dimension）","d":"缓慢变化维。类型 1——覆盖旧值（无历史）。类型 2——新增一个版本行（valid_from、valid_to、当前标志）——保留历史。"},
+   {"t":"雪花模式（snowflake）","d":"维度是规范化的：商品 → 类别 → 部门分属不同的表。节省空间，但 JOIN 增多。星系模式（Galaxy）——多张事实表共享公共维度。"}
   ]
   </script></div>
 </section>
@@ -689,10 +689,10 @@ code{color:var(--accent)}
   </figure>
   <div class="callout info"><span class="ct">你知道吗？</span><p>日期维度几乎存在于每个数据仓库中，并且是<b>预先生成</b>的（例如 2000–2040 年约 15 000 行）。其中还保存对业务重要的标记，如节日（纳吾鲁孜节、独立日）、财政年度、斋月日期——这些在 SQL 中无法从日期推算出来。</p></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"事实表通常有更多的行，而不是尺度表.","a":true,"e":"数百万张支票，但只有几百家商店和数万种产品."},
-   {"s":"产品价格 （单位价格） 是一个完全的附加值.","a":false,"e":"Narxlarni qo‘shish ma’nosiz (noadditiv). Additiv — summa = soni × narx."},
-   {"s":"无论是使用卡号还是SKU作为代码密钥，都不重要.","a":false,"e":"Tabiiy kalitlar o‘zgarishi, qayta ishlatilishi, turli tizimlarda farqlanishi mumkin; SCD 2 da bitta karta uchun bir nechta versiya qatori bo‘ladi — ularni faqat surrogat kalit farqlaydi."},
-   {"s":"在星系图中，测量表通常是异常化的.","a":true,"e":"在品牌和产品类别表中，JOIN数量很少，请求简单."}]
+  [{"s":"事实表的行数通常远多于维度表。","a":true,"e":"小票有数百万张，而门店只有几百家，商品只有几万种。"},
+   {"s":"商品价格（单价）是完全可加的度量。","a":false,"e":"价格相加没有意义（不可加）。可加的是金额 = 数量 × 价格。"},
+   {"s":"用卡号或 SKU 当代理键也可以，没有区别。","a":false,"e":"自然键可能变化、被重复使用、在不同系统中不一致；在 SCD 2 中一张卡有多个版本行——只有代理键能区分它们。"},
+   {"s":"在星型模式中，维度表通常是反规范化的。","a":true,"e":"类别和品牌就在商品表里——JOIN 少，查询简单。"}]
   </script></div>
 </section>
 
@@ -723,10 +723,10 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('a06-sx'); if(!w) return;
     var T=['Fakt','dim_sana','dim_dokon','dim_mahsulot','dim_mijoz'];
-    var A=[['soni','Fakt','事件尺度，增量'],['summa','Fakt','Additiv ko‘rsatkich'],['chegirma_summa','Fakt','Additiv ko‘rsatkich'],['chek_id','Fakt','退化度：没有自己的表格，只是事实'],
-      ['sana','dim_sana',''],['oy_nomi','dim_sana','Sana atributi'],['hafta_kuni','dim_sana','Sana atributi'],['bayram_belgisi','dim_sana','不能从日期计算 存储在尺寸'],
-      ['dokon_nomi','dim_dokon',''],['shahar','dim_dokon','商店位置 （不是客户的城市！）'],['dokon_maydoni_m2','dim_dokon','数量，但没有添加商店属性'],
-      ['mahsulot_nomi','dim_mahsulot',''],['kategoriya','dim_mahsulot','异常： 在产品表中'],['birlik_narxi','dim_mahsulot','Noadditiv; joriy narx — mahsulot atributi (sotuv narxi faktda summa orqali)'],
+    var A=[['soni','Fakt','事件的度量，可加'],['summa','Fakt','可加度量'],['chegirma_summa','Fakt','可加度量'],['chek_id','Fakt','退化维度：没有自己的表，留在事实表中'],
+      ['sana','dim_sana',''],['oy_nomi','dim_sana','Sana atributi'],['hafta_kuni','dim_sana','Sana atributi'],['bayram_belgisi','dim_sana','无法由日期推算——保存在维度表中'],
+      ['dokon_nomi','dim_dokon',''],['shahar','dim_dokon','门店所在地（不是顾客所在城市！）'],['dokon_maydoni_m2','dim_dokon','是数字，但属于门店属性——不能相加'],
+      ['mahsulot_nomi','dim_mahsulot',''],['kategoriya','dim_mahsulot','反规范化：放在商品表中'],['birlik_narxi','dim_mahsulot','Noadditiv; joriy narx — mahsulot atributi (sotuv narxi faktda summa orqali)'],
       ['mijoz_yosh_guruhi','dim_mijoz','Mijoz atributi']];
     var g=w.querySelector('.a06-g');
     A.forEach(function(a,i){ var d=document.createElement('div'); d.className='a06-a'; d.innerHTML='<span>'+a[0]+'</span><select aria-label="'+a[0]+'"><option value="">—</option>'+T.map(function(t){return '<option>'+t+'</option>';}).join('')+'</select>'; g.appendChild(d); });
@@ -751,7 +751,7 @@ code{color:var(--accent)}
     w.querySelector('.a06-chk').addEventListener('click',function(){
       var sel=get(), ok=0, hints=[];
       g.querySelectorAll('.a06-a').forEach(function(d,i){ var good=sel[i]===A[i][1]; d.className='a06-a '+(good?'ok':'no'); if(good) ok++; else if(sel[i]&&A[i][2]) hints.push('<b>'+A[i][0]+'</b>: '+A[i][2]); });
-      var r=w.querySelector('.a06-res'); r.textContent=ok+' / '+A.length+' to‘g‘ri.'+(ok===A.length?' ，这是一个金巴尔式的明星！':''); r.style.color=ok===A.length?'var(--ok)':'var(--warn)';
+      var r=w.querySelector('.a06-res'); r.textContent=ok+' / '+A.length+' 正确。'+(ok===A.length?' 很好——这就是 Kimball 风格的星型模式！':''); r.style.color=ok===A.length?'var(--ok)':'var(--warn)';
       w.querySelector('.a06-hint').innerHTML=hints.slice(0,4).join('<br>');
       draw(sel);
     });
@@ -862,10 +862,10 @@ FROM dim_mijoz WHERE karta = 'K-002';
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"外部密钥为NULL","task":"<p>Faktda 12 qator, ulardan 2 tasida <code>mijoz_key</code> NULL (kartasiz xarid).</p><pre class=\"code\">SELECT SUM(f.summa) FROM fakt_savdo f\nJOIN dim_mijoz m ON m.mijoz_key = f.mijoz_key;</pre>","predict":{"q":"总的收入是多少？","o":["Ha","没有  下放2行","Xato chiqadi","NULL qaytaradi"],"a":1},"result":"Tushum kamayadi","why":"NULL 不等于无  INNER JOIN 将丢弃没有卡的购物.","more":"Shuning uchun «Noma’lum» qatori (mijoz_key = 0) yaratiladi va faktda NULL o‘rniga 0 yoziladi."},
-   {"t":"Grain aralashuvi","task":"<p>fakt_savdo ga chek qatorlaridan tashqari har kuni «kunlik jami» qatori ham yozildi (mahsulot_key = NULL).</p><pre class=\"code\">SELECT SUM(summa) FROM fakt_savdo;</pre>","predict":{"q":"Natija qanday?","o":["To‘g‘ri tushum","大约2倍多","Taxminan yarmi","NULL"],"a":1},"result":"≈ 2 × haqiqiy tushum","why":"每一分钱都会被计算两次：在支票行上和每日总数中. 一个事实表一个谷物！","more":"如果需要每天的总量 ，则单独的总量表 （以下实践： OLAP 立方体）."},
-   {"t":"SCD 1 和日期","task":"<p>Malikaning 3-apreldagi xaridi Andijonda bo‘lgan. 5-aprelda <code>UPDATE dim_mijoz SET shahar = 'Toshkent' WHERE karta = 'K-002'</code> bajarildi.</p>","predict":{"q":"在\"客户城市销售报告\"中，4月3日的购买在哪里？","o":["Andijon","Toshkent","Ikkalasida","Ko‘rinmaydi"],"a":1},"result":"<b>Toshkent</b>","why":"SCD 1 删除历史：所有旧事实将移到新的值中.","more":"如果日期对分析很重要，则 SCD 2."},
-   {"t":"Rekursiv CTE","task":"<pre class=\"code\">WITH RECURSIVE k(d) AS (\n  SELECT date('2026-02-26')\n  UNION ALL\n  SELECT date(d, '+1 day') FROM k WHERE d &lt; '2026-03-02'\n)\nSELECT COUNT(*) FROM k;</pre>","predict":{"q":"Nechta sana?","o":["4","5","6","7"],"a":1},"result":"<code>5</code>","why":"26, 27, 28-fevral (2026 — kabisa emas), 1 va 2-mart. date() funksiyasi oy oxirini o‘zi hisoblaydi.","more":"通过这种方法 ，您可以在一个查询中生成全年的日期量 （任务1）."}]
+  [{"t":"NULL 外键","task":"<p>事实表有 12 行，其中 2 行的 <code>mijoz_key</code> 为 NULL（无卡消费）。</p><pre class=\"code\">SELECT SUM(f.summa) FROM fakt_savdo f\nJOIN dim_mijoz m ON m.mijoz_key = f.mijoz_key;</pre>","predict":{"q":"结果等于总收入吗？","o":["Ha","不等——有 2 行丢失","会报错","返回 NULL"],"a":1},"result":"收入减少","why":"NULL 不等于任何值——INNER JOIN 会丢掉无卡消费。","more":"因此要建立一个“未知”行（mijoz_key = 0），在事实表中用 0 代替 NULL。"},
+   {"t":"Grain aralashuvi","task":"<p>除了小票明细行，每天还向 fakt_savdo 写入一行“当日合计”（mahsulot_key = NULL）。</p><pre class=\"code\">SELECT SUM(summa) FROM fakt_savdo;</pre>","predict":{"q":"Natija qanday?","o":["正确的收入","大约多 2 倍","大约一半","NULL"],"a":1},"result":"≈ 2 × 实际收入","why":"每一苏姆都被计了两次：一次在小票明细行，一次在当日合计。一张事实表——只能有一种粒度！","more":"如果需要按日聚合——单独建聚合表（下一次实践课：OLAP 立方体）。"},
+   {"t":"SCD 1 与历史","task":"<p>Malika 4月3日的消费发生在安集延。4月5日执行了 <code>UPDATE dim_mijoz SET shahar = 'Toshkent' WHERE karta = 'K-002'</code>。</p>","predict":{"q":"在“按顾客城市统计销售”报表中，4月3日的消费会出现在哪里？","o":["Andijon","塔什干","两者都是","不会出现"],"a":1},"result":"<b>Toshkent</b>","why":"SCD 1 会抹掉历史：所有旧事实都“搬”到新值上。","more":"如果分析需要历史——用 SCD 2。"},
+   {"t":"Rekursiv CTE","task":"<pre class=\"code\">WITH RECURSIVE k(d) AS (\n  SELECT date('2026-02-26')\n  UNION ALL\n  SELECT date(d, '+1 day') FROM k WHERE d &lt; '2026-03-02'\n)\nSELECT COUNT(*) FROM k;</pre>","predict":{"q":"有多少个日期？","o":["4","5","6","7"],"a":1},"result":"<code>5</code>","why":"2月26、27、28日（2026 年不是闰年），3月1日和2日。date() 函数会自动处理月末。","more":"用这种方法可以一条查询生成整年的日期维度（任务 1）。"}]
   </script></div>
 </section>
 
@@ -1193,11 +1193,11 @@ ORDER BY s.oy, d.viloyat, k.nom;
     <div><span class="e">:ik-grafik:</span><b>Power BI / Tableau</b>BI 工具能自动“理解”星型模型：维度是筛选器，事实是图表。</div>
   </div>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"什么是最适合卖子的谷物？","o":["在支票中的单个产品位置","每日店面总额","Oylik hisobot","Mahsulot kategoriyasi"],"a":0,"e":"最低的 （原子） 级是可以得到任何聚合物，反之亦然."},
-   {"q":"什么是存储量？","o":["半增值 （不按时间添加）","To‘liq additiv","Noadditiv","O‘lchov atributi"],"a":0,"e":"我们可以按商店计算，但是没有意义在周一和周二的余额上加."},
-   {"q":"在事实表中check_id的作用是什么？","o":["Degenerativ o‘lchov","Additiv fakt","Surrogat kalit","SCD atributi"],"a":0,"e":"O‘z o‘lchov jadvali yo‘q identifikator; chek bo‘yicha guruhlash uchun faktda qoladi."},
-   {"q":"当客户的城市改变时，他们需要保持旧购物. 什么是SCD？","o":["2-tur","1-tur","0-tur","Hech qaysi"],"a":0,"e":"第二种：新版本列，旧事实与旧版本相连."},
-   {"q":"雪花和明星之间的主要区别是什么？","o":["测量标准化 （分为附加表）","没有事实表","有多个事实表","不能使用替代密钥"],"a":0,"e":"产品 → 分类 → 单独的表：少重复，但更多的是 JOIN. 有几个事实共有尺寸星系."}]
+  [{"q":"Korzinka 的销售数据最合适的粒度是哪个？","o":["小票上的一个商品条目","门店的每日合计","月度报表","Mahsulot kategoriyasi"],"a":0,"e":"最细（原子）层级——由它可以得到任何聚合，反过来则不行。"},
+   {"q":"“库存量”是什么类型的度量？","o":["半可加（不能沿时间求和）","完全可加","Noadditiv","维度属性"],"a":0,"e":"可以跨门店求和，但把周一和周二的库存相加毫无意义。"},
+   {"q":"chek_id 在事实表中起什么作用？","o":["退化维度","可加事实","Surrogat kalit","SCD atributi"],"a":0,"e":"没有自己维度表的标识符；保留在事实表中，用于按小票分组。"},
+   {"q":"顾客所在城市改变时，旧的消费应仍归旧城市。该用哪种 SCD 类型？","o":["2-tur","类型 1","0-tur","都不是"],"a":0,"e":"类型 2：新增版本行，旧事实仍关联旧版本。"},
+   {"q":"雪花模式与星型模式的主要区别是什么？","o":["维度是规范化的（拆分到附加表中）","没有事实表","有多张事实表","不使用代理键"],"a":0,"e":"商品 → 类别 → 部门分表：重复少，但 JOIN 多。多个事实表共享维度——即星系模式（galaxy）。"}]
   </script></div>
 </section>
 
@@ -1219,18 +1219,18 @@ ORDER BY s.oy, d.viloyat, k.nom;
   <h2>自主学习</h2>
   <p>课程大纲中的自主学习题目：<b>“开发用于数据仓库设计的星型（Star schema）模型。”</b>（5 学时）。按照你的选题：(1) 书面完成 Kimball 的 4 个步骤（业务过程、粒度、维度、事实）；(2) 画出星型模式图（至少 4 个维度，每个至少 3 个属性）；(3) 在 SQLite 中建表，并从 staging 表（至少 20 行）加载维度和事实；(4) 编写至少 4 个分析查询，其中一个要用到 SCD 2。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["货币：零售 （支票位置） 日期，商店，产品，客户，股票.",
-   "葡萄市场：订单的日期，卖方，类别，客户地区，交付方式.",
-   "支付：单笔交易的付款时间，商家，服务类型，卡片类型和用户.",
-   "塔什克特地铁：通道 （单车） 日期，时间，站点 （线路），费用类型，乘客类别.",
-   "hh.uz: arizalar (vakansiyaga bitta ariza) — sana, vakansiya, kompaniya, nomzod, kanal.",
-   "大学：评分 （学生-科目-监督） 学期，学生 （SCD 2：组），科目，教师，监督类型.",
-   "诊所：接待 （单一接待） 日期，医生，病房，患者 （SCD 2：地址），诊断组.",
-   "德克斯Go：行程 （单程） 日期-时间，司机 （SCD 2：汽车），价格，地区，支付方式.",
-   "宏：仓库活动 （进出口） 日期，仓库，产品，供应商，操作类型.",
-   "电信 （Ucell/Beeline）：通话时间，用户 （SCD 2：费用），路线，服务类型.",
-   "my.gov.uz: davlat xizmatlari — ariza sanasi, xizmat, idora, hudud, natija.",
-   "酒店：预订入住日期，房间类型，客户的国家，频道 （Booking，网站），价格."]
+  ["Korzinka：零售销售（小票条目）——日期、门店、商品、顾客、促销。",
+   "Uzum Market：订单（订单条目）——日期、卖家、类别、客户地区、配送方式。",
+   "Payme：支付（一笔交易）——日期时间、商户、服务类型、卡类型、用户。",
+   "塔什干地铁：通行记录（一次过闸）——日期、小时、车站（线路）、支付方式、乘客类别。",
+   "hh.uz：求职申请（针对一个职位的一次申请）——日期、职位、公司、求职者、渠道。",
+   "大学：成绩（学生—课程—考核）——学期、学生（SCD 2：班组）、课程、教师、考核类型。",
+   "门诊部：就诊（一次就诊）——日期、医生、科室、患者（SCD 2：地址）、诊断分组。",
+   "Yandex Go：行程（一次行程）——日期时间、司机（SCD 2：车辆）、费率、区、支付方式。",
+   "Makro：仓库出入库——日期、仓库、商品、供应商、流转类型。",
+   "电信（Ucell/Beeline）：通话——日期、用户（SCD 2：套餐）、方向、服务类型。",
+   "my.gov.uz：政务服务——申请日期、服务、机构、地区、结果。",
+   "酒店：预订——入住日期、房型、客人国家、渠道（Booking、官网）、价格方案。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1427,7 +1427,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1441,7 +1441,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1573,7 +1573,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

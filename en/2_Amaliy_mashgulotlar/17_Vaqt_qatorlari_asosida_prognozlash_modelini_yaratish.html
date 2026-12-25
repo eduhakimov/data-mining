@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"Prognoz gorizonti (h)","d":"Necha qadam oldinga bashorat qilinadi: ertangi kun (h = 1) yoki keyingi 14 kun (h = 14). Gorizont uzaygani sari xato odatda ortadi."},
-   {"t":"Seasonal naive","d":"Prognoz = o‘tgan mavsumning shu fazasi: <code>ŷ<sub>t+h</sub> = y<sub>t+h−s</sub></code>. Mavsumiy qatorlar uchun eng muhim bazaviy model."},
-   {"t":"Drift usuli","d":"Birinchi va oxirgi nuqtani tutashtiruvchi chiziq bo‘yicha davom ettirish: <code>ŷ = y<sub>n</sub> + h·(y<sub>n</sub> − y<sub>1</sub>)/(n − 1)</code>."},
-   {"t":"SES (simple exponential smoothing)","d":"Daraja <code>l<sub>t</sub> = αy<sub>t</sub> + (1−α)l<sub>t−1</sub></code>; prognoz barcha h uchun l<sub>n</sub> — tekis chiziq."},
-   {"t":"Holt and HoltWinters","d":"Holt — daraja + trend; Holt–Winters — daraja + trend + mavsumiy komponent (α, β, γ parametrlari)."},
-   {"t":"AR (avtoregressiya)","d":"Qiymatni o‘zining oldingi qiymatlari orqali ifodalash: <code>y<sub>t</sub> = c + φ<sub>1</sub>y<sub>t−1</sub> + … + φ<sub>p</sub>y<sub>t−p</sub> + ε</code>. ARIMA ning «AR» qismi."},
-   {"t":"MAE, RMSE and MAPE","d":"O‘rtacha mutlaq xato; o‘rta kvadratik xato ildizi (katta xatolarni jazolaydi); o‘rtacha mutlaq foiz xato (masshtabsiz, lekin y≈0 da beqaror)."},
-   {"t":"Walk-forward validatsiya","d":"Step-by-step navigation of the test period: at each step, only the past and forecast are added to the history, then the actual value is added. Cross-validation for the timeline."}
+   {"t":"Prognoz gorizonti (h)","d":"How many steps ahead we forecast: tomorrow (h = 1) or the next 14 days (h = 14). The error usually grows as the horizon gets longer."},
+   {"t":"Seasonal naive","d":"The forecast is the same phase of the previous season: <code>ŷ<sub>t+h</sub> = y<sub>t+h−s</sub></code>. The most important baseline model for seasonal series."},
+   {"t":"Drift method","d":"Continuing along the line that joins the first and last points: <code>ŷ = y<sub>n</sub> + h·(y<sub>n</sub> − y<sub>1</sub>)/(n − 1)</code>."},
+   {"t":"SES (simple exponential smoothing)","d":"Level <code>l<sub>t</sub> = αy<sub>t</sub> + (1−α)l<sub>t−1</sub></code>; the forecast for every h is l<sub>n</sub> — a flat line."},
+   {"t":"Holt and Holt–Winters","d":"Holt — daraja + trend; Holt–Winters — daraja + trend + mavsumiy komponent (α, β, γ parametrlari)."},
+   {"t":"AR (avtoregressiya)","d":"Expressing a value through its own previous values: <code>y<sub>t</sub> = c + φ<sub>1</sub>y<sub>t−1</sub> + … + φ<sub>p</sub>y<sub>t−p</sub> + ε</code>. The “AR” part of ARIMA."},
+   {"t":"MAE, RMSE, MAPE","d":"Mean absolute error; root mean squared error (penalises large errors); mean absolute percentage error (scale-free but unstable when y≈0)."},
+   {"t":"Walk-forward validation","d":"Walking through the test period step by step: at each step forecast using only the past, then add the actual value to the history. It is “cross-validation” for time series."}
   ]
   </script></div>
 </section>
@@ -682,10 +682,10 @@ code{color:var(--accent)}
   Forecast: <code>ŷ<sub>n+h</sub> = l<sub>n</sub> + h·b<sub>n</sub> + s<sub>n+h−m(k+1)</sub></code>, where k = ⌊(h−1)/m⌋ and m is the season length. SES is the case β = γ = 0 without trend or season; Holt is the case without season.</p></div>
   <div class="callout warn"><span class="ct">The most important rule</span><p>When splitting a time series into train/test, <b>never shuffle it randomly</b> (<code>train_test_split(shuffle=True)</code> is a mistake!). Otherwise the model “peeks” at future points (data leakage) and the result comes out far better than it really is.</p></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"SES ning h = 1 va h = 10 qadamli prognozlari bir xil.","a":true,"e":"Forecast of the SES final level l<sub>and n</sub>, not bound to the horizon (straight line)."},
-   {"s":"RMSE is always less than or equal to MAE.","a":false,"e":"RMSE ≥ MAE. Equality is when all errors have the same absolute value."},
-   {"s":"Choosing HoltWinters parameters based on an error in the test set is considered a fair estimate.","a":false,"e":"Parametrlar faqat train (yoki validatsiya) bo‘yicha tanlanadi; test — faqat yakuniy baho uchun."},
-   {"s":"MAPE is unstable on rows whose actual value is close to 0.","a":true,"e":"MAPE da |y − ŷ|/|y| — maxraj nolga yaqinlashsa, foiz cheksiz kattalashadi."}]
+  [{"s":"The SES forecasts for h = 1 and h = 10 steps ahead are the same.","a":true,"e":"The SES forecast is the last level l<sub>n</sub> and does not depend on the horizon (a flat line)."},
+   {"s":"RMSE is always less than or equal to MAE.","a":false,"e":"On the contrary: RMSE ≥ MAE. They are equal when all errors have the same absolute value."},
+   {"s":"Choosing Holt–Winters parameters by the error on the test set counts as an honest evaluation.","a":false,"e":"Parameters are chosen only on the train (or validation) set; the test set is only for the final evaluation."},
+   {"s":"For series with actual values close to 0, MAPE is unstable.","a":true,"e":"MAPE has |y − ŷ|/|y| — as the denominator approaches zero, the percentage grows without bound."}]
   </script></div>
 </section>
 
@@ -809,12 +809,12 @@ for nom, p in prog.items():
       function X(t){return L+t*(Wd-L-10)/69;} function Yy(v){return Ht-20-(v-lo)/(hi-lo)*(Ht-34);}
       g.clearRect(0,0,Wd,Ht); g.font='11px JetBrains Mono, monospace'; g.fillStyle='#8C836F';
       for(var k=0;k<=4;k++){var vv=lo+(hi-lo)*k/4; g.strokeStyle='rgba(255,255,255,.07)'; g.beginPath(); g.moveTo(L,Yy(vv)); g.lineTo(Wd-8,Yy(vv)); g.stroke(); g.fillText(Math.round(vv),4,Yy(vv)+4);}
-      g.fillStyle='rgba(245,184,61,.07)'; g.fillRect(X(55.5),8,X(69)-X(55.5)+6,Ht-26); g.fillStyle='#8C836F'; g.fillText('test (14 kun)',X(57),18); g.fillText('train (8 hafta)',L+6,18);
+      g.fillStyle='rgba(245,184,61,.07)'; g.fillRect(X(55.5),8,X(69)-X(55.5)+6,Ht-26); g.fillStyle='#8C836F'; g.fillText('test (14 kun)',X(57),18); g.fillText('train (8 weeks)',L+6,18);
       g.strokeStyle='#4FD1C5'; g.lineWidth=1.8; g.beginPath(); tr.forEach(function(v,t){t?g.lineTo(X(t),Yy(v)):g.moveTo(X(t),Yy(v));}); g.stroke();
       g.fillStyle='#F4EEE2'; te.forEach(function(v,j){g.beginPath(); g.arc(X(56+j),Yy(v),3.2,0,7); g.fill();});
       g.strokeStyle='#F5B83D'; g.lineWidth=2.5; g.beginPath(); g.moveTo(X(55),Yy(tr[55])); p.forEach(function(v,j){g.lineTo(X(56+j),Yy(v));}); g.stroke(); g.lineWidth=1;
     }
-    function lb(){var tb=q('.a17-lb'); if(!LB.length){tb.innerHTML='<tr><td colspan="5">Results not yet saved</td></tr>';return;}
+    function lb(){var tb=q('.a17-lb'); if(!LB.length){tb.innerHTML='<tr><td colspan="5">No results saved yet</td></tr>';return;}
       LB.sort(function(a,b){return a[1]-b[1];}); tb.innerHTML=LB.map(function(r,i){return '<tr><td>'+(i+1)+'</td><td>'+r[0]+'</td><td>'+r[1].toFixed(2)+'</td><td>'+r[2].toFixed(2)+'</td><td>'+r[3].toFixed(1)+'%</td></tr>';}).join('');}
     q('.a17-save').addEventListener('click',function(){var M=met(fc(q('.a17-me').value)); var nm=name(); LB=LB.filter(function(r){return r[0]!==nm;}); LB.push([nm,M[0],M[1],M[2]]); lb();});
     q('.a17-clr').addEventListener('click',function(){LB=[];lb();});
@@ -897,10 +897,10 @@ for nom, f in [("snaive", snaive), ("ses", ses)]:
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"Seasonal naive horizon","task":"<p>s = 7, h = 10. Seasonal naive’ning 9-qadam prognozi qaysi kunning qiymati?</p>","predict":{"q":"Answer (n train length, indexes from 0):","o":["y[n−7+1] (day 2 of last week)","y[n−7+8]","y[n+2]","y[n−9]"],"a":0},"result":"<code>y[n − 7 + (9−1) mod 7] = y[n − 6]</code>","why":"When the horizon is longer than a season, the last observed season repeats over and over again.","more":"Index in the formula: <code>n − s + (h−1) mod s</code> (from 0)."},
-   {"t":"RMSE and one big mistake","task":"<p>Errors: 1, 1, 1, 9. Compare the MAE with the RMSE.</p>","predict":{"q":"Which one is correct?","o":["MAE = 3, RMSE ≈ 4.58","MAE = 3, RMSE = 3","MAE = 4.58, RMSE = 3","ikkalasi 9"],"a":0},"result":"MAE = 12/4 = 3; RMSE = √(84/4) ≈ 4.58","why":"RMSE amplifies large errors by squaring.","more":"If a big mistake costs the business (out of stock), RMSE is more important."},
-   {"t":"Share with Shuffle","task":"<p>Vaqt qatoriga <code>train_test_split(X, y, shuffle=True)</code> qo‘llandi va lag xususiyatlari ishlatildi. Test MAE qanday chiqadi?</p>","predict":{"q":"Javob?","o":["Truly optimistic (bottom)","Haqiqatdan pessimistik","Bir xil","Hisoblab bo‘lmaydi"],"a":0},"result":"Optimistic false low","why":"The neighbors of the test points saw model future in a train (data leakage).","more":"<code>TimeSeriesSplit</code> or a manual time distribution."},
-   {"t":"Holt and long horizon","task":"<p>Holt modeli β katta bilan o‘qitildi, h = 60. Prognoz odatda qanday bo‘ladi?</p>","predict":{"q":"Javob?","o":["Excessive stretching of the trend","Tekis chiziq","Mavsumiy to‘lqin","Always clear"],"a":0},"result":"The linear trend extends far excess growth/decrease","why":"Holt assumes that the trend is constant.","more":"In practice, the damped trend &lt; 1) is used."}]
+  [{"t":"Seasonal naive horizon","task":"<p>s = 7, h = 10. Which day's value is the seasonal naive forecast for step 9?</p>","predict":{"q":"Answer (n is the train length, indices start at 0):","o":["y[n−7+1] (day 2 of the last week)","y[n−7+8]","y[n+2]","y[n−9]"],"a":0},"result":"<code>y[n − 7 + (9−1) mod 7] = y[n − 6]</code>","why":"If the horizon is longer than the season, the last observed season is repeated again and again.","more":"The index in the formula: <code>n − s + (h−1) mod s</code> (counting from 0)."},
+   {"t":"RMSE and one large error","task":"<p>Errors: 1, 1, 1, 9. Compare MAE and RMSE.</p>","predict":{"q":"Which one is correct?","o":["MAE = 3, RMSE ≈ 4.58","MAE = 3, RMSE = 3","MAE = 4.58, RMSE = 3","both 9"],"a":0},"result":"MAE = 12/4 = 3; RMSE = √(84/4) ≈ 4.58","why":"RMSE amplifies large errors by squaring them.","more":"If a large error is costly for the business (running out of stock), RMSE matters more."},
+   {"t":"Splitting with shuffle","task":"<p><code>train_test_split(X, y, shuffle=True)</code> was applied to a time series and lag features were used. What will the test MAE be like?</p>","predict":{"q":"Answer?","o":["Optimistic (lower) compared with reality","Pessimistic compared with reality","The same","It cannot be computed"],"a":0},"result":"Optimistic — an artificially low error","why":"The neighbours of the test points are in train — the model has seen the “future” (data leakage).","more":"<code>TimeSeriesSplit</code> or a manual split by time is used."},
+   {"t":"Holt and a long horizon","task":"<p>A Holt model was trained with a large β, h = 60. What is the forecast usually like?</p>","predict":{"q":"Answer?","o":["It stretches the trend too far","Flat line","A seasonal wave","Always accurate"],"a":0},"result":"The linear trend is extended far ahead — excessive growth or decline","why":"Holt treats the trend as constant.","more":"In practice a “damped trend” (φ &lt; 1) is used."}]
   </script></div>
 </section>
 
@@ -1159,11 +1159,11 @@ print("Eng yaxshi model:", min(natija, key=natija.get))
     <div><span class="e">:ik-avtobus:</span><b>Transport</b>Forecasting passenger flow at stops — adjusting bus and train timetables.</div>
   </div>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"What is the best base model for a daily row with strong weekly seasonality?","o":["Seasonal naive (s = 7)","Naive","Moderately often","Drift"],"a":0,"e":"Automatically stores the seasonal pattern for the same day of the previous week."},
-   {"q":"SES da α = 0.4, l = 50, yangi y = 60. Yangi daraja?","o":["54","56","55","60"],"a":0,"e":"0.4·60 + 0.6·50 = 24 + 30 = 54."},
-   {"q":"What does the γ parameter in HoltWinters control?","o":["The update rate of the seasonal component","Trendni","Darajani","Gorizontni"],"a":0,"e":"α the level, β the trend, γ the season."},
-   {"q":"Errors: 2, −2, 2, −2. What are MAE and RMSE?","o":["2 va 2","0 va 2","2 va 4","0 va 0"],"a":0,"e":"Mutlaq xatolar bir xil bo‘lganda MAE = RMSE."},
-   {"q":"What is the essence of walk-forward validation?","o":["At each step, only the past and forecast are added to the history, then actual value","Divide the data into 5 random parts","Training in a Test Set","Make only one prediction"],"a":0,"e":"It simulates real exploitation."}]
+  [{"q":"Which baseline model suits a daily series with strong weekly seasonality best?","o":["Seasonal naive (s = 7)","Naive","Moderately often","Drift"],"a":0,"e":"The same day of the previous week — it keeps the seasonal pattern automatically."},
+   {"q":"In SES, α = 0.4, l = 50, new y = 60. What is the new level?","o":["54","56","55","60"],"a":0,"e":"0.4·60 + 0.6·50 = 24 + 30 = 54."},
+   {"q":"What does the γ parameter in Holt–Winters control?","o":["How fast the seasonal component is updated","Trendni","The level","Gorizontni"],"a":0,"e":"α is the level, β the trend, γ the season."},
+   {"q":"Errors: 2, −2, 2, −2. MAE and RMSE?","o":["2 and 2","0 and 2","2 and 4","0 and 0"],"a":0,"e":"When the absolute errors are all the same, MAE = RMSE."},
+   {"q":"What is the essence of walk-forward validation?","o":["At each step forecast from the past only, then add the actual value to history","Splitting the data randomly into 5 parts","Training on the test set","Making only one single forecast"],"a":0,"e":"This imitates real-world operation."}]
   </script></div>
 </section>
 
@@ -1186,18 +1186,18 @@ print("Eng yaxshi model:", min(natija, key=natija.get))
   <p>Independent study topic from the course syllabus: <b>“Neural networks and their role in data mining. Applying regression analysis in data mining and developing a model.”</b> (5 hours).</p>
   <p>Build a forecasting system for the series in your variant: (1) baseline models; (2) Holt–Winters (parameters chosen on train); (3) a <b>regression</b> model with lag features (LinearRegression or Ridge); (4) on your computer, a small neural network (<code>sklearn.neural_network.MLPRegressor</code> or a Keras LSTM) on the same lag features. Compare all models by MAE, RMSE and MAPE using walk-forward and write a conclusion on when a neural network pays off.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["The Corsican branch: daily trading, 14-day horizon, weekly seasonality.",
-   "Toshkent metrosi: bekatning soatlik yo‘lovchilar soni, 24 soatlik gorizont (s = 24).",
-   "Grape Market: monthly orders, six-month horizon, and the effect of New Year.",
-   "Payment: The number of payments per day, an additional feature for the beginning/end of month effect.",
-   "Power consumption: hourly data, temperature as an outline.",
-   "Valyuta kursi (USD/UZS): kunlik, 7 kunlik gorizont; naive nega kuchli ekanini tahlil qiling.",
-   "Coffee: 30-minute orders, 48-step forecast for the next day.",
-   "hh.uz: haftalik IT vakansiyalari soni, 8 haftalik gorizont.",
-   "Hospitals: daily admissions, weekdays and seasonal disease impact.",
-   "Macro: a daily sale of one product (bread), the hallmark for holidays.",
-   "University: Daily visits to the LMS, with a session-based feature.",
-   "Car service: weekly orders, seasonality winter/spring, 12 weeks in the future."]
+  ["Korzinka branch: daily sales, 14-day horizon, weekly seasonality.",
+   "Tashkent metro: hourly passenger numbers at a station, 24-hour horizon (s = 24).",
+   "Uzum Market: monthly orders, 6-month horizon, the New Year effect.",
+   "Payme: daily number of payments, an extra feature for the start/end of month effect.",
+   "Electricity consumption: hourly data, temperature as an external feature.",
+   "Exchange rate (USD/UZS): daily, 7-day horizon; analyse why naive is strong.",
+   "Café: 30-minute orders, a 48-step forecast for tomorrow.",
+   "hh.uz: weekly number of IT vacancies, 8-week horizon.",
+   "Hospital: daily visits to the admissions desk, the effect of weekday and seasonal illnesses.",
+   "Makro: daily sales of a single product (bread), an indicator feature for holidays.",
+   "University: daily LMS logins, with a feature for exam session periods.",
+   "Car service: weekly orders, winter/summer seasonality, 12-week horizon."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1429,7 +1429,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Memorize the keyboard shortcuts');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' or ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1540,7 +1540,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

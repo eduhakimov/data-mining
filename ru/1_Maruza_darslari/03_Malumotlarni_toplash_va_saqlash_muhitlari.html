@@ -875,7 +875,7 @@ print("Maydonlar to‘plami:", sorted({k for h in mahsulotlar for k in h}))
       {t:'SELECT SUM(summa)',cols:[3],rows:'all',n:'Аналитический запрос: один столбец всех строк. Колоночное хранение читает в 5 раз меньше блоков — главный выигрыш для OLAP.'},
       {t:'SELECT karta, AVG(summa) GROUP BY karta',cols:[2,3],rows:'all',n:'Два столбца — колоночный формат всё равно экономит в 2,5 раза.'},
       {t:'SELECT * WHERE id = 7',cols:[0,1,2,3,4],rows:[6],n:'Чтение одной записи целиком: при строковом хранении она лежит в одном месте (1 блок), при колоночном собирается из 5 файлов столбцов. Это случай OLTP, строковое хранение удобнее.'},
-      {t:'INSERT нового платежа',cols:[0,1,2,3,4],rows:[19],ins:true,n:'Yangi qator yozish: qatorli saqlashda bitta ketma-ket yozuv; ustunli saqlashda 5 ta alohida ustunga qo‘shish kerak. Shuning uchun ustunli omborlar ma’lumotni bo‘laklab (batch) yuklashni yaxshi ko‘radi.'}
+      {t:'INSERT нового платежа',cols:[0,1,2,3,4],rows:[19],ins:true,n:'Запись новой строки: при построчном хранении это одна последовательная запись; при колоночном нужно дописать в 5 отдельных столбцов. Поэтому колоночные хранилища предпочитают загружать данные порциями (batch).'}
     ];
     var rowD=w.querySelector('.m03-row'), colD=w.querySelector('.m03-col'), h1='', h2='', r, c;
     for(r=0;r<R;r++) for(c=0;c<5;c++) h1+='<span class="m03-c" data-r="'+r+'" data-c="'+c+'" style="background:'+C[c]+'"></span>';
@@ -948,10 +948,10 @@ print("\nREDUCE (top-3):", sorted(natija.items(), key=lambda x: -x[1])[:3])
   </tbody></table></div>
 
   <div class="w-quiz" data-title="Какая система хранения?"><script type="application/json">
-  [{"q":"В Uzum характеристики товаров различаются по категориям (телефон — память, одежда — размер). Где удобно хранить карточки?","o":["Документная NoSQL (MongoDB)","Key-value kesh","Grafli baza","Только файлы CSV"],"a":0,"e":"Вложенные объекты с переменной схемой — документная база."},
-   {"q":"Банковские переводы — деньги терять нельзя. Какое свойство самое важное?","o":["ACID tranzaksiyalar","Sxemasizlik","Максимальная доступность (A) в любой ситуации","Ustunli siqish"],"a":0,"e":"Атомарность и согласованность — сильная сторона реляционных СУБД."},
+  [{"q":"В Uzum характеристики товаров различаются по категориям (телефон — память, одежда — размер). Где удобно хранить карточки?","o":["Документная NoSQL (MongoDB)","Key-value кеш","Grafli baza","Только файлы CSV"],"a":0,"e":"Вложенные объекты с переменной схемой — документная база."},
+   {"q":"Банковские переводы — деньги терять нельзя. Какое свойство самое важное?","o":["ACID tranzaksiyalar","Sxemasizlik","Максимальная доступность (A) в любой ситуации","Колоночное сжатие"],"a":0,"e":"Атомарность и согласованность — сильная сторона реляционных СУБД."},
    {"q":"Нужны суммы «месяцы × области» по 2 млрд транзакций за год. Какой формат самый эффективный?","o":["Колоночное (columnar) хранилище","Строчная OLTP-база","Key-value","Grafli baza"],"a":0,"e":"Мало столбцов многих строк — колоночный формат."},
-   {"q":"Какая модель естественна для «поиска колец, в которых мошенники переводят деньги друг другу»?","o":["Grafli baza","Key-value","Ustunli","Hujjatli"],"a":0,"e":"Запросы по связям — граф."}]
+   {"q":"Какая модель естественна для «поиска колец, в которых мошенники переводят деньги друг другу»?","o":["Grafli baza","Key-value","Колоночное","Hujjatli"],"a":0,"e":"Запросы по связям — граф."}]
   </script></div>
 </section>
 
@@ -1005,7 +1005,7 @@ print("\nREDUCE (top-3):", sorted(natija.items(), key=lambda x: -x[1])[:3])
     function log(s){logEl.innerHTML='['+t.toFixed(1)+' s] '+s+'<br>'+logEl.innerHTML;}
     w.querySelector('.m03-t').oninput=function(){T=+this.value;w.querySelector('.m03-tv').textContent=T;};
     w.querySelector('.m03-th').oninput=function(){TH=+this.value;w.querySelector('.m03-thv').textContent=TH;};
-    w.querySelector('.m03-play').onclick=function(){run=!run;this.innerHTML=run?':ik-pauza: Пауза':':ik-ijro: Davom';};
+    w.querySelector('.m03-play').onclick=function(){run=!run;this.innerHTML=run?':ik-pauza: Пауза':':ik-ijro: Продолжить';};
     w.querySelector('.m03-peak').onclick=function(){peakStart=t;peakUntil=t+10;sAlert=null;bAlert=null;log('Началась давка: поток вырос в 4 раза');};
     var st=[]; // stream qayta ishlangan hodisalar vaqtlari
     function tick(dt){
@@ -1017,14 +1017,14 @@ print("\nREDUCE (top-3):", sorted(natija.items(), key=lambda x: -x[1])[:3])
       evs=keep;
       st=st.filter(function(x){return x>t-10;});
       var sv=st.length; w.querySelector('.m03-s').textContent=sv;
-      if(peakStart>=0 && sAlert===null && sv>=TH){sAlert=t-peakStart; w.querySelector('.m03-sl').textContent=sAlert.toFixed(1)+' s'; log('STREAM: тревога! за последние 10 с '+sv+' yo‘lovchi');}
+      if(peakStart>=0 && sAlert===null && sv>=TH){sAlert=t-peakStart; w.querySelector('.m03-sl').textContent=sAlert.toFixed(1)+' s'; log('STREAM: тревога! за последние 10 с '+sv+' пасс.');}
       if(t-lastBatch>=T){
         var cnt=buf.length, norm=Math.round(cnt*10/T); batchVal=norm; buf=[]; lastBatch=t;
         w.querySelector('.m03-b').textContent=norm+' /10s';
-        log('BATCH: '+cnt+' ta hodisa '+T+' с (приведено к 10 с: '+norm+')');
+        log('BATCH: '+cnt+' соб. '+T+' с (приведено к 10 с: '+norm+')');
         if(peakStart>=0 && bAlert===null && norm>=TH){bAlert=t-peakStart; w.querySelector('.m03-bl').textContent=bAlert.toFixed(1)+' s'; log('BATCH: предупреждение (с опозданием)');}
       }
-      if(peakStart>=0 && t>peakUntil+T+2){ if(sAlert===null) w.querySelector('.m03-sl').textContent='yo‘q'; if(bAlert===null) w.querySelector('.m03-bl').textContent='yo‘q'; }
+      if(peakStart>=0 && t>peakUntil+T+2){ if(sAlert===null) w.querySelector('.m03-sl').textContent='нет'; if(bAlert===null) w.querySelector('.m03-bl').textContent='нет'; }
     }
     function draw(){
       var css=getComputedStyle(document.documentElement), acc=css.getPropertyValue('--accent').trim()||'#F5B83D', ac2=css.getPropertyValue('--accent-2').trim()||'#4FD1C5', tx=css.getPropertyValue('--text-2').trim()||'#C8BEA8';
@@ -1035,16 +1035,16 @@ print("\nREDUCE (top-3):", sorted(natija.items(), key=lambda x: -x[1])[:3])
       // bunker
       g.strokeStyle=acc; g.strokeRect(305,35,120,80);
       var fill=Math.min(1,(t-lastBatch)/T); g.fillStyle='rgba(245,184,61,.25)'; g.fillRect(305,35+80*(1-fill),120,80*fill);
-      g.fillStyle=acc; g.fillText('bunker: '+buf.length,315,55); g.fillText('keyingi hisob: '+Math.max(0,T-(t-lastBatch)).toFixed(1)+' s',315,105);
+      g.fillStyle=acc; g.fillText('bunker: '+buf.length,315,55); g.fillText('следующий расчёт: '+Math.max(0,T-(t-lastBatch)).toFixed(1)+' s',315,105);
       // stream oynasi
-      g.strokeStyle=ac2; g.strokeRect(305,165,120,80); g.fillStyle=ac2; g.fillText('oyna (10 s)',318,185); g.font='bold 26px JetBrains Mono, monospace'; g.fillText(String(st.length),340,228); g.font='13px Work Sans, sans-serif';
+      g.strokeStyle=ac2; g.strokeRect(305,165,120,80); g.fillStyle=ac2; g.fillText('окно (10 с)',318,185); g.font='bold 26px JetBrains Mono, monospace'; g.fillText(String(st.length),340,228); g.font='13px Work Sans, sans-serif';
       // nuqtalar
       evs.forEach(function(e){g.beginPath();g.arc(e.x,e.y===0?75:205,4,0,6.283);g.fillStyle=e.y===0?acc:ac2;g.fill();});
       // natija panellari
       g.fillStyle=tx; g.fillText('Hisobot:',450,60); g.font='bold 22px JetBrains Mono, monospace'; g.fillStyle=acc; g.fillText(batchVal===null?'—':batchVal+' /10s',450,92);
-      g.font='13px Work Sans, sans-serif'; g.fillStyle=tx; g.fillText('Jonli qiymat:',450,190);
+      g.font='13px Work Sans, sans-serif'; g.fillStyle=tx; g.fillText('Текущее значение:',450,190);
       var sv=st.length; g.font='bold 22px JetBrains Mono, monospace'; g.fillStyle=sv>=TH?'#FB7185':ac2; g.fillText(sv+' /10s'+(sv>=TH?'  !':''),450,222);
-      g.font='13px Work Sans, sans-serif'; g.fillStyle=tx; g.fillText('t = '+t.toFixed(1)+' s'+(t<peakUntil?'   TIRBANDLIK':''),620,22);
+      g.font='13px Work Sans, sans-serif'; g.fillStyle=tx; g.fillText('t = '+t.toFixed(1)+' s'+(t<peakUntil?'   ПРОБКА':''),620,22);
     }
     var last=performance.now();
     function loop(){ var ts=performance.now(), dt=Math.min(0.1,(ts-last)/1000); last=ts;
@@ -1153,7 +1153,7 @@ GROUP BY soat;
   [{"s":"Колоночное хранение удобнее строкового для чтения одной записи целиком.","a":false,"e":"Чтение одной записи целиком — сильная сторона строкового хранения."},
    {"s":"HDFS хранит каждый блок в копиях на нескольких серверах.","a":true,"e":"Обычно 3 копии — отказоустойчивость."},
    {"s":"В MapReduce этап shuffle собирает значения с одинаковым ключом в один reduce.","a":true,"e":"map → shuffle (группировка) → reduce."},
-   {"s":"Окна tumbling пересекаются друг с другом.","a":false,"e":"Tumbling — qoplamaydigan bo‘laklar; qoplanadigani — sliding."},
+   {"s":"Окна tumbling пересекаются друг с другом.","a":false,"e":"Tumbling — неперекрывающиеся окна; перекрывающиеся — sliding."},
    {"s":"CDC — способ брать только новые/изменённые строки из журнала изменений базы OLTP.","a":true,"e":"Нагрузка на основную базу минимальна."}]
   </script></div>
 </section>
@@ -1246,14 +1246,14 @@ if not bor:
 <section class="sec" data-toc="Итоговый тест" data-sub="Контроль">
   <h2>Итоговый тест</h2>
   <div class="w-quiz" data-title="Итоговый тест по лекции 3"><script type="application/json">
-  [{"q":"Какой источник обычно обладает наибольшей точностью, но страдает проблемами отмен и дубликатов?","o":["Tranzaksiyalar","Sensorlar","Foydalanuvchi sharhlari","Veb loglar"],"a":0,"e":"Транзакции записываются с гарантиями СУБД."},
-   {"q":"Что означает «A» в ACID?","o":["Атомарность — транзакция выполняется либо вся, либо никак","Mavjudlik (Availability)","Asinxronlik","Agregatsiya"],"a":0,"e":"Atomicity."},
-   {"q":"У карточек товаров разные поля. Какой тип NoSQL подходит?","o":["Hujjatli","Grafli","Key-value","Faqat relyatsion"],"a":0,"e":"Документы JSON поддерживают переменную схему."},
+  [{"q":"Какой источник обычно обладает наибольшей точностью, но страдает проблемами отмен и дубликатов?","o":["Tranzaksiyalar","Sensorlar","Foydalanuvchi sharhlari","Веб-логи"],"a":0,"e":"Транзакции записываются с гарантиями СУБД."},
+   {"q":"Что означает «A» в ACID?","o":["Атомарность — транзакция выполняется либо вся, либо никак","Доступность (Availability)","Asinxronlik","Agregatsiya"],"a":0,"e":"Atomicity."},
+   {"q":"У карточек товаров разные поля. Какой тип NoSQL подходит?","o":["Hujjatli","Grafli","Key-value","Только реляционная"],"a":0,"e":"Документы JSON поддерживают переменную схему."},
    {"q":"Между чем нужно выбирать по теореме CAP во время разделения сети?","o":["Согласованность или доступность","Скорость или объём","SQL или NoSQL","Batch или stream"],"a":0,"e":"Полностью гарантируется одно из C и A."},
-   {"q":"Почему аналитические хранилища предпочитают колоночное хранение?","o":["Запросы читают мало столбцов многих строк, а столбцы хорошо сжимаются","Для быстрой записи одной записи","Tranzaksiyalar uchun","Потому что не требуется JOIN"],"a":0,"e":"Читается только нужный столбец — I/O резко сокращается."},
+   {"q":"Почему аналитические хранилища предпочитают колоночное хранение?","o":["Запросы читают мало столбцов многих строк, а столбцы хорошо сжимаются","Для быстрой записи одной записи","Для транзакций","Потому что не требуется JOIN"],"a":0,"e":"Читается только нужный столбец — I/O резко сокращается."},
    {"q":"Каков правильный порядок этапов MapReduce?","o":["map → shuffle → reduce","reduce → map → shuffle","shuffle → map → reduce","map → reduce → shuffle"],"a":0,"e":"Сначала пары ключ-значение, затем группировка, в конце свёртка."},
    {"q":"Чему равен типичный коэффициент репликации в HDFS?","o":["3","1","2","10"],"a":0,"e":"По умолчанию 3 копии."},
-   {"q":"Какой режим нужен, чтобы заблокировать подозрительный платёж по карте Humo до завершения платежа?","o":["Stream (реальное время)","Tungi batch","Oylik hisobot","Qo‘lda tekshiruv"],"a":0,"e":"Реакция за миллисекунды — stream."},
+   {"q":"Какой режим нужен, чтобы заблокировать подозрительный платёж по карте Humo до завершения платежа?","o":["Stream (реальное время)","Tungi batch","Месячный отчёт","Ручная проверка"],"a":0,"e":"Реакция за миллисекунды — stream."},
    {"q":"«Среднее за последние 10 минут, обновляется каждую минуту» — какое это окно?","o":["Sliding","Tumbling","Session","Global"],"a":0,"e":"Окна пересекаются и сдвигаются на каждом шаге."},
    {"q":"Из каких слоёв состоит архитектура Lambda?","o":["Batch, speed, serving","Map, shuffle, reduce","Extract, transform, load","Staging, ODS, data mart"],"a":0,"e":"Batch — точная история, speed — быстрые новые данные, serving — объединение."}]
   </script></div>
@@ -1285,7 +1285,7 @@ if not bor:
     <li>Опишите преимущества и риски (стоимость, требования к размещению данных, безопасность) интеграции с облачным хранилищем (например, BigQuery, Snowflake, Redshift или местными облачными провайдерами).</li>
   </ol>
   <div class="w-variant" data-title="Индивидуальное задание: архитектура хранения и сбора"><script type="application/json">
-  ["Метро Ташкента: турникеты, датчики поездов, кассы.","Payme: платежи, логи приложения, сигналы мошенничества.","Uzum Market: заказы, карточки товаров, clickstream.","Korzinka: кассовые чеки, складские датчики (температура), карты лояльности.","Yandex Go: поездки, GPS-треки, оценки.","Сеть умных электросчётчиков (областная энергетическая компания).","hh.uz: vakansiyalar, rezyumelar, qidiruv loglari.","my.gov.uz: murojaatlar, xizmat holatlari, portal loglari.","LMS университета: задания, результаты тестов, логи входа.","Мобильный оператор: записи CDR, интернет-трафик, базовые станции.","Больница: электронные медицинские карты, мониторы, результаты лабораторий.","Сеть каналов Telegram: посты, просмотры, граф репостов."]
+  ["Метро Ташкента: турникеты, датчики поездов, кассы.","Payme: платежи, логи приложения, сигналы мошенничества.","Uzum Market: заказы, карточки товаров, clickstream.","Korzinka: кассовые чеки, складские датчики (температура), карты лояльности.","Yandex Go: поездки, GPS-треки, оценки.","Сеть умных электросчётчиков (областная энергетическая компания).","hh.uz: вакансии, резюме, логи поиска.","my.gov.uz: обращения, статусы услуг, логи портала.","LMS университета: задания, результаты тестов, логи входа.","Мобильный оператор: записи CDR, интернет-трафик, базовые станции.","Больница: электронные медицинские карты, мониторы, результаты лабораторий.","Сеть каналов Telegram: посты, просмотры, граф репостов."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1629,7 +1629,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

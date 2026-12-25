@@ -650,16 +650,16 @@ code{color:var(--accent)}
   <p class="lead-p">First try to recall the meaning of the term yourself, then click the card to check.</p>
   <div class="w-flip" data-title="10 key terms"><script type="application/json">
   [
-   {"t":"Ma’lumotlar integratsiyasi","d":"Combining data from different sources into a single, consistent view: matching schemas, resolving conflicts, eliminating duplicates."},
+   {"t":"Data integration","d":"Combining data from different sources into a single, consistent view: matching schemas, resolving conflicts, eliminating duplicates."},
    {"t":"Entity resolution","d":"Determining that records from different sources belong to the same real-world object (customer, product). Also called record linkage or deduplication."},
    {"t":"ETL","d":"Extract → Transform → Load. The classic warehouse loading process: the transformation is done before loading into the warehouse."},
    {"t":"ELT","d":"Extract → Load → Transform: raw data is first loaded into the warehouse (a cloud DW or a lake), and the transformation is done inside the warehouse with SQL."},
    {"t":"Staging area","d":"An intermediate layer where raw data taken from the sources is stored temporarily. Cleaning and validation are done here."},
-   {"t":"Inkremental yuklash","d":"Each time, taking only the records that are new or changed since the last load (a watermark: updated_at, id)."},
+   {"t":"Incremental loading","d":"Each time, taking only the records that are new or changed since the last load (a watermark: updated_at, id)."},
    {"t":"SCD (Slowly Changing Dimension)","d":"A slowly changing dimension: what to do when a customer's city changes. Type 1 — overwrite, type 2 — a new version row (history is kept)."},
    {"t":"Data pipeline","d":"A chain of stages that automatically carries data from the source to the consumer (often as a DAG), with scheduling and monitoring."},
    {"t":"Idempotentlik","d":"Executing an operation several times gives the same result as executing it once. No duplicates appear when an ETL is rerun."},
-   {"t":"Siqish koeffitsiyenti","d":"Asl hajmning siqilgan hajmga nisbati: 10 MB → 2 MB bo‘lsa, koeffitsiyent 5:1."}
+   {"t":"Compression ratio","d":"The ratio of the original size to the compressed size: if 10 MB → 2 MB, the ratio is 5:1."}
   ]
   </script></div>
 </section>
@@ -863,7 +863,7 @@ for i in range(len(nomlar)):
       {k:'xalqaro',id:'X-2',sana:'27/11/2026',filial:'SAM-02',summa:10,val:'USD'},
       {k:'kassa',id:'K-3',sana:'27.11.2026',filial:'Andijon1',summa:83600,val:'UZS'}
     ];
-    var FIL={'AND-01':'Andijon-1','TSH-03':'Toshkent-3','SAM-02':'Samarqand-2','ANDIJON1':'Andijon-1'};
+    var FIL={'AND-01':'Andijon-1','TSH-03':'Toshkent-3','SAM-02':'Samarkand-2','ANDIJON1':'Andijon-1'};
     var TRUE=1524700;
     function on(r){return w.querySelector('[data-r='+r+']').checked;}
     function fmt(n){return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
@@ -881,7 +881,7 @@ for i in range(len(nomlar)):
         if(on('dup')){ if(seen[s.k+s.id]) rej='takror'; seen[s.k+s.id]=1; }
         if(!rej && on('neg') && (s.summa<0||s.test)) rej='manfiy/test';
         if(!rej){
-          if(s.val==='USD'){ if(on('usd')){t.summa=s.summa*12870;note.push('USD→so‘m');} else {issues.push('USD amounts were added as soum');} }
+          if(s.val==='USD'){ if(on('usd')){t.summa=s.summa*12870;note.push('USD→soum');} else {issues.push('USD amounts were added as soum');} }
           if(on('date')){var iv=iso(s.sana); if(iv!==s.sana)note.push('sana'); t.sana=iv;} else if(!/^\d{4}-/.test(s.sana)) issues.push('date format is mixed: “'+s.sana+'” does not pass the daily filter');
           var key=s.filial.trim().toUpperCase();
           if(on('city')){ if(FIL[key]){t.filial=FIL[key]; if(key!==s.filial)note.push('filial');} } else if(!FIL[s.filial]) issues.push('«'+s.filial+'” was not found in the branch dimension (orphan fact)');
@@ -896,8 +896,8 @@ for i in range(len(nomlar)):
       setTimeout(function(){
         res.hidden=false; var uniq=issues.filter(function(x,i){return issues.indexOf(x)===i;}); var good=Math.round(sum)===TRUE&&uniq.length===0;
         res.className='m05-res '+(good?'ok':'no');
-        res.innerHTML=(good?':ik-ok: ':':ik-ogoh: ')+'"2026-11-27 daily revenue" in the warehouse: <b>'+fmt(sum)+' so‘m</b> (to‘g‘risi: '+fmt(TRUE)+'). Fakt qatorlari: '+fakt.length+'.'+
-          (good?' All rules worked — you can trust the numbers.':'<br>Muammolar: '+(uniq.length?uniq.join('; '):'duplicate or test records distorted the total')+'.');
+        res.innerHTML=(good?':ik-ok: ':':ik-ogoh: ')+'"2026-11-27 daily revenue" in the warehouse: <b>'+fmt(sum)+' soum</b> (correct: '+fmt(TRUE)+'). Fact rows: '+fakt.length+'.'+
+          (good?' All rules worked — you can trust the numbers.':'<br>Problems: '+(uniq.length?uniq.join('; '):'duplicate or test records distorted the total')+'.');
       },d+200);
     }
     w.querySelector('.m05-run').onclick=runIt;
@@ -1080,7 +1080,7 @@ while navbat:
   <script>
   (function(){
     var w=document.getElementById('m05-siq'); if(!w) return;
-    var base=[]; var cnt={'Toshkent-3':11,'Andijon-1':6,'Samarqand-2':4,'Namangan-1':3};
+    var base=[]; var cnt={'Toshkent-3':11,'Andijon-1':6,'Samarkand-2':4,'Namangan-1':3};
     Object.keys(cnt).forEach(function(k){for(var i=0;i<cnt[k];i++)base.push(k);});
     var col=base.slice();
     function shuffle(){for(var i=col.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=col[i];col[i]=col[j];col[j]=t;}}
@@ -1094,10 +1094,10 @@ while navbat:
       var bits=Math.ceil(Math.log2(dict.length)), packed=dictBytes+Math.ceil(a.length*bits/8);
       var r=rle(a), rleRaw=r.reduce(function(s,p){return s+p[0].length+1;},0);  // qiymat + 1 bayt soni
       var rleDict=dictBytes+r.length*2;                 // (kod, soni) = 2 bayt
-      var rows=[['Siqilmagan matn',raw],['Dictionary (1-byte code)',dictEnc],['Lug‘at + bit-packing ('+bits+' bit)',packed],['RLE (matn)',rleRaw],['Lug‘at + RLE',rleDict]];
+      var rows=[['Uncompressed text',raw],['Dictionary (1-byte code)',dictEnc],['Dictionary + bit-packing ('+bits+' bit)',packed],['RLE (matn)',rleRaw],['Dictionary + RLE',rleDict]];
       var mx=raw;
       w.querySelector('.m05-bars').innerHTML=rows.map(function(x){return '<span>'+x[0]+'</span><div class="m05-tr"><div class="m05-b" style="width:'+Math.max(2,x[1]/mx*100)+'%"></div></div><b>'+x[1]+' B ('+(raw/x[1]).toFixed(1)+':1)</b>';}).join('');
-      w.querySelector('.m05-enc').textContent='Lug‘at: '+dict.map(function(x,i){return i+'='+x;}).join(', ')+'\nRLE yugurishlari soni: '+r.length+' → '+r.slice(0,8).map(function(p){return '('+dict.indexOf(p[0])+','+p[1]+')';}).join('')+(r.length>8?'…':'');
+      w.querySelector('.m05-enc').textContent='Dictionary: '+dict.map(function(x,i){return i+'='+x;}).join(', ')+'\nRLE yugurishlari soni: '+r.length+' → '+r.slice(0,8).map(function(p){return '('+dict.indexOf(p[0])+','+p[1]+')';}).join('')+(r.length>8?'…':'');
     }
     w.querySelector('.m05-sort').onchange=upd;
     w.querySelector('.m05-shuf').onclick=function(){shuffle();upd();};
@@ -1169,9 +1169,9 @@ print("Kategoriyalar (lug‘at):", list(df["filial"].cat.categories))
   </script></div>
 
   <div class="w-quiz" data-title="Which encoding?"><script type="application/json">
-  [{"q":"Which encoding is the most efficient for a \"date\" column sorted by date (thousands of rows per day)?","o":["RLE","Plain text without delta encoding","Yo‘qotishli JPEG","One-hot"],"a":0,"e":"Identical dates are consecutive — long runs."},
-   {"q":"For monotonically increasing transaction IDs (1000001, 1000002, …)?","o":["Delta kodlash","Lug‘at kodlash","RLE","Yo‘qotishli kvantlash"],"a":0,"e":"The differences are small (+1) — few bits."},
-   {"q":"Which type of compression cannot be used when archiving bank transaction amounts?","o":["Yo‘qotishli","Yo‘qotishsiz","Lug‘at","Delta"],"a":0,"e":"Financial data must be restored bit for bit."}]
+  [{"q":"Which encoding is the most efficient for a \"date\" column sorted by date (thousands of rows per day)?","o":["RLE","Plain text without delta encoding","Lossy JPEG","One-hot"],"a":0,"e":"Identical dates are consecutive — long runs."},
+   {"q":"For monotonically increasing transaction IDs (1000001, 1000002, …)?","o":["Delta encoding","Dictionary encoding","RLE","Lossy quantization"],"a":0,"e":"The differences are small (+1) — few bits."},
+   {"q":"Which type of compression cannot be used when archiving bank transaction amounts?","o":["Lossy","Lossless","Dictionary","Delta"],"a":0,"e":"Financial data must be restored bit for bit."}]
   </script></div>
 </section>
 
@@ -1348,16 +1348,16 @@ for k in kassa:
 <section class="sec" data-toc="Final test" data-sub="Assessment">
   <h2>Final test</h2>
   <div class="w-quiz" data-title="Final test on Lecture 5"><script type="application/json">
-  [{"q":"Which integration approach goes to the sources at query time and combines the results?","o":["Federativ (virtual)","Ma’lumotlar ombori","ETL","Data mart"],"a":0,"e":"No copy is made, the query is routed to the sources."},
-   {"q":"Matching the columns customer_id and mijoz_raqami is which problem?","o":["Sxema integratsiyasi","Qiymat ziddiyati","Ortiqchalik","Siqish"],"a":0,"e":"The same meaning — different names (entity identification)."},
-   {"q":"Which test is used to check the dependence (redundancy) between two categorical attributes?","o":["χ² (xi-kvadrat)","Pirson korrelyatsiyasi","Levenshtein","RLE"],"a":0,"e":"For numeric — correlation, for categorical — χ²."},
+  [{"q":"Which integration approach goes to the sources at query time and combines the results?","o":["Federativ (virtual)","Data store","ETL","Data mart"],"a":0,"e":"No copy is made, the query is routed to the sources."},
+   {"q":"Matching the columns customer_id and mijoz_raqami is which problem?","o":["Schema integration","Value conflict","Ortiqchalik","Siqish"],"a":0,"e":"The same meaning — different names (entity identification)."},
+   {"q":"Which test is used to check the dependence (redundancy) between two categorical attributes?","o":["χ² (chi-square)","Pearson correlation","Levenshtein","RLE"],"a":0,"e":"For numeric — correlation, for categorical — χ²."},
    {"q":"What is the Levenshtein distance between \"Karimov\" and \"Karimav\"?","o":["1","0","2","7"],"a":0,"e":"One letter is substituted."},
    {"q":"Where is the \"T\" stage performed in ETL?","o":["Before loading into the warehouse, in a separate layer","Inside the warehouse, after loading","Manba tizimida","Dashboardda"],"a":0,"e":"In ELT — inside the warehouse."},
-   {"q":"What is a \"watermark\" in incremental loading?","o":["The boundary of the time/ID of the last successfully loaded record","An encrypted mark of the data","Siqish koeffitsiyenti","The number of duplicate records"],"a":0,"e":"Next time only the records after it are taken."},
-   {"q":"Which SCD type is used to preserve history when a customer's city changes?","o":["Type 2 (a new version row)","Type 1 (overwrite)","0-tur","Hech qaysi"],"a":0,"e":"The old version is closed, a new version is added."},
+   {"q":"What is a \"watermark\" in incremental loading?","o":["The boundary of the time/ID of the last successfully loaded record","An encrypted mark of the data","Compression ratio","The number of duplicate records"],"a":0,"e":"Next time only the records after it are taken."},
+   {"q":"Which SCD type is used to preserve history when a customer's city changes?","o":["Type 2 (a new version row)","Type 1 (overwrite)","0-tur","None of them"],"a":0,"e":"The old version is closed, a new version is added."},
    {"q":"What does idempotence of ETL mean?","o":["A rerun creates no duplicates","It gives a different result every time","It runs only once","It cannot run in parallel"],"a":0,"e":"NOT EXISTS, UPSERT, rewriting the partition."},
-   {"q":"Which encoding is the most efficient for a sorted column with few distinct values?","o":["RLE","Delta","Yo‘qotishli kvantlash","One-hot"],"a":0,"e":"Long runs of repeats."},
-   {"q":"A 10 MB file was compressed to 2 MB. What is the compression ratio?","o":["5:1","1:5","8:1","20%"],"a":0,"e":"Asl / siqilgan = 10 / 2."}]
+   {"q":"Which encoding is the most efficient for a sorted column with few distinct values?","o":["RLE","Delta","Lossy quantization","One-hot"],"a":0,"e":"Long runs of repeats."},
+   {"q":"A 10 MB file was compressed to 2 MB. What is the compression ratio?","o":["5:1","1:5","8:1","20%"],"a":0,"e":"Original / compressed = 10 / 2."}]
   </script></div>
 </section>
 
@@ -1387,7 +1387,7 @@ for k in kassa:
     <li>Compare two ETL tools (for example, SSIS and Apache Airflow, or Talend and dbt) in a table.</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment: an integration problem"><script type="application/json">
-  ["Korzinka: POS receipts + the loyalty app + supplier prices.","Uzum Market: the orders API + sellers' Excel reports + courier GPS.","Payme: payments + customer profiles (CRM) + exchange rates.","University: the dean's office database + LMS results + tuition payments.","hh.uz: vakansiyalar + kompaniyalar ma’lumotnomasi + maosh so‘rovnomasi.","Tashkent metro: turnstiles + card top-ups + a station directory.","Hospital: the admissions system + the laboratory + the pharmacy (anonymized).","Makro: branch sales + warehouse stock + a promotions table.","Mobile operator: CDR + tariff changes + payments.","Yandex Go: trips + driver profiles + a weather API.","my.gov.uz: murojaatlar + idoralar ma’lumotnomasi + SMS xabarnomalar jurnali.","Telegram shop bot: orders + Click payments + a delivery service."]
+  ["Korzinka: POS receipts + the loyalty app + supplier prices.","Uzum Market: the orders API + sellers' Excel reports + courier GPS.","Payme: payments + customer profiles (CRM) + exchange rates.","University: the dean's office database + LMS results + tuition payments.","hh.uz: vacancies + company directory + salary survey.","Tashkent metro: turnstiles + card top-ups + a station directory.","Hospital: the admissions system + the laboratory + the pharmacy (anonymized).","Makro: branch sales + warehouse stock + a promotions table.","Mobile operator: CDR + tariff changes + payments.","Yandex Go: trips + driver profiles + a weather API.","my.gov.uz: requests + directory of agencies + SMS notification log.","Telegram shop bot: orders + Click payments + a delivery service."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1731,7 +1731,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"Tasniflash (classification)","d":"Placing an object in one of the predefined classes: approval/rejection, falsification/simple."},
-   {"t":"Entropiya","d":"Sinflar aralashganlik o‘lchovi: H = −Σ pᵢ·log₂pᵢ. Toza tugunda 0, ikki sinf teng bo‘lsa 1."},
-   {"t":"Gini indeksi","d":"G = 1 − Σ pᵢ². Tasodifan tanlangan ikki obyekt turli sinfda bo‘lish ehtimoli. CART algoritmi ishlatadi."},
-   {"t":"Information Gain","d":"IG(A) = H(S) − Σ (|Sᵥ|/|S|)·H(Sᵥ): A atributi bo‘yicha bo‘lgandan keyin entropiya qanchaga kamaydi. ID3 eng katta IG ni tanlaydi."},
-   {"t":"Barg (leaf)","d":"The last node of the tree, , represents the class (usually the majority) in which it is predicted."},
-   {"t":"Kesish (pruning)","d":"Limiting the tree to depth, minimal specimens on a leaf or complexity penalty (ccp_alpha) counters overfitting."},
-   {"t":"K-NN","d":"Find k examples of learning that are closest to the new object, and give a class with most of them. Dangasa (lazy) student."},
-   {"t":"Vaznli ovoz","d":"K-NN da yaqinroq qo‘shni ko‘proq vazn oladi: odatda wᵢ = 1/dᵢ. sklearn’da weights='distance'."}
+   {"t":"Tasniflash (classification)","d":"Assigning an object to one of the classes known in advance: “approve/reject”, “fraud/normal”. A type of supervised learning."},
+   {"t":"Entropiya","d":"A measure of how mixed the classes are: H = −Σ pᵢ·log₂pᵢ. It is 0 in a pure node and 1 if two classes are equal."},
+   {"t":"Gini indeksi","d":"G = 1 − Σ pᵢ². The probability that two randomly chosen objects belong to different classes. Used by the CART algorithm."},
+   {"t":"Information Gain","d":"IG(A) = H(S) − Σ (|Sᵥ|/|S|)·H(Sᵥ): how much the entropy decreases after splitting on attribute A. ID3 chooses the largest IG."},
+   {"t":"Barg (leaf)","d":"The final node of a tree — it holds the predicted class (usually the majority class)."},
+   {"t":"Pruning","d":"Limiting a tree by depth, minimum samples per leaf or a complexity penalty (ccp_alpha) — against overfitting."},
+   {"t":"K-NN","d":"Finds the k training examples closest to a new object and assigns a class by their majority vote. A “lazy” learner."},
+   {"t":"Weighted vote","d":"In K-NN a closer neighbor gets more weight: usually wᵢ = 1/dᵢ. In sklearn, weights='distance'."}
   ]
   </script></div>
 </section>
@@ -679,10 +679,10 @@ code{color:var(--accent)}
     <div class="card"><h4 style="margin-top:0">K-NN example</h4><p>A new transaction: its 3 nearest neighbours are “normal”, “fraud”, “normal”. With k = 3 the result is <b>normal</b> (2:1). With k = 1 only the closest neighbour decides — very sensitive to noise. If k is very large, the majority class wins everywhere.</p></div>
   </div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"In a node with only one class, entropy is 0.","a":true,"e":"p = 1 uchun −1·log₂1 = 0. Bu toza barg."},
-   {"s":"In a two-class problem, the Gini coefficient could be 1.","a":false,"e":"Ikki sinfda maksimal Gini = 1 − 0.5² − 0.5² = 0.5."},
-   {"s":"K-NN counts for almost nothing in the training phase.","a":true,"e":"U faqat o‘quv to‘plamini saqlaydi; hisob bashorat paytida bo‘ladi."},
-   {"s":"Attributes must be normalized for the decision tree.","a":false,"e":"The tree divides each attribute by a separate boundary is not affected by the scale, and normalization is required for K-NN."}]
+  [{"s":"In a node with only one class, the entropy equals 0.","a":true,"e":"For p = 1, −1·log₂1 = 0. This is a pure leaf."},
+   {"s":"In a two-class problem the Gini index can reach 1.","a":false,"e":"Ikki sinfda maksimal Gini = 1 − 0.5² − 0.5² = 0.5."},
+   {"s":"K-NN computes almost nothing at the training stage.","a":true,"e":"It only stores the training set; the computation happens at prediction time."},
+   {"s":"A decision tree requires the attributes to be normalized.","a":false,"e":"A tree splits each attribute with its own thresholds — scale has no effect. For K-NN, however, normalization is mandatory."}]
   </script></div>
 </section>
 
@@ -731,9 +731,9 @@ code{color:var(--accent)}
     function stats(nd,acc){ if(nd.attr===null){ acc.leaves++; var m=maj(nd.rows); nd.rows.forEach(function(r){ if(r[4]===m) acc.ok++; }); acc.depth=Math.max(acc.depth,nd.used.length); } else nd.kids.forEach(function(k){stats(k,acc);}); return acc; }
     function render(nd){
       var h=nd.rows.filter(function(r){return r[4]==='ha';}).length, y=nd.rows.length-h;
-      var s='<div class="a11-node"><div class="a11-h">'+(nd.lab?'<b>'+nd.lab.replace('yoq','no').replace('orta','medium')+'</b> · ':'<b>Ildiz</b> · ')+nd.rows.length+' ariza (ha: '+h+', yo‘q: '+y+') · '+(crit==='ent'?'H':'Gini')+' = '+imp(nd.rows).toFixed(3)+'</div>';
-      if(nd.attr!==null){ s+='<div class="a11-h" style="color:var(--accent-2)">savol: '+A[nd.attr]+'?</div><div class="a11-kids">'+nd.kids.map(render).join('')+'</div>'; }
-      else if(pure(nd)||nd.used.length===A.length){ var m=maj(nd.rows); s+='<div class="a11-leaf '+m+'">Barg → '+(m==='ha'?'tasdiqlash':'rad etish')+(pure(nd)?'':' (ko‘pchilik ovozi)')+'</div>'; }
+      var s='<div class="a11-node"><div class="a11-h">'+(nd.lab?'<b>'+nd.lab.replace('yoq','no').replace('orta','medium')+'</b> · ':'<b>Root</b> · ')+nd.rows.length+' applications (yes: '+h+', no: '+y+') · '+(crit==='ent'?'H':'Gini')+' = '+imp(nd.rows).toFixed(3)+'</div>';
+      if(nd.attr!==null){ s+='<div class="a11-h" style="color:var(--accent-2)">question: '+A[nd.attr]+'?</div><div class="a11-kids">'+nd.kids.map(render).join('')+'</div>'; }
+      else if(pure(nd)||nd.used.length===A.length){ var m=maj(nd.rows); s+='<div class="a11-leaf '+m+'">Barg → '+(m==='ha'?'tasdiqlash':'reject')+(pure(nd)?'':' (majority vote)')+'</div>'; }
       else { var gs=A.map(function(_,a){return nd.used.indexOf(a)<0?gain(nd.rows,a):null;}), mx=Math.max.apply(null,gs.filter(function(x){return x!==null;}));
         s+='<div class="a11-c">'+A.map(function(n,a){ if(gs[a]===null) return ''; return '<button class="btn sm'+(Math.abs(gs[a]-mx)<1e-12?' best':'')+'" type="button" data-id="'+nd.id+'" data-a="'+a+'">'+n+': '+(crit==='ent'?'IG':'ΔGini')+' '+gs[a].toFixed(3)+'</button>'; }).join('')+'</div>'; }
       return s+'</div>';
@@ -742,7 +742,7 @@ code{color:var(--accent)}
     function draw(){ reg=[]; ids(root); box.innerHTML=render(root);
       box.querySelectorAll('button[data-id]').forEach(function(b){ b.addEventListener('click',function(){ doSplit(reg[+b.dataset.id], +b.dataset.a); draw(); }); });
       var st=stats(root,{leaves:0,ok:0,depth:0});
-      w.querySelector('.a11-sum').innerHTML='Barglar: '+st.leaves+' · chuqurlik: '+st.depth+' · accuracy in the training set: '+st.ok+'/14 = '+(st.ok/14).toFixed(2)+(st.leaves===5&&st.ok===14?' · Same as ID3, the smallest tree!':'');
+      w.querySelector('.a11-sum').innerHTML='Leaves: '+st.leaves+' · depth: '+st.depth+' · accuracy on the training set: '+st.ok+'/14 = '+(st.ok/14).toFixed(2)+(st.leaves===5&&st.ok===14?' · same as ID3, the most compact tree!':'');
     }
     w.querySelectorAll('[data-k]').forEach(function(b){ b.addEventListener('click',function(){ crit=b.dataset.k; w.querySelectorAll('[data-k]').forEach(function(x){x.classList.toggle('primary',x===b);}); draw(); }); });
     w.querySelector('.a11-auto').addEventListener('click',function(){ auto(root); draw(); });
@@ -844,7 +844,7 @@ print(dict(zip(X.columns, m.feature_importances_.round(2))))
       if(q){ var r2=cls(q[0],q[1],k,cw.checked); cx.strokeStyle='rgba(79,209,197,.7)'; cx.lineWidth=1.5;
         r2.nb.forEach(function(t){ var p=P[t[2]]; cx.beginPath(); cx.moveTo(q[0]*W,(1-q[1])*H); cx.lineTo(p[0]*W,(1-p[1])*H); cx.stroke(); });
         var rad=r2.nb[r2.nb.length-1][0]; cx.setLineDash([5,4]); cx.beginPath(); cx.ellipse(q[0]*W,(1-q[1])*H,rad*W,rad*H,0,0,7); cx.stroke(); cx.setLineDash([]);
-        w.querySelector('.a11-res').textContent='Qo‘shnilar ovozi: oddiy = '+r2.v[0].toFixed(cw.checked?2:0)+', firibgar = '+r2.v[1].toFixed(cw.checked?2:0)+' → bashorat: '+(r2.c?'FIRIBGARLIK GUMONI':'oddiy tranzaksiya')+(k%2===0&&!cw.checked&&r2.v[0]===r2.v[1]?' (durang! juft k da shunday bo‘lishi mumkin)':''); }
+        w.querySelector('.a11-res').textContent='Neighbor votes: plain = '+r2.v[0].toFixed(cw.checked?2:0)+', firibgar = '+r2.v[1].toFixed(cw.checked?2:0)+' → bashorat: '+(r2.c?'FIRIBGARLIK GUMONI':'ordinary transaction')+(k%2===0&&!cw.checked&&r2.v[0]===r2.v[1]?' (a tie! this can happen with an even k)':''); }
       P.forEach(function(p){ cx.fillStyle=p[2]?'#FB7185':'#F5B83D'; cx.beginPath(); cx.arc(p[0]*W,(1-p[1])*H,4.5,0,7); cx.fill(); });
       if(q){ cx.fillStyle='#4FD1C5'; cx.beginPath(); cx.moveTo(q[0]*W,(1-q[1])*H-9); cx.lineTo(q[0]*W+8,(1-q[1])*H+6); cx.lineTo(q[0]*W-8,(1-q[1])*H+6); cx.fill(); }
       cx.fillStyle='#8C836F'; cx.font='12px JetBrains Mono, monospace'; cx.fillText('summa →',W-80,H-8); cx.fillText('↑ tungi vaqt',6,14);
@@ -883,10 +883,10 @@ for k in (1, 3, 5, 7):
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"Toza tugun","task":"<p>Entropy and Gini?</p>","predict":{"q":"Qiymatlar?","o":["H = 0, Gini = 0","H = 1, Gini = 0.5","H = 0.5, Gini = 0","H = 0, Gini = 1"],"a":0},"result":"<b>H = 0, Gini = 0</b>","why":"Bitta sinf: p = 1. −1·log₂1 = 0 va 1 − 1² = 0.","more":"Bunday tugun — barg; uni boshqa bo‘lishga hojat yo‘q."},
-   {"t":"ID column risk","task":"<p>Added column applicant_number (different in each row) to the table.</p>","predict":{"q":"Which attribute does ID3 root?","o":["number of application IG maximum","daromad","ish","Hech birini"],"a":0},"result":"<b>ariza_raqami</b>: IG = 0.940 (maksimal)","why":"A pure group of one row with each value residual entropy is 0.","more":"Shuning uchun C4.5 gain ratio ishlatadi, amaliyotda esa ID ustunlari belgilardan olib tashlanadi."},
-   {"t":"k = n","task":"<p>O‘quv to‘plamida 14 ta misol (9 ha, 5 yo‘q). K-NN da k = 14 (ovoz vaznsiz).</p>","predict":{"q":"The result for any new application?","o":["Always ha","Not always","Qo‘shniga bog‘liq","Error"],"a":0},"result":"Always <b>and ha</b>","why":"All examples will vote: 9 &gt; 5.The model becomes a \"stupid\" classifier that predicts the class of majority.","more":"This is underfitting ."},
-   {"t":"Scale and K-NN","task":"<p>Indicators: age (1860) and monthly income (2 000 000 30 000 000 soums).</p>","predict":{"q":"What defines neighbors in practice?","o":["Faqat daromad","Faqat yosh","Ikkalasi teng","Hech biri"],"a":0},"result":"Almost exclusively <b>income</b>","why":"The 40-year age difference is barely noticeable when compared to the millions of dollars in income.","more":"StandardScaler or MinMaxScaler is the mandatory step before K-NN."}]
+  [{"t":"Pure node","task":"<p>A node has 6 applications, all “yes”. Entropy and Gini?</p>","predict":{"q":"The values?","o":["H = 0, Gini = 0","H = 1, Gini = 0.5","H = 0.5, Gini = 0","H = 0, Gini = 1"],"a":0},"result":"<b>H = 0, Gini = 0</b>","why":"One class: p = 1. −1·log₂1 = 0 and 1 − 1² = 0.","more":"Such a node is a leaf; there is no need to split it further."},
+   {"t":"The danger of an ID column","task":"<p>A column “ariza_raqami” (different in every row) was added to the table.</p>","predict":{"q":"Which attribute will ID3 put at the root?","o":["ariza_raqami — IG is maximal","daromad","ish","Neither one"],"a":0},"result":"<b>ariza_raqami</b>: IG = 0.940 (maksimal)","why":"Each value is a pure group of one row — the remaining entropy is 0. But such a tree is completely useless for new applications.","more":"That is why C4.5 uses the gain ratio, and in practice ID columns are removed from the features."},
+   {"t":"k = n","task":"<p>The training set has 14 examples (9 yes, 5 no). K-NN with k = 14 (unweighted vote).</p>","predict":{"q":"What is the result for any new application?","o":["Always “yes”","Always “no”","It depends on the neighbor","Error"],"a":0},"result":"Always <b>“yes”</b>","why":"All examples vote: 9 &gt; 5. The model turns into a “dumb” classifier that predicts the majority class.","more":"This is over-smoothing (underfitting)."},
+   {"t":"Scale and K-NN","task":"<p>Features: age (18–60) and monthly income (2 000 000 – 30 000 000 soum). Euclidean without normalization.</p>","predict":{"q":"What in practice determines the neighbors?","o":["Income only","Age only","Ikkalasi teng","Hech biri"],"a":0},"result":"Almost only <b>income</b>","why":"A 40-year difference in age is barely noticeable next to a difference of millions of soum in income.","more":"StandardScaler or MinMaxScaler is a mandatory step before K-NN."}]
   </script></div>
 </section>
 
@@ -1200,11 +1200,11 @@ print("Qaror:", T)
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"The entropy of a node with two equal classes (8 and 8)?","o":["1","0","0.5","2"],"a":0,"e":"−0.5·log₂0.5 · 2 = 1 bit."},
-   {"q":"What attribute does ID3 put to the root?","o":["Maximum amount of information","Maximum value","Maximum depth","Ro‘yxatda birinchi"],"a":0,"e":"Entropy is the largest attribute that decreases after division."},
-   {"q":"What are the DecisionTreeClassifier (CART) partitions of sklearn?","o":["Always binary","Separate branches for each category","Entropy only","Faqat ildizda"],"a":0,"e":"CART divides each node by a question of the form x ≤ t."},
-   {"q":"What does increasing k-Nn in k usually lead to?","o":["The boundary slips, the velocity increases.","Model murakkablashadi","No need to normalize","Bashorat tezlashadi"],"a":0,"e":"Multi-neighbor voicing reduces the effect of local noise, but subtle structures are lost."},
-   {"q":"In what situation is K-NN particularly slow?","o":["If the study set is too large and there are many dimensions","k = 1 bo‘lsa","If there are two classes","If the data is normalized"],"a":0,"e":"Har bir bashoratda barcha misollargacha masofa hisoblanadi; KD-daraxt yoki ANN indekslari yordam beradi."}]
+  [{"q":"The entropy of a node where two classes are equal (8 and 8)?","o":["1","0","0.5","2"],"a":0,"e":"−0.5·log₂0.5 · 2 = 1 bit."},
+   {"q":"Which attribute does ID3 put at the root?","o":["The one with the largest information gain","The one with the most values","The one with the largest Gini","The first one in the list"],"a":0,"e":"The attribute that reduces entropy the most after splitting."},
+   {"q":"What are the splits of sklearn’s DecisionTreeClassifier (CART) like?","o":["Always binary","A separate branch for each category","By entropy only","Only at the root"],"a":0,"e":"CART splits each node in two with a question of the form “x ≤ t”."},
+   {"q":"What does increasing k in K-NN usually lead to?","o":["The boundary gets smoother, bias grows","The model becomes more complex","Normalization becomes unnecessary","Prediction gets faster"],"a":0,"e":"Many neighbors vote — the effect of local noise decreases, but fine structures are lost."},
+   {"q":"In which case is K-NN especially slow?","o":["When the training set is very large and there are many dimensions","When k = 1","When there are two classes","When the data is normalized"],"a":0,"e":"Each prediction computes the distance to all examples; KD-trees or ANN indexes help."}]
   </script></div>
 </section>
 
@@ -1226,18 +1226,18 @@ print("Qaror:", T)
   <h2>Independent work</h2>
   <p>Independent study topic from the course syllabus: <b>“Classification methods in data mining: writing programs using the Decision Tree and Naive Bayes methods.”</b> (5 hours). According to your variant, build a table of 40–100 rows (or take one from an open dataset); (1) build a Decision Tree (your own ID3 and sklearn) and draw the tree; (2) write a Naive Bayes classifier yourself (frequencies with Laplace smoothing for categorical features) and compare it with <code>sklearn.naive_bayes.CategoricalNB</code> or <code>GaussianNB</code>; (3) add K-NN as well for comparison; (4) present the accuracy of all three models in one table and explain the differences.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Uzum Nasiya: Confirmation of the application for a term payment (income, seniority, debt, age).",
-   "Payment: whether the transaction was fraudulent (change of amount, time, device, location).",
-   "Student: recommendation for a scholarship (continued, average score, activity).",
-   "hh.uz: nomzod suhbatga chaqiriladimi (tajriba, ma’lumot, ko‘nikmalar soni).",
-   "Telecom: the subscriber switches to another operator churn (tariff, complaints, internship).",
-   "Medication (artificial): the risk of diabetes is increased by age, BMI, blood pressure, glucose.",
-   "Corzinka: whether the customer received a loyalty card (number of visits, average check).",
-   "my.gov.uz: murojaat qaysi bo‘limga yo‘naltiriladi (kalit so‘zlar, viloyat, tur).",
-   "Yandex Go: whether the order will be canceled (waiting time, price, tariff, hour).",
-   "Agriculture: cotton yields are high/low (irrigation, fertilizer, temperature).",
-   "Email: spam or non-spam (number of words, links, proportion of capital letters).",
-   "Car: passing the technical inspection (age, age, time since last repair)."]
+  ["Uzum Nasiya: approving an installment application (income, length of employment, debt, age).",
+   "Payme: whether a transaction is fraud (amount, hour, device, change of location).",
+   "Student: recommendation for a scholarship (attendance, average score, activity).",
+   "hh.uz: whether a candidate is invited to an interview (experience, education, number of skills).",
+   "Telecom: whether a subscriber switches to another operator — churn (tariff, complaints, length of service).",
+   "Medicine (synthetic): diabetes risk (age, BMI, blood pressure, glucose).",
+   "Korzinka: whether a customer gets a loyalty card (number of visits, average receipt).",
+   "my.gov.uz: which department a request is routed to (keywords, region, type).",
+   "Yandex Go: whether an order is cancelled (waiting time, price, tariff, hour).",
+   "Agriculture: high/low cotton yield (irrigation, fertilizer, temperature).",
+   "Email: spam or not spam (word count, links, share of capital letters).",
+   "Car: whether it passes the technical inspection (age, mileage, time since last repair)."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1580,7 +1580,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

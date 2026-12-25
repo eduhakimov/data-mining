@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"Time series","d":"A sequence of values measured in equal time steps: daily trade, hourly ridership, monthly inflation."},
-   {"t":"Resampling (re-sample)","d":"Change the step: checks → daily sum (downsampling, aggregation) or monthly → daily (upsampling, interpolation)."},
-   {"t":"Lag (kechikish)","d":"Qatorning k qadam oldingi qiymati: <code>x<sub>t−k</sub></code>. Pandas’da <code>shift(k)</code>, SQL’da <code>LAG(x, k)</code>."},
-   {"t":"Differentiating","d":"<code>Δx<sub>t</sub> = x<sub>t</sub> − x<sub>t−1</sub></code>. Trendni olib tashlaydi; mavsumiy farq: <code>x<sub>t</sub> − x<sub>t−s</sub></code>."},
-   {"t":"Trend","d":"The long-term direction of the trend (increase or decrease), usually measured by moving averages or regression."},
-   {"t":"Mavsumiylik (seasonality)","d":"Vibration with periodicity: days of the week (7), months (12), hours of the day (24)."},
-   {"t":"Avtokorrelyatsiya (ACF)","d":"Correlation of the row with its lags <code>r<sub>k</sub></code>. Periodic peak seasonality sign."},
-   {"t":"Statsionarlik","d":"The mean, dispersion and autocorrelation are the series that don't change over time."}
+   {"t":"Time series","d":"A sequence of values measured at equal time steps: daily sales, hourly passenger counts, monthly inflation."},
+   {"t":"Resampling","d":"Changing the time step: receipts → daily total (downsampling, aggregation) or monthly → daily (upsampling, interpolation)."},
+   {"t":"Lag","d":"The value of the series k steps back: <code>x<sub>t−k</sub></code>. In Pandas <code>shift(k)</code>, in SQL <code>LAG(x, k)</code>."},
+   {"t":"Differencing","d":"<code>Δx<sub>t</sub> = x<sub>t</sub> − x<sub>t−1</sub></code>. Trendni olib tashlaydi; mavsumiy farq: <code>x<sub>t</sub> − x<sub>t−s</sub></code>."},
+   {"t":"Trend","d":"The long-term direction of the series (growth or decline). It is usually estimated with a moving average or regression."},
+   {"t":"Seasonality","d":"A fluctuation that repeats with a fixed period: days of the week (7), months (12), hours of the day (24)."},
+   {"t":"Avtokorrelyatsiya (ACF)","d":"The correlation of the series with its own lags <code>r<sub>k</sub></code>. A periodic peak is a sign of seasonality."},
+   {"t":"Statsionarlik","d":"A series whose mean, variance and autocorrelation do not change over time. Models such as ARIMA require this."}
   ]
   </script></div>
 </section>
@@ -675,10 +675,10 @@ code{color:var(--accent)}
   </tbody></table></div>
   <div class="callout info"><span class="ct">In the data warehouse</span><p>In the Kimball approach time is the most important dimension: every fact table is linked to the <b>date dimension</b> (<code>dim_sana</code>: date, weekday, month, quarter, year, holiday flag). This table contains <b>all</b> days — including days with no sales. It is exactly this property that makes filling gaps easy.</p></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"If we draw the checks table directly, we get a line of daily trading hours.","a":false,"e":"Checks are not equal-step you need to resample the previous day and fill in the blanks."},
-   {"s":"A 7-day centralized siphon is moderately convenient for quenching the weekly seasonality.","a":true,"e":"If the window is equal to a period, then each weekday participates in the window once and the seasonal oscillation averages out."},
-   {"s":"The first order differential loses the linear trend.","a":true,"e":"x = a + bt bo‘lsa, Δx = b — doimiy son."},
-   {"s":"YOY growth is more sensitive to seasonality than monthly MOM.","a":false,"e":"On the contrary: YES compares periods in the same season, so seasonality has less effect."}]
+  [{"s":"If we plot the receipts table directly, we get a time series of daily sales.","a":false,"e":"Receipts are not evenly spaced in time — first aggregate them by day (resampling) and fill in the empty days."},
+   {"s":"A 7-day centred moving average is convenient for suppressing weekly seasonality.","a":true,"e":"If the window equals the period, each weekday appears in it exactly once and the seasonal fluctuation is averaged out."},
+   {"s":"First-order differencing removes a linear trend.","a":true,"e":"If x = a + bt, then Δx = b — a constant."},
+   {"s":"YoY growth is more sensitive to seasonal effects than month-on-month (MoM) growth.","a":false,"e":"On the contrary: YoY compares periods of the same season, so the effect of seasonality is smaller."}]
   </script></div>
 </section>
 
@@ -845,7 +845,7 @@ print(f"Eng gavjum soat (o'rtacha): {s.groupby(s.index.hour).mean().idxmax()}:00
     function draw(){
       var P=par(); q('.a16-v1').textContent=P.sl.toFixed(1); q('.a16-v2').textContent=P.am; q('.a16-v3').textContent=P.no; q('.a16-v4').textContent=P.k;
       var r=calc(P); g1.clearRect(0,0,c1.width,c1.height);
-      var a=rng(r.x.concat(r.tr)), p1=panel(g1,6,150,a[0],a[1],'row and trend');
+      var a=rng(r.x.concat(r.tr)), p1=panel(g1,6,150,a[0],a[1],'series and trend');
       line(g1,r.x,p1.X,p1.Y,'#4FD1C5',1.5); line(g1,r.tr,p1.X,p1.Y,'#C8BEA8',1,[5,4]); line(g1,r.T,p1.X,p1.Y,'#F5B83D',2.5);
       var Sf=[]; for(var i=0;i<N;i++) Sf.push(r.S[i%P.p]); var b=rng(Sf.concat([-P.am-1,P.am+1])), p2=panel(g1,166,120,b[0],b[1],'seasonal component S (period '+P.p+')');
       line(g1,Sf,p2.X,p2.Y,'#A78BFA',2);
@@ -858,10 +858,10 @@ print(f"Eng gavjum soat (o'rtacha): {s.groupby(s.index.hour).mean().idxmax()}:00
       var bw=(Wd-L)/30, best=0;
       for(var k=0;k<30;k++){ var v=r.A[k]; if(v>r.A[best]) best=k; g2.fillStyle=(k+1)%P.p===0?'#F5B83D':'#4FD1C5'; var y=mid-v*(H/2-14); g2.fillRect(L+k*bw+bw*.2,Math.min(mid,y),bw*.6,Math.abs(y-mid)||1); if((k+1)%5===0){g2.fillStyle='#8C836F'; g2.fillText(k+1,L+k*bw+bw*.15,H-4);} }
       var sd=0,cn=0; r.R.forEach(function(v){if(v!==null){sd+=v*v;cn++;}}); sd=Math.sqrt(sd/cn);
-      var msg='Qoldiq σ = '+sd.toFixed(2)+' (haqiqiy shovqin σ = '+P.no+') ACF is the maximum: lag '+(best+1)+' (r = '+r.A[best].toFixed(2)+').';
-      if(P.k===P.p) msg+='  k = davr: trend bahosida mavsumiy to‘lqin to‘liq so‘ndi.';
-      else if(P.am>0 && P.p%2===0) msg+='  Can \' t be fully extinguished with odd k for even periods 2×'+P.p+'-MA kerak.';
-      else if(P.am>0) msg+='  k ≠ period: a seasonal wave is left in the trend price, and S is estimated incorrectly.';
+      var msg='Qoldiq σ = '+sd.toFixed(2)+' (haqiqiy shovqin σ = '+P.no+').  Largest ACF: lag '+(best+1)+' (r = '+r.A[best].toFixed(2)+').';
+      if(P.k===P.p) msg+='  k = period: the seasonal wave is completely suppressed in the trend estimate.';
+      else if(P.am>0 && P.p%2===0) msg+='  An odd k cannot fully suppress an even period — you need 2×'+P.p+'-MA.';
+      else if(P.am>0) msg+='  k ≠ period: a seasonal wave remains in the trend estimate and S is estimated incorrectly.';
       q('.a16-msg').textContent=msg;
     }
     w.querySelectorAll('input,select').forEach(function(e){e.addEventListener('input',draw);});
@@ -894,10 +894,10 @@ print("Eng kuchli lag:", int(np.argmax(r)) + 1)
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"LEFT JOIN and COUNT","task":"<p>Kalendar (7 kun) LEFT JOIN kunlik savdo; bir kunda savdo yo‘q. <code>COUNT(d.jami)</code> nechaga teng?</p>","predict":{"q":"Javob?","o":["6","7","0","xato"],"a":0},"result":"<code>6</code>","why":"COUNT(ustun) NULL larni sanamaydi; COUNT(*) esa 7 beradi.","more":"Bo‘sh kunlar sonini topish: <code>SUM(d.jami IS NULL)</code>."},
-   {"t":"Centered MA boxes","task":"<p>20 ta qiymatli qatorga k = 7 markazlashgan MA qo‘llandi. Nechta qiymat aniqlanmagan (NaN) bo‘ladi?</p>","predict":{"q":"Javob?","o":["6","7","3","0"],"a":0},"result":"<code>6</code> (three at the beginning, three at the end)","why":"h = (7 − 1)/2 = 3 — har ikki chetda 3 tadan qiymatga to‘liq oyna yetmaydi.","more":"Pandas: <code>s.rolling(7, center=True).mean()</code>."},
-   {"t":"pct_change and zero","task":"<p><code>pd.Series([0, 5, 10]).pct_change()</code> ning ikkinchi qiymati nima?</p>","predict":{"q":"Javob?","o":["inf","5.0","NaN","xato"],"a":0},"result":"<code>inf</code>","why":"(5 − 0)/0 — nolga bo‘lish; pandas xato bermaydi, inf qaytaradi.","more":"Express the absolute difference instead of a percentage when the basis is zero."},
-   {"t":"ACF and trend","task":"<p>What would the ACF of a strongly linear trend-growing, non-seasonal series look like?</p>","predict":{"q":"Javob?","o":["Positive and decreasing very slowly","Peak at lag 1 only","All lags are close to zero","Davriy cho‘qqilar"],"a":0},"result":"Slow shut off positive ACF","why":"Because of the trend, even long-latency values have a high correlation on one side of the mean.","more":"Bu nostatsionarlik belgisi; farq olingandan keyin ACF tez so‘nadi."}]
+  [{"t":"LEFT JOIN and COUNT","task":"<p>Calendar (7 days) LEFT JOIN daily sales; one day has no sales. What does <code>COUNT(d.jami)</code> equal?</p>","predict":{"q":"Answer?","o":["6","7","0","xato"],"a":0},"result":"<code>6</code>","why":"COUNT(column) does not count NULLs, while COUNT(*) returns 7.","more":"Finding the number of empty days: <code>SUM(d.jami IS NULL)</code>."},
+   {"t":"Edges of a centred MA","task":"<p>A centred MA with k = 7 was applied to a series of 20 values. How many values are undefined (NaN)?</p>","predict":{"q":"Answer?","o":["6","7","3","0"],"a":0},"result":"<code>6</code> (3 at the start, 3 at the end)","why":"h = (7 − 1)/2 = 3 — at each edge 3 values do not have a full window.","more":"Pandas: <code>s.rolling(7, center=True).mean()</code>."},
+   {"t":"pct_change and zero","task":"<p><code>What is the second value of </code>pd.Series([0, 5, 10]).pct_change()</p>?","predict":{"q":"Answer?","o":["inf","5.0","NaN","xato"],"a":0},"result":"<code>inf</code>","why":"(5 − 0)/0 is division by zero; pandas raises no error and returns inf.","more":"For metrics whose base can be zero, show the absolute difference instead of a percentage."},
+   {"t":"ACF and trend","task":"<p>What does the ACF of a series with a strong increasing linear trend and no seasonality look like?</p>","predict":{"q":"Answer?","o":["Positive and decreasing very slowly","A peak at lag 1 only","Close to zero at all lags","Periodic peaks"],"a":0},"result":"A slowly decaying positive ACF","why":"Because of the trend, values at distant lags are also on the same side of the mean — the correlation is high.","more":"This is a sign of non-stationarity; after differencing the ACF dies out quickly."}]
   </script></div>
 </section>
 
@@ -1160,11 +1160,11 @@ print(f"Qoldiq std: {(sum((r - mq) ** 2 for r in qoldiq) / len(qoldiq)) ** 0.5:.
     <div><span class="e">:ik-pul:</span><b>Central Bank</b>Inflation and exchange-rate statistics are always analysed seasonally adjusted.</div>
   </div>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"What's the trend price that will cancel out the annual seasonality on a monthly basis?","o":["2×12-MA","MA(3)","MA(7)","MA(11)"],"a":0,"e":"Period 12 (pair) centered 2×12-MA."},
-   {"q":"What do you need in SQL to include non-trade days in the row?","o":["Calendar table + LEFT JOIN + COALESCE is used","INNER JOIN","DISTINCT","HAVING"],"a":0,"e":"If the calendar is on the left, it will also have vacant days."},
-   {"q":"Line: 100, 110, 121, what's the second growth rate?","o":["10%","11%","21%","9,1%"],"a":0,"e":"(121 − 110)/110 = 0,10."},
-   {"q":"The ACF peaked at 12, 24, 36.","o":["Seasonality with a duration of 12","Trend yo‘qligini","That the row is random","Not enough data"],"a":0,"e":"Periodic peaks seasonality sign."},
-   {"q":"A simple way to make a multiplicative model additive?","o":["Logarifm olish","Farq olish","Kvadratga ko‘tarish","Normallashtirish"],"a":0,"e":"log(T·S·R) = log T + log S + log R."}]
+  [{"q":"Which trend estimate suppresses yearly seasonality in a monthly series?","o":["2×12-MA","MA(3)","MA(7)","MA(11)"],"a":0,"e":"The period is 12 (even) — a centred 2×12-MA."},
+   {"q":"What is needed in SQL to include days without sales in the series?","o":["A calendar table + LEFT JOIN + COALESCE","INNER JOIN","DISTINCT","HAVING"],"a":0,"e":"If the calendar is on the left side, empty days are kept too."},
+   {"q":"Series: 100, 110, 121. What is the second growth rate?","o":["10%","11%","21%","9,1%"],"a":0,"e":"(121 − 110)/110 = 0,10."},
+   {"q":"The ACF has peaks at lags 12, 24 and 36. What does this indicate?","o":["Seasonality with period 12","That there is no trend","That the series is random","That there is not enough data"],"a":0,"e":"Periodic peaks are a sign of seasonality."},
+   {"q":"A simple way to turn a multiplicative model into an additive one?","o":["Taking the logarithm","Differencing","Squaring","Normallashtirish"],"a":0,"e":"log(T·S·R) = log T + log S + log R."}]
   </script></div>
 </section>
 
@@ -1188,18 +1188,18 @@ print(f"Qoldiq std: {(sum((r - mq) ** 2 for r in qoldiq) / len(qoldiq)) ** 0.5:.
   <p>Independent study topic from the course syllabus: <b>“The importance of the time factor in data warehousing. Analysis of the concept and main goals of data mining.”</b> (5 hours).</p>
   <p>According to your variant: (1) create a <code>dim_sana</code> table (at least 1 year, weekday, month, quarter, holiday flag) with a recursive CTE; (2) form a time series from a fact table and fill the gaps correctly; (3) calculate MoM, YoY, moving average and ACF; (4) perform classical decomposition; (5) justify in writing why the time factor (history, non-volatility, time slices) matters in a warehouse and which goal of data mining (description, prediction) this analysis serves.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Korzinka filiali: 6 oylik kunlik savdo (sintetik), haftalik profil va dekompozitsiya (p = 7).",
-   "Toshkent metrosi: bitta bekatning 4 haftalik soatlik oqimi; sutkalik (p = 24) va haftalik profil.",
-   "Uzum Market: 3 yillik oylik buyurtmalar; YoY, 2×12-MA trend va Yangi yil cho‘qqisi tahlili.",
-   "Payment: number of utility bills (daily), effect at the beginning and end of the month, ACF analysis.",
-   "Makro supermarketi: non va sut mahsulotlari kunlik sotuvi; ikki qatorni taqqoslash va hafta kunlari indeksi.",
-   "Electricity consumption (hourly): summer and winter profiles, multiplication by decomposition (via log).",
-   "hh.uz: haftalik yangi vakansiyalar soni (2 yil); mavsumiylik (yanvar, sentabr) va trend.",
-   "my.gov.uz: kunlik arizalar soni; bayram kunlari bo‘shliqlari va ularni to‘ldirish strategiyasi.",
-   "Universitet: talabalarning LMS’ga kunlik kirishlari; semestr, sessiya va ta’til davrlari tahlili.",
-   "Aviakassa: number of passengers per month (Tashkent Istanbul), seasonality and year.",
-   "Kafe: 30 minutlik buyurtmalar soni; tushlik va kechki cho‘qqilar, resample 30min → 1h → kun.",
-   "Weather: Daily temperature of Andijan (2 years), interpolation of the gaps as a status indicator, and annual seasonality."]
+  ["Korzinka branch: 6 months of daily sales (synthetic), weekly profile and decomposition (p = 7).",
+   "Tashkent metro: 4 weeks of hourly flow at one station; daily (p = 24) and weekly profiles.",
+   "Uzum Market: 3 years of monthly orders; YoY, 2×12-MA trend and analysis of the New Year peak.",
+   "Payme: number of utility payments (daily), start and end of month effects, ACF analysis.",
+   "Makro supermarket: daily sales of bread and dairy products; comparing the two series and a weekday index.",
+   "Electricity consumption (hourly): summer and winter profiles, multiplicative decomposition (via log).",
+   "hh.uz: weekly number of new vacancies (2 years); seasonality (January, September) and trend.",
+   "my.gov.uz: daily number of applications; holiday gaps and the strategy for filling them.",
+   "University: students' daily logins to the LMS; analysis of semester, exam session and holiday periods.",
+   "Airline ticket office: monthly passenger numbers (Tashkent – Istanbul), seasonality and YoY.",
+   "Café: number of orders per 30 minutes; lunch and evening peaks, resample 30min → 1h → day.",
+   "Weather: daily temperature in Andijan (2 years), interpolating gaps as a status indicator, and yearly seasonality."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1432,7 +1432,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Memorize the keyboard shortcuts');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' or ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1543,7 +1543,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

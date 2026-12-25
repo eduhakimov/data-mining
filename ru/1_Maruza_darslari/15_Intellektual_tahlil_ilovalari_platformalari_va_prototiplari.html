@@ -651,14 +651,14 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="10 основных терминов"><script type="application/json">
   [
    {"t":"KNIME Analytics Platform","d":"Платформа визуального анализа с открытым кодом: анализ строится как цепочка узлов (node) — поток (workflow). Создана в Констанцском университете (Германия)."},
-   {"t":"RapidMiner (Altair AI Studio)","d":"Operatorlar va jarayonlar asosidagi vizual data mining muhiti; Auto Model funksiyasi bor. 2022-yilda Altair kompaniyasi tarkibiga o‘tgan."},
+   {"t":"RapidMiner (Altair AI Studio)","d":"Визуальная среда data mining на основе операторов и процессов; есть функция Auto Model. В 2022 году вошла в состав компании Altair."},
    {"t":"Power BI","d":"Платформа бизнес-аналитики Microsoft: Power Query (ETL, язык M), модель данных (схема «звезда»), меры DAX и интерактивные дашборды."},
    {"t":"DAX","d":"Data Analysis Expressions — язык формул в Power BI и SSAS Tabular: контекстные вычисления, такие как <code>CALCULATE</code>, <code>SAMEPERIODLASTYEAR</code>."},
    {"t":"AutoML","d":"Автоматизация подготовки данных, выбора модели, настройки гиперпараметров и построения ансамблей: auto-sklearn, TPOT, H2O AutoML, AutoGluon, облачные сервисы."},
-   {"t":"Monte-Karlo usuli","d":"Оценка распределения результата путём многократной случайной симуляции неопределённых величин. Ошибка уменьшается со скоростью <code>1/√N</code>."},
+   {"t":"Метод Монте-Карло","d":"Оценка распределения результата путём многократной случайной симуляции неопределённых величин. Ошибка уменьшается со скоростью <code>1/√N</code>."},
    {"t":"Churn (отток клиентов)","d":"Отказ клиента от услуги. Модель оттока — классификационная модель, предсказывающая для каждого клиента вероятность ухода."},
-   {"t":"Lift","d":"Model tanlagan guruhdagi hodisa ulushining umumiy ulushga nisbati. Top-10% lift = 3 — model tanlagan 10% ichida ketuvchilar o‘rtachadan 3 baravar ko‘p."},
-   {"t":"Kollaborativ filtrlash","d":"Рекомендации на основе поведения пользователей: «тем, кто похож на вас, это понравилось» (user-based) или «товары, похожие на этот товар» (item-based)."},
+   {"t":"Lift","d":"Отношение доли события в выбранной моделью группе к общей доле. Top-10% lift = 3 — среди выбранных моделью 10% уходящих в 3 раза больше, чем в среднем."},
+   {"t":"Коллаборативная фильтрация","d":"Рекомендации на основе поведения пользователей: «тем, кто похож на вас, это понравилось» (user-based) или «товары, похожие на этот товар» (item-based)."},
    {"t":"Холодный старт (cold start)","d":"Проблема невозможности коллаборативной рекомендации из-за отсутствия истории о новом пользователе или товаре. Решение — рекомендация на основе содержимого, популярность."}
   ]
   </script></div>
@@ -717,18 +717,18 @@ code{color:var(--accent)}
   <script>
   (function(){
     var w=document.getElementById('m15-oqim'); if(!w) return;
-    var D={csv:['CSV Reader','abonentlar.csv'],db:['DB Query Reader','хранилище: fakt_abonent'],miss:['Missing Value','bo‘shlarni to‘ldirish'],colf:['Column Filter','ustunlarni tanlash'],norm:['Normalizer','z-score'],part:['Partitioning','70/30, stratif.'],
-      dtl:['Decision Tree Learner','qaror daraxti'],lrl:['Logistic Regression Learner','logistik regressiya'],km:['k-Means','klasterlash'],pred:['Predictor','bashorat'],score:['Scorer','aniqlik, matritsa'],roc:['ROC Curve','ROC-AUC'],bar:['Bar Chart','grafik']};
+    var D={csv:['CSV Reader','abonentlar.csv'],db:['DB Query Reader','хранилище: fakt_abonent'],miss:['Missing Value','заполнение пропусков'],colf:['Column Filter','отбор столбцов'],norm:['Normalizer','z-score'],part:['Partitioning','70/30, stratif.'],
+      dtl:['Decision Tree Learner','дерево решений'],lrl:['Logistic Regression Learner','logistik regressiya'],km:['k-Means','klasterlash'],pred:['Predictor','bashorat'],score:['Scorer','accuracy, матрица'],roc:['ROC Curve','ROC-AUC'],bar:['Bar Chart','grafik']};
     var F=[],ST=[];
     function render(){var h='';F.forEach(function(k,i){if(i)h+='<span class="m15-ar">→</span>';h+='<div class="m15-n '+(ST[i]||'')+'" data-i="'+i+'">'+D[k][0]+'<small>'+D[k][1]+'</small><i></i></div>';});
       w.querySelector('.m15-flow').innerHTML=h||'<span style="color:#8C836F;font:.85rem var(--f-mono)">Поток пуст — выберите узел в палитре</span>';
       w.querySelectorAll('.m15-n').forEach(function(el){el.addEventListener('click',function(){F.splice(+el.getAttribute('data-i'),1);ST=[];render();});});}
     function log(t){w.querySelector('.m15-log').textContent=t;}
     function run(){
-      if(!F.length){log('Oqim bo‘sh.');return;}
+      if(!F.length){log('Поток пуст.');return;}
       var s={data:false,clean:false,filt:false,norm:false,normBefore:false,part:false,model:null,pred:false},L=[],stop=false,warn=0;ST=[];
       F.forEach(function(k,i){if(stop){ST[i]='';return;}var nm=D[k][0],st='ok',msg='';
-        if(k==='csv'||k==='db'){if(s.data){st='wr';msg='второй узел чтения проигнорирован в этом потоке (для объединения нужен Joiner)';}else{s.data=true;msg=k==='csv'?'5 000 qator, 12 ustun o‘qildi; 3% bo‘sh qiymat bor':'SQL: fakt_abonent ⨝ dim_tarif — 5 000 строк, 12 столбцов';}}
+        if(k==='csv'||k==='db'){if(s.data){st='wr';msg='второй узел чтения проигнорирован в этом потоке (для объединения нужен Joiner)';}else{s.data=true;msg=k==='csv'?'Прочитано 5 000 строк, 12 столбцов; есть 3% пустых значений':'SQL: fakt_abonent ⨝ dim_tarif — 5 000 строк, 12 столбцов';}}
         else if(!s.data){st='er';msg='входной порт пуст — поток должен начинаться с узла чтения';stop=true;}
         else if(k==='miss'){s.clean=true;msg='150 пропусков заполнено (числа — медианой, категории — модой)';}
         else if(k==='colf'){s.filt=true;msg='12 → 8 столбцов: ID абонента и номер телефона удалены (персональные данные, бесполезный признак)';}
@@ -742,8 +742,8 @@ code{color:var(--accent)}
         else if(k==='pred'){if(!s.model){st='er';msg='порт модели пуст — сначала нужен узел Learner';stop=true;}else{s.pred=true;msg='для 1 500 абонентов тестовой части добавлены вероятность ухода и класс';}}
         else if(k==='score'||k==='roc'){if(!s.pred){st='er';msg='нет столбца прогноза — сначала нужен Predictor';stop=true;}
           else{var acc=(s.model==='dtl'?0.81:0.83)+(s.clean?0.03:-0.04)+(s.filt?0.01:0)+(s.model==='lrl'&&!s.norm?-0.02:0)+(s.normBefore?0.01:0),N=1500,P=300,rec=Math.max(0.1,Math.min(0.9,0.45+(acc-0.78)*3)),TP=Math.round(P*rec),cor=Math.round(N*acc),TN=Math.max(0,cor-TP),FN=P-TP,FP=Math.max(0,N-P-TN);
-            msg=k==='score'?('aniqlik = '+acc.toFixed(3)+'; matritsa: TP='+TP+' FN='+FN+' FP='+FP+' TN='+TN+'; recall = '+(TP/P).toFixed(2)+', precision = '+(TP/Math.max(1,TP+FP)).toFixed(2)):('ROC-AUC = '+Math.min(0.95,acc+0.04).toFixed(3));if(s.normBefore){st='wr';msg+=' — результат немного оптимистичен (утечка)';}}}
-        else if(k==='bar'){msg='grafik chizildi';}
+            msg=k==='score'?('accuracy = '+acc.toFixed(3)+'; matritsa: TP='+TP+' FN='+FN+' FP='+FP+' TN='+TN+'; recall = '+(TP/P).toFixed(2)+', precision = '+(TP/Math.max(1,TP+FP)).toFixed(2)):('ROC-AUC = '+Math.min(0.95,acc+0.04).toFixed(3));if(s.normBefore){st='wr';msg+=' — результат немного оптимистичен (утечка)';}}}
+        else if(k==='bar'){msg='график построен';}
         ST[i]=st;if(st==='wr')warn++;L.push((st==='ok'?'✓ ':st==='wr'?'! ':'✗ ')+nm+': '+msg);});
       render();var done=F.indexOf('score')>=0||F.indexOf('roc')>=0,err=ST.indexOf('er')>=0;
       L.push('');L.push(err?'Поток остановлен: исправьте ошибку в красном узле.':(done&&s.pred?(warn?'Поток выполнен, но есть  '+warn+' предупреждений — исправьте их и запустите снова.':'Отлично! Поток классификации оттока собран правильно: чтение → очистка → разбиение → обучение → прогноз → оценка.'):'Поток выполнен, но оценки (Scorer или ROC Curve) ещё нет — задание не завершено.'));
@@ -840,8 +840,8 @@ ORDER BY jami DESC;
 
   <div class="w-tf" data-title="Быстрая проверка: тема 15.1"><script type="application/json">
   [{"s":"В KNIME анализ можно построить как поток, соединяя узлы через порты, без написания кода.","a":true,"e":"Но при необходимости код можно добавить и через узлы Python или R."},
-   {"s":"Безопасно применять Normalizer до разделения данных на обучающую и тестовую части.","a":false,"e":"Normallash parametrlari test qismidan ham olinadi — bu ma’lumot sizishi; baholash optimistik chiqadi."},
-   {"s":"CALCULATE в DAX меняет контекст фильтра и пересчитывает меру.","a":true,"e":"Masalan, ALL(viloyat) viloyat filtrini olib tashlab, umumiy jamini beradi."},
+   {"s":"Безопасно применять Normalizer до разделения данных на обучающую и тестовую части.","a":false,"e":"Параметры нормализации берутся и из тестовой части — это утечка данных; оценка получается завышенной."},
+   {"s":"CALCULATE в DAX меняет контекст фильтра и пересчитывает меру.","a":true,"e":"Например, ALL(viloyat) снимает фильтр по области и даёт общий итог."},
    {"s":"AutoML автоматически правильно определяет бизнес-задачу и определение оттока.","a":false,"e":"Вопрос, целевой столбец и затраты — решения человека. AutoML автоматизирует только поиск при моделировании."}]
   </script></div>
 </section>
@@ -880,12 +880,12 @@ ORDER BY jami DESC;
   <div class="callout warn"><span class="ct">Закон и этика</span><p>В Узбекистане работа с персональными данными регулируется Законом «О персональных данных», принятым в 2019 году: основание для обработки (согласие), ограничение целью, меры защиты, требование хранить персональные данные граждан на серверах на территории страны. Для медицинских и финансовых данных требования ещё строже. В моделях <b>несправедливость (bias)</b> — например, систематический отказ в кредите представителям одного региона или пола — это не технический, а социальный риск; её измерение и снижение должны входить в план проекта.</p></div>
 
   <div class="w-quiz" data-title="Тема 15.2: выберите критерий"><script type="application/json">
-  [{"q":"Firibgar tranzaksiyalar ulushi 0.05%. Model hamma tranzaksiyani «toza» deydi. Uning aniqligi (accuracy) 99.95%. Bu model yaxshimi?","o":["Yo‘q — u birorta firibgarlikni topmaydi; recall, precision@k va yo‘qotish summasi muhim","Да, точность очень высокая","Да, если не считать ROC-AUC","Плоха, только если тестовая выборка маленькая"],"a":0,"e":"При несбалансированных классах accuracy обманчива."},
+  [{"q":"Доля мошеннических транзакций 0.05%. Модель называет все транзакции «чистыми». Её точность (accuracy) 99.95%. Хороша ли эта модель?","o":["Нет — она не находит ни одного мошенничества; важны recall, precision@k и сумма потерь","Да, точность очень высокая","Да, если не считать ROC-AUC","Плоха, только если тестовая выборка маленькая"],"a":0,"e":"При несбалансированных классах accuracy обманчива."},
    {"q":"В модели раннего выявления заболеваний какая ошибка обычно дороже?","o":["Пропустить больного, посчитав его здоровым (FN)","Отправить здорового на дополнительное обследование (FP)","Ikkalasi teng","Hech biri"],"a":0,"e":"Поэтому чувствительность в приоритете, а порог решения ставят ниже."},
    {"q":"Почему для банковской скоринговой карты часто выбирают логистическую регрессию?","o":["Результат легко объяснить регулятору и клиенту, он переводится в баллы","Она всегда даёт наивысшую точность","Она не требует подготовки данных","Она работает только с текстовыми данными"],"a":0,"e":"Объяснимость и устойчивость в финансах очень важны."}]
   </script></div>
   <div class="w-match" data-title="Отрасль и задача"><script type="application/json">
-  [["Telekom","прогнозирование оттока абонентов"],["Здравоохранение","оценка риска повторной госпитализации"],["Moliya","кредитный скоринг и выявление мошенничества"],["Savdo","анализ корзины и прогноз спроса"],["Sanoat","предиктивное обслуживание по датчикам"],["Davlat xizmatlari (my.gov.uz)","автоматическая маршрутизация обращений по темам"]]
+  [["Telekom","прогнозирование оттока абонентов"],["Здравоохранение","оценка риска повторной госпитализации"],["Moliya","кредитный скоринг и выявление мошенничества"],["Savdo","анализ корзины и прогноз спроса"],["Sanoat","предиктивное обслуживание по датчикам"],["Государственные услуги (my.gov.uz)","автоматическая маршрутизация обращений по темам"]]
   </script></div>
 </section>
 
@@ -936,7 +936,7 @@ ORDER BY jami DESC;
     function reset(){if(timer){clearInterval(timer);timer=null;q('[data-a=auto]').textContent='Авто (до 100 000)';}N=0;IN=0;H=[];bg();plot();['.m15-n','.m15-in'].forEach(function(s){q(s).textContent='0';});['.m15-pi','.m15-er','.m15-ci'].forEach(function(s){q(s).textContent='—';});}
     w.addEventListener('click',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-k'),a=e.target.getAttribute&&e.target.getAttribute('data-a');
       if(k)add(+k);if(a==='reset')reset();
-      if(a==='auto'){if(timer){clearInterval(timer);timer=null;e.target.textContent='Авто (до 100 000)';return;}e.target.textContent='To‘xtatish';timer=setInterval(function(){add(N<2000?50:(N<20000?500:2500));if(N>=100000){clearInterval(timer);timer=null;q('[data-a=auto]').textContent='Авто (до 100 000)';}},60);}});
+      if(a==='auto'){if(timer){clearInterval(timer);timer=null;e.target.textContent='Авто (до 100 000)';return;}e.target.textContent='Остановка';timer=setInterval(function(){add(N<2000?50:(N<20000?500:2500));if(N>=100000){clearInterval(timer);timer=null;q('[data-a=auto]').textContent='Авто (до 100 000)';}},60);}});
     reset();
   })();
   </script>
@@ -1107,8 +1107,8 @@ for foyd in ["Bekzod", "Dilnoza", "Nilufar"]:
   </div>
   <div class="w-tf" data-title="Верно или неверно?"><script type="application/json">
   [{"s":"Чтобы повысить точность оценки Монте-Карло в 10 раз, достаточно увеличить число выборок в 10 раз.","a":false,"e":"Ошибка пропорциональна 1/√N — нужно в 100 раз больше выборок."},
-   {"s":"Top-10% lift = 3 bo‘lsa, model tanlagan 10% abonent ichida ketuvchilar ulushi umumiy ulushdan 3 baravar yuqori.","a":true,"e":"Lift — понятная бизнесу мера способности модели «ранжировать»."},
-   {"s":"Item-based коллаборативная фильтрация может сразу рекомендовать только что добавленный товар, который ещё никто не оценил.","a":false,"e":"Bu — sovuq start muammosi; yangi mahsulotga kontentga asoslangan yoki gibrid usul kerak."},
+   {"s":"Если top-10% lift = 3, доля уходящих среди выбранных моделью 10% абонентов в 3 раза выше общей доли.","a":true,"e":"Lift — понятная бизнесу мера способности модели «ранжировать»."},
+   {"s":"Item-based коллаборативная фильтрация может сразу рекомендовать только что добавленный товар, который ещё никто не оценил.","a":false,"e":"Это проблема холодного старта; для нового товара нужен контентный или гибридный метод."},
    {"s":"Модель данных в Power BI часто строится в виде схемы «звезда».","a":true,"e":"Таблица фактов и таблицы измерений — меры DAX работают поверх этой модели."},
    {"s":"В здравоохранении достаточно выбирать модель только по accuracy.","a":false,"e":"Цена ошибок асимметрична: важны чувствительность, калибровка и объяснимость."}]
   </script></div>
@@ -1180,16 +1180,16 @@ else:
 <section class="sec" data-toc="Итоговый тест" data-sub="Контроль">
   <h2>Итоговый тест</h2>
   <div class="w-quiz" data-title="Итоговый тест по лекции 15"><script type="application/json">
-  [{"q":"Что означает зелёный «светофор» на узле KNIME?","o":["Узел успешно выполнен","Tugun sozlanmagan","В узле есть ошибка","Tugun o‘chirilgan"],"a":0,"e":"Красный — не настроен, жёлтый — настроен, зелёный — выполнен."},
-   {"q":"В визуальном потоке Normalizer стоит перед Partitioning. В чём главная проблема?","o":["Утечка данных: параметры нормализации «видели» и тестовую часть","Поток вообще не запускается","Точность модели обязательно упадёт","Никаких проблем нет"],"a":0,"e":"Baholash optimistik bo‘ladi; parametrlar faqat o‘qitish qismida o‘rganilishi kerak."},
+  [{"q":"Что означает зелёный «светофор» на узле KNIME?","o":["Узел успешно выполнен","Tugun sozlanmagan","В узле есть ошибка","Узел удалён"],"a":0,"e":"Красный — не настроен, жёлтый — настроен, зелёный — выполнен."},
+   {"q":"В визуальном потоке Normalizer стоит перед Partitioning. В чём главная проблема?","o":["Утечка данных: параметры нормализации «видели» и тестовую часть","Поток вообще не запускается","Точность модели обязательно упадёт","Никаких проблем нет"],"a":0,"e":"Оценка будет завышенной; параметры нужно определять только на обучающей части."},
    {"q":"Какой функцией DAX в Power BI записывается мера «тот же период прошлого года»?","o":["CALCULATE(..., SAMEPERIODLASTYEAR(dim_sana[sana]))","SUMX(..., RANKX())","FILTER(ALL())","DISTINCTCOUNT()"],"a":0,"e":"Функции time intelligence требуют таблицы измерения дат."},
    {"q":"Что AutoML не автоматизирует?","o":["Правильное определение бизнес-вопроса и целевого столбца","Algoritm tanlashni","Giperparametrlarni sozlashni","Ansambl tuzishni"],"a":0,"e":"Вопрос и определение — решение человека и бизнеса."},
    {"q":"Как стандартная ошибка оценки Монте-Карло зависит от N?","o":["1/√N ga proporsional","1/N ga proporsional","Не зависит от N","Пропорциональна log N"],"a":0,"e":"Чтобы повысить точность в 2 раза, нужно в 4 раза больше выборок."},
-   {"q":"Firibgarlik ulushi 0.1% bo‘lgan masalada qaysi mezon eng kam foydali?","o":["Accuracy","Recall","Precision@k","Yo‘qotilgan summa"],"a":0,"e":"Hammasini «toza» deyish 99.9% accuracy beradi."},
-   {"q":"Churn modelida top-10% lift = 2.5. Talqini?","o":["Model tanlagan 10% ichida ketuvchilar ulushi o‘rtachadan 2.5 baravar yuqori","Точность модели — 25%","Ketuvchilarning 25% i topildi","AUC = 2.5"],"a":0,"e":"Lift = доля в выбранной группе / общая доля."},
+   {"q":"В задаче с долей мошенничества 0.1% какой критерий наименее полезен?","o":["Accuracy","Recall","Precision@k","Сумма потерь"],"a":0,"e":"Если всё назвать «чистым», получится 99.9% accuracy."},
+   {"q":"Churn modelida top-10% lift = 2.5. Talqini?","o":["Среди выбранных моделью 10% доля уходящих в 2.5 раза выше средней","Точность модели — 25%","Найдено 25% уходящих","AUC = 2.5"],"a":0,"e":"Lift = доля в выбранной группе / общая доля."},
    {"q":"Как обычно вычисляется сходство товаров в item-based коллаборативной фильтрации?","o":["Косинусным сходством между векторами оценок пользователей","Разностью цен товаров","Длиной названий товаров","Tasodifiy"],"a":0,"e":"sim(i, j) = Σ r<sub>ui</sub> r<sub>uj</sub> / (‖r<sub>i</sub>‖ ‖r<sub>j</sub>‖)."},
-   {"q":"Как называется проблема рекомендаций для только что зарегистрированного пользователя?","o":["Холодный старт (cold start)","Overfitting","Konsept drifti","Zanjir effekti"],"a":0,"e":"Tarix yo‘q — kollaborativ usul ishlamaydi; mashhurlik yoki kontent usuli yordam beradi."},
-   {"q":"К чему обычно приводит снижение порога решения скрининговой модели в здравоохранении?","o":["Чувствительность (recall) растёт, precision может снизиться","Precision растёт, recall снижается","Растут оба","Ничего не изменится"],"a":0,"e":"Больше людей помечается как «рискованные» — меньше пропущенных больных."}]
+   {"q":"Как называется проблема рекомендаций для только что зарегистрированного пользователя?","o":["Холодный старт (cold start)","Overfitting","Konsept drifti","Эффект цепочки"],"a":0,"e":"Истории нет — коллаборативный метод не работает; поможет метод на основе популярности или контента."},
+   {"q":"К чему обычно приводит снижение порога решения скрининговой модели в здравоохранении?","o":["Чувствительность (recall) растёт, precision может снизиться","Precision растёт, recall снижается","Увеличиваются оба","Ничего не изменится"],"a":0,"e":"Больше людей помечается как «рискованные» — меньше пропущенных больных."}]
   </script></div>
 </section>
 
@@ -1218,7 +1218,7 @@ else:
     <li>Представьте результат в виде дашборда или отчёта; опишите ограничения прототипа, вопросы конфиденциальности и дальнейшие шаги.</li>
   </ol>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Мобильный оператор: хранилище абонентов + прототип оттока (top-decile lift).","Uzum Market: хранилище заказов + прототип item-based рекомендаций.","Korzinka: хранилище продаж + оптимизация заказа хлебобулочных изделий методом Монте-Карло.","Банк: хранилище транзакций по картам + прототип скоринга мошенничества (precision@k).","Поликлиника: хранилище посещений + модель риска повторного обращения (приоритет recall, с отделом конфиденциальности).","Университет: хранилище оценок студентов + модель риска отчисления и дашборд Power BI.","Makro: хранилище товарных запасов + оценка риска исчерпания запасов методом Монте-Карло.","hh.uz: vakansiyalar ombori + nomzodlarga vakansiya tavsiyasi (kontent + kollaborativ).","Ташкентское метро: хранилище пассажиропотока + прогноз загрузки станций и дашборд.","Горнодобывающее предприятие: хранилище датчиков оборудования + прототип предиктивного обслуживания на основе аномалий.","my.gov.uz: murojaatlar ombori + bajarilish muddatini Monte-Karlo bilan baholash.","Книжный магазин: хранилище продаж + правила «покупают вместе» и гибрид рекомендаций."]
+  ["Мобильный оператор: хранилище абонентов + прототип оттока (top-decile lift).","Uzum Market: хранилище заказов + прототип item-based рекомендаций.","Korzinka: хранилище продаж + оптимизация заказа хлебобулочных изделий методом Монте-Карло.","Банк: хранилище транзакций по картам + прототип скоринга мошенничества (precision@k).","Поликлиника: хранилище посещений + модель риска повторного обращения (приоритет recall, с отделом конфиденциальности).","Университет: хранилище оценок студентов + модель риска отчисления и дашборд Power BI.","Makro: хранилище товарных запасов + оценка риска исчерпания запасов методом Монте-Карло.","hh.uz: хранилище вакансий + рекомендация вакансий кандидатам (контентная + коллаборативная).","Ташкентское метро: хранилище пассажиропотока + прогноз загрузки станций и дашборд.","Горнодобывающее предприятие: хранилище датчиков оборудования + прототип предиктивного обслуживания на основе аномалий.","my.gov.uz: хранилище обращений + оценка сроков выполнения методом Монте-Карло.","Книжный магазин: хранилище продаж + правила «покупают вместе» и гибрид рекомендаций."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1563,7 +1563,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

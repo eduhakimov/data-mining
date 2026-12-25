@@ -651,14 +651,14 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="10 основных терминов"><script type="application/json">
   [
    {"t":"Очистка данных (data cleaning)","d":"Процесс выявления и исправления ошибочных, повторяющихся, противоречивых и неполных записей."},
-   {"t":"Anomaliya (outlier)","d":"Boshqa kuzatuvlardan keskin farq qiladigan qiymat. U xato ham (yosh = 218), haqiqiy noyob hodisa ham (firibgarlik) bo‘lishi mumkin."},
-   {"t":"Z-score","d":"z = (x − x̄) / s. Qiymat o‘rtachadan necha standart og‘ish uzoqda. Odatda |z| &gt; 3 — anomaliya."},
-   {"t":"IQR qoidasi","d":"IQR = Q3 − Q1. [Q1 − 1,5·IQR; Q3 + 1,5·IQR] oralig‘idan tashqaridagi qiymatlar — shubhali (Tukey qoidasi)."},
+   {"t":"Anomaliya (outlier)","d":"Значение, резко отличающееся от остальных наблюдений. Это может быть и ошибка (возраст = 218), и реальное редкое событие (мошенничество)."},
+   {"t":"Z-score","d":"z = (x − x̄) / s. На сколько стандартных отклонений значение удалено от среднего. Обычно |z| &gt; 3 — аномалия."},
+   {"t":"Правило IQR","d":"IQR = Q3 − Q1. Значения вне интервала [Q1 − 1,5·IQR; Q3 + 1,5·IQR] подозрительны (правило Тьюки)."},
    {"t":"Imputatsiya (imputation)","d":"Заполнение пустых (пропущенных) значений оценённым значением: среднее, медиана, мода, предыдущее значение, модель."},
-   {"t":"One-hot kodlash","d":"Kategoriyali belgining har bir qiymati uchun alohida 0/1 ustun yaratish: shahar=Andijon → [1,0,0]."},
-   {"t":"Min-max normalizatsiya","d":"x′ = (x − min) / (max − min) — qiymatlarni [0; 1] oralig‘iga keltiradi."},
-   {"t":"Стандартизация (z-score scaling)","d":"x′ = (x − x̄) / s — o‘rtachasi 0, standart og‘ishi 1 bo‘lgan shkala."},
-   {"t":"Diskretlash (binning)","d":"Разбиение непрерывного значения на интервалы: возраст → «18–24», «25–34»… По равной ширине или по равной частоте."},
+   {"t":"One-hot кодирование","d":"Создание отдельного столбца 0/1 для каждого значения категориального признака: город=Андижан → [1,0,0]."},
+   {"t":"Min-max normalizatsiya","d":"x′ = (x − min) / (max − min) — приводит значения к интервалу [0; 1]."},
+   {"t":"Стандартизация (z-score scaling)","d":"x′ = (x − x̄) / s — шкала со средним 0 и стандартным отклонением 1."},
+   {"t":"Дискретизация (binning)","d":"Разбиение непрерывного значения на интервалы: возраст → «18–24», «25–34»… По равной ширине или по равной частоте."},
    {"t":"Отбор признаков (feature selection)","d":"Оставить наиболее полезные для модели признаки и убрать ненужные и повторяющиеся: методы filter, wrapper, embedded."}
   ]
   </script></div>
@@ -673,7 +673,7 @@ code{color:var(--accent)}
     <tr><td>Полнота (completeness)</td><td>Есть ли пустые ячейки?</td><td>Нет телефона клиента</td><td><code>COUNT(*) − COUNT(tel)</code>, <code>df.isna().sum()</code></td></tr>
     <tr><td>Уникальность (uniqueness)</td><td>Есть ли повторяющиеся записи?</td><td>Один заказ дважды</td><td><code>GROUP BY … HAVING COUNT(*)&gt;1</code>, <code>df.duplicated()</code></td></tr>
     <tr><td>Допустимость (validity)</td><td>Находится ли значение в допустимом диапазоне?</td><td>Возраст = 218, сумма &lt; 0</td><td><code>WHERE yosh NOT BETWEEN 16 AND 80</code></td></tr>
-    <tr><td>Izchillik (consistency)</td><td>Одно и то же записано одинаково?</td><td>«Andijon» / «Andijan» / «Андижан»</td><td><code>SELECT DISTINCT shahar</code>, сравнение со справочником</td></tr>
+    <tr><td>Согласованность (consistency)</td><td>Одно и то же записано одинаково?</td><td>«Andijon» / «Andijan» / «Андижан»</td><td><code>SELECT DISTINCT shahar</code>, сравнение со справочником</td></tr>
     <tr><td>Точность (accuracy)</td><td>Соответствует ли действительности?</td><td>Адрес устарел, цена введена неверно</td><td>Сравнение с надёжным источником</td></tr>
     <tr><td>Актуальность (timeliness)</td><td>Данные свежие?</td><td>Курс трёхдневной давности</td><td><code>MAX(yangilangan_vaqt)</code></td></tr>
   </tbody></table></div>
@@ -776,13 +776,13 @@ ORDER BY toza;
       for(var t=0;t<=4;t++){var v=Math.round(mx*t/4);h+='<text x="'+X(v)+'" y="140" fill="'+tx+'" font-size="11" text-anchor="middle" font-family="JetBrains Mono, monospace">'+v+'</text>';}
       var jit=[0,-14,10,-6,14,-10,6,-18,18,-2];
       data.forEach(function(x,i){var bad=r.flag[i];
-        h+='<circle cx="'+X(x)+'" cy="'+(75+jit[i%10])+'" r="'+(bad?7:5)+'" fill="'+(bad?'#FB7185':acc)+'" fill-opacity="'+(bad?1:.8)+'"'+(bad?' stroke="#fff" stroke-width="1.5"':'')+'><title>'+x+' ming so‘m</title></circle>';});
-      h+='<text x="30" y="160" fill="'+tx+'" font-size="11" font-family="Work Sans, sans-serif">ming so‘m · yashil zona — «normal» oraliq</text>';
+        h+='<circle cx="'+X(x)+'" cy="'+(75+jit[i%10])+'" r="'+(bad?7:5)+'" fill="'+(bad?'#FB7185':acc)+'" fill-opacity="'+(bad?1:.8)+'"'+(bad?' stroke="#fff" stroke-width="1.5"':'')+'><title>'+x+' тыс. сум</title></circle>';});
+      h+='<text x="30" y="160" fill="'+tx+'" font-size="11" font-family="Work Sans, sans-serif">тыс. сум · зелёная зона — «нормальный» интервал</text>';
       svg.innerHTML=h;
       var nb=r.flag.filter(Boolean).length, bad=data.filter(function(_,i){return r.flag[i];});
       w.querySelector('.m04-c').textContent=r.c; w.querySelector('.m04-s').textContent=r.s;
       w.querySelector('.m04-b').textContent='['+f(r.lo)+'; '+f(r.hi)+']'; w.querySelector('.m04-n').textContent=nb+' ta';
-      var msg='Belgilangan: '+(bad.length?bad.join(', '):'yo‘q')+'.';
+      var msg='Отмечено: '+(bad.length?bad.join(', '):'нет')+'.';
       if(m==='z'&&data.indexOf(9000)>=0&&data.indexOf(560)>=0&&r.flag[data.indexOf(560)]===false) msg+=' <b>Эффект маскировки:</b> 9 000 так увеличило среднее и стандартное отклонение, что 560 теперь выглядит «нормальным»! Попробуйте перейти на IQR или MAD.';
       else if(m==='mad') msg+=' MAD считается по медиане — даже если добавить большую аномалию, пороги почти не меняются.';
       else if(m==='iqr') msg+=' IQR основан на квартилях — значения на краях не влияют. Классический коэффициент — 1,5.';
@@ -834,7 +834,7 @@ print("\n", df.to_string(index=False))
   [{"s":"Любую аномалию нужно сразу удалять.","a":false,"e":"Аномалия может быть реальным редким событием (мошенничество, VIP-клиент). Сначала пометьте, затем решайте по правилу предметной области."},
    {"s":"В методе z-score очень большая аномалия может «спрятать» другие аномалии.","a":true,"e":"Эффект маскировки: среднее и стандартное отклонение растут, пороги расширяются."},
    {"s":"Метод MAD более робастен, чем z-score, потому что основан на медиане.","a":true,"e":"Медиана и MAD почти нечувствительны к значениям на краях."},
-   {"s":"Объединение «Andijon» и «Andijan» — решение проблемы уникальности (uniqueness).","a":false,"e":"Это <b>согласованность</b> (consistency). Уникальность — это про повторяющиеся записи."}]
+   {"s":"Объединение «Andijon» и «Andijan» — решение проблемы уникальности (uniqueness).","a":false,"e":"Это <b>согласованность</b> (consistency). Уникальность — о повторяющихся записях."}]
   </script></div>
 </section>
 
@@ -921,7 +921,7 @@ print(df.to_string(index=False))
     </style>
     <h4 style="margin-top:0">:ik-olcham: Калькулятор нормализации</h4>
     <p style="margin-top:0;font-size:.9rem">Введите значения через запятую (например, месячный доход, тыс. сум). Добавьте одно очень большое значение и сравните столбцы min-max и robust.</p>
-    <textarea rows="2" aria-label="qiymatlar">3200, 4100, 2800, 5000, 3900, 4500, 3600</textarea>
+    <textarea rows="2" aria-label="значения">3200, 4100, 2800, 5000, 3900, 4500, 3600</textarea>
     <div class="table-wrap"><table><thead><tr><th>x</th><th>min-max</th><th>z-score</th><th>robust</th></tr></thead><tbody></tbody></table></div>
     <div class="m04-bars"></div>
   </div>
@@ -1195,16 +1195,16 @@ print("Anomaliyalar:", " ".join(f"{x:g}" for x in anom) if anom else "yo‘q")
 <section class="sec" data-toc="Итоговый тест" data-sub="Контроль">
   <h2>Итоговый тест</h2>
   <div class="w-quiz" data-title="Итоговый тест по лекции 4"><script type="application/json">
-  [{"q":"К какому показателю качества относится проблема записей «Andijon», «Andijan» и «Андижан»?","o":["Izchillik (consistency)","Yagonalik","To‘liqlik","Dolzarblik"],"a":0,"e":"Одно и то же записано по-разному — согласованность."},
+  [{"q":"К какому показателю качества относится проблема записей «Andijon», «Andijan» и «Андижан»?","o":["Согласованность (consistency)","Yagonalik","Полнота","Актуальность"],"a":0,"e":"Одно и то же записано по-разному — согласованность."},
    {"q":"В чём главная слабость метода z-score?","o":["Среднее и std портятся самими аномалиями (masking)","Работает только с категориальными данными","Требует медиану","Слишком дорогие вычисления"],"a":0,"e":"Большая аномалия увеличивает s и скрывает остальные."},
-   {"q":"Как вычисляется верхний порог в правиле IQR?","o":["Q3 + 1,5·IQR","Q1 + 1,5·IQR","x̄ + 3s","med + MAD"],"a":0,"e":"Tukey qoidasi."},
-   {"q":"Клиенты с большими долгами не указывают сумму долга. Какой это механизм?","o":["MNAR","MCAR","MAR","Bo‘shliq yo‘q"],"a":0,"e":"Пропуск зависит от самого значения — неслучайный."},
+   {"q":"Как вычисляется верхний порог в правиле IQR?","o":["Q3 + 1,5·IQR","Q1 + 1,5·IQR","x̄ + 3s","med + MAD"],"a":0,"e":"Правило Тьюки."},
+   {"q":"Клиенты с большими долгами не указывают сумму долга. Какой это механизм?","o":["MNAR","MCAR","MAR","Нет пропусков"],"a":0,"e":"Пропуск зависит от самого значения — неслучайный."},
    {"q":"Как правильно закодировать неупорядоченную категорию вроде «город» для линейной модели?","o":["One-hot","Ordinal","Label (0, 1, 2)","Min-max"],"a":0,"e":"Предотвращает ложный порядок."},
-   {"q":"В каком интервале лежит результат min-max нормализации (на обучающих данных)?","o":["[0; 1]","[−1; 1]","o‘rtacha 0, std 1","[0; 100]"],"a":0,"e":"(x − min)/(max − min)."},
-   {"q":"По каким данным нужно вычислять параметры нормализации?","o":["Только по обучающей части","Butun ma’lumotdan","Только по тестовой части","Отдельно для каждой части"],"a":0,"e":"Иначе — data leakage."},
+   {"q":"В каком интервале лежит результат min-max нормализации (на обучающих данных)?","o":["[0; 1]","[−1; 1]","среднее 0, std 1","[0; 100]"],"a":0,"e":"(x − min)/(max − min)."},
+   {"q":"По каким данным нужно вычислять параметры нормализации?","o":["Только по обучающей части","По всем данным","Только по тестовой части","Отдельно для каждой части"],"a":0,"e":"Иначе — data leakage."},
    {"q":"Какое преобразование применяют, чтобы сгладить скошенное вправо распределение сумм платежей?","o":["log(1 + x)","x²","1 − x","sign(x)"],"a":0,"e":"Log сжимает большие значения."},
    {"q":"Какой это подход — выбор набора признаков по оценке качества модели?","o":["Wrapper","Filter","Embedded","Binning"],"a":0,"e":"Например, RFE или прямой отбор."},
-   {"q":"Что делают с признаком с нулевой дисперсией (одинаковое значение у всех)?","o":["Удаляют — он не несёт никакой информации","Normalizatsiya qilinadi","One-hot qilinadi","Придают двойной вес"],"a":0,"e":"VarianceThreshold его отбрасывает."}]
+   {"q":"Что делают с признаком с нулевой дисперсией (одинаковое значение у всех)?","o":["Удаляют — он не несёт никакой информации","Нормализуется","Кодируется one-hot","Придают двойной вес"],"a":0,"e":"VarianceThreshold его отбрасывает."}]
   </script></div>
 </section>
 
@@ -1234,7 +1234,7 @@ print("Anomaliyalar:", " ".join(f"{x:g}" for x in anom) if anom else "yo‘q")
     <li>Заполните пропуски, закодируйте категории, примените два вида нормализации и объясните разницу.</li>
   </ol>
   <div class="w-variant" data-title="Индивидуальное задание: набор данных"><script type="application/json">
-  ["Заказы Uzum Market: город, категория, сумма, дни доставки.","Платежи по карте Humo: время, категория MCC, сумма, город.","Рейтинг студентов: группа, посещаемость, баллы за промежуточный и итоговый контроль.","hh.uz vakansiyalari: lavozim, shahar, maosh (dan–gacha), tajriba talabi.","Чеки Korzinka: филиал, товар, количество, цена, скидка.","Метро Ташкента: станция, час, число пассажиров, состояние датчика.","Объявления о недвижимости (OLX): район, площадь, число комнат, цена.","my.gov.uz murojaatlari: xizmat turi, viloyat, ko‘rib chiqish muddati, holat.","Датчики погоды: температура, влажность, давление, время.","Абоненты мобильного оператора: тариф, месячный трафик, минуты звонков.","Приёмы в больнице: возраст, пол, отделение, время ожидания (анонимно).","Поездки на такси: расстояние, продолжительность, цена, оценка."]
+  ["Заказы Uzum Market: город, категория, сумма, дни доставки.","Платежи по карте Humo: время, категория MCC, сумма, город.","Рейтинг студентов: группа, посещаемость, баллы за промежуточный и итоговый контроль.","Вакансии hh.uz: должность, город, зарплата (от–до), требуемый опыт.","Чеки Korzinka: филиал, товар, количество, цена, скидка.","Метро Ташкента: станция, час, число пассажиров, состояние датчика.","Объявления о недвижимости (OLX): район, площадь, число комнат, цена.","Обращения на my.gov.uz: тип услуги, область, срок рассмотрения, статус.","Датчики погоды: температура, влажность, давление, время.","Абоненты мобильного оператора: тариф, месячный трафик, минуты звонков.","Приёмы в больнице: возраст, пол, отделение, время ожидания (анонимно).","Поездки на такси: расстояние, продолжительность, цена, оценка."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1578,7 +1578,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

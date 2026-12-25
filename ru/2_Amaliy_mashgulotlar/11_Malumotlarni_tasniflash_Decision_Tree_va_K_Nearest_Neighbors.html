@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"Tasniflash (classification)","d":"Введение объекта в один из предварительно определенных классов: утверждение/отклонение, обоснование/простое."},
-   {"t":"Entropiya","d":"Sinflar aralashganlik o‘lchovi: H = −Σ pᵢ·log₂pᵢ. Toza tugunda 0, ikki sinf teng bo‘lsa 1."},
-   {"t":"Gini indeksi","d":"G = 1 − Σ pᵢ². Tasodifan tanlangan ikki obyekt turli sinfda bo‘lish ehtimoli. CART algoritmi ishlatadi."},
-   {"t":"Прирост информации (Information Gain)","d":"IG(A) = H(S) − Σ (|Sᵥ|/|S|)·H(Sᵥ): A atributi bo‘yicha bo‘lgandan keyin entropiya qanchaga kamaydi. ID3 eng katta IG ni tanlaydi."},
-   {"t":"Barg (leaf)","d":"Последний узел дерева представляет собой предсказанный класс (обычно большинство)."},
-   {"t":"Kesish (pruning)","d":"Ограничение дерева глубиной, минимальными образцами на листьях или штрафом сложности (ccp_alpha) противопоставление перенастройке."},
-   {"t":"K-NN","d":"Найдя наиболее близкие к новому объекту учебные примеры, он дает класс большинством голосов. Глухой (ленивый) ученик."},
-   {"t":"Vaznli ovoz","d":"K-NN da yaqinroq qo‘shni ko‘proq vazn oladi: odatda wᵢ = 1/dᵢ. sklearn’da weights='distance'."}
+   {"t":"Tasniflash (classification)","d":"Отнесение объекта к одному из заранее известных классов: «одобрить/отклонить», «мошенничество/обычная». Вид обучения с учителем (supervised)."},
+   {"t":"Entropiya","d":"Мера смешанности классов: H = −Σ pᵢ·log₂pᵢ. В чистом узле 0, при равенстве двух классов 1."},
+   {"t":"Gini indeksi","d":"G = 1 − Σ pᵢ². Вероятность того, что два случайно выбранных объекта окажутся из разных классов. Используется алгоритмом CART."},
+   {"t":"Прирост информации (Information Gain)","d":"IG(A) = H(S) − Σ (|Sᵥ|/|S|)·H(Sᵥ): насколько уменьшается энтропия после разбиения по атрибуту A. ID3 выбирает наибольший IG."},
+   {"t":"Barg (leaf)","d":"Конечный узел дерева — в нём стоит предсказываемый класс (обычно класс большинства)."},
+   {"t":"Обрезка (pruning)","d":"Ограничение дерева по глубине, минимуму примеров в листе или штрафу за сложность (ccp_alpha) — против переобучения (overfitting)."},
+   {"t":"K-NN","d":"Находит k обучающих примеров, ближайших к новому объекту, и присваивает класс по большинству их голосов. «Ленивый» (lazy) ученик."},
+   {"t":"Взвешенное голосование","d":"В K-NN более близкий сосед получает больший вес: обычно wᵢ = 1/dᵢ. В sklearn — weights='distance'."}
   ]
   </script></div>
 </section>
@@ -679,10 +679,10 @@ code{color:var(--accent)}
     <div class="card"><h4 style="margin-top:0">Пример K-NN</h4><p>Новая транзакция: 3 ближайших соседа — «обычная», «мошенническая», «обычная». При k = 3 результат — <b>обычная</b> (2:1). При k = 1 решает только самый близкий сосед — очень чувствительно к шуму. Если k очень большое — везде побеждает класс большинства.</p></div>
   </div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
-  [{"s":"У узла, имеющего только один класс, энтропия равна 0.","a":true,"e":"p = 1 uchun −1·log₂1 = 0. Bu toza barg."},
-   {"s":"Индекс Джини может достигать 1 в двухклассной задаче.","a":false,"e":"Ikki sinfda maksimal Gini = 1 − 0.5² − 0.5² = 0.5."},
-   {"s":"На стадии обучения К-НН почти ничего не значит.","a":true,"e":"U faqat o‘quv to‘plamini saqlaydi; hisob bashorat paytida bo‘ladi."},
-   {"s":"Атрибуты должны быть нормализованы для дерева решений.","a":false,"e":"Дерево разделяет каждый атрибут отдельными границами масштабирование не влияет, но для K-NN требуется нормализация."}]
+  [{"s":"В узле только с одним классом энтропия равна 0.","a":true,"e":"Для p = 1: −1·log₂1 = 0. Это чистый лист."},
+   {"s":"В задаче с двумя классами индекс Gini может достигать 1.","a":false,"e":"Ikki sinfda maksimal Gini = 1 − 0.5² − 0.5² = 0.5."},
+   {"s":"K-NN на этапе обучения почти ничего не вычисляет.","a":true,"e":"Он лишь хранит обучающую выборку; вычисления происходят при предсказании."},
+   {"s":"Для дерева решений атрибуты обязательно нужно нормализовать.","a":false,"e":"Дерево разбивает каждый атрибут по отдельным порогам — масштаб не влияет. А для K-NN нормализация обязательна."}]
   </script></div>
 </section>
 
@@ -731,9 +731,9 @@ code{color:var(--accent)}
     function stats(nd,acc){ if(nd.attr===null){ acc.leaves++; var m=maj(nd.rows); nd.rows.forEach(function(r){ if(r[4]===m) acc.ok++; }); acc.depth=Math.max(acc.depth,nd.used.length); } else nd.kids.forEach(function(k){stats(k,acc);}); return acc; }
     function render(nd){
       var h=nd.rows.filter(function(r){return r[4]==='ha';}).length, y=nd.rows.length-h;
-      var s='<div class="a11-node"><div class="a11-h">'+(nd.lab?'<b>'+nd.lab.replace('yoq','нет').replace('orta','средняя')+'</b> · ':'<b>Ildiz</b> · ')+nd.rows.length+' ariza (ha: '+h+', yo‘q: '+y+') · '+(crit==='ent'?'H':'Gini')+' = '+imp(nd.rows).toFixed(3)+'</div>';
-      if(nd.attr!==null){ s+='<div class="a11-h" style="color:var(--accent-2)">savol: '+A[nd.attr]+'?</div><div class="a11-kids">'+nd.kids.map(render).join('')+'</div>'; }
-      else if(pure(nd)||nd.used.length===A.length){ var m=maj(nd.rows); s+='<div class="a11-leaf '+m+'">Barg → '+(m==='ha'?'tasdiqlash':'rad etish')+(pure(nd)?'':' (ko‘pchilik ovozi)')+'</div>'; }
+      var s='<div class="a11-node"><div class="a11-h">'+(nd.lab?'<b>'+nd.lab.replace('yoq','нет').replace('orta','средняя')+'</b> · ':'<b>Корень</b> · ')+nd.rows.length+' заявок (да: '+h+', нет: '+y+') · '+(crit==='ent'?'H':'Gini')+' = '+imp(nd.rows).toFixed(3)+'</div>';
+      if(nd.attr!==null){ s+='<div class="a11-h" style="color:var(--accent-2)">вопрос: '+A[nd.attr]+'?</div><div class="a11-kids">'+nd.kids.map(render).join('')+'</div>'; }
+      else if(pure(nd)||nd.used.length===A.length){ var m=maj(nd.rows); s+='<div class="a11-leaf '+m+'">Barg → '+(m==='ha'?'tasdiqlash':'отклонить')+(pure(nd)?'':' (голоса большинства)')+'</div>'; }
       else { var gs=A.map(function(_,a){return nd.used.indexOf(a)<0?gain(nd.rows,a):null;}), mx=Math.max.apply(null,gs.filter(function(x){return x!==null;}));
         s+='<div class="a11-c">'+A.map(function(n,a){ if(gs[a]===null) return ''; return '<button class="btn sm'+(Math.abs(gs[a]-mx)<1e-12?' best':'')+'" type="button" data-id="'+nd.id+'" data-a="'+a+'">'+n+': '+(crit==='ent'?'IG':'ΔGini')+' '+gs[a].toFixed(3)+'</button>'; }).join('')+'</div>'; }
       return s+'</div>';
@@ -742,7 +742,7 @@ code{color:var(--accent)}
     function draw(){ reg=[]; ids(root); box.innerHTML=render(root);
       box.querySelectorAll('button[data-id]').forEach(function(b){ b.addEventListener('click',function(){ doSplit(reg[+b.dataset.id], +b.dataset.a); draw(); }); });
       var st=stats(root,{leaves:0,ok:0,depth:0});
-      w.querySelector('.a11-sum').innerHTML='Barglar: '+st.leaves+' · chuqurlik: '+st.depth+' · точность в учебном наборе: '+st.ok+'/14 = '+(st.ok/14).toFixed(2)+(st.leaves===5&&st.ok===14?' · То же самое, что и ID3, наименьшее дерево!':'');
+      w.querySelector('.a11-sum').innerHTML='Листьев: '+st.leaves+' · глубина: '+st.depth+' · точность на обучающей выборке: '+st.ok+'/14 = '+(st.ok/14).toFixed(2)+(st.leaves===5&&st.ok===14?' · как у ID3, самое компактное дерево!':'');
     }
     w.querySelectorAll('[data-k]').forEach(function(b){ b.addEventListener('click',function(){ crit=b.dataset.k; w.querySelectorAll('[data-k]').forEach(function(x){x.classList.toggle('primary',x===b);}); draw(); }); });
     w.querySelector('.a11-auto').addEventListener('click',function(){ auto(root); draw(); });
@@ -844,7 +844,7 @@ print(dict(zip(X.columns, m.feature_importances_.round(2))))
       if(q){ var r2=cls(q[0],q[1],k,cw.checked); cx.strokeStyle='rgba(79,209,197,.7)'; cx.lineWidth=1.5;
         r2.nb.forEach(function(t){ var p=P[t[2]]; cx.beginPath(); cx.moveTo(q[0]*W,(1-q[1])*H); cx.lineTo(p[0]*W,(1-p[1])*H); cx.stroke(); });
         var rad=r2.nb[r2.nb.length-1][0]; cx.setLineDash([5,4]); cx.beginPath(); cx.ellipse(q[0]*W,(1-q[1])*H,rad*W,rad*H,0,0,7); cx.stroke(); cx.setLineDash([]);
-        w.querySelector('.a11-res').textContent='Qo‘shnilar ovozi: oddiy = '+r2.v[0].toFixed(cw.checked?2:0)+', firibgar = '+r2.v[1].toFixed(cw.checked?2:0)+' → bashorat: '+(r2.c?'FIRIBGARLIK GUMONI':'oddiy tranzaksiya')+(k%2===0&&!cw.checked&&r2.v[0]===r2.v[1]?' (durang! juft k da shunday bo‘lishi mumkin)':''); }
+        w.querySelector('.a11-res').textContent='Голоса соседей: обычные = '+r2.v[0].toFixed(cw.checked?2:0)+', firibgar = '+r2.v[1].toFixed(cw.checked?2:0)+' → bashorat: '+(r2.c?'FIRIBGARLIK GUMONI':'обычная транзакция')+(k%2===0&&!cw.checked&&r2.v[0]===r2.v[1]?' (ничья! так бывает при чётном k)':''); }
       P.forEach(function(p){ cx.fillStyle=p[2]?'#FB7185':'#F5B83D'; cx.beginPath(); cx.arc(p[0]*W,(1-p[1])*H,4.5,0,7); cx.fill(); });
       if(q){ cx.fillStyle='#4FD1C5'; cx.beginPath(); cx.moveTo(q[0]*W,(1-q[1])*H-9); cx.lineTo(q[0]*W+8,(1-q[1])*H+6); cx.lineTo(q[0]*W-8,(1-q[1])*H+6); cx.fill(); }
       cx.fillStyle='#8C836F'; cx.font='12px JetBrains Mono, monospace'; cx.fillText('summa →',W-80,H-8); cx.fillText('↑ tungi vaqt',6,14);
@@ -883,10 +883,10 @@ for k in (1, 3, 5, 7):
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
-  [{"t":"Toza tugun","task":"<p>Энтропия и гини?</p>","predict":{"q":"Qiymatlar?","o":["H = 0, Gini = 0","H = 1, Gini = 0.5","H = 0.5, Gini = 0","H = 0, Gini = 1"],"a":0},"result":"<b>H = 0, Gini = 0</b>","why":"Bitta sinf: p = 1. −1·log₂1 = 0 va 1 − 1² = 0.","more":"Bunday tugun — barg; uni boshqa bo‘lishga hojat yo‘q."},
-   {"t":"Риск столбца ID","task":"<p>В таблице добавлен столбец заявка_номер (разный в каждой строке).</p>","predict":{"q":"Какой атрибут ID3 является корнем?","o":["номер заявления ИГ максимум","daromad","ish","Hech birini"],"a":0},"result":"<b>ariza_raqami</b>: IG = 0.940 (maksimal)","why":"Чистая группа, где каждое значение - один ряд остаточная энтропия 0.","more":"Shuning uchun C4.5 gain ratio ishlatadi, amaliyotda esa ID ustunlari belgilardan olib tashlanadi."},
-   {"t":"k = n","task":"<p>O‘quv to‘plamida 14 ta misol (9 ha, 5 yo‘q). K-NN da k = 14 (ovoz vaznsiz).</p>","predict":{"q":"Результат для любых новых заявок?","o":["Всегда ha","Всегда нет","Qo‘shniga bog‘liq","Ошибка"],"a":0},"result":"Всегда <b>ха</b>","why":"Все примеры проголосуют: 9 &gt; 5. Модель становится классификатором большинства, предсказывающим класс.","more":"Это недостижение ."},
-   {"t":"Масштаб и К-НN","task":"<p>Знаки: возраст (1860) и ежемесячный доход (2 000 000 30 000 000 сумов).</p>","predict":{"q":"Что на самом деле определяет соседей?","o":["Faqat daromad","Faqat yosh","Ikkalasi teng","Hech biri"],"a":0},"result":"Почти только <b>доходы</b>","why":"40-летняя разница в возрасте почти не заметна на фоне разницы в миллионах долларов в доходах.","more":"StandardScaler или MinMaxScaler Обязательный шаг перед K-NN."}]
+  [{"t":"Чистый узел","task":"<p>В узле 6 заявок, все «да». Энтропия и Gini?</p>","predict":{"q":"Значения?","o":["H = 0, Gini = 0","H = 1, Gini = 0.5","H = 0.5, Gini = 0","H = 0, Gini = 1"],"a":0},"result":"<b>H = 0, Gini = 0</b>","why":"Один класс: p = 1. −1·log₂1 = 0 и 1 − 1² = 0.","more":"Такой узел — лист; дальше делить его незачем."},
+   {"t":"Опасность столбца ID","task":"<p>В таблицу добавили столбец «ariza_raqami» (разный в каждой строке).</p>","predict":{"q":"Какой атрибут ID3 поставит в корень?","o":["ariza_raqami — IG максимален","daromad","ish","Ни то ни другое"],"a":0},"result":"<b>ariza_raqami</b>: IG = 0.940 (maksimal)","why":"Каждое значение — чистая группа из одной строки: остаточная энтропия 0. Но такое дерево совершенно непригодно для новых заявок.","more":"Поэтому C4.5 использует gain ratio, а на практике столбцы ID убирают из признаков."},
+   {"t":"k = n","task":"<p>В обучающей выборке 14 примеров (9 да, 5 нет). K-NN с k = 14 (голосование без весов).</p>","predict":{"q":"Какой будет результат для любой новой заявки?","o":["Всегда «да»","Всегда «нет»","Зависит от соседа","Ошибка"],"a":0},"result":"Всегда <b>«да»</b>","why":"Голосуют все примеры: 9 &gt; 5. Модель превращается в «глупый» классификатор, предсказывающий класс большинства.","more":"Это чрезмерное сглаживание (underfitting)."},
+   {"t":"Масштаб и K-NN","task":"<p>Признаки: возраст (18–60) и месячный доход (2 000 000 – 30 000 000 сум). Евклидово без нормализации.</p>","predict":{"q":"Что на деле определяет соседей?","o":["Только доход","Только возраст","Ikkalasi teng","Hech biri"],"a":0},"result":"Почти только <b>доход</b>","why":"Разница в возрасте в 40 лет почти незаметна рядом с разницей дохода в миллионы сумов.","more":"StandardScaler или MinMaxScaler — обязательный шаг перед K-NN."}]
   </script></div>
 </section>
 
@@ -1200,11 +1200,11 @@ print("Qaror:", T)
 <section class="sec" data-toc="Закрепление" data-sub="Упражнения">
   <h2>Закрепление</h2>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"Энтропия узла с двумя равными классами (8 и 8)?","o":["1","0","0.5","2"],"a":0,"e":"−0.5·log₂0.5 · 2 = 1 bit."},
-   {"q":"Какой атрибут ID3 добавляет к корню?","o":["Максимальный приток информации","Максимальные значения","Максимальная глубина","Ro‘yxatda birinchi"],"a":0,"e":"Энтропия уменьшается после деления наиболее часто."},
-   {"q":"Что такое подразделения DecisionTreeClassifier (CART) sklearn?","o":["Всегда двоичная","Отдельная ветвь для каждой категории","Только по энтропии","Faqat ildizda"],"a":0,"e":"CART делит каждый узел на два с вопросом в виде x ≤ t."},
-   {"q":"К чему обычно приводит увеличение k-Nn в k?","o":["Граница смещается, скорость увеличивается.","Model murakkablashadi","Не требуется нормализация","Bashorat tezlashadi"],"a":0,"e":"Многососедские голоса уменьшают влияние местного шума, но тонкие структуры исчезают."},
-   {"q":"В каком состоянии К-НН особенно медленно работает?","o":["Если набор данных слишком большой и имеет много параметров","k = 1 bo‘lsa","Если есть два класса","Если данные нормализованы"],"a":0,"e":"Har bir bashoratda barcha misollargacha masofa hisoblanadi; KD-daraxt yoki ANN indekslari yordam beradi."}]
+  [{"q":"Энтропия узла, где два класса равны (8 и 8)?","o":["1","0","0.5","2"],"a":0,"e":"−0.5·log₂0.5 · 2 = 1 bit."},
+   {"q":"Какой атрибут ID3 ставит в корень?","o":["С наибольшим приростом информации","С наибольшим числом значений","С наибольшим значением Gini","Первый в списке"],"a":0,"e":"Атрибут, после разбиения по которому энтропия уменьшается больше всего."},
+   {"q":"Какие разбиения делает sklearn DecisionTreeClassifier (CART)?","o":["Всегда бинарные","Отдельная ветвь для каждой категории","Только по энтропии","Только в корне"],"a":0,"e":"CART делит каждый узел надвое вопросом вида «x ≤ t»."},
+   {"q":"К чему обычно приводит увеличение k в K-NN?","o":["Граница сглаживается, bias растёт","Модель усложняется","Нормализация становится не нужна","Предсказание ускоряется"],"a":0,"e":"Голосует много соседей — влияние локального шума уменьшается, но тонкие структуры теряются."},
+   {"q":"В каком случае K-NN работает особенно медленно?","o":["Когда обучающая выборка очень велика и измерений много","Когда k = 1","Когда классов два","Когда данные нормализованы"],"a":0,"e":"При каждом предсказании вычисляется расстояние до всех примеров; помогают KD-дерево или ANN-индексы."}]
   </script></div>
 </section>
 
@@ -1226,18 +1226,18 @@ print("Qaror:", T)
   <h2>Самостоятельная работа</h2>
   <p>Тема самостоятельной работы из программы дисциплины: <b>«Методы классификации в data mining: составление программ с использованием методов Decision Tree и Naive Bayes.»</b> (5 часов). Согласно своему варианту составьте таблицу из 40–100 строк (или возьмите из открытого набора); (1) постройте Decision Tree (собственный ID3 и sklearn) и нарисуйте дерево; (2) самостоятельно напишите классификатор Naive Bayes (для категориальных признаков — частоты со сглаживанием Лапласа) и сравните с <code>sklearn.naive_bayes.CategoricalNB</code> или <code>GaussianNB</code>; (3) для сравнения добавьте и K-NN; (4) приведите точность всех трёх моделей в одной таблице и объясните различия.</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Узум Насия: подтверждение заявления о срочной выплате (доход, стаж, долг, возраст).",
-   "Оплата: является ли транзакция мошеннической (изменение суммы, времени, устройства, местоположения).",
-   "Студент: рекомендация на стипендию (продолжение, средний балл, активность).",
-   "hh.uz: nomzod suhbatga chaqiriladimi (tajriba, ma’lumot, ko‘nikmalar soni).",
-   "Телеком: переход абонента к другому оператору чурн (тариф, жалобы, стаж).",
-   "Лечение (искусственное): риск сахарного диабета (возраст, ИМТ, артериальное давление, глюкоза).",
-   "Корзинка: получает ли клиент карту лояльности (количество посещений, средний чек).",
-   "my.gov.uz: murojaat qaysi bo‘limga yo‘naltiriladi (kalit so‘zlar, viloyat, tur).",
-   "Яндекс Go: отменяется ли заказ (время ожидания, цена, тариф, час).",
-   "Сельское хозяйство: высокая/низкая урожайность хлопка (орошение, удобрения, температура).",
-   "Электронная почта: спам или неспам (количество слов, ссылок, доля заглавных букв).",
-   "Автомобиль: технический осмотр (возраст, пробег, время с момента последнего ремонта)."]
+  ["Uzum Nasiya: одобрение заявки на рассрочку (доход, стаж, долг, возраст).",
+   "Payme: мошенническая ли транзакция (сумма, час, устройство, смена местоположения).",
+   "Студент: рекомендация на стипендию (посещаемость, средний балл, активность).",
+   "hh.uz: пригласят ли кандидата на собеседование (опыт, образование, число навыков).",
+   "Телеком: уйдёт ли абонент к другому оператору — churn (тариф, жалобы, стаж).",
+   "Медицина (синтетические данные): риск сахарного диабета (возраст, ИМТ, давление, глюкоза).",
+   "Korzinka: оформит ли клиент карту лояльности (число визитов, средний чек).",
+   "my.gov.uz: в какой отдел направить обращение (ключевые слова, область, тип).",
+   "Yandex Go: отменят ли заказ (время ожидания, цена, тариф, час).",
+   "Сельское хозяйство: высокая/низкая урожайность хлопка (полив, удобрения, температура).",
+   "Email: спам или не спам (число слов, ссылки, доля заглавных букв).",
+   "Автомобиль: пройдёт ли техосмотр (возраст, пробег, время с последнего ремонта)."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1580,7 +1580,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

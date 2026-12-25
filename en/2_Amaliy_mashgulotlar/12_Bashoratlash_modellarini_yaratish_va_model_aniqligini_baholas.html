@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"MAE / RMSE","d":"Regressiya xatolari: MAE = Σ|y − ŷ|/n (o‘rtacha mutlaq xato), RMSE = √(Σ(y − ŷ)²/n) — katta xatolarni qattiqroq jazolaydi."},
-   {"t":"R² (determinatsiya koeffitsienti)","d":"R² = 1 − Σ(y − ŷ)² / Σ(y − ȳ)². Model dispersiyaning qancha qismini tushuntiradi. 1 — ideal, 0 — o‘rtacha qiymat darajasida, manfiy — undan ham yomon."},
-   {"t":"Chalkashlik matritsasi","d":"TP, FP, FN, TN is a table of true/false positive and negative predictions from which all classification metrics are derived."},
-   {"t":"Precision / Recall","d":"Precision = TP/(TP+FP): «firibgar» deganlarimizdan qanchasi rost. Recall = TP/(TP+FN): haqiqiy firibgarlarning qanchasini topdik."},
-   {"t":"F1","d":"The harmonic mean of precision and recall is 2PR/(P+R)."},
-   {"t":"ROC-AUC","d":"ROC curve for all boundaries (FPR, TPR). AUC area under it: probability that the value of a random positive sample is greater than the value of a random negative."},
-   {"t":"Kross-validatsiya (k-fold)","d":"Ma’lumot k qismga bo‘linadi; har qism navbat bilan test, qolganlari o‘quv. k ta natijaning o‘rtachasi — barqarorroq baho."},
-   {"t":"Overfitting / underfitting","d":"Overfitting is a small error in the study, and underfitting is large in both (the model is very simple)."}
+   {"t":"MAE / RMSE","d":"Regression errors: MAE = Σ|y − ŷ|/n (mean absolute error), RMSE = √(Σ(y − ŷ)²/n) — punishes large errors more heavily."},
+   {"t":"R² (determinatsiya koeffitsienti)","d":"R² = 1 − Σ(y − ŷ)² / Σ(y − ȳ)². How much of the variance the model explains. 1 is ideal, 0 is at the level of the mean value, negative is even worse."},
+   {"t":"Confusion matrix","d":"TP, FP, FN, TN — a table of true/false positive and negative predictions. All classification metrics are derived from it."},
+   {"t":"Precision / Recall","d":"Precision = TP/(TP+FP): how many of those we called “fraud” really are. Recall = TP/(TP+FN): how many of the real fraudsters we found."},
+   {"t":"F1","d":"The harmonic mean of precision and recall: 2PR/(P+R). If either of them is low, F1 is low too."},
+   {"t":"ROC-AUC","d":"ROC is the (FPR, TPR) curve over all thresholds. AUC is the area under it: the probability that a random positive sample gets a higher score than a random negative one."},
+   {"t":"Cross-validation (k-fold)","d":"The data is split into k parts; each part in turn is the test set and the rest are training. The average of the k results is a more stable estimate."},
+   {"t":"Overfitting / underfitting","d":"Overfitting: the error is small on training and large on test (the model memorized). Underfitting: it is large on both (the model is too simple)."}
   ]
   </script></div>
 </section>
@@ -683,10 +683,10 @@ code{color:var(--accent)}
     <div><span class="e">:ik-yurak:</span><b>Medical screening</b>Do not miss a sick patient → high recall, then a confirmatory test.</div>
   </div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"R² can be negative.","a":true,"e":"If the model is worse than predicting the mean (usually in a test set)."},
-   {"s":"Chegarani 0.5 dan 0.3 ga tushirsak, recall odatda oshadi.","a":true,"e":"More object is denoted match: FN decreases, FP increases (precision may drop)."},
-   {"s":"AUC = 0.5 — ideal tasniflagich.","a":false,"e":"0.5 — tasodifiy tanga darajasi, 1.0 — ideal."},
-   {"s":"Raising the polynomial level generally reduces learning error.","a":true,"e":"The higher parameter is the curve closer to reading points, and the test error increases after a certain level."}]
+  [{"s":"R² can be negative.","a":true,"e":"If the model is even worse than predicting the mean value (usually on the test set)."},
+   {"s":"If we lower the threshold from 0.5 to 0.3, recall usually rises.","a":true,"e":"More objects are labeled “positive”: FN decreases and FP increases (precision may fall)."},
+   {"s":"AUC = 0.5 — ideal tasniflagich.","a":false,"e":"0.5 is the level of a coin toss, 1.0 is ideal."},
+   {"s":"Raising the polynomial degree usually reduces the training error.","a":true,"e":"More parameters give a curve closer to the training points. The test error, however, grows beyond a certain degree."}]
   </script></div>
 </section>
 
@@ -890,10 +890,10 @@ print("Tanlangan daraja:", best, "| test RMSE:", round(mean_squared_error(yte, m
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"Muvozanatsiz sinflar","task":"<p>The model says that 10 out of every 1,000 transactions are fraudulent.</p>","predict":{"q":"accuracy and recall?","o":["0.99 va 0","0.01 va 1","0.99 va 0.99","0.5 va 0.5"],"a":0},"result":"accuracy = <b>0.99</b>, recall = <b>0</b>","why":"The 990 TNs are correct, but none of the 10 fraudsters have been found.","more":"Look at precision/recall, F1, PR-AUC or ROC-AUC and compare to baseline."},
-   {"t":"RMSE and MAE","task":"<p>Xatolar: 1, 1, 1, 1, 6.</p>","predict":{"q":"MAE and RMSE?","o":["MAE = 2, RMSE ≈ 2.83","MAE = 2, RMSE = 2","MAE ≈ 2.83, RMSE = 2","Ikkalasi 10"],"a":0},"result":"MAE = 10/5 = <b>2</b>; RMSE = √(40/5) ≈ <b>2.83</b>","why":"The RMSE has a stronger sense of one big mistake because of the squares.","more":"Always RMSE ≥ MAE. Less if they differ significantly, but there are major errors."},
-   {"t":"Select from Test Set","task":"<p>Talaba 20 ta modelni test to‘plamida sinab, eng yaxshisini «test aniqligi 0.93» deb hisobotga yozdi.</p>","predict":{"q":"What's that estimate?","o":["Overly optimistic","Clear and Honest","Pessimistik","Farqi yo‘q"],"a":0},"result":"<b>Optimistically</b> (moving upwards)","why":"The test set was used to select the model -- it's now called \"validation\" -- and randomly selected a good model.","more":"The option is in CV/validation, the test only once at the end."},
-   {"t":"F1","task":"<p>precision = 1.0, recall = 0.1.</p>","predict":{"q":"F1 = ?","o":["≈ 0.18","0.55","1.0","0.1"],"a":0},"result":"F1 = 2·1·0.1/1.1 ≈ <b>0.18</b>","why":"The harmonic mean is close to a small value one good metric can't replace the other.","more":"Oddiy o‘rtacha 0.55 bo‘lardi — chalg‘ituvchi."}]
+  [{"t":"Imbalanced classes","task":"<p>10 of 1000 transactions are fraud. The model says “0” for all of them.</p>","predict":{"q":"accuracy and recall?","o":["0.99 and 0","0.01 and 1","0.99 and 0.99","0.5 and 0.5"],"a":0},"result":"accuracy = <b>0.99</b>, recall = <b>0</b>","why":"990 TN are correct, but not one of the 10 fraudsters was found.","more":"In such problems look at precision/recall, F1, PR-AUC or ROC-AUC and compare with a baseline."},
+   {"t":"RMSE and MAE","task":"<p>Errors: 1, 1, 1, 1, 6.</p>","predict":{"q":"MAE and RMSE?","o":["MAE = 2, RMSE ≈ 2.83","MAE = 2, RMSE = 2","MAE ≈ 2.83, RMSE = 2","Both 10"],"a":0},"result":"MAE = 10/5 = <b>2</b>; RMSE = √(40/5) ≈ <b>2.83</b>","why":"Because of the squares, RMSE “feels” a single large error more strongly.","more":"RMSE ≥ MAE always. If they differ greatly, there are few but large errors."},
+   {"t":"Selecting on the test set","task":"<p>A student tried 20 models on the test set and reported the best one as “test accuracy 0.93”.</p>","predict":{"q":"What is this estimate like?","o":["Overly optimistic","Accurate and honest","Pessimistik","It makes no difference"],"a":0},"result":"<b>Optimistic</b> (biased upward)","why":"The test set was used for model selection — it has become “validation”. The model that happened to come out well was chosen.","more":"Select on CV/validation; use the test set only once, at the end."},
+   {"t":"F1","task":"<p>precision = 1.0, recall = 0.1.</p>","predict":{"q":"F1 = ?","o":["≈ 0.18","0.55","1.0","0.1"],"a":0},"result":"F1 = 2·1·0.1/1.1 ≈ <b>0.18</b>","why":"The harmonic mean stays close to the smaller value — one good metric cannot “hide” the other.","more":"The simple mean would be 0.55 — misleading."}]
   </script></div>
 </section>
 
@@ -1137,11 +1137,11 @@ print("Eng yaxshi k:", min(nat, key=lambda k: (round(nat[k], 12), k)))
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"TP = 30, FP = 10, FN = 20. Precision va recall?","o":["0.75 va 0.6","0.6 va 0.75","0.75 va 0.75","0.5 va 0.6"],"a":0,"e":"P = 30/40 = 0.75, R = 30/50 = 0.6."},
+  [{"q":"TP = 30, FP = 10, FN = 20. Precision and recall?","o":["0.75 and 0.6","0.6 and 0.75","0.75 and 0.75","0.5 and 0.6"],"a":0,"e":"P = 30/40 = 0.75, R = 30/50 = 0.6."},
    {"q":"In cancer screening, which metric matters most?","o":["Recall","Precision","Accuracy","R²"],"a":0,"e":"Missing a sick patient (FN) is the most costly error."},
-   {"q":"In 5-fold CV, how many times is the model trained?","o":["5","1","4","10"],"a":0,"e":"Each section is a test 5 lessons."},
-   {"q":"O‘quv RMSE = 0.01, test RMSE = 2.5. Tashxis?","o":["Overfitting","Underfitting","Ideal model","No data breaches"],"a":0,"e":"The model memorizes the learning points, not generalizes."},
-   {"q":"ROC-AUC = 0.82 ning ma’nosi?","o":["The value of a random positive sample is 82% higher than the value of a random negative","Accuracy 82%","Precision 82%","82% of samples correctly classified"],"a":0,"e":"The quality of the AUC rating is not bounded by a limit."}]
+   {"q":"In 5-fold CV, how many times is the model trained?","o":["5","1","4","10"],"a":0,"e":"Each part serves as the test set once — 5 trainings."},
+   {"q":"Training RMSE = 0.01, test RMSE = 2.5. The diagnosis?","o":["Overfitting","Underfitting","Ideal model","No data leakage"],"a":0,"e":"The model has memorized the training points and does not generalize."},
+   {"q":"What does ROC-AUC = 0.82 mean?","o":["A random positive sample scores higher than a random negative one in 82% of cases","Accuracy 82%","Precision 82%","82% of samples are classified correctly"],"a":0,"e":"AUC is the quality of the ranking; it does not depend on a threshold."}]
   </script></div>
 </section>
 
@@ -1163,18 +1163,18 @@ print("Eng yaxshi k:", min(nat, key=lambda k: (round(nat[k], 12), k)))
   <h2>Independent work</h2>
   <p>Independent study topic from the course syllabus: <b>“Neural networks and their role in data mining. Applying regression analysis in data mining and developing a model.”</b> (5 hours). According to your variant: (1) build linear and polynomial regression models and choose the degree with 5-fold CV; (2) solve the same problem with <code>sklearn.neural_network.MLPRegressor</code> (or <code>MLPClassifier</code> for classification) — try 2–3 variants of the number and size of hidden layers; (3) compare all models in one table by MAE, RMSE, R² (for classification — precision, recall, F1, ROC-AUC); (4) conclude when a neural network is useful and when it is overkill.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Olx.uz: kvartira narxini maydon, xonalar soni, qavat va tuman bo‘yicha bashorat qilish.",
-   "Tashkent Metro: predict the number of passengers at a station by hour and day of the week.",
-   "Corzinka: Predicting daily sales volume based on temperature, holiday and day of the week.",
-   "Payment: classifying the fraud of a transaction (precision/recall balance).",
-   "Students: Predict the final score based on interim controls and duration.",
-   "Avtomobil: ikkilamchi bozor narxini yili, probegi va markasi bo‘yicha (Avtoelon.uz uslubida).",
-   "Energy: the monthly electricity consumption of a household divided by area and number of family members.",
-   "Grape: predict delivery time for an order based on distance, weight and hours.",
+  ["Olx.uz: predicting apartment prices by area, number of rooms, floor and district.",
+   "Tashkent metro: predicting the number of passengers at a station by hour and weekday.",
+   "Korzinka: predicting daily sales volume by temperature, holidays and weekday.",
+   "Payme: classifying transaction fraud (the precision/recall balance).",
+   "Students: predicting the final score from midterm assessments and attendance.",
+   "Cars: the second-hand market price by year, mileage and make (in the style of Avtoelon.uz).",
+   "Energy: a household’s monthly electricity consumption by floor area and number of family members.",
+   "Uzum: predicting order delivery time by distance, weight and hour.",
    "Telecom: classifying the probability of subscriber churn (logistic regression and MLP).",
-   "Agriculture: predicting yields based on rainfall, temperature and fertilizer content.",
-   "hh.uz: vakansiya maoshini tajriba, shahar va ko‘nikmalar soni bo‘yicha bashorat qilish.",
-   "Health care (artificial): Classifying the likelihood of a patient being readmitted."]
+   "Agriculture: predicting yield by precipitation, temperature and amount of fertilizer.",
+   "hh.uz: predicting a vacancy’s salary by experience, city and number of skills.",
+   "Healthcare (synthetic): classifying the probability of a patient’s readmission."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1406,7 +1406,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Memorize the keyboard shortcuts');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' or ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1517,7 +1517,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"MAE / RMSE","d":"Regressiya xatolari: MAE = Σ|y − ŷ|/n (o‘rtacha mutlaq xato), RMSE = √(Σ(y − ŷ)²/n) — katta xatolarni qattiqroq jazolaydi."},
-   {"t":"R² (determinatsiya koeffitsienti)","d":"R² = 1 − Σ(y − ŷ)² / Σ(y − ȳ)². Model dispersiyaning qancha qismini tushuntiradi. 1 — ideal, 0 — o‘rtacha qiymat darajasida, manfiy — undan ham yomon."},
-   {"t":"Chalkashlik matritsasi","d":"Таблица TP, FP, FN, TN правильных/неправильных положительных и отрицательных прогнозов."},
-   {"t":"Precision / Recall","d":"Precision = TP/(TP+FP): «firibgar» deganlarimizdan qanchasi rost. Recall = TP/(TP+FN): haqiqiy firibgarlarning qanchasini topdik."},
-   {"t":"F1","d":"Гармоническая средняя для Precision и Recall: 2PR/(P+R). Чем ниже одна из них, тем ниже F1."},
-   {"t":"ROC-AUC","d":"ROC кривая для всех границ (FPR, TPR). AUC площадь под ней: вероятность того, что оценка случайной положительной выборки будет выше оценки случайной отрицательной."},
-   {"t":"Kross-validatsiya (k-fold)","d":"Ma’lumot k qismga bo‘linadi; har qism navbat bilan test, qolganlari o‘quv. k ta natijaning o‘rtachasi — barqarorroq baho."},
-   {"t":"Overfitting / underfitting","d":"Оверфитинг меньше в учебе, больше в тесте (модель запомнена)."}
+   {"t":"MAE / RMSE","d":"Ошибки регрессии: MAE = Σ|y − ŷ|/n (средняя абсолютная ошибка), RMSE = √(Σ(y − ŷ)²/n) — сильнее штрафует большие ошибки."},
+   {"t":"R² (determinatsiya koeffitsienti)","d":"R² = 1 − Σ(y − ŷ)² / Σ(y − ȳ)². Какую часть дисперсии объясняет модель. 1 — идеально, 0 — на уровне среднего значения, отрицательное — ещё хуже."},
+   {"t":"Матрица ошибок","d":"TP, FP, FN, TN — таблица верных/неверных положительных и отрицательных предсказаний. Из неё получают все метрики классификации."},
+   {"t":"Precision / Recall","d":"Precision = TP/(TP+FP): сколько из названных «мошенниками» действительно такие. Recall = TP/(TP+FN): какую часть настоящих мошенников мы нашли."},
+   {"t":"F1","d":"Гармоническое среднее precision и recall: 2PR/(P+R). Если одно из них низкое, F1 тоже низкий."},
+   {"t":"ROC-AUC","d":"ROC — кривая (FPR, TPR) по всем порогам. AUC — площадь под ней: вероятность того, что оценка случайного положительного примера выше, чем случайного отрицательного."},
+   {"t":"Кросс-валидация (k-fold)","d":"Данные делятся на k частей; каждая по очереди тестовая, остальные обучающие. Среднее k результатов — более устойчивая оценка."},
+   {"t":"Overfitting / underfitting","d":"Overfitting — на обучении ошибка мала, на тесте велика (модель «зазубрила»). Underfitting — велика на обоих (модель слишком простая)."}
   ]
   </script></div>
 </section>
@@ -683,10 +683,10 @@ code{color:var(--accent)}
     <div><span class="e">:ik-yurak:</span><b>Медицинский скрининг</b>Не пропустить больного → высокий recall, затем уточняющий анализ.</div>
   </div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
-  [{"s":"R² может быть отрицательным.","a":true,"e":"Если модель хуже среднего прогноза (обычно в тестовом наборе)."},
-   {"s":"Chegarani 0.5 dan 0.3 ga tushirsak, recall odatda oshadi.","a":true,"e":"Больше объекта обозначается как показатель: FN уменьшается, FP увеличивается (точность может снижаться)."},
-   {"s":"AUC = 0.5 — ideal tasniflagich.","a":false,"e":"0.5 — tasodifiy tanga darajasi, 1.0 — ideal."},
-   {"s":"Повышение уровня полинома обычно уменьшает уровень ошибок.","a":true,"e":"Более высокий параметр ближе к отметке. Кривая тестовой погрешности увеличивается после определенного уровня."}]
+  [{"s":"R² может быть отрицательным.","a":true,"e":"Если модель хуже, чем предсказание среднего значения (обычно на тестовой выборке)."},
+   {"s":"Если понизить порог с 0.5 до 0.3, recall обычно растёт.","a":true,"e":"Больше объектов помечается как «положительные»: FN уменьшается, FP растёт (precision может упасть)."},
+   {"s":"AUC = 0.5 — ideal tasniflagich.","a":false,"e":"0.5 — уровень случайной монетки, 1.0 — идеал."},
+   {"s":"Повышение степени полинома обычно уменьшает ошибку на обучении.","a":true,"e":"Больше параметров — кривая ближе к обучающим точкам. А тестовая ошибка после некоторой степени растёт."}]
   </script></div>
 </section>
 
@@ -890,10 +890,10 @@ print("Tanlangan daraja:", best, "| test RMSE:", round(mean_squared_error(yte, m
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
-  [{"t":"Muvozanatsiz sinflar","task":"<p>10 из 1000 транзакций являются мошенническими.</p>","predict":{"q":"accuracy и recall?","o":["0.99 va 0","0.01 va 1","0.99 va 0.99","0.5 va 0.5"],"a":0},"result":"accuracy = <b>0.99</b>, recall = <b>0</b>","why":"990 мошеннических номеров - это правда, но 10 мошенников не были найдены.","more":"Посмотрите на F1, PR-AUC или ROC-AUC и сравните их с исходным уровнем."},
-   {"t":"РМСЭ и МАЭ","task":"<p>Xatolar: 1, 1, 1, 1, 6.</p>","predict":{"q":"ВЭД и РВМЭ?","o":["MAE = 2, RMSE ≈ 2.83","MAE = 2, RMSE = 2","MAE ≈ 2.83, RMSE = 2","Ikkalasi 10"],"a":0},"result":"MAE = 10/5 = <b>2</b>; RMSE = √(40/5) ≈ <b>2.83</b>","why":"RMSE, благодаря квадратам, более чувствителен к одной большой ошибке.","more":"Всегда RMSE ≥ MAE. Они отличаются меньше, но имеют большие погрешности."},
-   {"t":"Выбор из набора тестов","task":"<p>Talaba 20 ta modelni test to‘plamida sinab, eng yaxshisini «test aniqligi 0.93» deb hisobotga yozdi.</p>","predict":{"q":"Какова эта оценка?","o":["Чрезмерно оптимистичный","Четко и честно","Pessimistik","Farqi yo‘q"],"a":0},"result":"<b>Оптимистично</b> (двигающийся вверх)","why":"Набор тестов использовался для выбора модели, которая теперь стала \"валидацией\" и была выбрана случайно.","more":"Выбор в CV/валидации, тест только один раз в конце."},
-   {"t":"F1","task":"<p>precision = 1.0, recall = 0.1.</p>","predict":{"q":"F1 = ?","o":["≈ 0.18","0.55","1.0","0.1"],"a":0},"result":"F1 = 2·1·0.1/1.1 ≈ <b>0.18</b>","why":"Гармоническая средняя близка к малому значению одна хорошая метрика не может заменить другую.","more":"Oddiy o‘rtacha 0.55 bo‘lardi — chalg‘ituvchi."}]
+  [{"t":"Несбалансированные классы","task":"<p>Из 1000 транзакций 10 мошеннических. Модель всем ставит «0».</p>","predict":{"q":"accuracy и recall?","o":["0.99 и 0","0.01 и 1","0.99 и 0.99","0.5 и 0.5"],"a":0},"result":"accuracy = <b>0.99</b>, recall = <b>0</b>","why":"990 TN верны, но ни один из 10 мошенников не найден.","more":"В таких задачах смотрите precision/recall, F1, PR-AUC или ROC-AUC и сравнивайте с baseline."},
+   {"t":"RMSE и MAE","task":"<p>Ошибки: 1, 1, 1, 1, 6.</p>","predict":{"q":"MAE и RMSE?","o":["MAE = 2, RMSE ≈ 2.83","MAE = 2, RMSE = 2","MAE ≈ 2.83, RMSE = 2","Оба по 10"],"a":0},"result":"MAE = 10/5 = <b>2</b>; RMSE = √(40/5) ≈ <b>2.83</b>","why":"RMSE из-за квадратов сильнее «чувствует» одну большую ошибку.","more":"Всегда RMSE ≥ MAE. Если разница велика — есть редкие, но крупные ошибки."},
+   {"t":"Выбор по тестовой выборке","task":"<p>Студент испытал 20 моделей на тестовой выборке и записал в отчёт лучшую: «точность на тесте 0.93».</p>","predict":{"q":"Какова эта оценка?","o":["Чрезмерно оптимистичная","Точная и честная","Pessimistik","Нет разницы"],"a":0},"result":"<b>Оптимистичная</b> (смещена вверх)","why":"Тестовую выборку использовали для выбора модели — она стала «валидационной». Выбрана модель, случайно показавшая хороший результат.","more":"Выбор — на CV/валидации, тест — только один раз в конце."},
+   {"t":"F1","task":"<p>precision = 1.0, recall = 0.1.</p>","predict":{"q":"F1 = ?","o":["≈ 0.18","0.55","1.0","0.1"],"a":0},"result":"F1 = 2·1·0.1/1.1 ≈ <b>0.18</b>","why":"Гармоническое среднее держится ближе к меньшему значению — одна хорошая метрика не может «спрятать» другую.","more":"Простое среднее было бы 0.55 — это вводит в заблуждение."}]
   </script></div>
 </section>
 
@@ -1137,11 +1137,11 @@ print("Eng yaxshi k:", min(nat, key=lambda k: (round(nat[k], 12), k)))
 <section class="sec" data-toc="Закрепление" data-sub="Упражнения">
   <h2>Закрепление</h2>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"TP = 30, FP = 10, FN = 20. Precision va recall?","o":["0.75 va 0.6","0.6 va 0.75","0.75 va 0.75","0.5 va 0.6"],"a":0,"e":"P = 30/40 = 0.75, R = 30/50 = 0.6."},
+  [{"q":"TP = 30, FP = 10, FN = 20. Precision и recall?","o":["0.75 и 0.6","0.6 и 0.75","0.75 и 0.75","0.5 и 0.6"],"a":0,"e":"P = 30/40 = 0.75, R = 30/50 = 0.6."},
    {"q":"Какая метрика важнее всего при скрининге рака?","o":["Recall","Precision","Accuracy","R²"],"a":0,"e":"Пропуск заболевания (FN) — самая дорогая ошибка."},
-   {"q":"Сколько раз обучается модель при 5-fold CV?","o":["5","1","4","10"],"a":0,"e":"Каждая часть - это один тест 5 уроков."},
-   {"q":"O‘quv RMSE = 0.01, test RMSE = 2.5. Tashxis?","o":["Overfitting","Underfitting","Ideal model","Не допустить утечки данных"],"a":0,"e":"Модель запоминает выводы, а не обобщает."},
-   {"q":"ROC-AUC = 0.82 ning ma’nosi?","o":["В 82% случаев оценка случайной положительной выборки превышает оценку случайной отрицательной","Accuracy 82%","Precision 82%","82% выборки правильно классифицированы"],"a":0,"e":"Качество рейтинга AUC не зависит от границы."}]
+   {"q":"Сколько раз обучается модель при 5-fold CV?","o":["5","1","4","10"],"a":0,"e":"Каждая часть один раз бывает тестовой — 5 обучений."},
+   {"q":"RMSE на обучении = 0.01, на тесте = 2.5. Диагноз?","o":["Overfitting","Underfitting","Ideal model","Нет утечки данных"],"a":0,"e":"Модель запомнила обучающие точки и не обобщает."},
+   {"q":"Что означает ROC-AUC = 0.82?","o":["Оценка случайного положительного примера выше, чем отрицательного, в 82% случаев","Accuracy 82%","Precision 82%","82% примеров классифицированы верно"],"a":0,"e":"AUC — качество ранжирования, от порога не зависит."}]
   </script></div>
 </section>
 
@@ -1163,18 +1163,18 @@ print("Eng yaxshi k:", min(nat, key=lambda k: (round(nat[k], 12), k)))
   <h2>Самостоятельная работа</h2>
   <p>Тема самостоятельной работы из программы дисциплины: <b>«Нейронные сети и их роль в data mining. Применение регрессионного анализа в data mining и разработка модели.»</b> (5 часов). Согласно своему варианту: (1) постройте линейную и полиномиальную регрессионные модели, выберите степень с помощью 5-fold CV; (2) решите ту же задачу с помощью <code>sklearn.neural_network.MLPRegressor</code> (или <code>MLPClassifier</code>, если это классификация) — попробуйте 2–3 варианта числа и размера скрытых слоёв; (3) сравните все модели в одной таблице по MAE, RMSE, R² (при классификации — precision, recall, F1, ROC-AUC); (4) сделайте вывод, когда нейронная сеть полезна, а когда избыточна.</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Olx.uz: kvartira narxini maydon, xonalar soni, qavat va tuman bo‘yicha bashorat qilish.",
-   "Ташкентское метро: прогнозирование количества пассажиров на остановке по часам и дням недели.",
-   "Корзинка: прогнозирование ежедневного объема продаж по температуре, праздникам и дням недели.",
-   "Payme: классификация мошенничества транзакций (баланс precision/recall).",
-   "Студенты: прогнозирование итогового балла по промежуточным проверкам и продолжительности.",
-   "Avtomobil: ikkilamchi bozor narxini yili, probegi va markasi bo‘yicha (Avtoelon.uz uslubida).",
-   "Энергетика: ежемесячное потребление электроэнергии домохозяйства в разрезе площади и количества членов семьи.",
-   "Grape: прогнозирование времени доставки заказа по расстоянию, весу и часам.",
-   "Телеком: классификация вероятности абонентской потери (логистическая регрессия и MLP).",
-   "Сельское хозяйство: прогнозирование урожайности по количеству осадков, температуры и удобрений.",
-   "hh.uz: vakansiya maoshini tajriba, shahar va ko‘nikmalar soni bo‘yicha bashorat qilish.",
-   "Здравоохранение (искусственное): классификация вероятности повторной госпитализации пациента."]
+  ["Olx.uz: прогноз цены квартиры по площади, числу комнат, этажу и району.",
+   "Ташкентское метро: прогноз числа пассажиров на станции по часу и дню недели.",
+   "Korzinka: прогноз дневного объёма продаж по температуре, праздникам и дню недели.",
+   "Payme: классификация мошеннических транзакций (баланс precision/recall).",
+   "Студенты: прогноз итогового балла по промежуточным контролям и посещаемости.",
+   "Автомобили: цена на вторичном рынке по году, пробегу и марке (в стиле Avtoelon.uz).",
+   "Энергетика: месячное потребление электроэнергии домохозяйства по площади и числу членов семьи.",
+   "Uzum: прогноз времени доставки заказа по расстоянию, весу и часу.",
+   "Телеком: классификация вероятности оттока абонента (логистическая регрессия и MLP).",
+   "Сельское хозяйство: прогноз урожайности по осадкам, температуре и количеству удобрений.",
+   "hh.uz: прогноз зарплаты по вакансии по опыту, городу и числу навыков.",
+   "Здравоохранение (синтетические данные): классификация вероятности повторной госпитализации пациента."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1406,7 +1406,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Запомните горячие клавиши');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' или ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1517,7 +1517,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

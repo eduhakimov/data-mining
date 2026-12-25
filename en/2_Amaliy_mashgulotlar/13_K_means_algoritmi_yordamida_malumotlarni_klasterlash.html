@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"Klasterlash","d":"Grouping unlabeled objects according to their similarity: similar within a group, different between groups."},
-   {"t":"Sentroid (markaz)","d":"The median of the points in a cluster: the mean value for each coordinate."},
-   {"t":"Inertia (SSE / WCSS) is","d":"The sum of the squares of the distance from each point to its center is exactly what K-means minimizes."},
-   {"t":"Lloyd algoritmi","d":"Klassik K-means: 1) har nuqtani eng yaqin markazga tayinlash; 2) markazlarni o‘z nuqtalari o‘rtachasiga ko‘chirish; o‘zgarish to‘xtaguncha takrorlash."},
-   {"t":"k-means++","d":"A smart initial choice: the first center is random, with probability proportional to the square (D2) of distance from existing centers."},
-   {"t":"n_init","d":"The number of times that K-means is run from different initial states to get the smallest inertial result."},
-   {"t":"Elbow style","d":"k = 1, 2, 3, … uchun inertsiya grafigida keskin «bukilish» nuqtasi — k uchun tabiiy nomzod."},
-   {"t":"MiniBatchKMeans","d":"A fast variant that updates the hubs with a small random piece (mini-batch) rather than the entire data at each iteration for larger volumes."}
+   {"t":"Klasterlash","d":"Splitting unlabeled objects into groups by similarity: similar within a group, different between groups. Unsupervised learning."},
+   {"t":"Centroid","d":"The average point of the points in a cluster: the mean value of each coordinate."},
+   {"t":"Inertia (SSE / WCSS)","d":"The sum of squared distances from each point to its center. This is exactly what K-means minimizes."},
+   {"t":"Lloyd algoritmi","d":"Classic K-means: 1) assign each point to the nearest center; 2) move the centers to the mean of their points; repeat until nothing changes."},
+   {"t":"k-means++","d":"A smart initial choice: the first center is random, the next ones are chosen with probability proportional to the squared distance (D²) from the existing centers."},
+   {"t":"n_init","d":"Running K-means several times from different initial states and taking the result with the smallest inertia. Protection against local minima."},
+   {"t":"Elbow method","d":"On the graph of inertia for k = 1, 2, 3, …, the point of a sharp “bend” is a natural candidate for k."},
+   {"t":"MiniBatchKMeans","d":"A fast variant that updates the centers on a small random portion (mini-batch) instead of all the data at each iteration — for large volumes."}
   ]
   </script></div>
 </section>
@@ -679,10 +679,10 @@ Maqsad funksiyasi: J = Σᵢ ‖xᵢ − μ_{cᵢ}‖²  (inertsiya) — har qad
     <tr><td>—</td><td>Sensitive to scale (Euclidean distance)</td><td>StandardScaler / MinMaxScaler</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"In K-means, the inertia does not increase with each iteration.","a":true,"e":"Either step reduces J or leaves it unchanged so the algorithm approximates."},
-   {"s":"K-means always finds the global optimum.","a":false,"e":"Faqat lokal optimumni; shuning uchun bir necha boshlang‘ich holat (n_init) ishlatiladi."},
-   {"s":"The optimal inertia decreases as k increases.","a":true,"e":"k = n da har nuqta o‘z markazi — inertsiya 0. Shuning uchun k ni inertsiya minimumi bo‘yicha tanlab bo‘lmaydi."},
-   {"s":"The centroid is always one of the real points in the data.","a":false,"e":"The midpoint is usually not a real point, and in K-medoids the center is a real object (a medoid)."}]
+  [{"s":"In K-means the inertia never increases from one iteration to the next.","a":true,"e":"Both steps either reduce J or leave it unchanged — that is why the algorithm converges."},
+   {"s":"K-means always finds the global optimum.","a":false,"e":"Only a local optimum; that is why several initialisations (n_init) are used."},
+   {"s":"As k grows, the best inertia keeps decreasing.","a":true,"e":"At k = n every point is its own centroid — inertia is 0. So k cannot be chosen by minimising inertia."},
+   {"s":"A centroid is always one of the real points in the data.","a":false,"e":"The mean point is usually not a real point. In K-medoids, however, the centre is a real object (the medoid)."}]
   </script></div>
 </section>
 
@@ -740,14 +740,14 @@ Maqsad funksiyasi: J = Σᵢ ‖xᵢ − μ_{cᵢ}‖²  (inertsiya) — har qad
       if(m==='rn'){ var used={}; while(C.length<k){ var j=Math.floor(rnd()*P.length); if(!used[j]){ used[j]=1; C.push(P[j].slice()); } } }
       if(m==='pp'){ C.push(P[Math.floor(rnd()*P.length)].slice()); while(C.length<k){ var D=P.map(function(p){ return Math.min.apply(null,C.map(function(c){return d2(p,c);})); }), s=D.reduce(function(a,b){return a+b;}), r=rnd()*s, acc=0;
           for(var i=0;i<P.length;i++){ acc+=D[i]; if(acc>=r){ C.push(P[i].slice()); break; } } } }
-      msg(m==='cl'?'Maydonga '+k+' times to place the centers.':'Markazlar tanlandi ('+(m==='pp'?'k-means++':'tasodifiy')+'). Endi «Tayinlash».'); draw(); }
+      msg(m==='cl'?'On the canvas '+k+' times to place the centers.':'Centroids chosen ('+(m==='pp'?'k-means++':'tasodifiy')+'). Now “Assign”.'); draw(); }
     function sse(){ var s=0; P.forEach(function(p,i){ if(L[i]>=0) s+=d2(p,C[L[i]]); }); return s; }
-    function assign(){ if(C.length<+w.querySelector('input').value){ msg('Put all the centers first.'); return false; } var ch=0;
+    function assign(){ if(C.length<+w.querySelector('input').value){ msg('Place all the centroids first.'); return false; } var ch=0;
       P.forEach(function(p,i){ var b=0; for(var j=1;j<C.length;j++) if(d2(p,C[j])<d2(p,C[b])) b=j; if(b!==L[i]) ch++; L[i]=b; });
-      hist.push(sse()); phase='up'; msg('Tayinlandi: '+ch+' ta nuqta klasterini o‘zgartirdi. SSE = '+sse().toFixed(2)); draw(); return ch; }
-    function update(){ if(L[0]<0){ msg('Avval «Tayinlash».'); return; } var mv=0;
+      hist.push(sse()); phase='up'; msg('Tayinlandi: '+ch+' pts changed cluster. SSE = '+sse().toFixed(2)); draw(); return ch; }
+    function update(){ if(L[0]<0){ msg('“Assign” first.'); return; } var mv=0;
       C=C.map(function(c,j){ var s=[0,0],n=0; P.forEach(function(p,i){ if(L[i]===j){ s[0]+=p[0]; s[1]+=p[1]; n++; } }); if(!n) return c; var nc=[s[0]/n,s[1]/n]; mv=Math.max(mv,Math.sqrt(d2(nc,c))); return nc; });
-      it++; hist.push(sse()); phase='as'; msg(it+'-iteration: centers moved (largest shift '+mv.toFixed(3)+'). SSE = '+sse().toFixed(2)); draw(); return mv; }
+      it++; hist.push(sse()); phase='as'; msg(it+'iter.: centroids moved (largest shift '+mv.toFixed(3)+'). SSE = '+sse().toFixed(2)); draw(); return mv; }
     function msg(t){ w.querySelector('.a13-st').textContent=t; }
     function X(v){return 10+v/10*(W-20);} function Y(v){return H-10-v/10*(H-20);}
     function draw(){
@@ -755,7 +755,7 @@ Maqsad funksiyasi: J = Σᵢ ‖xᵢ − μ_{cᵢ}‖²  (inertsiya) — har qad
       P.forEach(function(p,i){ cx.fillStyle=L[i]>=0?COL[L[i]]:'#8C836F'; cx.globalAlpha=.85; cx.beginPath(); cx.arc(X(p[0]),Y(p[1]),4,0,7); cx.fill(); });
       cx.globalAlpha=1;
       C.forEach(function(c,j){ cx.fillStyle=COL[j]; cx.strokeStyle='#14110C'; cx.lineWidth=3; cx.beginPath(); var x=X(c[0]),y=Y(c[1]); cx.moveTo(x,y-11); cx.lineTo(x+10,y+8); cx.lineTo(x-10,y+8); cx.closePath(); cx.stroke(); cx.fill(); });
-      cx.lineWidth=1; cx.fillStyle='#8C836F'; cx.font='12px JetBrains Mono, monospace'; cx.fillText('xaridlar soni →',W-130,H-4); cx.fillText('↑ o‘rtacha chek',14,14);
+      cx.lineWidth=1; cx.fillStyle='#8C836F'; cx.font='12px JetBrains Mono, monospace'; cx.fillText('number of purchases →',W-130,H-4); cx.fillText('↑ average receipt',14,14);
       hx.clearRect(0,0,640,110);
       if(hist.length){ var mx=Math.max.apply(null,hist), mn=0; hx.strokeStyle='#F5B83D'; hx.lineWidth=2; hx.beginPath();
         hist.forEach(function(v,i){ var x=20+i*(600/Math.max(1,hist.length-1||1)), y=100-(v-mn)/(mx-mn||1)*85; if(!i) hx.moveTo(x,y); else hx.lineTo(x,y); }); hx.stroke();
@@ -763,10 +763,10 @@ Maqsad funksiyasi: J = Σᵢ ‖xᵢ − μ_{cᵢ}‖²  (inertsiya) — har qad
     }
     cv.addEventListener('click',function(e){ if(w.querySelector('.a13-in').value!=='cl') return; var k=+w.querySelector('input').value; if(C.length>=k) return;
       var b=cv.getBoundingClientRect(), px=(e.clientX-b.left)/b.width*W, py=(e.clientY-b.top)/b.height*H; C.push([(px-10)/(W-20)*10,(H-10-py)/(H-20)*10]);
-      msg(C.length<k?'Yana '+(k-C.length)+' more centers.':'The centers are ready.'); draw(); });
+      msg(C.length<k?'Another '+(k-C.length)+' more centers.':'Centroids are ready. Press “Assign”.'); draw(); });
     w.querySelector('.a13-as').addEventListener('click',assign);
     w.querySelector('.a13-up').addEventListener('click',update);
-    w.querySelector('.a13-run').addEventListener('click',function(){ var g2=0; if(L[0]<0||phase==='as'){ if(assign()===false) return; } while(g2++<50){ update(); if(!assign()){ msg('Yaqinlashdi: '+it+' iteratsiya, SSE = '+sse().toFixed(2)+'. Boshqa boshlang‘ich holat bilan natija o‘zgaradimi? «Qaytadan» ni bosing.'); break; } } });
+    w.querySelector('.a13-run').addEventListener('click',function(){ var g2=0; if(L[0]<0||phase==='as'){ if(assign()===false) return; } while(g2++<50){ update(); if(!assign()){ msg('Yaqinlashdi: '+it+' iteratsiya, SSE = '+sse().toFixed(2)+'. Does the result change with a different initialisation? Press “Start over”.'); break; } } });
     w.querySelector('.a13-rs').addEventListener('click',init);
     w.querySelector('input').addEventListener('input',function(){ w.querySelector('.a13-kv').textContent=this.value; init(); });
     w.querySelector('.a13-ds').addEventListener('change',function(){ data(); init(); });
@@ -850,10 +850,10 @@ for nom, m in [("KMeans", KMeans(5, n_init=1, random_state=0)),
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"Markazni hisoblash","task":"<p>Klasterdagi nuqtalar: (2, 4), (4, 6), (6, 2).</p>","predict":{"q":"Sentroid?","o":["(4, 4)","(4, 6)","(6, 6)","(2, 2)"],"a":0},"result":"<b>(4, 4)</b>","why":"x: (2+4+6)/3 = 4; y: (4+6+2)/3 = 4.","more":"Note that (4, 4) is not one of the points in the data."},
-   {"t":"k = n","task":"<p>10 ta nuqta, k = 10.</p>","predict":{"q":"Yakuniy inertsiya?","o":["0","10","Aniqlab bo‘lmaydi","Maksimal"],"a":0},"result":"<b>0</b>","why":"Each point is centered at zero distances.","more":"Shuning uchun «eng kichik inertsiya» k ni tanlash mezoni bo‘la olmaydi; tirsak yoki siluet kerak."},
-   {"t":"Bo‘sh klaster","task":"<p>One of the random origin centers landed too far away from all points.</p>","predict":{"q":"What happens after the appointment?","o":["It doesn ' t have any dots cluster empty","It becomes the largest cluster","No errors and no changes","The algorithm automatically reduces k"],"a":0},"result":"Empty cluster Risk of dividing the mean by 0","why":"No point is closest to it.","more":"sklearn bo‘sh klaster markazini eng uzoq nuqtaga ko‘chiradi; o‘z kodingizda bu holatni alohida tekshiring."},
-   {"t":"Masshtab","task":"<p>Indicators: age (1870) and annual income (10300 million soums), unscheduled.</p>","predict":{"q":"What is the main way that clusters are classified?","o":["Daromadga","Yoshga","Ikkalasiga teng","Tasodifiy"],"a":0},"result":"Almost exclusively <b>income</b>and","why":"In the Euclidean distance, differences in income by millions override decimal age differences.","more":"After StandardScaler, both characters have the same sound."}]
+  [{"t":"Computing the centre","task":"<p>Points in the cluster: (2, 4), (4, 6), (6, 2).</p>","predict":{"q":"Sentroid?","o":["(4, 4)","(4, 6)","(6, 6)","(2, 2)"],"a":0},"result":"<b>(4, 4)</b>","why":"x: (2+4+6)/3 = 4; y: (4+6+2)/3 = 4.","more":"Note: (4, 4) is not one of the points in the data."},
+   {"t":"k = n","task":"<p>10 points, k = 10.</p>","predict":{"q":"Final inertia?","o":["0","10","It cannot be determined","Maksimal"],"a":0},"result":"<b>0</b>","why":"Each point is its own centroid, so the distances are zero.","more":"So “the smallest inertia” cannot be a criterion for choosing k; you need the elbow or the silhouette."},
+   {"t":"Empty cluster","task":"<p>One of the random initial centroids landed very far from all the points.</p>","predict":{"q":"What happens after the assignment step?","o":["No point is assigned to it, so the cluster is empty","It turns into the largest of all the clusters","No error is raised and nothing at all changes","The algorithm reduces the value of k by itself"],"a":0},"result":"Empty cluster — risk of dividing by 0 when computing the mean","why":"No point has it as its nearest centroid.","more":"sklearn moves the centre of an empty cluster to the farthest point; in your own code, check this case separately."},
+   {"t":"Masshtab","task":"<p>Features: age (18–70) and annual income (10–300 million soum), not scaled.</p>","predict":{"q":"What mainly determines how the clusters are split?","o":["Daromadga","Yoshga","Equal to both","Tasodifiy"],"a":0},"result":"Almost entirely by <b>income</b>","why":"In Euclidean distance, income differences in millions overwhelm age differences in tens.","more":"After StandardScaler both features get an equal say."}]
   </script></div>
 </section>
 
@@ -1120,11 +1120,11 @@ print(f"Eng yaxshi: {best[1]}-urinish")
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"Which function does k-means minimize?","o":["The sum of squares of the distances within a cluster (SSE)","Klasterlar soni","Distance between clusters","Siluet koeffitsienti"],"a":0,"e":"J = Σ‖xᵢ − μ_{cᵢ}‖² — inertsiya."},
-   {"q":"Why do we need k-means++?","o":["Reduce the probability of bad local minima by selecting initial centers farther apart","Automatically detects k","Outlier’larni o‘chirish","Masshtablash"],"a":0,"e":"The proportional selection to D2 places the centers dispersed."},
-   {"q":"What is the K-means result for two moon clusters?","o":["Intersects the clusters along an incorrect, straight line","Ideal ajratadi","Returns a single cluster","Xato beradi"],"a":0,"e":"The k-means boundaries are the Voronoi cells convex polygons."},
-   {"q":"What is the main advantage of MiniBatchKMeans?","o":["Large-scale speed","Always smaller inertia","selects k automatically","Clusters that are not layered"],"a":0,"e":"Har qadamda kichik tasodifiy bo‘lak ishlatiladi; inertsiya biroz yomonroq bo‘lishi mumkin."},
-   {"q":"The complexity of a single iteration of k-means?","o":["O(n·k·d)","O(n²)","O(k²)","O(2ⁿ)"],"a":0,"e":"The distance d to the center of k for each n points."}]
+  [{"q":"Which function does K-means minimise?","o":["The within-cluster sum of squared distances (SSE)","Number of clusters","The distance measured between the clusters","Siluet koeffitsienti"],"a":0,"e":"J = Σ‖xᵢ − μ_{cᵢ}‖² — inertsiya."},
+   {"q":"What is k-means++ needed for?","o":["To pick initial centroids far apart and lower the chance of bad local minima","To determine the value of k automatically","To remove outliers","Masshtablash"],"a":0,"e":"Sampling in proportion to D² spreads the centroids out."},
+   {"q":"What will K-means produce for two moon-shaped clusters?","o":["It cuts the clusters wrongly, along a straight line","It separates them perfectly","It returns a single cluster","It raises an error"],"a":0,"e":"K-means boundaries are Voronoi cells — convex polygons."},
+   {"q":"What is the main advantage of MiniBatchKMeans?","o":["Speed on large data","Always lower inertia","It chooses k itself","Non-convex clusters"],"a":0,"e":"Each step uses a small random batch; inertia may be slightly worse."},
+   {"q":"What is the complexity of one K-means iteration?","o":["O(n·k·d)","O(n²)","O(k²)","O(2ⁿ)"],"a":0,"e":"For each of n points, a d-dimensional distance to k centroids."}]
   </script></div>
 </section>
 
@@ -1146,18 +1146,18 @@ print(f"Eng yaxshi: {best[1]}-urinish")
   <h2>Independent work</h2>
   <p>Independent study topic from the course syllabus: <b>“Association rules in data mining (the Apriori algorithm). Clustering algorithms: building K-means and Hierarchical clustering models.”</b> (5 hours). According to your variant: (1) prepare and scale data with at least 100 objects and 3–5 features; (2) compare the results of your own K-means and sklearn KMeans; (3) on the same data perform hierarchical clustering (<code>AgglomerativeClustering</code> or <code>scipy.cluster.hierarchy</code>, ward linkage) and draw a dendrogram; (4) profile the clusters of the two methods and describe their business meaning. Additionally (the Apriori part): within each cluster find the most typical purchase combinations with the Apriori from practical class 10.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Grape Market customers: number of purchases, average check, days since last purchase.",
-   "Owners of Korzinka loyalty cards: share of visits, checks and product categories.",
-   "Payment users: number of payments, utility/mobile/purchase shares.",
-   "Stations of the Tashkent Metro: rush hour passengers, daytime and evening traffic.",
-   "Students: attendance, grade point average, use of the library, and sports activities.",
-   "hh.uz vakansiyalari: maosh, talab qilingan tajriba, ko‘nikmalar soni.",
-   "Districts (statistics): population density, median salary, and Internet coverage.",
-   "Mobile subscribers: minutes, GB, SMS and roaming.",
-   "Restaurants (Yandex Maps): the average check, rating and number of reviews.",
-   "Car ads: year, model number, price, engine size.",
-   "Users of the fitness app: steps, sleeping hours, calories.",
-   "Electricity consumers (smart meter): day/night consumption, weekday share."]
+  ["Uzum Market customers: number of purchases, average receipt, days since the last purchase.",
+   "Korzinka loyalty card holders: visits, receipt, shares of product categories.",
+   "Payme users: number of payments, shares of utility, mobile and shopping payments.",
+   "Tashkent metro stations: peak-hour passengers, daytime and evening flow.",
+   "Students: attendance, average grade, library use, sports activity.",
+   "hh.uz vacancies: salary, required experience, number of skills.",
+   "Regions (statistics): population density, average wage, internet coverage.",
+   "Mobile operator subscribers: minutes, GB, SMS, roaming.",
+   "Restaurants (Yandex Maps): average bill, rating, number of reviews.",
+   "Car listings: year, mileage, price, engine capacity.",
+   "Fitness app users: steps, hours of sleep, calories.",
+   "Electricity consumers (smart meter): day/night consumption, weekend share."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1389,7 +1389,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Memorize the keyboard shortcuts');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' or ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1500,7 +1500,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

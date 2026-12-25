@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/06_Malumotlar_ombori_Data_Warehouse_tushunchasi.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/1_Maruza_darslari/06_Malumotlar_ombori_Data_Warehouse_tushunchasi.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/1_Maruza_darslari/06_Malumotlar_ombori_Data_Warehouse_tushunchasi.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/1_Maruza_darslari/06_Malumotlar_ombori_Data_Warehouse_tushunchasi.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/06_Malumotlar_ombori_Data_Warehouse_tushunchasi.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "M06", "kind": "maruza", "num": 6, "prog": "dwdm", "title": "数据仓库（Data Warehouse）的概念", "lead": "Uzum Market 的订单数据库每秒接收数千笔购买。现在总监问道：“过去 3 年里，哪个地区的哪个品类增长最快？”如果把这个问题发给同一个数据库，收银就会卡死。本课中，你将通过 SQL 和模拟器了解为什么要为分析单独建立<b>数据仓库</b>（Data Warehouse）、它由哪些层组成，以及操作型处理与分析型处理有何不同。", "duration": "2 个学时（80 分钟）", "goals": ["结合例子解释 Data Warehouse 的定义（Inmon：面向主题、集成、随时间变化、不可更改）", "按 10 个以上的标准比较 OLTP 和 OLAP 系统，并为给定任务选择合适的系统", "画出数据仓库架构的各层（数据源、staging area、ODS、EDW、data mart、BI）以及它们之间的数据流", "解释 Inmon（自顶向下）和 Kimball（自底向上）两种方法，以及依赖型与独立型 data mart 的区别", "用 SQL 编写操作型（事务型）和分析型查询，并比较它们的负载特征", "通过实验说明行式存储和列式存储为什么适合不同的负载"], "plan": ["OLTP与OLAP系统之间的差异", "数据仓库架构（ODS、staging area、data mart）", "操作型 vs 分析型数据处理"], "file": "06_Malumotlar_ombori_Data_Warehouse_tushunchasi.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M06", "kind": "maruza", "num": 6, "prog": "dwdm", "title": "数据仓库（Data Warehouse）的概念", "lead": "Uzum Market 的订单数据库每秒接收数千笔购买。现在总监问道：“过去 3 年里，哪个地区的哪个品类增长最快？”如果把这个问题发给同一个数据库，收银就会卡死。本课中，你将通过 SQL 和模拟器了解为什么要为分析单独建立<b>数据仓库</b>（Data Warehouse）、它由哪些层组成，以及操作型处理与分析型处理有何不同。", "duration": "2课时（80分钟）", "goals": ["结合例子解释 Data Warehouse 的定义（Inmon：面向主题、集成、随时间变化、不可更改）", "按 10 个以上的标准比较 OLTP 和 OLAP 系统，并为给定任务选择合适的系统", "画出数据仓库架构的各层（数据源、staging area、ODS、EDW、data mart、BI）以及它们之间的数据流", "解释 Inmon（自顶向下）和 Kimball（自底向上）两种方法，以及依赖型与独立型 data mart 的区别", "用 SQL 编写操作型（事务型）和分析型查询，并比较它们的负载特征", "通过实验说明行式存储和列式存储为什么适合不同的负载"], "plan": ["OLTP与OLAP系统之间的差异", "数据仓库架构（ODS、staging area、data mart）", "操作型 vs 分析型数据处理"], "file": "06_Malumotlar_ombori_Data_Warehouse_tushunchasi.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
@@ -653,13 +653,13 @@ code{color:var(--accent)}
    {"t":"数据仓库（Data Warehouse，DWH）","d":"为支持决策而从多个数据源汇集的、面向主题、集成、随时间变化且不可更改的数据集合（B. Inmon 的定义）。"},
    {"t":"OLTP（Online Transaction Processing）","d":"执行日常操作的系统：下单、付款、注册。短小的读写事务，ACID，高并发。"},
    {"t":"OLAP（Online Analytical Processing）","d":"对大量历史数据进行多维分析的技术：聚合、比较、趋势。以读取为主。"},
-   {"t":"Staging area（中间区）","d":"Manbalardan olingan xom ma’lumot vaqtincha joylashadigan «yuklash maydoni». Bu yerda tozalash va o‘zgartirish bajariladi; foydalanuvchilar unga kirmaydi."},
+   {"t":"Staging area（中间区）","d":"临时存放来自各数据源原始数据的“暂存区”。清洗和转换在这里完成；用户不能访问它。"},
    {"t":"ODS（Operational Data Store）","d":"保存来自多个操作型数据源的集成数据、但数据是<b>当前的</b>（接近实时）且细粒度的一层。更新频繁，不保留历史。"},
    {"t":"Data mart（数据集市）","d":"为单个部门或主题（营销、财务、物流）划出的小型仓库。可以是依赖型（来自 EDW）或独立型（直接来自数据源）。"},
    {"t":"ETL / ELT","d":"Extract – Transform – Load：提取数据、转换并加载到仓库。ELT 是先加载，再在仓库内部转换（在云仓库中很常见）。"},
    {"t":"事实表（fact table）","d":"存放业务事件的可度量指标（金额、笔数、数量）以及指向维度表的外键的中心表。"},
    {"t":"维度表（dimension table）","d":"描述事实的上下文：谁、在哪里、何时、什么。例如 dim_mijoz、dim_sana、dim_mahsulot。"},
-   {"t":"Metama’lumot (metadata)","d":"“关于数据的数据”：表和列的含义、来源、加载时间、转换规则、负责人。是仓库的“地图”。"}
+   {"t":"元数据（metadata）","d":"“关于数据的数据”：表和列的含义、来源、加载时间、转换规则、负责人。是仓库的“地图”。"}
   ]
   </script></div>
 </section>
@@ -765,7 +765,7 @@ code{color:var(--accent)}
       draw();
       if(t>=150){ clearInterval(tm); tm=null; w.querySelector('.m06-go').textContent='▶ Simulyatsiya'; }
     }
-    function start(){ if(tm){ clearInterval(tm); tm=null; w.querySelector('.m06-go').textContent='▶ Simulyatsiya'; return; } t=0; data=[]; tm=setInterval(tick,100); w.querySelector('.m06-go').textContent='■ To‘xtatish'; }
+    function start(){ if(tm){ clearInterval(tm); tm=null; w.querySelector('.m06-go').textContent='▶ Simulyatsiya'; return; } t=0; data=[]; tm=setInterval(tick,100); w.querySelector('.m06-go').textContent='■ 停止'; }
     w.querySelector('.m06-go').addEventListener('click',start);
     sl.addEventListener('input',function(){ w.querySelector('.m06-q').textContent=q(); });
     [].forEach.call(w.querySelectorAll('.seg button'),function(b){ b.addEventListener('click',function(){
@@ -890,11 +890,11 @@ GROUP BY b.id, m.ism, b.holat;
     var L=[
       {n:'1. 数据源（Payme API）',h:'数据源：原矿',d:'支付系统返回 JSON。日期格式不同，金额以 tiyin 计，州是自由文本，姓名里有多余的空格。',p:'{"txn":"PM-88412","user":"  aziz KARIMOV ","amt":12500000,\n "ts":"05/03/2026 14:07","region":"andijon vil.","svc":"elektr"}'},
       {n:'2. Staging area',h:'Staging：“原样”副本',d:'原始记录原封不动地落入表中，再加上技术列（何时、从哪里加载）。如果后面的阶段出错，我们就从这里重新处理，而不必再回到数据源。',p:'stg_payme(txn, user_raw, amt_raw, ts_raw, region_raw, svc, _load_id, _loaded_at)\nPM-88412 | "  aziz KARIMOV " | 12500000 | "05/03/2026 14:07"\n         | "andijon vil." | elektr | L-0305-14 | 2026-03-05 15:00'},
-      {n:'3. Transform (tozalash)',h:'洗矿车间：清洗与标准化',d:'Bo‘sh joylar olinadi, ism Title-case, summa so‘mga (100 tiyin = 1 so‘m), sana ISO formatga, viloyat ma’lumotnoma (lookup) orqali kodga keltiriladi.',p:'ism      = "Aziz Karimov"\nsumma    = 125000.00 so‘m\nsana     = 2026-03-05 14:07:00\nviloyat  = 03 (Andijon)  -- lookup jadvalidan\nxizmat   = "Elektr energiyasi"'},
+      {n:'3. Transform（清洗）',h:'洗矿车间：清洗与标准化',d:'去除空格，姓名转为首字母大写（Title-case），金额换算为苏姆（100 提因 = 1 苏姆），日期转为 ISO 格式，州名通过查找表（lookup）转为代码。',p:'ism      = "Aziz Karimov"\nsumma    = 125000.00 so‘m\nsana     = 2026-03-05 14:07:00\nviloyat  = 03 (Andijon)  -- lookup jadvalidan\nxizmat   = "Elektr energiyasi"'},
       {n:'4. ODS',h:'ODS：当前的集成状态',d:'客户今天的档案由 Payme、Uzum 和 CRM 合并而成。新值覆盖旧值——没有历史，但操作员能立即看到当前状态。',p:'ods_mijoz: id=5521 | Aziz Karimov | Andijon | tel +99890***12\n           oxirgi_tolov=2026-03-05 | jami_bu_oy=125000'},
       {n:'5. EDW（事实 + 维度）',h:'企业数据仓库：金锭',d:'付款带着代理键写入事实表。维度单独存放：日期、客户、地区、服务。记录从此不再变化，历史保存多年。',p:'fact_tolov(sana_key=20260305, mijoz_key=88017, hudud_key=3,\n           xizmat_key=12, summa=125000, soni=1)'},
       {n:'6. Data mart',h:'Data mart：珠宝店',d:'“公用事业缴费”部门的月度聚合：报表查询只需读取几行，而不是数百万行。',p:'mart_kommunal_oylik\noy       | viloyat | xizmat | tolovlar | summa\n2026-03  | Andijon | Elektr |  184 230 | 21.4 mlrd so‘m'},
-      {n:'7. BI / Mining',h:'Foydalanuvchi: qaror',d:'dashboard 图表、预测模型或异常检测器从这个集市读取数据。例如：“3 月份 Andijon 的电费缴纳增长了 12%”。',p:'Power BI: chiziqli grafik (oylar × viloyatlar)\nPython:   model.fit(mart_kommunal_oylik)  -> aprel prognozi'}
+      {n:'7. BI / 数据挖掘',h:'用户：决策',d:'dashboard 图表、预测模型或异常检测器从这个集市读取数据。例如：“3 月份 Andijon 的电费缴纳增长了 12%”。',p:'Power BI：折线图（月份 × 州）\nPython:   model.fit(mart_kommunal_oylik)  -> 4月预测'}
     ];
     var shaft=w.querySelector('.shaft'), cart=w.querySelector('.cart'), i=0;
     L.forEach(function(l,k){ var d=document.createElement('div'); d.className='lvl'; d.style.top=(8+k*48)+'px'; d.textContent=l.n; d.addEventListener('click',function(){ i=k; show(); }); shaft.appendChild(d); });
@@ -952,7 +952,7 @@ WHERE summa_tiyin IS NOT NULL;
   </script></div>
 
   <div class="w-match" data-title="层及其任务"><script type="application/json">
-  [["暂存区","原始副本，临时的，对用户关闭"],["ODS","当前的、集成的、频繁更新"],["EDW","企业统一的历史仓库"],["Data mart","面向单个部门的主题仓库"],["Metadata repository","来源、规则、lineage 和定义"]]
+  [["暂存区","原始副本，临时的，对用户关闭"],["ODS","当前的、集成的、频繁更新"],["EDW","企业统一的历史仓库"],["数据集市","面向单个部门的主题仓库"],["Metadata repository","来源、规则、lineage 和定义"]]
   </script></div>
 </section>
 
@@ -1062,9 +1062,9 @@ ORDER BY savdo DESC;
   </script></div>
 
   <div class="w-trials" data-title="预测：它会被发送到哪个系统？"><script type="application/json">
-  [{"t":"Humo 卡余额","task":"<p>客户在 ATM 上查询自己卡上的当前余额。</p>","predict":{"q":"查询发往哪里？","o":["OLTP（操作型数据库）","Ma’lumotlar ombori","Data mart","暂存区"],"a":0},"result":"OLTP","why":"需要当前的、准确的、单条记录和毫秒级响应。仓库中的数据会因 ETL 周期而滞后。"},
+  [{"t":"Humo 卡余额","task":"<p>客户在 ATM 上查询自己卡上的当前余额。</p>","predict":{"q":"查询发往哪里？","o":["OLTP（操作型数据库）","数据存储","数据集市","暂存区"],"a":0},"result":"OLTP","why":"需要当前的、准确的、单条记录和毫秒级响应。仓库中的数据会因 ETL 周期而滞后。"},
    {"t":"地铁客流","task":"<p>塔什干地铁管理层询问最近 3 年各站每小时客流的趋势。</p>","predict":{"q":"最合适的来源？","o":["闸机 OLTP 数据库","数据仓库（或交通类 data mart）","ODS","暂存区"],"a":1},"result":"仓库 / data mart","why":"三年的历史、聚合和趋势——典型的 OLAP 问题。ODS 不保留历史，而 staging 不是给用户用的。"},
-   {"t":"Call-markaz operatori","task":"<p>话务员需要看到客户在 Uzum、Payme 和 CRM 中<b>今天的</b>汇总档案。</p>","predict":{"q":"Qaysi qatlam?","o":["Data mart","暂存区","ODS","EDW 历史事实表"],"a":2},"result":"ODS","why":"集成的、但当前且细粒度的数据——正是 ODS 的职责。"},
+   {"t":"呼叫中心话务员","task":"<p>话务员需要看到客户在 Uzum、Payme 和 CRM 中<b>今天的</b>汇总档案。</p>","predict":{"q":"哪一层？","o":["数据集市","暂存区","ODS","EDW 历史事实表"],"a":2},"result":"ODS","why":"集成的、但当前且细粒度的数据——正是 ODS 的职责。"},
    {"t":"被取消的订单","task":"<p>客户取消了订单。仓库里已有上周的事实记录。</p>","predict":{"q":"仓库如何体现这一点？","o":["删除该事实记录","对该事实记录执行 UPDATE","追加一条新的冲正（负数或状态为“已取消”）记录","什么都不做"],"a":2},"result":"追加一条冲正记录","why":"仓库是不可更改的（non-volatile）：为了不破坏历史，变更以新记录的形式追加。这样即使重新计算“上周的报表”，也能得到解释。"}]
   </script></div>
 </section>
@@ -1113,8 +1113,8 @@ ORDER BY savdo DESC;
   [{"q":"按照 Inmon 的定义，数据仓库的四个特性是什么？","o":["面向主题、集成、随时间变化、不可更改","规范化、事务型、当前、快速","分布式、复制、加密、压缩","关系型、对象型、图型、文档型"],"a":0,"e":"Subject-oriented, integrated, time-variant, non-volatile."},
    {"q":"下列哪项是典型的 OLTP 操作？","o":["添加订单并减少库存","按州汇总三年的销售","训练聚类模型","更新月度 KPI dashboard"],"a":0,"e":"短小的写事务——OLTP。"},
    {"q":"Staging area 的主要作用是什么？","o":["临时存放原始数据，为清洗和转换做准备","向用户提供报表","实时显示当前客户档案","保存 10 年历史"],"a":0,"e":"Staging 是 ETL 的内部工作区。"},
-   {"q":"ODS 与 EDW 的主要区别是什么？","o":["ODS 是当前的、更新频繁，EDW 是历史的、不可更改","ODS 只存聚合数据","ODS 只从一个数据源取数","Farqi yo‘q"],"a":0,"e":"ODS 是集成的当前状态。"},
-   {"q":"Kimball 方法中的“conformed dimension”是什么？","o":["在多个 data mart 中以相同含义使用的共享维度","只属于某一张事实表的维度","Normallashtirilgan ER-jadval","临时的 staging 表"],"a":0,"e":"例如所有集市中统一的 dim_sana 和 dim_mijoz。"},
+   {"q":"ODS 与 EDW 的主要区别是什么？","o":["ODS 是当前的、更新频繁，EDW 是历史的、不可更改","ODS 只存聚合数据","ODS 只从一个数据源取数","没有区别"],"a":0,"e":"ODS 是集成的当前状态。"},
+   {"q":"Kimball 方法中的“conformed dimension”是什么？","o":["在多个 data mart 中以相同含义使用的共享维度","只属于某一张事实表的维度","规范化的 ER 表","临时的 staging 表"],"a":0,"e":"例如所有集市中统一的 dim_sana 和 dim_mijoz。"},
    {"q":"独立型（independent）data mart 的主要风险是什么？","o":["同一指标在不同部门的算法不一致","建立得太慢","它需要 EDW","它只能在 MOLAP 中工作"],"a":0,"e":"没有统一规则，就会出现“多个版本的真相”。"},
    {"q":"为什么分析型仓库常用列式存储？","o":["查询只读取所需的列，而且它们压缩得很好","写入单行更快","更容易保证 ACID","不需要索引"],"a":0,"e":"聚合查询要在数百万行上读取少数几列。"},
    {"q":"三层架构的中层是什么？","o":["OLAP 服务器（ROLAP/MOLAP）","Ombor MBBT serveri","BI dashboard","Manba tizimlari"],"a":0,"e":"底层是仓库服务器，中层是 OLAP 服务器，顶层是客户端工具。"},
@@ -1149,7 +1149,7 @@ ORDER BY savdo DESC;
     <li>以你自己的组织为例，按 10 个标准制作 OLTP 与 OLAP 的对比表；把 data mart 与 EDW 的异同另用一张简短的表给出。</li>
   </ol>
   <div class="w-variant" data-title="个人作业：组织"><script type="application/json">
-  ["Uzum Market：订单、卖家、配送","Korzinka 连锁超市：收银、仓库、会员卡","Payme 支付系统：付款、服务商、用户","Humo 银行卡处理中心：交易、ATM、银行","塔什干地铁：闸机、站点、客流","hh.uz vakansiyalar portali: vakansiyalar, rezyumelar, arizalar","my.gov.uz yagona interaktiv davlat xizmatlari portali: arizalar, xizmatlar, hududlar","大学：学生、成绩、出勤、合同缴费","市立诊所：患者、就诊、诊断、药品","移动运营商：通话、互联网流量、资费","Makro 超市：供应商、价格、促销","出租车服务：订单、司机、路线"]
+  ["Uzum Market：订单、卖家、配送","Korzinka 连锁超市：收银、仓库、会员卡","Payme 支付系统：付款、服务商、用户","Humo 银行卡处理中心：交易、ATM、银行","塔什干地铁：闸机、站点、客流","hh.uz 招聘门户：职位、简历、求职申请","my.gov.uz 统一交互式政务服务门户：申请、服务、地区","大学：学生、成绩、出勤、合同缴费","市立诊所：患者、就诊、诊断、药品","移动运营商：通话、互联网流量、资费","Makro 超市：供应商、价格、促销","出租车服务：订单、司机、路线"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1348,7 +1348,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1362,7 +1362,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1494,7 +1494,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

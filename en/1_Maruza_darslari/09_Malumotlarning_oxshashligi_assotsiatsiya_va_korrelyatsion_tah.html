@@ -650,13 +650,13 @@ code{color:var(--accent)}
   <p class="lead-p">First try to recall the meaning of the term yourself, then click the card to check.</p>
   <div class="w-flip" data-title="10 key terms"><script type="application/json">
   [
-   {"t":"Tranzaksiya (transaction)","d":"Bitta xarid hodisasidagi elementlar to‘plami: chek, savat, buyurtma. Masalan, T1 = {non, sut, tuxum}."},
-   {"t":"Itemset","d":"Elementlarning istalgan to‘plami. k ta elementdan iborat bo‘lsa — k-itemset: {non, sut} — 2-itemset."},
-   {"t":"Support (qo‘llab-quvvatlash)","d":"To‘plamni o‘z ichiga olgan tranzaksiyalar soni (support count) yoki ulushi: sup(X) = |{T : X ⊆ T}| / N."},
+   {"t":"Tranzaksiya (transaction)","d":"The set of items in a single purchase event: a receipt, basket or order. For example, T1 = {bread, milk, eggs}."},
+   {"t":"Itemset","d":"Any set of items. If it consists of k items, it is a k-itemset: {bread, milk} is a 2-itemset."},
+   {"t":"Support","d":"The number (support count) or share of transactions containing the set: sup(X) = |{T : X ⊆ T}| / N."},
    {"t":"Frequent itemset","d":"An itemset whose support is not below the min_sup threshold."},
-   {"t":"Assotsiatsiya qoidasi","d":"X → Y ko‘rinishidagi implikatsiya (X ∩ Y = ∅): «X olinsa, Y ham olinadi». Masalan, {smartfon} → {chexol}."},
-   {"t":"Confidence (ishonchlilik)","d":"conf(X → Y) = sup(X ∪ Y) / sup(X) — X bor tranzaksiyalarda Y ham uchrash ehtimoli P(Y | X)."},
-   {"t":"Lift","d":"lift(X → Y) = conf(X → Y) / sup(Y). 1 dan katta — musbat bog‘liqlik, 1 — mustaqil, 1 dan kichik — salbiy bog‘liqlik."},
+   {"t":"Association rule","d":"An implication of the form X → Y (X ∩ Y = ∅): “if X is bought, Y is bought too”. For example, {smartphone} → {phone case}."},
+   {"t":"Confidence","d":"conf(X → Y) = sup(X ∪ Y) / sup(X) — the probability P(Y | X) that Y also appears in transactions containing X."},
+   {"t":"Lift","d":"lift(X → Y) = conf(X → Y) / sup(Y). Greater than 1 means positive association, 1 means independence, less than 1 means negative association."},
    {"t":"Apriori xossasi","d":"Every subset of a frequent itemset is also frequent. Conversely: if some subset is infrequent, the itemset itself is infrequent."},
    {"t":"Closed and maximal itemsets","d":"Closed: no superset has the same support. Maximal: no superset is frequent. Maximal ⊆ closed ⊆ frequent."},
    {"t":"Correlation coefficient (Pearson r)","d":"A measure of linear association between two numeric variables: from −1 to +1. Near 0 — no linear association."}
@@ -742,8 +742,8 @@ code{color:var(--accent)}
       s.innerHTML=h;
       w.querySelector('.m09-lv').textContent=lv; w.querySelector('.m09-nc').textContent=nc; w.querySelector('.m09-np').textContent=np; w.querySelector('.m09-nf').textContent=nf;
       [].forEach.call(s.querySelectorAll('.nd'),function(g){ g.addEventListener('click',function(){ var x=byM[+g.dataset.m], st=status(x);
-        var txt=full(x)+': cheklar '+(x.tids.length?x.tids.map(function(t){return 'T'+t;}).join(', '):'yo‘q')+' → support count = '+x.sup+' ('+Math.round(100*x.sup/NT)+'%). ';
-        txt+= st==='f'?'Tez-tez uchraydi.': st==='i'?'Candidate counted, but below min_sup.': st==='p'?'Apriori does not count it: one of its subsets is infrequent.':'This level has not been explored yet.';
+        var txt=full(x)+': receipts '+(x.tids.length?x.tids.map(function(t){return 'T'+t;}).join(', '):'no')+' → support count = '+x.sup+' ('+Math.round(100*x.sup/NT)+'%). ';
+        txt+= st==='f'?'Occurs frequently.': st==='i'?'Candidate counted, but below min_sup.': st==='p'?'Apriori does not count it: one of its subsets is infrequent.':'This level has not been explored yet.';
         w.querySelector('.info').textContent=txt; }); });
       rules();
     }
@@ -760,7 +760,7 @@ code{color:var(--accent)}
     }
     w.querySelector('.m09-ms').addEventListener('input',function(){ ms=+this.value; w.querySelector('.m09-msv').textContent=ms; draw(); });
     w.querySelector('.m09-mc').addEventListener('input',function(){ w.querySelector('.m09-mcv').textContent=this.value+'%'; rules(); });
-    w.querySelector('.m09-step').addEventListener('click',function(){ if(lv<5){ lv++; draw(); var f=sets.filter(function(x){return x.k===lv&&status(x)==='f';}).length; w.querySelector('.info').textContent='k = '+lv+': '+(f?f+' frequent '+lv+'-to‘plam topildi.':'no frequent itemsets — Apriori stops here.'); } });
+    w.querySelector('.m09-step').addEventListener('click',function(){ if(lv<5){ lv++; draw(); var f=sets.filter(function(x){return x.k===lv&&status(x)==='f';}).length; w.querySelector('.info').textContent='k = '+lv+': '+(f?f+' frequent '+lv+'-itemsets found.':'no frequent itemsets — Apriori stops here.'); } });
     w.querySelector('.m09-all').addEventListener('click',function(){ lv=5; draw(); });
     w.querySelector('.m09-rst').addEventListener('click',function(){ lv=0; draw(); w.querySelector('.info').textContent='Click a node.'; });
     draw();
@@ -881,10 +881,10 @@ for l, s in barcha.items():
   </tbody></table></div>
 
   <div class="w-trials" data-title="Calculate and predict"><script type="application/json">
-  [{"t":"Confidence","task":"<p>9.1-jadval bo‘yicha {Choy} → {Shakar} qoidasining confidence’ini hisoblang.</p>","predict":{"q":"conf = ?","o":["50%","80%","100%","4/8"],"a":2},"result":"100%","why":"sup({Choy, Shakar}) = 4, sup({Choy}) = 4 → 4/4 = 1. Choy olgan har bir mijoz shakar ham olgan."},
-   {"t":"Lift","task":"<p>Shu qoida uchun lift’ni hisoblang. sup({Shakar}) = 5, N = 8.</p>","predict":{"q":"lift = ?","o":["0,63","1,0","1,6","5"],"a":2},"result":"1,6","why":"lift = 1 / (5/8) = 1,6 > 1 — musbat bog‘liqlik: choy olinganda shakar ehtimoli o‘rtachadan 1,6 marta yuqori."},
-   {"t":"Teskari qoida","task":"<p>{Shakar} → {Choy} qoidasi-chi?</p>","predict":{"q":"What are conf and lift?","o":["conf = 80%, lift = 1,6","conf = 100%, lift = 1,6","conf = 80%, lift = 1,25","conf = 50%, lift = 0,8"],"a":0},"result":"conf = 4/5 = 80%, lift = 1,6","why":"Confidence yo‘nalishga bog‘liq (asimmetrik), lift esa simmetrik: lift(X → Y) = lift(Y → X)."},
-   {"t":"Prune","task":"<p>min_sup = 3. L₂ = {NS, NC, NSh, SSh, STx, CSh} (N — Non, S — Sut, C — Choy, Sh — Shakar, Tx — Tuxum). Nomzod {Sut, Choy, Shakar}.</p>","predict":{"q":"Will Apriori count it?","o":["Ha","Yo‘q — {Sut, Choy} L₂ da yo‘q","Yo‘q — u 3 elementli","Yes, but only once"],"a":1},"result":"Kesiladi","why":"{Sut, Choy} ning support’i 2 < 3, demak u siyrak. Apriori xossasiga ko‘ra uning ustki to‘plami ham siyrak — ma’lumotni o‘qimasdan tashlanadi."}]
+  [{"t":"Confidence","task":"<p>Using Table 9.1, calculate the confidence of the rule {Tea} → {Sugar}.</p>","predict":{"q":"conf = ?","o":["50%","80%","100%","4/8"],"a":2},"result":"100%","why":"sup({Tea, Sugar}) = 4, sup({Tea}) = 4 → 4/4 = 1. Every customer who bought tea also bought sugar."},
+   {"t":"Lift","task":"<p>Calculate the lift for this rule. sup({Sugar}) = 5, N = 8.</p>","predict":{"q":"lift = ?","o":["0,63","1,0","1,6","5"],"a":2},"result":"1,6","why":"lift = 1 / (5/8) = 1.6 > 1 — positive association: when tea is bought, the probability of sugar is 1.6 times higher than average."},
+   {"t":"Reverse rule","task":"<p>{Shakar} → {Choy} qoidasi-chi?</p>","predict":{"q":"What are conf and lift?","o":["conf = 80%, lift = 1,6","conf = 100%, lift = 1,6","conf = 80%, lift = 1,25","conf = 50%, lift = 0,8"],"a":0},"result":"conf = 4/5 = 80%, lift = 1,6","why":"Confidence depends on direction (it is asymmetric), while lift is symmetric: lift(X → Y) = lift(Y → X)."},
+   {"t":"Prune","task":"<p>min_sup = 3. L₂ = {NS, NC, NSh, SSh, STx, CSh} (N — Non, S — Sut, C — Choy, Sh — Shakar, Tx — Tuxum). Nomzod {Sut, Choy, Shakar}.</p>","predict":{"q":"Will Apriori count it?","o":["Ha","No — {Milk, Tea} is not in L₂","No — it has 3 items","Yes, but only once"],"a":1},"result":"Kesiladi","why":"The support of {Milk, Tea} is 2 < 3, so it is infrequent. By the Apriori property its superset is infrequent too — it is discarded without reading the data."}]
   </script></div>
   <div class="w-order" data-title="Put the Apriori steps in order"><script type="application/json">
   ["Count the support of each item to get L₁","Create candidates C₂ by joining L₁ ⋈ L₁","Prune candidates that have an infrequent subset","Read the data, count candidate support and get L₂","Repeat level by level until L_k is empty","Build rules from the frequent itemsets by min_conf"]
@@ -973,7 +973,7 @@ print(f"IR (nomutanosiblik) = {abs(sa - sb) / (sa + sb - ab):.3f}")
     var w=document.getElementById('m09-heat'); if(!w) return;
     var seed=42; function rnd(){ seed=(seed*1103515245+12345)%2147483648; return seed/2147483648; }
     function gauss(){ var u=rnd()||1e-9, v=rnd(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
-    var V=['Yosh','Ilova, daq','Buyurtma','O‘rt. chek','Chegirma %','Qaytarish'];
+    var V=['Age','App, min','Buyurtma','Avg. receipt','Discount %','Returns'];
     var base=[], n=80;
     for(var i=0;i<n;i++){ var age=18+Math.round(rnd()*42); var app=Math.max(3,60-0.8*age+gauss()*9); var ord=Math.max(0,Math.round(1+app*0.12+gauss()*1.6));
       var chk=Math.max(40,90+age*4.2+gauss()*45); var disc=Math.max(0,Math.min(95,70-chk*0.18+gauss()*10)); var ret=Math.max(0,Math.round(ord*0.12+gauss()*0.8));
@@ -1006,8 +1006,8 @@ print(f"IR (nomutanosiblik) = {abs(sa - sb) / (sa + sb - ab):.3f}")
       var b=sxx?sxy/sxx:0, a=my-b*mx; h+='<line x1="'+X(mnx)+'" y1="'+Y(a+b*mnx)+'" x2="'+X(mxx)+'" y2="'+Y(a+b*mxx)+'" stroke="#4FD1C5" stroke-width="2"/>';
       h+='<text x="190" y="290" text-anchor="middle" font-family="Work Sans" font-size="11" fill="#C8BEA8">'+V[j]+'</text><text transform="translate(14,140) rotate(-90)" text-anchor="middle" font-family="Work Sans" font-size="11" fill="#C8BEA8">'+V[i]+'</text>';
       s.innerHTML=h;
-      var r=corr(i,j), kuch=Math.abs(r)<0.3?'kuchsiz':Math.abs(r)<0.7?'o‘rtacha':'kuchli';
-      w.querySelector('.cap2').textContent=(i===j?'Diagonal: o‘zgaruvchi o‘zi bilan r = 1. ':'')+V[i]+' va '+V[j]+': '+(mode==='p'?'Pearson':'Spearman')+' r = '+r.toFixed(3)+' — '+kuch+(r>=0?' musbat':' manfiy')+' bog‘liqlik (n = '+n+').'+(outl?' The red point is an artificial outlier: Pearson is sensitive to it, while Spearman is more robust.':'');
+      var r=corr(i,j), kuch=Math.abs(r)<0.3?'kuchsiz':Math.abs(r)<0.7?'medium':'kuchli';
+      w.querySelector('.cap2').textContent=(i===j?'Diagonal: a variable with itself has r = 1. ':'')+V[i]+' va '+V[j]+': '+(mode==='p'?'Pearson':'Spearman')+' r = '+r.toFixed(3)+' — '+kuch+(r>=0?' musbat':' negative')+' relationship (n = '+n+').'+(outl?' The red point is an artificial outlier: Pearson is sensitive to it, while Spearman is more robust.':'');
     }
     [].forEach.call(w.querySelectorAll('[data-k]'),function(b){ b.addEventListener('click',function(){ mode=b.dataset.k; [].forEach.call(w.querySelectorAll('[data-k]'),function(x){x.classList.toggle('on',x===b);}); heat(); scat(); }); });
     w.querySelector('.m09-out').addEventListener('click',function(){ outl=!outl; D=base.slice(); if(outl) D.push([20,240,0,4000,0,9]); this.textContent=outl?'Remove outlier':'Add outlier'; heat(); scat(); });
@@ -1063,7 +1063,7 @@ print("\nE’tibor bering: Aziz-Dilnoza kosinusi =", round(kos[0, 3], 3),
   </div>
 
   <div class="w-match" data-title="Measure and its property"><script type="application/json">
-  [["lift = 1","X and Y are statistically independent"],["Kulczynski","Null-invariant, used together with IR"],["Confidence","Yo‘nalishga bog‘liq: P(Y | X)"],["Spearman","Based on ranks, monotonic association"],["Jaccard","Intersection / union of two sets"],["χ²","Difference between observed and expected frequencies"]]
+  [["lift = 1","X and Y are statistically independent"],["Kulczynski","Null-invariant, used together with IR"],["Confidence","Depends on direction: P(Y | X)"],["Spearman","Based on ranks, monotonic association"],["Jaccard","Intersection / union of two sets"],["χ²","Difference between observed and expected frequencies"]]
   </script></div>
 </section>
 
@@ -1094,27 +1094,27 @@ print("\nE’tibor bering: Aziz-Dilnoza kosinusi =", round(kos[0, 3], 3),
     <div><span class="e">:ik-talaba:</span><b>University</b>«A 5 in Calculus → a 5 in Algorithms» — correlation between subjects when analyzing the curriculum.</div>
   </div>
   <div class="w-tf" data-title="True or false?"><script type="application/json">
-  [{"s":"Agar {A, B, C} tez-tez uchrasa, {A, C} ham albatta tez-tez uchraydi.","a":true,"e":"Apriori property: the support of a subset is not less than that of its superset."},
-   {"s":"lift(X → Y) va lift(Y → X) har doim teng.","a":true,"e":"lift = P(X∪Y) / (P(X)P(Y)) — simmetrik."},
-   {"s":"A rule with 90% confidence always indicates positive correlation.","a":false,"e":"Agar P(Y) = 95% bo‘lsa, lift = 0,9/0,95 < 1 — salbiy."},
+  [{"s":"If {A, B, C} is frequent, then {A, C} is certainly frequent too.","a":true,"e":"Apriori property: the support of a subset is not less than that of its superset."},
+   {"s":"lift(X → Y) and lift(Y → X) are always equal.","a":true,"e":"lift = P(X∪Y) / (P(X)P(Y)) — simmetrik."},
+   {"s":"A rule with 90% confidence always indicates positive correlation.","a":false,"e":"If P(Y) = 95%, then lift = 0.9/0.95 < 1 — negative."},
    {"s":"FP-Growth works without generating candidate itemsets.","a":true,"e":"It recursively «grows» an FP-tree."},
-   {"s":"Pearson r = 0 bo‘lsa, ikki o‘zgaruvchi umuman bog‘liq emas.","a":false,"e":"Faqat chiziqli bog‘liqlik yo‘q; masalan, y = x² simmetrik oraliqda r ≈ 0."}]
+   {"s":"If Pearson r = 0, the two variables are not related at all.","a":false,"e":"Only a linear relationship is absent; for example, y = x² on a symmetric interval has r ≈ 0."}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="Final test" data-sub="Assessment">
   <h2>Final test</h2>
   <div class="w-quiz" data-title="Final test for Lecture 9"><script type="application/json">
-  [{"q":"100 ta tranzaksiyaning 20 tasida {non, sut} bor, 40 tasida non bor. conf(non → sut) = ?","o":["50%","20%","40%","200%"],"a":0,"e":"20/40 = 0,5."},
-   {"q":"100 ta tranzaksiyaning 20 tasida {non, sut}, 40 tasida non bor; sutning support’i 25%. lift(non → sut) = ?","o":["2,0","0,5","1,25","0,2"],"a":0,"e":"0,5 / 0,25 = 2 — musbat bog‘liqlik."},
+  [{"q":"Of 100 transactions, 20 contain {bread, milk} and 40 contain bread. conf(bread → milk) = ?","o":["50%","20%","40%","200%"],"a":0,"e":"20/40 = 0,5."},
+   {"q":"Of 100 transactions, 20 contain {bread, milk} and 40 contain bread; the support of milk is 25%. lift(bread → milk) = ?","o":["2,0","0,5","1,25","0,2"],"a":0,"e":"0.5 / 0.25 = 2 — positive association."},
    {"q":"What does the Apriori property state?","o":["Every superset of an infrequent itemset is also infrequent","Every rule has high lift","Support depends on direction","The number of frequent itemsets grows linearly"],"a":0,"e":"Anti-monotonicity is the basis of pruning."},
-   {"q":"What does the prune step do in Apriori?","o":["Removes candidates with an infrequent subset without counting them","Removes rules with low confidence","Ma’lumotni saralaydi","Removes duplicate transactions"],"a":0,"e":"Candidates are reduced without reading the data."},
+   {"q":"What does the prune step do in Apriori?","o":["Removes candidates with an infrequent subset without counting them","Removes rules with low confidence","It sorts the data","Removes duplicate transactions"],"a":0,"e":"Candidates are reduced without reading the data."},
    {"q":"Which algorithm uses an FP-tree and does not generate candidates?","o":["FP-Growth","Apriori","K-means","BUC"],"a":0,"e":"Han, Pei, Yin (2000)."},
    {"q":"Definition of a maximal frequent itemset?","o":["Frequent, and no superset is frequent","The itemset with the greatest support","No superset has the same support","Contains all items"],"a":0,"e":"The third option is the definition of a closed itemset."},
-   {"q":"Which measure is null-invariant?","o":["Kulczynski","lift","χ²","support"],"a":0,"e":"Kulczynski = ½(P(A|B) + P(B|A)) — «ikkalasi ham yo‘q» tranzaksiyalarga bog‘liq emas."},
-   {"q":"lift < 1 nimani bildiradi?","o":["X and Y are negatively correlated","The rule was computed incorrectly","Confidence exceeded 100%","X va Y mustaqil"],"a":0,"e":"Given X, the probability of Y is below average."},
-   {"q":"Which coefficient is affected more by a single sharp outlier?","o":["Pearson","Spearman","The same for both","Hech biriga"],"a":0,"e":"Spearman works with ranks — it is more robust."},
-   {"q":"Ikki savat: A = {non, sut, choy}, B = {non, choy, shakar, qahva}. Jaccard = ?","o":["2/5 = 0,4","2/3","2/4","3/7"],"a":0,"e":"Kesishma {non, choy} = 2, birlashma 5 ta element."}]
+   {"q":"Which measure is null-invariant?","o":["Kulczynski","lift","χ²","support"],"a":0,"e":"Kulczynski = ½(P(A|B) + P(B|A)) — does not depend on transactions that contain neither of the two."},
+   {"q":"What does lift < 1 mean?","o":["X and Y are negatively correlated","The rule was computed incorrectly","Confidence exceeded 100%","X and Y are independent"],"a":0,"e":"Given X, the probability of Y is below average."},
+   {"q":"Which coefficient is affected more by a single sharp outlier?","o":["Pearson","Spearman","The same for both","To none of them"],"a":0,"e":"Spearman works with ranks — it is more robust."},
+   {"q":"Ikki savat: A = {non, sut, choy}, B = {non, choy, shakar, qahva}. Jaccard = ?","o":["2/5 = 0,4","2/3","2/4","3/7"],"a":0,"e":"Intersection {bread, tea} = 2, union 5 items."}]
   </script></div>
 </section>
 
@@ -1144,7 +1144,7 @@ print("\nE’tibor bering: Aziz-Dilnoza kosinusi =", round(kos[0, 3], 3),
     <li>From the transactions derive numeric features (basket size, total), draw the correlation matrix and detect unusual (outlier) transactions using the z-score (|z| &gt; 3) or the IQR rule.</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment: source of transactions"><script type="application/json">
-  ["Korzinka: grocery receipts","Uzum Market: electronics and accessories orders","Makro: household goods baskets","Payme: the set of services a user paid for in one month","Click: a user's payment categories","University library: books a student borrowed at once","hh.uz: rezyumedagi ko‘nikmalar to‘plami","Pharmacy: the set of medicines in a prescription","Café: dishes and drinks in an order","Online course platform: courses a student enrolled in","Bookstore: genres bought in one purchase","Mobile operator: services and packages a subscriber has connected"]
+  ["Korzinka: grocery receipts","Uzum Market: electronics and accessories orders","Makro: household goods baskets","Payme: the set of services a user paid for in one month","Click: a user's payment categories","University library: books a student borrowed at once","hh.uz: the set of skills in a résumé","Pharmacy: the set of medicines in a prescription","Café: dishes and drinks in an order","Online course platform: courses a student enrolled in","Bookstore: genres bought in one purchase","Mobile operator: services and packages a subscriber has connected"]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1489,7 +1489,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

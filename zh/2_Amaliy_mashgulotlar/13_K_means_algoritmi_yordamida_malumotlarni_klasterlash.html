@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/13_K_means_algoritmi_yordamida_malumotlarni_klasterlash.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/13_K_means_algoritmi_yordamida_malumotlarni_klasterlash.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/13_K_means_algoritmi_yordamida_malumotlarni_klasterlash.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/13_K_means_algoritmi_yordamida_malumotlarni_klasterlash.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/13_K_means_algoritmi_yordamida_malumotlarni_klasterlash.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A13", "kind": "amaliy", "num": 13, "prog": "dwdm", "title": "用 K-means 算法对数据聚类", "lead": "Uzum 有数百万客户，但营销团队无法给每个人单独写优惠方案。办法是把客户划分为相似的群组。今天我们在模拟器中逐步“转动” <b>K-means</b> 算法，再用 Python 从零编写它，学习 <b>k-means++</b> 初始化、惯性（SSE）和手肘法，并与 sklearn 中的 KMeans、MiniBatchKMeans 进行比较。", "duration": "2 个学时（80 分钟）", "goals": ["手工完成 K-means 的两个步骤（分配与更新中心）", "计算惯性（SSE）并解释它为何每次迭代都下降", "不用库、用 Python 完整编写 K-means", "解释 k-means++ 与随机初始化的区别以及 n_init 的含义", "展示特征缩放对聚类结果的影响", "识别 K-means 的局限（非凸形状、离群点、密度不一）", "用 SQL 和 pandas 计算簇画像"], "plan": ["用 K-means 算法对数据聚类"], "file": "13_K_means_algoritmi_yordamida_malumotlarni_klasterlash.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A13", "kind": "amaliy", "num": 13, "prog": "dwdm", "title": "用 K-means 算法对数据聚类", "lead": "Uzum 有数百万客户，但营销团队无法给每个人单独写优惠方案。办法是把客户划分为相似的群组。今天我们在模拟器中逐步“转动” <b>K-means</b> 算法，再用 Python 从零编写它，学习 <b>k-means++</b> 初始化、惯性（SSE）和手肘法，并与 sklearn 中的 KMeans、MiniBatchKMeans 进行比较。", "duration": "2课时（80分钟）", "goals": ["手工完成 K-means 的两个步骤（分配与更新中心）", "计算惯性（SSE）并解释它为何每次迭代都下降", "不用库、用 Python 完整编写 K-means", "解释 k-means++ 与随机初始化的区别以及 n_init 的含义", "展示特征缩放对聚类结果的影响", "识别 K-means 的局限（非凸形状、离群点、密度不一）", "用 SQL 和 pandas 计算簇画像"], "plan": ["用 K-means 算法对数据聚类"], "file": "13_K_means_algoritmi_yordamida_malumotlarni_klasterlash.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"Klasterlash","d":"根据相似性分类无标签的对象：在群体内相似，在群体之间不同."},
-   {"t":"Sentroid (markaz)","d":"集群中的点的平均值：每个坐标的平均值."},
-   {"t":"惯性 （SSE / WCSS）","d":"从每一个点到它的中心的距离之平方和. 这就是K-means最小化的方法."},
-   {"t":"Lloyd algoritmi","d":"Klassik K-means: 1) har nuqtani eng yaqin markazga tayinlash; 2) markazlarni o‘z nuqtalari o‘rtachasiga ko‘chirish; o‘zgarish to‘xtaguncha takrorlash."},
-   {"t":"k-means++","d":"智能初始选择：第一个中心是随机的，其余中心与已有的中心距离平方 （D2） 的概率成正比."},
-   {"t":"n_init","d":"在不同的起始状态中运行K-means的次数，得到最小惯性结果. 保护于局部最小值."},
-   {"t":"肘部方式","d":"k = 1, 2, 3, … uchun inertsiya grafigida keskin «bukilish» nuqtasi — k uchun tabiiy nomzod."},
-   {"t":"MiniBatchKMeans","d":"每次代都会更新一个小随机批量 （mini-batch），而不是整个数据."}
+   {"t":"Klasterlash","d":"按相似性把无标签对象分组：组内相似、组间相异。属于无监督学习（unsupervised）。"},
+   {"t":"质心","d":"簇内各点的平均点：每个坐标取平均值。"},
+   {"t":"惯性（SSE / WCSS）","d":"各点到所属中心距离的平方和。K-means 最小化的正是它。"},
+   {"t":"Lloyd algoritmi","d":"经典 K-means：1）把每个点分配给最近的中心；2）把中心移到所属点的均值处；重复直到不再变化。"},
+   {"t":"k-means++","d":"聪明的初始化：第一个中心随机选取，之后的中心按与现有中心距离平方（D²）成正比的概率选取。"},
+   {"t":"n_init","d":"从不同初始状态多次运行 K-means，取惯性最小的结果。可避免陷入局部最小值。"},
+   {"t":"肘部法（elbow）","d":"在 k = 1, 2, 3, … 的惯性曲线上，急剧“拐弯”处就是 k 的自然候选值。"},
+   {"t":"MiniBatchKMeans","d":"一种快速变体：每次迭代只用一小批随机数据（mini-batch）而不是全部数据来更新中心——适用于大数据量。"}
   ]
   </script></div>
 </section>
@@ -679,10 +679,10 @@ Maqsad funksiyasi: J = Σᵢ ‖xᵢ − μ_{cᵢ}‖²  (inertsiya) — har qad
     <tr><td>—</td><td>对尺度敏感（欧几里得距离）</td><td>StandardScaler / MinMaxScaler</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"在k-means中，惯性不会在每次代时增加.","a":true,"e":"这两个步骤都将 J 减少或保持不变，因此算法会接近."},
-   {"s":"总是可以找到全局最佳值.","a":false,"e":"Faqat lokal optimumni; shuning uchun bir necha boshlang‘ich holat (n_init) ishlatiladi."},
-   {"s":"随着k的增加，最佳惯性就会减少.","a":true,"e":"k = n da har nuqta o‘z markazi — inertsiya 0. Shuning uchun k ni inertsiya minimumi bo‘yicha tanlab bo‘lmaydi."},
-   {"s":"在数据中，中心点总是真实的一点.","a":false,"e":"中点通常不是一个真实点，而在K-medoids中，中心是个真实的物体 （medoid）."}]
+  [{"s":"在 K-means 中，惯性在每一次迭代中都不会增大。","a":true,"e":"两个步骤都使 J 减小或保持不变——因此算法会收敛。"},
+   {"s":"K-means 总能找到全局最优解。","a":false,"e":"只能找到局部最优解，因此要使用多组初始值（n_init）。"},
+   {"s":"随着 k 增大，最优惯性不断减小。","a":true,"e":"当 k = n 时，每个点就是自己的中心——惯性为 0。因此不能按惯性最小来选择 k。"},
+   {"s":"质心一定是数据中某个真实存在的点。","a":false,"e":"均值点通常不是真实的点。而在 K-medoids 中，中心是一个真实对象（medoid，中心点）。"}]
   </script></div>
 </section>
 
@@ -740,14 +740,14 @@ Maqsad funksiyasi: J = Σᵢ ‖xᵢ − μ_{cᵢ}‖²  (inertsiya) — har qad
       if(m==='rn'){ var used={}; while(C.length<k){ var j=Math.floor(rnd()*P.length); if(!used[j]){ used[j]=1; C.push(P[j].slice()); } } }
       if(m==='pp'){ C.push(P[Math.floor(rnd()*P.length)].slice()); while(C.length<k){ var D=P.map(function(p){ return Math.min.apply(null,C.map(function(c){return d2(p,c);})); }), s=D.reduce(function(a,b){return a+b;}), r=rnd()*s, acc=0;
           for(var i=0;i<P.length;i++){ acc+=D[i]; if(acc>=r){ C.push(P[i].slice()); break; } } } }
-      msg(m==='cl'?'Maydonga '+k+' 次来放置中心点。':'Markazlar tanlandi ('+(m==='pp'?'k-means++':'tasodifiy')+'). Endi «Tayinlash».'); draw(); }
+      msg(m==='cl'?'画布上 '+k+' 次来放置中心点。':'中心点已选定（'+(m==='pp'?'k-means++':'tasodifiy')+')。现在点击“分配”。'); draw(); }
     function sse(){ var s=0; P.forEach(function(p,i){ if(L[i]>=0) s+=d2(p,C[L[i]]); }); return s; }
-    function assign(){ if(C.length<+w.querySelector('input').value){ msg('首先，把所有的中心都放进去.'); return false; } var ch=0;
+    function assign(){ if(C.length<+w.querySelector('input').value){ msg('请先放置所有中心点。'); return false; } var ch=0;
       P.forEach(function(p,i){ var b=0; for(var j=1;j<C.length;j++) if(d2(p,C[j])<d2(p,C[b])) b=j; if(b!==L[i]) ch++; L[i]=b; });
-      hist.push(sse()); phase='up'; msg('Tayinlandi: '+ch+' ta nuqta klasterini o‘zgartirdi. SSE = '+sse().toFixed(2)); draw(); return ch; }
-    function update(){ if(L[0]<0){ msg('Avval «Tayinlash».'); return; } var mv=0;
+      hist.push(sse()); phase='up'; msg('Tayinlandi: '+ch+' 个点改变了所属簇。SSE = '+sse().toFixed(2)); draw(); return ch; }
+    function update(){ if(L[0]<0){ msg('请先点击“分配”。'); return; } var mv=0;
       C=C.map(function(c,j){ var s=[0,0],n=0; P.forEach(function(p,i){ if(L[i]===j){ s[0]+=p[0]; s[1]+=p[1]; n++; } }); if(!n) return c; var nc=[s[0]/n,s[1]/n]; mv=Math.max(mv,Math.sqrt(d2(nc,c))); return nc; });
-      it++; hist.push(sse()); phase='as'; msg(it+'- 代：中心移动 （最大位移） '+mv.toFixed(3)+'). SSE = '+sse().toFixed(2)); draw(); return mv; }
+      it++; hist.push(sse()); phase='as'; msg(it+'次迭代后：中心点已移动（最大位移 '+mv.toFixed(3)+'). SSE = '+sse().toFixed(2)); draw(); return mv; }
     function msg(t){ w.querySelector('.a13-st').textContent=t; }
     function X(v){return 10+v/10*(W-20);} function Y(v){return H-10-v/10*(H-20);}
     function draw(){
@@ -755,7 +755,7 @@ Maqsad funksiyasi: J = Σᵢ ‖xᵢ − μ_{cᵢ}‖²  (inertsiya) — har qad
       P.forEach(function(p,i){ cx.fillStyle=L[i]>=0?COL[L[i]]:'#8C836F'; cx.globalAlpha=.85; cx.beginPath(); cx.arc(X(p[0]),Y(p[1]),4,0,7); cx.fill(); });
       cx.globalAlpha=1;
       C.forEach(function(c,j){ cx.fillStyle=COL[j]; cx.strokeStyle='#14110C'; cx.lineWidth=3; cx.beginPath(); var x=X(c[0]),y=Y(c[1]); cx.moveTo(x,y-11); cx.lineTo(x+10,y+8); cx.lineTo(x-10,y+8); cx.closePath(); cx.stroke(); cx.fill(); });
-      cx.lineWidth=1; cx.fillStyle='#8C836F'; cx.font='12px JetBrains Mono, monospace'; cx.fillText('xaridlar soni →',W-130,H-4); cx.fillText('↑ o‘rtacha chek',14,14);
+      cx.lineWidth=1; cx.fillStyle='#8C836F'; cx.font='12px JetBrains Mono, monospace'; cx.fillText('购买次数 →',W-130,H-4); cx.fillText('↑ 平均客单价',14,14);
       hx.clearRect(0,0,640,110);
       if(hist.length){ var mx=Math.max.apply(null,hist), mn=0; hx.strokeStyle='#F5B83D'; hx.lineWidth=2; hx.beginPath();
         hist.forEach(function(v,i){ var x=20+i*(600/Math.max(1,hist.length-1||1)), y=100-(v-mn)/(mx-mn||1)*85; if(!i) hx.moveTo(x,y); else hx.lineTo(x,y); }); hx.stroke();
@@ -763,10 +763,10 @@ Maqsad funksiyasi: J = Σᵢ ‖xᵢ − μ_{cᵢ}‖²  (inertsiya) — har qad
     }
     cv.addEventListener('click',function(e){ if(w.querySelector('.a13-in').value!=='cl') return; var k=+w.querySelector('input').value; if(C.length>=k) return;
       var b=cv.getBoundingClientRect(), px=(e.clientX-b.left)/b.width*W, py=(e.clientY-b.top)/b.height*H; C.push([(px-10)/(W-20)*10,(H-10-py)/(H-20)*10]);
-      msg(C.length<k?'Yana '+(k-C.length)+' 个中心点。':'我们已经准备好了. 点击"预约".'); draw(); });
+      msg(C.length<k?'还有 '+(k-C.length)+' 个中心点。':'中心点已就绪。请点击“分配”。'); draw(); });
     w.querySelector('.a13-as').addEventListener('click',assign);
     w.querySelector('.a13-up').addEventListener('click',update);
-    w.querySelector('.a13-run').addEventListener('click',function(){ var g2=0; if(L[0]<0||phase==='as'){ if(assign()===false) return; } while(g2++<50){ update(); if(!assign()){ msg('Yaqinlashdi: '+it+' iteratsiya, SSE = '+sse().toFixed(2)+'. Boshqa boshlang‘ich holat bilan natija o‘zgaradimi? «Qaytadan» ni bosing.'); break; } } });
+    w.querySelector('.a13-run').addEventListener('click',function(){ var g2=0; if(L[0]<0||phase==='as'){ if(assign()===false) return; } while(g2++<50){ update(); if(!assign()){ msg('Yaqinlashdi: '+it+' iteratsiya, SSE = '+sse().toFixed(2)+'。换一组初始值，结果会改变吗？请点击“重新开始”。'); break; } } });
     w.querySelector('.a13-rs').addEventListener('click',init);
     w.querySelector('input').addEventListener('input',function(){ w.querySelector('.a13-kv').textContent=this.value; init(); });
     w.querySelector('.a13-ds').addEventListener('change',function(){ data(); init(); });
@@ -850,10 +850,10 @@ for nom, m in [("KMeans", KMeans(5, n_init=1, random_state=0)),
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"Markazni hisoblash","task":"<p>Klasterdagi nuqtalar: (2, 4), (4, 6), (6, 2).</p>","predict":{"q":"Sentroid?","o":["(4, 4)","(4, 6)","(6, 6)","(2, 2)"],"a":0},"result":"<b>(4, 4)</b>","why":"x: (2+4+6)/3 = 4; y: (4+6+2)/3 = 4.","more":"注意： （4，4） 不是数据中的一个点."},
-   {"t":"k = n","task":"<p>10 ta nuqta, k = 10.</p>","predict":{"q":"Yakuniy inertsiya?","o":["0","10","Aniqlab bo‘lmaydi","Maksimal"],"a":0},"result":"<b>0</b>","why":"每一个点都以中心距离为零.","more":"Shuning uchun «eng kichik inertsiya» k ni tanlash mezoni bo‘la olmaydi; tirsak yoki siluet kerak."},
-   {"t":"Bo‘sh klaster","task":"<p>一个随机的起点落在所有点之外.</p>","predict":{"q":"在被任命之后，会发生什么？","o":["没有点落入它  集群空","它将成为最大的集群","没有错误 ，也没有任何变化","算法会自动减少k"],"a":0},"result":"空的集群  中位数被0分的危险","why":"没有一个点是最接近它.","more":"sklearn bo‘sh klaster markazini eng uzoq nuqtaga ko‘chiradi; o‘z kodingizda bu holatni alohida tekshiring."},
-   {"t":"Masshtab","task":"<p>标志：年龄 （1870） 年收入 （10300万苏姆），未分类.</p>","predict":{"q":"集群主要是如何分类的？","o":["Daromadga","Yoshga","Ikkalasiga teng","Tasodifiy"],"a":0},"result":"几乎只有 <b>年收入</b>时间：","why":"在欧几里德距离中，百万分的收入差异超过了每小时的年龄差异.","more":"在StandardScaler之后，这两个符号都具有相同的音量."}]
+  [{"t":"计算质心","task":"<p>簇中的点：(2, 4)、(4, 6)、(6, 2)。</p>","predict":{"q":"Sentroid?","o":["(4, 4)","(4, 6)","(6, 6)","(2, 2)"],"a":0},"result":"<b>(4, 4)</b>","why":"x: (2+4+6)/3 = 4; y: (4+6+2)/3 = 4.","more":"请注意：(4, 4) 并不是数据中的某个点。"},
+   {"t":"k = n","task":"<p>10 个点，k = 10。</p>","predict":{"q":"最终的惯性值？","o":["0","10","无法确定","Maksimal"],"a":0},"result":"<b>0</b>","why":"每个点都是自己的中心——距离为零。","more":"因此“惯性最小”不能作为选择 k 的标准，需要用肘部法或轮廓系数。"},
+   {"t":"空簇","task":"<p>某个随机初始中心点落在离所有点都很远的位置。</p>","predict":{"q":"分配步骤之后会发生什么？","o":["没有任何点分给它——该簇为空","它会变成所有簇中最大的那一个","不会报错，而且任何东西都不会改变","算法会自动减小 k 的取值"],"a":0},"result":"空簇——计算均值时有除以 0 的风险","why":"没有任何点以它为最近的中心。","more":"sklearn 会把空簇的中心移到最远的点；在自己的代码中要单独检查这种情况。"},
+   {"t":"Masshtab","task":"<p>特征：年龄（18–70）和年收入（1000万–3亿苏姆），未做缩放。</p>","predict":{"q":"簇主要会按什么来划分？","o":["Daromadga","Yoshga","与两者都相等","Tasodifiy"],"a":0},"result":"几乎只按<b>收入</b>","why":"在欧氏距离中，收入上数百万的差异会压倒年龄上几十的差异。","more":"经过 StandardScaler 之后，两个特征拥有同等的话语权。"}]
   </script></div>
 </section>
 
@@ -1120,11 +1120,11 @@ print(f"Eng yaxshi: {best[1]}-urinish")
 <section class="sec" data-toc="巩固" data-sub="练习">
   <h2>巩固</h2>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"K-means最小化了哪一个函数？","o":["集群内距离平方和 （SSE）","Klasterlar soni","集群之间的距离","Siluet koeffitsienti"],"a":0,"e":"J = Σ‖xᵢ − μ_{cᵢ}‖² — inertsiya."},
-   {"q":"为什么需要k-means++？","o":["通过选择距离较远的基点来减少不良局部最小值的可能性","自动识别 k","Outlier’larni o‘chirish","Masshtablash"],"a":0,"e":"D2 的比例选择使得中心分散."},
-   {"q":"两个月球形的群体，K-means结果是什么？","o":["错误的直线切断集群","Ideal ajratadi","返回一个集群","Xato beradi"],"a":0,"e":"K-means边界 圆的多角形是沃罗诺伊单元."},
-   {"q":"MiniBatchKMeans的主要优点是什么？","o":["大容量速度","始终是较小的惯性","自动选择 k","不覆盖的集群"],"a":0,"e":"Har qadamda kichik tasodifiy bo‘lak ishlatiladi; inertsiya biroz yomonroq bo‘lishi mumkin."},
-   {"q":"一次 K-means 的复杂度？","o":["O(n·k·d)","O(n²)","O(k²)","O(2ⁿ)"],"a":0,"e":"对于每个n点，距离k个中心的尺寸为d."}]
+  [{"q":"K-means 最小化的是哪个函数？","o":["簇内距离平方和（SSE）","簇的数量","各个簇与簇之间的距离","Siluet koeffitsienti"],"a":0,"e":"J = Σ‖xᵢ − μ_{cᵢ}‖² — inertsiya."},
+   {"q":"为什么需要 k-means++？","o":["让初始中心点彼此远离，降低陷入较差局部极小值的概率","自动确定 k 的取值","删除离群点","Masshtablash"],"a":0,"e":"按 D² 成比例抽样，可使中心点分布得更分散。"},
+   {"q":"对于两个月牙形的簇，K-means 的结果会怎样？","o":["沿一条直线错误地切分这些簇","完美地把它们分开","只返回一个簇","报错"],"a":0,"e":"K-means 的边界是 Voronoi 单元——凸多边形。"},
+   {"q":"MiniBatchKMeans 的主要优势是什么？","o":["大数据量下的速度","惯性总是更小","自己选择 k","非凸形状的簇"],"a":0,"e":"每一步只使用一小批随机样本；惯性可能略差一些。"},
+   {"q":"K-means 单次迭代的复杂度是多少？","o":["O(n·k·d)","O(n²)","O(k²)","O(2ⁿ)"],"a":0,"e":"对 n 个点中的每一个，计算到 k 个中心的 d 维距离。"}]
   </script></div>
 </section>
 
@@ -1146,18 +1146,18 @@ print(f"Eng yaxshi: {best[1]}-urinish")
   <h2>自主学习</h2>
   <p>课程大纲中的自主学习题目：<b>“数据挖掘中的关联规则（Apriori 算法）。聚类算法：构建 K-means 和层次聚类模型。”</b>（5 学时）。按照自己的变体：（1）准备并缩放至少含 100 个对象、3–5 个特征的数据；（2）比较自己编写的 K-means 与 sklearn KMeans 的结果；（3）在同一数据上做层次聚类（<code>AgglomerativeClustering</code> 或 <code>scipy.cluster.hierarchy</code>，ward 连接）并画出树状图；（4）对两种方法得到的簇做画像，写出业务含义。附加（Apriori 部分）：用实践课 10 中的 Apriori 找出每个簇内最典型的购买组合。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["葡萄市场的客户：购买次数，平均支票和自上次购买以来的日期.",
-   "卡持有者：访问量，支票和产品类别的比例.",
-   "付款用户：支付的数量，公用事业/汽车/购买份额.",
-   "塔什干地铁站：高峰旅客，白天和晚上的流量.",
-   "学生：出席率，平均成绩，使用图书馆，体育活动.",
-   "hh.uz vakansiyalari: maosh, talab qilingan tajriba, ko‘nikmalar soni.",
-   "地区 （统计）：人口密度，平均工资，互联网覆盖率.",
-   "移动用户：分钟，GB，短信和漫游.",
-   "餐厅 （Yandex地图）：平均检查，评分和评论数量.",
-   "汽车广告：年份，样品，价格和发动机尺寸.",
-   "健身应用用户：步骤，睡眠时间，卡路里.",
-   "智能电表：白天/夜间消耗，周末的份额."]
+  ["Uzum Market 客户：购买次数、平均客单价、距上次购买的天数。",
+   "Korzinka 会员卡持有者：到店次数、客单价、各商品类别占比。",
+   "Payme 用户：支付次数，公用事业、手机充值和购物的占比。",
+   "塔什干地铁站：高峰时段乘客数、白天与晚间客流。",
+   "学生：出勤率、平均分、图书馆使用情况、体育活动。",
+   "hh.uz 职位：薪资、要求的经验、技能数量。",
+   "各州（统计数据）：人口密度、平均工资、互联网覆盖率。",
+   "移动运营商用户：通话分钟数、GB 流量、短信、漫游。",
+   "餐厅（Yandex 地图）：人均消费、评分、评论数。",
+   "汽车广告：年份、里程、价格、发动机排量。",
+   "健身应用用户：步数、睡眠时长、卡路里。",
+   "用电客户（智能电表）：昼间/夜间用电量、周末占比。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1354,7 +1354,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1368,7 +1368,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1389,7 +1389,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','记住快捷键');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' 或 ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1500,7 +1500,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/12_Intellektual_tahlil_oqimi_va_real_vaqtli_ishlovlar.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/1_Maruza_darslari/12_Intellektual_tahlil_oqimi_va_real_vaqtli_ishlovlar.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/1_Maruza_darslari/12_Intellektual_tahlil_oqimi_va_real_vaqtli_ishlovlar.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/1_Maruza_darslari/12_Intellektual_tahlil_oqimi_va_real_vaqtli_ishlovlar.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/12_Intellektual_tahlil_oqimi_va_real_vaqtli_ishlovlar.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "M12", "kind": "maruza", "num": 12, "prog": "dwdm", "title": "智能分析流与实时处理", "lead": "每秒都有数百笔支付通过 Payme 或 Click。欺诈交易不能等到第二天早上的报表里才处理，必须在<b>100 毫秒之内</b>拦下。这类数据不是“先装进仓库、以后再分析”的表，而是一条永不停歇的河流。本课中，你将学习在有限内存中单遍分析数据流的方法（窗口、水库抽样、Count-Min sketch），指导数据挖掘项目的 CRISP-DM 和 KDD 流程，以及对运行中模型进行实时监控和自动更新的技术（漂移检测、PSI、Page–Hinkley、在线学习）。", "duration": "2 个学时（80 分钟）", "goals": ["区分流式（stream）处理与批量（batch）处理，并说明流模型的限制（单次遍历、有限内存、近似结果）", "运用 tumbling、sliding 和 session 窗口，并在 SQL 和 Python 中计算窗口统计量", "编写 reservoir sampling、Count-Min sketch 和 EWMA 算法，并评估其精度与内存之间的折中", "结合实际项目示例，说明 KDD 与 CRISP-DM 的各个阶段、每个阶段的成果以及两者的区别", "区分 data drift 与 concept drift 的类型，并用 PSI 和 Page–Hinkley 检测漂移", "选择并论证模型更新策略（定期、触发式、在线、champion–challenger）"], "plan": ["Data Stream分析与流式数据", "智能分析流程：CRISP-DM、KDD", "实时监控与模型自动更新"], "file": "12_Intellektual_tahlil_oqimi_va_real_vaqtli_ishlovlar.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M12", "kind": "maruza", "num": 12, "prog": "dwdm", "title": "智能分析流与实时处理", "lead": "每秒都有数百笔支付通过 Payme 或 Click。欺诈交易不能等到第二天早上的报表里才处理，必须在<b>100 毫秒之内</b>拦下。这类数据不是“先装进仓库、以后再分析”的表，而是一条永不停歇的河流。本课中，你将学习在有限内存中单遍分析数据流的方法（窗口、水库抽样、Count-Min sketch），指导数据挖掘项目的 CRISP-DM 和 KDD 流程，以及对运行中模型进行实时监控和自动更新的技术（漂移检测、PSI、Page–Hinkley、在线学习）。", "duration": "2课时（80分钟）", "goals": ["区分流式（stream）处理与批量（batch）处理，并说明流模型的限制（单次遍历、有限内存、近似结果）", "运用 tumbling、sliding 和 session 窗口，并在 SQL 和 Python 中计算窗口统计量", "编写 reservoir sampling、Count-Min sketch 和 EWMA 算法，并评估其精度与内存之间的折中", "结合实际项目示例，说明 KDD 与 CRISP-DM 的各个阶段、每个阶段的成果以及两者的区别", "区分 data drift 与 concept drift 的类型，并用 PSI 和 Page–Hinkley 检测漂移", "选择并论证模型更新策略（定期、触发式、在线、champion–challenger）"], "plan": ["Data Stream分析与流式数据", "智能分析流程：CRISP-DM、KDD", "实时监控与模型自动更新"], "file": "12_Intellektual_tahlil_oqimi_va_real_vaqtli_ishlovlar.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
@@ -651,15 +651,15 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
    {"t":"数据流（data stream）","d":"按时间排序、无限且高速到来的记录序列。每条记录通常只被看一次。"},
-   {"t":"Oyna (window)","d":"从无限流中划出、用于计算的有限片段：连续的（tumbling）、滑动的（sliding）、会话（session）窗口。"},
-   {"t":"Reservoir sampling","d":"Uzunligi oldindan noma’lum oqimdan k ta elementli bir tekis tasodifiy tanlanmani O(k) xotirada saqlash algoritmi."},
+   {"t":"窗口（window）","d":"从无限流中划出、用于计算的有限片段：连续的（tumbling）、滑动的（sliding）、会话（session）窗口。"},
+   {"t":"Reservoir sampling","d":"一种在 O(k) 内存中从长度事先未知的数据流里保存 k 个元素的均匀随机样本的算法。"},
    {"t":"Count-Min sketch","d":"由 d×w 计数器表和 d 个哈希函数组成的结构，用于近似估计元素频率（误差只会偏高）。"},
-   {"t":"EWMA","d":"Eksponensial tortilgan sirpanuvchi o‘rtacha: <code>S<sub>t</sub> = α·x<sub>t</sub> + (1 − α)·S<sub>t−1</sub></code>. Xotirada faqat bitta son saqlanadi."},
+   {"t":"EWMA","d":"指数加权移动平均：<code>S<sub>t</sub> = α·x<sub>t</sub> + (1 − α)·S<sub>t−1</sub></code>。内存中只保存一个数。"},
    {"t":"KDD","d":"Knowledge Discovery in Databases——从数据中获取知识的过程：选择 → 清洗 → 转换 → data mining → 解释与评估。"},
    {"t":"CRISP-DM","d":"Cross-Industry Standard Process for Data Mining：由业务理解、数据理解、数据准备、建模、评估、部署组成的迭代循环。"},
-   {"t":"数据漂移","d":"Kirish belgilari taqsimoti P(X) ning vaqt o‘tishi bilan o‘zgarishi: masalan, bayram oldidan o‘rtacha chek summasi oshishi."},
-   {"t":"Concept drift","d":"Belgilar va javob orasidagi bog‘liqlik P(y | X) ning o‘zgarishi: firibgarlar yangi usulga o‘tdi — eski qoidalar endi ishlamaydi."},
-   {"t":"PSI","d":"Population Stability Index: <code>Σ (a<sub>i</sub> − e<sub>i</sub>)·ln(a<sub>i</sub>/e<sub>i</sub>)</code>. 0.1 dan kichik — barqaror, 0.25 dan katta — kuchli siljish."}
+   {"t":"数据漂移","d":"输入特征分布 P(X) 随时间发生变化：例如节日前平均客单金额上升。"},
+   {"t":"Concept drift","d":"特征与目标之间的关系 P(y | X) 发生变化：诈骗者改用了新手法——旧规则不再有效。"},
+   {"t":"PSI","d":"群体稳定性指数（PSI）：<code>Σ (a<sub>i</sub> − e<sub>i</sub>)·ln(a<sub>i</sub>/e<sub>i</sub>)</code>。小于 0.1 为稳定，大于 0.25 为显著偏移。"}
   ]
   </script></div>
 </section>
@@ -769,7 +769,7 @@ code{color:var(--accent)}
       var base=drift?210:120,x;
       if(attack>0){x=900+R()*700;attack--;}else{x=Math.max(5,base+g()*(drift?55:35));}
       var st=stats(),flag=false;
-      if(st){var z=Math.abs(x-st.m)/st.s;if(z>Z()){flag=true;an++;log('['+(cnt+1)+'] '+x.toFixed(0)+' ming so‘m: z = '+z.toFixed(1)+' > '+Z().toFixed(1)+' → 异常（已送去核查）');}}
+      if(st){var z=Math.abs(x-st.m)/st.s;if(z>Z()){flag=true;an++;log('['+(cnt+1)+'] '+x.toFixed(0)+' 千苏姆：z = '+z.toFixed(1)+' > '+Z().toFixed(1)+' → 异常（已送去核查）');}}
       X.push(x);FL.push(flag);ew=ew===null?x:A()*x+(1-A())*ew;EW.push(ew);cnt++;
       if(X.length>400){X.shift();FL.shift();EW.shift();}
       draw();
@@ -791,15 +791,15 @@ code{color:var(--accent)}
       cx.fillStyle='#C8BEA8';cx.fillText('支付金额（千苏姆）· 蓝色区域：μ ± zσ · 白线：EWMA',50,12);
       q('.m12-cnt').textContent=cnt;q('.m12-an').textContent=an;
       q('.m12-mu').textContent=s?s.m.toFixed(1):'—';q('.m12-sd').textContent=s?s.s.toFixed(1):'—';q('.m12-ew').textContent=ew===null?'—':ew.toFixed(1);
-      q('.m12-mem').textContent=n+' (oyna) / 1 (EWMA) / '+cnt+' (hammasi)';
+      q('.m12-mem').textContent=n+' （窗口）/ 1 (EWMA) / '+cnt+' （全部）';
     }
     function reset(){if(timer){clearInterval(timer);timer=null;q('[data-a=play]').textContent='开始';}R=rng(seed++);X=[];FL=[];EW=[];ew=null;cnt=0;an=0;attack=0;drift=false;q('[data-a=drift]').textContent='概念漂移：无';q('.m12-log').textContent='';
       for(var i=0;i<30;i++)tick();an=0;FL=FL.map(function(){return false;});q('.m12-log').textContent='';log('流已开始：30 笔常规支付（平均约 120 千苏姆）。请点击“开始”。');draw();}
     w.addEventListener('click',function(e){var a=e.target.getAttribute&&e.target.getAttribute('data-a');if(!a)return;
       if(a==='play'){if(timer){clearInterval(timer);timer=null;e.target.textContent='继续';}else{timer=setInterval(tick,330);e.target.textContent='暂停';}}
       else if(a==='step')tick();
-      else if(a==='fraud'){attack=4;log('>>> Firibgarlik hujumi: keyingi 4 ta to‘lov 0.9–1.6 mln so‘m.');}
-      else if(a==='drift'){drift=!drift;e.target.textContent='Konsept drifti: '+(drift?'o‘chir':'yoq');log(drift?'>>> DRIFT: bayram mavsumi — o‘rtacha chek 120 → 210 ming so‘m. Avvaliga ko‘p «soxta» anomaliya chiqadi, oyna yangilangach monitor moslashadi.':'>>> Drift o‘chirildi: taqsimot asl holiga qaytdi.');}
+      else if(a==='fraud'){attack=4;log('>>> 欺诈攻击：接下来 4 笔支付为 90万–160万苏姆。');}
+      else if(a==='drift'){drift=!drift;e.target.textContent='Konsept drifti: '+(drift?'关闭':'yoq');log(drift?'>>> DRIFT：节日季——平均客单价从 12万升至 21万苏姆。起初会出现很多“假”异常，窗口更新后监控器就会适应。':'>>> Drift 已关闭：分布恢复到原来的状态。');}
       else if(a==='reset')reset();
     });
     ['.m12-n','.m12-z','.m12-a'].forEach(function(s){q(s).addEventListener('input',function(){q('.m12-nv').textContent=N();q('.m12-zv').textContent=Z().toFixed(1);q('.m12-av').textContent=A().toFixed(2);draw();});});
@@ -941,7 +941,7 @@ ORDER BY oyna_boshi;
 
   <div class="w-tf" data-title="快速检测：主题 12.1"><script type="application/json">
   [{"s":"如果流算法需要，它可以回到流的开头重新读取数据。","a":false,"e":"在经典流模型中，每个元素只被看一次——无法回头。"},
-   {"s":"Count-Min sketch 对频率的估计永远不会小于真实值。","a":true,"e":"To‘qnashuvlar faqat hisoblagichlarni oshiradi; minimum ham haqiqiy qiymatdan kichik bo‘lolmaydi."},
+   {"s":"Count-Min sketch 对频率的估计永远不会小于真实值。","a":true,"e":"冲突只会使计数器增大，因此最小值也不可能小于真实值。"},
    {"s":"连续（tumbling）窗口相互重叠。","a":false,"e":"会重叠的是滑动窗口。Tumbling 窗口把时间划分为互不重叠的片段。"},
    {"s":"对 EWMA，内存中只需保存上一个平滑值。","a":true,"e":"S<sub>t</sub> = αx<sub>t</sub> + (1 − α)S<sub>t−1</sub> — bitta son yetarli."}]
   </script></div>
@@ -1000,24 +1000,24 @@ ORDER BY oyna_boshi;
   (function(){
     var w=document.getElementById('m12-crisp'); if(!w) return;
     var F=[
-      {n:'Biznesni tushunish',e:'Business Understanding',m:'把业务问题转化为明确、可衡量的 data mining 目标。',v:'评估现状（资源、约束、风险），确定成功标准，制定项目计划。',r:'项目计划、业务目标与 data mining 目标文档。',u:'«Har oy ketib qolayotgan mijozlar ulushini kamaytirish» → «30 kun ichida xarid qilmaydiganlarni oldindan topish, top-10% ro‘yxatda aniqlik ≥ 0.6».',b:'随后进入下一阶段，但如果数据不足，会经常回到这里。'},
-      {n:'Ma’lumotni tushunish',e:'Data Understanding',m:'了解有什么数据、质量如何以及初步的规律。',v:'收集数据、描述性统计、可视化分析（EDA）、发现质量问题。',r:'数据描述与质量报告。',u:'Buyurtmalar, qaytarishlar, ilova sessiyalari va qo‘llab-quvvatlash murojaatlari jadvallari; «ketish» ta’rifi uchun tarix kamida 12 oy.',b:'与业务理解双向关联：数据会迫使你把目标说得更清楚。'},
-      {n:'Ma’lumotni tayyorlash',e:'Data Preparation',m:'构建用于建模的最终表（dataset）。',v:'选择、清洗、构造特征（feature engineering）、整合、格式化。',r:'可用于建模的表及其说明。',u:'Ombordagi fakt_buyurtma va dim_mijoz’dan RFM, qaytarishlar ulushi, oxirgi sessiyadan beri kunlar; maqsad ustuni — «keyingi 30 kunda xarid yo‘q».',b:'Ko‘pincha loyiha vaqtining eng katta qismi shu yerga ketadi; modellashdan tez-tez qaytiladi.'},
-      {n:'Modellash',e:'Modeling',m:'选择合适的算法并调整参数。',v:'选择方法、制定测试方案（train/validation/test，按时间划分）、构建模型、技术评估。',r:'模型、参数及其技术指标。',u:'Logistik regressiya, gradient boosting; vaqt bo‘yicha bo‘lingan validatsiyada ROC-AUC, PR-AUC.',b:'如果算法需要别的数据格式，就回到数据准备。'},
-      {n:'Baholash',e:'Evaluation',m:'检验模型是否达成业务目标。',v:'依据业务标准评估结果，复盘流程，确定下一步。',r:'评估报告、部署决策。',u:'发给前 10% 名单的促销码在试点中降低了流失吗？比较促销码成本与挽留的收入。',b:'如果结果不理想——回到业务理解（循环闭合）。'},
-      {n:'部署',e:'Deployment',m:'把成果引入组织的工作流程。',v:'部署计划、监控与维护计划、最终报告、经验总结。',r:'运行中的服务或报表、监控计划。',u:'Har kecha ombordan skor hisoblanib, CRM’ga yoziladi; PSI va haftalik aniqlik kuzatiladi (12.3-mavzu).',b:'监控会带来新的问题——新的 CRISP-DM 循环由此开始。'}];
+      {n:'理解业务',e:'Business Understanding',m:'把业务问题转化为明确、可衡量的 data mining 目标。',v:'评估现状（资源、约束、风险），确定成功标准，制定项目计划。',r:'项目计划、业务目标与 data mining 目标文档。',u:'“降低每月流失客户的比例” → “提前找出 30 天内不会消费的客户，前 10% 名单的精确率 ≥ 0.6”。',b:'随后进入下一阶段，但如果数据不足，会经常回到这里。'},
+      {n:'数据理解',e:'Data Understanding',m:'了解有什么数据、质量如何以及初步的规律。',v:'收集数据、描述性统计、可视化分析（EDA）、发现质量问题。',r:'数据描述与质量报告。',u:'订单、退货、应用会话和客服工单的数据表；要定义“流失”，至少需要 12 个月的历史数据。',b:'与业务理解双向关联：数据会迫使你把目标说得更清楚。'},
+      {n:'数据准备',e:'Data Preparation',m:'构建用于建模的最终表（dataset）。',v:'选择、清洗、构造特征（feature engineering）、整合、格式化。',r:'可用于建模的表及其说明。',u:'从数据仓库的 fakt_buyurtma 和 dim_mijoz 中提取：RFM、退货占比、距上次会话的天数；目标列是“未来 30 天内没有消费”。',b:'项目时间的最大部分往往花在这里；建模阶段经常要返回这一步。'},
+      {n:'建模',e:'Modeling',m:'选择合适的算法并调整参数。',v:'选择方法、制定测试方案（train/validation/test，按时间划分）、构建模型、技术评估。',r:'模型、参数及其技术指标。',u:'逻辑回归、梯度提升；在按时间划分的验证集上计算 ROC-AUC、PR-AUC。',b:'如果算法需要别的数据格式，就回到数据准备。'},
+      {n:'评估',e:'Evaluation',m:'检验模型是否达成业务目标。',v:'依据业务标准评估结果，复盘流程，确定下一步。',r:'评估报告、部署决策。',u:'发给前 10% 名单的促销码在试点中降低了流失吗？比较促销码成本与挽留的收入。',b:'如果结果不理想——回到业务理解（循环闭合）。'},
+      {n:'部署',e:'Deployment',m:'把成果引入组织的工作流程。',v:'部署计划、监控与维护计划、最终报告、经验总结。',r:'运行中的服务或报表、监控计划。',u:'每晚根据数据仓库计算评分并写入 CRM；监控 PSI 和每周精确率（主题 12.3）。',b:'监控会带来新的问题——新的 CRISP-DM 循环由此开始。'}];
     var cx0=340,cy0=185,rx=225,ry=128,h='<svg viewBox="0 0 680 370" role="img" aria-label="CRISP-DM sikli"><defs><marker id="m12-ar2" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8C836F"/></marker></defs>';
     h+='<ellipse cx="'+cx0+'" cy="'+cy0+'" rx="'+rx+'" ry="'+ry+'" fill="none" stroke="#8C836F" stroke-dasharray="6 5"/>';
     for(var i=0;i<6;i++){var a=(-120+60*i+30)*Math.PI/180,x=cx0+rx*Math.cos(a),y=cy0+ry*Math.sin(a),dx=-rx*Math.sin(a),dy=ry*Math.cos(a),L=Math.hypot(dx,dy);
       h+='<line x1="'+(x-dx/L*2)+'" y1="'+(y-dy/L*2)+'" x2="'+(x+dx/L*2)+'" y2="'+(y+dy/L*2)+'" stroke="#8C836F" marker-end="url(#m12-ar2)"/>';}
-    h+='<g font-family="JetBrains Mono, monospace" font-size="13" text-anchor="middle"><path d="M300 165c0-8 18-14 40-14s40 6 40 14v40c0 8-18 14-40 14s-40-6-40-14z" fill="rgba(245,184,61,.15)" stroke="#F5B83D"/><path d="M300 165c0 8 18 14 40 14s40-6 40-14" fill="none" stroke="#F5B83D"/><text x="340" y="203" fill="#F4EEE2">Ma’lumot</text></g>';
+    h+='<g font-family="JetBrains Mono, monospace" font-size="13" text-anchor="middle"><path d="M300 165c0-8 18-14 40-14s40 6 40 14v40c0 8-18 14-40 14s-40-6-40-14z" fill="rgba(245,184,61,.15)" stroke="#F5B83D"/><path d="M300 165c0 8 18 14 40 14s40-6 40-14" fill="none" stroke="#F5B83D"/><text x="340" y="203" fill="#F4EEE2">数据</text></g>';
     F.forEach(function(f,i){var a=(-120+60*i)*Math.PI/180,x=cx0+rx*Math.cos(a),y=cy0+ry*Math.sin(a);
       h+='<g class="m12-n" data-i="'+i+'" font-family="Work Sans, sans-serif" text-anchor="middle"><rect x="'+(x-88)+'" y="'+(y-25)+'" width="176" height="50" rx="12"/><text x="'+x+'" y="'+(y-3)+'" fill="#F4EEE2" font-size="13">'+(i+1)+'. '+f.n+'</text><text x="'+x+'" y="'+(y+14)+'" fill="#C8BEA8" font-size="11">'+f.e+'</text></g>';});
     h+='</svg>';w.querySelector('.m12-svg').innerHTML=h;
     var info=w.querySelector('.m12-info');
     w.querySelectorAll('.m12-n').forEach(function(g){g.addEventListener('click',function(){var i=+g.getAttribute('data-i'),f=F[i];
       w.querySelectorAll('.m12-n').forEach(function(o){o.classList.remove('on');});g.classList.add('on');
-      info.innerHTML='<h4>'+(i+1)+'. '+f.n+' ('+f.e+')</h4><p><b>Maqsad:</b> '+f.m+'</p><p><b>Vazifalar:</b> '+f.v+'</p><p><b>Natija:</b> '+f.r+'</p><p><b>Uzum 流失示例：</b> '+f.u+'</p><p><b>Qaytish:</b> '+f.b+'</p>';});});
+      info.innerHTML='<h4>'+(i+1)+'. '+f.n+' ('+f.e+')</h4><p><b>目标：</b> '+f.m+'</p><p><b>任务：</b> '+f.v+'</p><p><b>结果：</b> '+f.r+'</p><p><b>Uzum 流失示例：</b> '+f.u+'</p><p><b>返回：</b> '+f.b+'</p>';});});
   })();
   </script>
 
@@ -1051,7 +1051,7 @@ ORDER BY oyna_boshi;
   </div>
 
   <div class="w-match" data-title="CRISP-DM 阶段及其成果"><script type="application/json">
-  [["Biznesni tushunish","成功标准和项目计划"],["Ma’lumotni tushunish","数据质量报告、EDA"],["Ma’lumotni tayyorlash","用于建模的最终表、新特征"],["Modellash","训练好的模型和技术指标"],["Baholash","关于模型是否符合业务目标的决定"],["部署","运行中的服务和监控计划"]]
+  [["理解业务","成功标准和项目计划"],["数据理解","数据质量报告、EDA"],["数据准备","用于建模的最终表、新特征"],["建模","训练好的模型和技术指标"],["评估","关于模型是否符合业务目标的决定"],["部署","运行中的服务和监控计划"]]
   </script></div>
 </section>
 
@@ -1163,9 +1163,9 @@ for t in range(1, 11):
   <div class="callout warn"><span class="ct">注意：标签会延迟</span><p>在欺诈场景中，真实标签（chargeback）要几周后才到，信用评分中则要几个月。因此监控分两个阶段：立即——data drift 和预测漂移（无需标签），延迟——真实的质量指标。不等标签、仅凭漂移就重新训练也有风险：分布变了并不意味着模型变差了。</p></div>
 
   <div class="w-quiz" data-title="主题 12.3：评估这种情况"><script type="application/json">
-  [{"q":"移动应用更新后，“qurilma_turi”列有 40% 开始为空。这属于哪个监控层次？","o":["数据质量","Concept drift","Tizim kechikishi","Model kalibrlanishi"],"a":0,"e":"模式或取值质量遭到破坏——这是数据质量监控的任务。"},
-   {"q":"Belgining asos va joriy taqsimotlari uchun PSI = 0.31 chiqdi. Qaror qanday bo‘ladi?","o":["明显偏移：查明原因后重新审视模型","稳定，什么都不用做","立即下线模型","PSI 只有大于 1 才重要"],"a":0,"e":"PSI ≥ 0.25 — kuchli siljish; sabab (texnik xato yoki haqiqiy o‘zgarish) aniqlanib, qayta o‘qitish rejalashtiriladi."},
-   {"q":"同样的特征现在意味着不同的结果（欺诈者的行为变了）。这是什么？","o":["Concept drift — P(y|X) o‘zgarishi","只是 data drift","Overfitting","数据泄漏（leakage）"],"a":0,"e":"关系本身发生了变化。"}]
+  [{"q":"移动应用更新后，“qurilma_turi”列有 40% 开始为空。这属于哪个监控层次？","o":["数据质量","Concept drift","系统延迟","Model kalibrlanishi"],"a":0,"e":"模式或取值质量遭到破坏——这是数据质量监控的任务。"},
+   {"q":"某特征的基准分布与当前分布之间的 PSI = 0.31。应如何决定？","o":["明显偏移：查明原因后重新审视模型","稳定，什么都不用做","立即下线模型","PSI 只有大于 1 才重要"],"a":0,"e":"PSI ≥ 0.25 表示显著偏移；需查明原因（技术错误还是真实变化），并计划重新训练。"},
+   {"q":"同样的特征现在意味着不同的结果（欺诈者的行为变了）。这是什么？","o":["概念漂移是 P(y|X) 发生变化","只是 data drift","Overfitting","数据泄漏（leakage）"],"a":0,"e":"关系本身发生了变化。"}]
   </script></div>
 </section>
 
@@ -1200,8 +1200,8 @@ for t in range(1, 11):
   <div class="w-tf" data-title="对还是错？"><script type="application/json">
   [{"s":"Reservoir sampling 要求事先知道流的长度。","a":false,"e":"它的全部意义就在于：即使长度未知，也能随时给出均匀样本。"},
    {"s":"在 CRISP-DM 中，部署（deployment）被单列为一个阶段。","a":true,"e":"这是它区别于 KDD 的重要方面之一。"},
-   {"s":"PSI = 0.05 bo‘lsa, belgi taqsimoti kuchli o‘zgargan.","a":false,"e":"0.1 dan kichik — barqaror deb hisoblanadi."},
-   {"s":"Data drift 总是意味着模型质量变差。","a":false,"e":"P(X) o‘zgarishi P(y|X) o‘zgarmagan bo‘lsa, model hali yaxshi ishlashi mumkin. Shuning uchun yorliqlar bo‘yicha sifat ham kuzatiladi."},
+   {"s":"如果 PSI = 0.05，说明特征分布变化很大。","a":false,"e":"小于 0.1 视为稳定。"},
+   {"s":"Data drift 总是意味着模型质量变差。","a":false,"e":"P(X) 变化而 P(y|X) 不变时，模型可能仍然表现良好。因此还要监控基于标签的质量。"},
    {"s":"在 Page–Hinkley 检验中，增大 λ 会减少误报，但漂移会更晚被发现。","a":true,"e":"这是灵敏度与延迟之间的经典折中。"}]
   </script></div>
 </section>
@@ -1277,16 +1277,16 @@ else:
 <section class="sec" data-toc="总测验" data-sub="考核">
   <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 12 结业测试"><script type="application/json">
-  [{"q":"经典流模型对算法提出了什么限制？","o":["每个元素只看一次，且内存相对于流长度非常小","数据只能用 SQL 读取","流的长度事先已知","结果必须始终精确"],"a":0,"e":"Bir o‘tish va cheklangan xotira — asosiy cheklovlar; evaziga taqribiy javoblar qabul qilinadi."},
+  [{"q":"经典流模型对算法提出了什么限制？","o":["每个元素只看一次，且内存相对于流长度非常小","数据只能用 SQL 读取","流的长度事先已知","结果必须始终精确"],"a":0,"e":"只扫描一遍、内存有限是主要限制；作为交换，接受近似答案。"},
    {"q":"“最近 10 分钟的平均值，每分钟更新”——这是哪种窗口？","o":["Sirpanuvchi (sliding)","滚动窗口（tumbling）","Sessiya","Landmark"],"a":0,"e":"长度为 10，步长为 1 分钟——窗口重叠。"},
-   {"q":"Reservoir sampling’da k = 5 va 1000-element kelganda u rezervuarga qanday ehtimol bilan kiradi?","o":["5/1000","1/1000","1/5","0.5"],"a":0,"e":"第 i 个元素以 k/i 的概率被选中。"},
-   {"q":"Count-Min sketch 查询频率时，从 d 个格子中取哪一个？","o":["Minimum","Maksimum","O‘rtacha","Birinchisi"],"a":0,"e":"冲突只会使计数变大，因此最小值是最准确的上界估计。"},
+   {"q":"在水塘抽样（reservoir sampling）中，k = 5，第 1000 个元素到来时，它进入水塘的概率是多少？","o":["5/1000","1/1000","1/5","0.5"],"a":0,"e":"第 i 个元素以 k/i 的概率被选中。"},
+   {"q":"Count-Min sketch 查询频率时，从 d 个格子中取哪一个？","o":["Minimum","Maksimum","中等","Birinchisi"],"a":0,"e":"冲突只会使计数变大，因此最小值是最准确的上界估计。"},
    {"q":"在 KDD 流程中，data mining 位于哪里？","o":["在转换之后、解释与评估之前","最开始的阶段","在部署之后","不属于 KDD"],"a":0,"e":"选择 → 清洗 → 转换 → data mining → 解释/评估。"},
-   {"q":"CRISP-DM 的第一个阶段是什么？","o":["Biznesni tushunish","Ma’lumotni tayyorlash","Modellash","Ma’lumot yig‘ish"],"a":0,"e":"流程从业务目标开始。"},
-   {"q":"按 CRISP-DM，哪个阶段通常最耗时？","o":["Ma’lumotni tayyorlash","Modellash","Baholash","Biznesni tushunish"],"a":0,"e":"清洗、整合和构造特征占去项目的大部分时间。"},
-   {"q":"P(y|X) o‘zgarishi qanday nomlanadi?","o":["Concept drift","Data (covariate) drift","Watermark","Overfitting"],"a":0,"e":"特征与响应之间的关系发生变化。"},
-   {"q":"PSI = 0.18. Odatiy talqin qanday?","o":["中等偏移——加强监控","Barqaror","明显偏移——立即下线","PSI 0.5 dan kichik bo‘lsa doim barqaror"],"a":0,"e":"0.1–0.25 oralig‘i — o‘rtacha siljish."},
-   {"q":"Champion–challenger 方法的目的是什么？","o":["把新模型与运行中的模型安全地比较，选出更好的","提高同时训练两个模型的速度","Ma’lumotni shifrlash","完全避免漂移"],"a":0,"e":"新模型在真实流量中证明自己之前，不会全面上线。"}]
+   {"q":"CRISP-DM 的第一个阶段是什么？","o":["理解业务","数据准备","建模","数据收集"],"a":0,"e":"流程从业务目标开始。"},
+   {"q":"按 CRISP-DM，哪个阶段通常最耗时？","o":["数据准备","建模","评估","理解业务"],"a":0,"e":"清洗、整合和构造特征占去项目的大部分时间。"},
+   {"q":"P(y|X) 的变化叫什么？","o":["Concept drift","Data (covariate) drift","水位线 (Watermark)","Overfitting"],"a":0,"e":"特征与响应之间的关系发生变化。"},
+   {"q":"PSI = 0.18. Odatiy talqin qanday?","o":["中等偏移——加强监控","稳定性","明显偏移——立即下线","只要 PSI 小于 0.5 就一定稳定"],"a":0,"e":"0.1–0.25 之间为中等偏移。"},
+   {"q":"Champion–challenger 方法的目的是什么？","o":["把新模型与运行中的模型安全地比较，选出更好的","提高同时训练两个模型的速度","数据加密","完全避免漂移"],"a":0,"e":"新模型在真实流量中证明自己之前，不会全面上线。"}]
   </script></div>
 </section>
 
@@ -1315,7 +1315,7 @@ else:
     <li>如果问题涉及流式数据，请选择窗口类型和长度，以及至少一个漂移监控指标（PSI、Page–Hinkley 或 DDM），并用 Python 编写一个小型原型。</li>
   </ol>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["实时检测 Payme 支付中的欺诈（最近 20 笔支付窗口）。","提前识别 Uzum Market 客户的流失（churn）。","以 15 分钟窗口监控塔什干地铁各站的客流负载并发出告警。","按小时预测 Korzinka 各门店的收银排队情况。","hh.uz vakansiyalarida maosh oralig‘ini bashorat qilish va inflyatsiya driftini kuzatish.","在 Humo 卡的境外支付流中发现异常。","my.gov.uz murojaatlarini mavzular bo‘yicha avtomatik yo‘naltirish va yangi mavzular paydo bo‘lishini kuzatish.","在大学 LMS 系统中每周评估学生退学风险。","根据火力发电厂传感器（温度、压力）数据提前发现故障。","分析移动运营商网络中基站负载流。","评估 Yandex Go 订单流中的动态价格系数。","在 Makro 网店中用 Count-Min sketch 维护“当前热门”商品列表。"]
+  ["实时检测 Payme 支付中的欺诈（最近 20 笔支付窗口）。","提前识别 Uzum Market 客户的流失（churn）。","以 15 分钟窗口监控塔什干地铁各站的客流负载并发出告警。","按小时预测 Korzinka 各门店的收银排队情况。","预测 hh.uz 招聘职位的薪资区间，并监控通胀引起的漂移。","在 Humo 卡的境外支付流中发现异常。","按主题自动分派 my.gov.uz 的申请，并监控新主题的出现。","在大学 LMS 系统中每周评估学生退学风险。","根据火力发电厂传感器（温度、压力）数据提前发现故障。","分析移动运营商网络中基站负载流。","评估 Yandex Go 订单流中的动态价格系数。","在 Makro 网店中用 Count-Min sketch 维护“当前热门”商品列表。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1514,7 +1514,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1528,7 +1528,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1660,7 +1660,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

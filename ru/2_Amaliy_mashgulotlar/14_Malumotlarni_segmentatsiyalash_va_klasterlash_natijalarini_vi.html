@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"Segmentatsiya","d":"Разделение базы клиентов (или объектов) на группы, которые могут применять одинаковые действия."},
-   {"t":"RFM","d":"Recency дни с последней покупки, Frequency количество покупок, Monetary общая сумма."},
-   {"t":"Квантильный балл (NTILE)","d":"Qiymatlarni saralab, teng sonli guruhlarga bo‘lish va guruh raqamini ball qilish. SQL’da NTILE(n) OVER (ORDER BY …)."},
-   {"t":"Siluet koeffitsienti","d":"s(i) = (b − a)/max(a, b): a — o‘z klasteridagi o‘rtacha masofa, b — eng yaqin boshqa klastergacha o‘rtacha masofa. −1 dan 1 gacha; 1 ga yaqin — yaxshi."},
-   {"t":"Индекс DaviesBouldin","d":"Har klaster uchun (sᵢ + sⱼ)/d(cᵢ, cⱼ) ning maksimumi, o‘rtachasi. Kichikroq — yaxshiroq (ixcham va bir-biridan uzoq klasterlar)."},
-   {"t":"Профиль (snake plot)","d":"Средние (обычно стандартизированные) значения знаков для каждого сегмента метод сравнения характера сегментов."},
-   {"t":"PCA proyeksiyasi","d":"Метод, позволяющий сжать многомерные данные в 2 главных компонента и нарисовать кластеры на плоскости."},
-   {"t":"Pivot jadval","d":"Свод является основным элементом панели, где строки сгруппированы по одному измерению (область), а столбцы - по другому измерению (сегмент)."}
+   {"t":"Segmentatsiya","d":"Разделение базы клиентов (или объектов) на группы, к которым можно применять одно и то же действие. Бывает на основе правил (RFM) или кластеризации."},
+   {"t":"RFM","d":"Recency — дни с последней покупки, Frequency — число покупок, Monetary — общая сумма. Каждый показатель переводится в балл от 1 до 3 (или от 1 до 5)."},
+   {"t":"Квантильный балл (NTILE)","d":"Значения сортируют, делят на равные по численности группы и берут номер группы как балл. В SQL: NTILE(n) OVER (ORDER BY …)."},
+   {"t":"Siluet koeffitsienti","d":"s(i) = (b − a)/max(a, b): a — среднее расстояние внутри своего кластера, b — среднее расстояние до ближайшего другого кластера. От −1 до 1; близко к 1 — хорошо."},
+   {"t":"Индекс Дэвиса — Болдина","d":"Для каждого кластера берётся максимум (sᵢ + sⱼ)/d(cᵢ, cⱼ), затем среднее. Чем меньше, тем лучше (компактные и далёкие друг от друга кластеры)."},
+   {"t":"Профиль (snake plot)","d":"Средние (обычно стандартизованные) значения признаков для каждого сегмента — способ сравнить «характер» сегментов."},
+   {"t":"PCA proyeksiyasi","d":"Способ свести многомерные данные к 2 главным компонентам и изобразить кластеры на плоскости."},
+   {"t":"Pivot jadval","d":"Сводная таблица, где строки сгруппированы по одному измерению (регион), а столбцы — по другому (сегмент), — основной «кирпичик» дашборда."}
   ]
   </script></div>
 </section>
@@ -682,9 +682,9 @@ code{color:var(--accent)}
   <div class="callout tip"><span class="ct">Совет</span><p>M (деньги) часто используют для <b>приоритета</b> внутри сегмента: «В зоне риска + M = 3» — клиенты, которым звонят в первую очередь. В сегодняшних заданиях при M = 3 к названию сегмента добавляется <code>(VIP)</code>.</p></div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
   [{"s":"Коэффициент силуэта может быть больше 1.","a":false,"e":"s(i) ∈ [−1, 1], chunki |b − a| ≤ max(a, b)."},
-   {"s":"Чем меньше индекс Дэвиса-Боулдина, тем лучше кластеризация.","a":true,"e":"Плотные кластеры (малые си) и отдаленные центры (большие д) снижают индекс."},
-   {"s":"В рецензии низкая ценность (не так много дней) означает хорошего клиента.","a":true,"e":"Недавняя покупка активна, поэтому R-баллы даются в обратном порядке."},
-   {"s":"k, максимизирующее среднюю силуэтную величину, всегда одинаково с k в локтевом положении.","a":false,"e":"Ko‘pincha yaqin, lekin har doim emas; ikkala mezonni va biznes mantiqini birga ko‘ring."}]
+   {"s":"Чем меньше индекс Дэвиса — Болдина, тем лучше кластеризация.","a":true,"e":"Компактные кластеры (малое sᵢ) и далёкие центры (большое d) уменьшают индекс."},
+   {"s":"В Recency малое значение (мало дней) означает хорошего клиента.","a":true,"e":"Тот, кто покупал недавно, активен. Поэтому балл R присваивают в обратном порядке."},
+   {"s":"Значение k, максимизирующее средний силуэт, всегда совпадает с k по методу локтя.","a":false,"e":"Часто они близки, но не всегда; смотрите на оба критерия и бизнес-логику вместе."}]
   </script></div>
 </section>
 
@@ -750,13 +750,13 @@ code{color:var(--accent)}
       cx.strokeStyle='rgba(255,255,255,.1)'; for(var g=0;g<=4;g++){ cx.beginPath(); cx.moveTo(30,20+g*65); cx.lineTo(Wc-10,20+g*65); cx.stroke(); }
       C.forEach(function(c,i){ var s=S[i], x=30+Math.min(c[1],22)/22*(Wc-45), y=Hc-20-Math.min(c[2],14)/14*(Hc-40), r=3+ (s[1]-1)*2.5;
         cx.globalAlpha=(sel<0||sel===s[0])?.9:.12; cx.fillStyle=SEG[s[0]][1]; cx.beginPath(); cx.arc(x,y,r,0,7); cx.fill(); });
-      cx.globalAlpha=1; cx.fillStyle='#8C836F'; cx.font='11px JetBrains Mono, monospace'; cx.fillText('F (xaridlar) →',Wc-110,Hc-5); cx.fillText('↑ M (mln so‘m)',34,14);
+      cx.globalAlpha=1; cx.fillStyle='#8C836F'; cx.font='11px JetBrains Mono, monospace'; cx.fillText('F (покупки) →',Wc-110,Hc-5); cx.fillText('↑ M (млн сумов)',34,14);
     }
     function info(S){ if(sel<0){ w.querySelector('.a14-info').textContent='Щёлкните по столбцу сегмента.'; return; }
       var idx=S.map(function(s,i){return s[0]===sel?i:-1;}).filter(function(i){return i>=0;});
-      if(!idx.length){ w.querySelector('.a14-info').textContent=SEG[sel][0]+': hozirgi chegaralarda bo‘sh.'; return; }
+      if(!idx.length){ w.querySelector('.a14-info').textContent=SEG[sel][0]+': при текущих границах пуст.'; return; }
       var a=[0,0,0]; idx.forEach(function(i){ a[0]+=C[i][0]; a[1]+=C[i][1]; a[2]+=C[i][2]; });
-      w.querySelector('.a14-info').textContent=SEG[sel][0]+': '+idx.length+' mijoz · o‘rtacha R = '+(a[0]/idx.length).toFixed(0)+' kun, F = '+(a[1]/idx.length).toFixed(1)+' ta xarid, M = '+(a[2]/idx.length).toFixed(2)+' mln so‘m.'; }
+      w.querySelector('.a14-info').textContent=SEG[sel][0]+': '+idx.length+' клиент. · среднее R = '+(a[0]/idx.length).toFixed(0)+' kun, F = '+(a[1]/idx.length).toFixed(1)+' покуп., M = '+(a[2]/idx.length).toFixed(2)+' млн сумов.'; }
     w.querySelectorAll('input').forEach(function(inp){ inp.addEventListener('input',function(){ draw(); info(C.map(seg)); }); });
     draw();
   })();
@@ -856,9 +856,9 @@ ORDER BY mijoz;
       A.forEach(function(a,i){ var x=60+i*100; c3.fillStyle='rgba(245,184,61,.55)'; var h=a[0]/mi*80; c3.fillRect(x-14,100-h,28,h);
         c3.fillStyle='#4FD1C5'; c3.beginPath(); c3.arc(x,100-Math.max(0,a[1])*90,i+2===k?7:4,0,7); c3.fill();
         c3.fillStyle='#C8BEA8'; c3.font='11px JetBrains Mono, monospace'; c3.fillText('k='+(i+2),x-14,116); c3.fillText(a[1].toFixed(2),x+8,96-Math.max(0,a[1])*90); });
-      c3.fillStyle='#8C836F'; c3.fillText('столб инерция, точка средний силуэт',300,12);
+      c3.fillStyle='#8C836F'; c3.fillText('столбец — инерция, точка — средний силуэт',300,12);
       var best=A.reduce(function(b,a,i){return a[1]>A[b][1]?i:b;},0)+2, neg=r.S.filter(function(s){return s<0;}).length;
-      w.querySelector('.a14-st').textContent='k = '+k+': o‘rtacha siluet = '+r.avg.toFixed(3)+', inertsiya = '+r.ine.toFixed(1)+', manfiy s(i): '+neg+' ta. Siluet bo‘yicha eng yaxshi k = '+best+'.';
+      w.querySelector('.a14-st').textContent='k = '+k+': средний силуэт = '+r.avg.toFixed(3)+', inertsiya = '+r.ine.toFixed(1)+', manfiy s(i): '+neg+' шт. Лучший k по силуэту = '+best+'.';
     }
     w.querySelector('input').addEventListener('input',draw); w.querySelector('select').addEventListener('change',function(){ data(); draw(); });
     data(); draw();
@@ -916,10 +916,10 @@ for nom, n in soni.items():
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
-  [{"t":"Siluet hisoblash","task":"<p>Nuqta uchun a = 2 (o‘z klasterida o‘rtacha masofa), b = 8 (eng yaqin boshqa klastergacha).</p>","predict":{"q":"s = ?","o":["0.75","0.25","6","−0.75"],"a":0},"result":"s = (8 − 2)/8 = <b>0.75</b>","why":"Точка находится ближе к своему кластеру.","more":"a = 8, b = 2 bo‘lsa, s = −0.75 — nuqta noto‘g‘ri klasterda."},
-   {"t":"Klastersiz ma’lumot","task":"<p>Tekis tasodifiy taqsimlangan 90 ta nuqtaga K-means (k = 4) qo‘llandi.</p>","predict":{"q":"Сколько стоит средний силуэт?","o":["0.3–0.4 atrofida (kuchsiz tuzilma)","0.9 dan yuqori","Aniq 0","Manfiy"],"a":0},"result":"Odatda <b>0.3–0.4</b>","why":"K-means baribir tekislikni Voronoy kataklariga bo‘ladi; nuqtalar o‘z katagiga biroz yaqinroq, lekin aniq ajralish yo‘q.","more":"В симуляторе выберите набор \"без кластеров\" и сравните его с набором из 4 групп."},
-   {"t":"NTILE","task":"<p>10 ta mijoz <code>NTILE(3) OVER (ORDER BY frequency)</code> bilan ballanadi.</p>","predict":{"q":"Guruhlar hajmi?","o":["4, 3, 3","3, 3, 4","3, 4, 3","3, 3, 3 и 1 без баллов"],"a":0},"result":"<b>4, 3, 3</b>","why":"NTILE распределяет остаток по одной в первые группы.","more":"Одинаковые значения могут попадать в разные группы Для стабильности добавьте второй ключ к ORDER BY."},
-   {"t":"Davies–Bouldin","task":"<p>Ikki klaster: s₁ = 1, s₂ = 1 (o‘rtacha ichki masofa), markazlar orasi 10.</p>","predict":{"q":"DB = ?","o":["0.2","5","10","2"],"a":0},"result":"(1 + 1)/10 = <b>0.2</b>","why":"Ikkala klaster uchun ham eng «yomon» qo‘shni nisbati 0.2; o‘rtachasi 0.2.","more":"Markazlar 2 ga yaqinlashsa, DB = 1 — klasterlar «ustma-ust»."}]
+  [{"t":"Расчёт силуэта","task":"<p>Для точки a = 2 (среднее расстояние в своём кластере), b = 8 (до ближайшего другого кластера).</p>","predict":{"q":"s = ?","o":["0.75","0.25","6","−0.75"],"a":0},"result":"s = (8 − 2)/8 = <b>0.75</b>","why":"Точка гораздо ближе к своему кластеру.","more":"Если a = 8 и b = 2, то s = −0.75 — точка в неправильном кластере."},
+   {"t":"Данные без кластеров","task":"<p>K-means (k = 4) применили к 90 точкам с равномерным случайным распределением.</p>","predict":{"q":"Чему примерно равен средний силуэт?","o":["Около 0.3–0.4 (слабая структура)","Выше 0.9","Ровно 0","Отрицательный"],"a":0},"result":"Обычно <b>0,3–0,4</b>","why":"K-means всё равно делит плоскость на ячейки Вороного; точки чуть ближе к своей ячейке, но чёткого разделения нет.","more":"Выберите в симуляторе набор «Без кластеров», проверьте и сравните с набором из 4 групп."},
+   {"t":"NTILE","task":"<p>10 клиентам присваивают баллы с помощью <code>NTILE(3) OVER (ORDER BY frequency)</code>.</p>","predict":{"q":"Каковы размеры групп?","o":["4, 3, 3","3, 3, 4","3, 4, 3","3, 3, 3 и 1 без балла"],"a":0},"result":"<b>4, 3, 3</b>","why":"NTILE раздаёт остаток по одному первым группам.","more":"Равные значения могут попасть в разные группы — для стабильности добавьте в ORDER BY второй ключ."},
+   {"t":"Davies–Bouldin","task":"<p>Два кластера: s₁ = 1, s₂ = 1 (среднее внутреннее расстояние), расстояние между центрами 10.</p>","predict":{"q":"DB = ?","o":["0.2","5","10","2"],"a":0},"result":"(1 + 1)/10 = <b>0.2</b>","why":"Для обоих кластеров отношение с «худшим» соседом равно 0.2; среднее — 0.2.","more":"Если центры сблизятся до 2, то DB = 1 — кластеры «накладываются»."}]
   </script></div>
 </section>
 
@@ -1242,11 +1242,11 @@ print("Tanlangan k:", best[1])
 <section class="sec" data-toc="Закрепление" data-sub="Упражнения">
   <h2>Закрепление</h2>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"a(i) = 3, b(i) = 2. s(i) = ?","o":["−0.333","0.333","−1","0.5"],"a":0,"e":"(2 − 3)/max(3, 2) = −1/3: nuqta qo‘shni klasterga yaqinroq."},
-   {"q":"Что означает R в РЦП?","o":["Время с момента последней покупки","Xaridlar soni","Umumiy summa","Reyting"],"a":0,"e":"Recency — yangilik; kichik qiymat faol mijozni bildiradi."},
-   {"q":"Стандартный способ изображения кластеров в 10-мерном пространстве?","o":["Проектирование на 2 главных компонента по ПЦА","Нарисовать только первые 2 знака","Присвоение номеров кластера в таблице","Выбрать случайные 2 символа"],"a":0,"e":"PCA находит 2 направления, которые сохраняют максимальную дисперсию."},
-   {"q":"Для какого индекса больше лучше НЕ правильно?","o":["Davies–Bouldin","Siluet","Calinski–Harabasz","Верно для всех"],"a":0,"e":"DB меньше - лучше."},
-   {"q":"SQL’da 10 qatorni NTILE(4) bilan bo‘lsak, guruhlar hajmi?","o":["3, 3, 2, 2","2, 2, 3, 3","3, 2, 3, 2","2, 2, 2, 4"],"a":0,"e":"10 = 4·2 + 2: birinchi 2 ta guruh bittadan katta."}]
+  [{"q":"a(i) = 3, b(i) = 2. s(i) = ?","o":["−0.333","0.333","−1","0.5"],"a":0,"e":"(2 − 3)/max(3, 2) = −1/3: точка ближе к соседнему кластеру."},
+   {"q":"Что означает «R» в RFM?","o":["Время с момента последней покупки","Количество покупок","Umumiy summa","Рейтинг"],"a":0,"e":"Recency — давность; малое значение говорит об активном клиенте."},
+   {"q":"Стандартный способ показать на плоскости кластеры из 10-мерного пространства?","o":["Проекция на 2 главные компоненты методом PCA","Изобразить только первые 2 признака","Привести номера кластеров в таблице","Выбрать 2 случайных признака"],"a":0,"e":"PCA находит 2 направления, сохраняющие максимум дисперсии."},
+   {"q":"Для какого индекса НЕ верно «чем больше, тем лучше»?","o":["Davies–Bouldin","Siluet","Calinski–Harabasz","Верно для всех"],"a":0,"e":"Для DB чем меньше, тем лучше."},
+   {"q":"Если разделить 10 строк через NTILE(4) в SQL, каковы размеры групп?","o":["3, 3, 2, 2","2, 2, 3, 3","3, 2, 3, 2","2, 2, 2, 4"],"a":0,"e":"10 = 4·2 + 2: первые 2 группы больше на одну строку."}]
   </script></div>
 </section>
 
@@ -1268,18 +1268,18 @@ print("Tanlangan k:", best[1])
   <h2>Самостоятельная работа</h2>
   <p>Тема самостоятельной работы из программы дисциплины: <b>«Связь между data mining и Business Intelligence. Визуализация данных.»</b> (5 часов). Согласно своему варианту: (1) выполните сегментацию на основе RFM или кластеризации (не менее 4 сегментов); (2) обоснуйте выбор k локтем, силуэтом и Davies–Bouldin; (3) представьте результаты в виде <b>дашборда</b> в BI-инструменте (Power BI, Looker Studio, Metabase или Superset) или на Python (matplotlib/plotly): размеры сегментов, профиль (snake plot или heatmap), карта PCA, сводная таблица по областям/времени; (4) предложите для каждого сегмента одно бизнес-действие.</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Клиенты Grape Market: сегментация RFM и кампания для сегмента \"В опасности\".",
-   "Карта лояльности корзинки: разреза кластеров и филиалов по составу покупательной стоимости.",
-   "Пользователи Pay/Click: сегменты по доле платежных типов.",
-   "Станции Ташкентского метрополитена: кластеры по профилю ежедневного пассажиропотока (ранние / поздние / одноразовые).",
-   "Студенты университета: сегменты по усвоению и активности, центр факультетов.",
-   "hh.uz vakansiyalari: maosh va talablar bo‘yicha segmentlar, shaharlar kesimi.",
-   "Абоненты мобильных операторов: сегменты и тарифные рекомендации по профилю потребления.",
-   "Платформа онлайн-курсов: сегменты по уровню активности и успеваемости учащихся.",
-   "Сеть ресторанов: сегменты клиентов по времени и чеку заказов.",
-   "Клиенты банка (искусственные): сегменты по карточным операциям и кредитные предложения.",
-   "Области: кластеры по социально-экономическим показателям и вид карты.",
-   "Продукция интернет-магазина: ABC/кластерная сегментация по динамике продаж и марже."]
+  ["Клиенты Uzum Market: RFM-сегментация и кампания для сегмента «Под угрозой».",
+   "Карта лояльности Korzinka: кластеры по составу корзины покупок и разрез по филиалам.",
+   "Пользователи Payme/Click: сегменты по долям видов платежей.",
+   "Станции ташкентского метро: кластеры по суточному профилю пассажиропотока (утренние/вечерние/равномерные).",
+   "Студенты университета: сегменты по успеваемости и активности, сводная по факультетам.",
+   "Вакансии hh.uz: сегменты по зарплате и требованиям, разрез по городам.",
+   "Абоненты мобильного оператора: сегменты по профилю потребления и рекомендации тарифов.",
+   "Платформа онлайн-курсов: сегменты по активности учащихся и доле завершения.",
+   "Сеть ресторанов: сегменты клиентов по времени заказа и сумме чека.",
+   "Клиенты банка (синтетические данные): сегменты по операциям с картой и кредитные предложения.",
+   "Регионы: кластеры по социально-экономическим показателям и отображение на карте.",
+   "Товары интернет-магазина: ABC/кластерная сегментация по динамике продаж и марже."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1511,7 +1511,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Запомните горячие клавиши');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' или ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1622,7 +1622,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

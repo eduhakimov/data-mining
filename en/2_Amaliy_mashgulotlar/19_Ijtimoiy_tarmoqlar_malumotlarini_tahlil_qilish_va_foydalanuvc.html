@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"Subscription chart (directed)","d":"The user is subscribed to v. Instagram, Telegram channels, X (Twitter). Friendship (Facebook, LinkedIn) is not directed."},
-   {"t":"Reciprocity subscriptions","d":"The proportion of edges that have the opposite edge: high value network of acquaintances, low network of stars and fans."},
-   {"t":"PageRank","d":"Tugun muhimligi unga ishora qiluvchi muhim tugunlar orqali aniqlanadi: <code>PR(v) = (1−d)/n + d·Σ PR(u)/out(u)</code>, d ≈ 0.85. Google qidiruvining dastlabki asosi."},
-   {"t":"Link prediction","d":"Not now, but predicting a possible future connection: People you might know."},
-   {"t":"Jaccard o‘xshashligi","d":"<code>|N(x) ∩ N(y)| / |N(x) ∪ N(y)|</code> — ikki foydalanuvchi do‘stlar to‘plamlarining o‘xshashligi, 0 dan 1 gacha."},
-   {"t":"Adamic–Adar","d":"<code>Σ<sub>z ∈ N(x)∩N(y)</sub> 1/log|N(z)|</code> — kam do‘stli umumiy tanishga katta vazn: mashhur akkauntni umumiy kuzatish kam ma’no beradi."},
-   {"t":"Jamoa (community)","d":"A group of nodes with dense inner links and sparse outer links."},
-   {"t":"Independent Cascade","d":"Spread model: a new user activated tries to activate each neighbor at least once with probability p."}
+   {"t":"Follower graph (directed)","d":"An edge u → v means “user u follows v”. Instagram, Telegram channels, X (Twitter). Friendship (Facebook, LinkedIn), by contrast, is undirected."},
+   {"t":"Reciprocity (mutual following)","d":"The share of edges whose reverse edge also exists. A high value means a network of acquaintances, a low one a “stars and fans” network."},
+   {"t":"PageRank","d":"A vertex's importance is determined by the important vertices that point to it: <code>PR(v) = (1−d)/n + d·Σ PR(u)/out(u)</code>, d ≈ 0.85. The original basis of Google search."},
+   {"t":"Link prediction","d":"Predicting a connection that does not exist now but is likely to appear in the future: “People you may know”."},
+   {"t":"Jaccard similarity","d":"<code>|N(x) ∩ N(y)| / |N(x) ∪ N(y)|</code> — the similarity of two users' friend sets, from 0 to 1."},
+   {"t":"Adamic–Adar","d":"<code>Σ<sub>z ∈ N(x)∩N(y)</sub> 1/log|N(z)|</code> — a common acquaintance with few friends gets more weight: both following a famous account means little."},
+   {"t":"Jamoa (community)","d":"A group of vertices with dense internal and sparse external connections. Detection methods: label propagation, Louvain (modularity), Girvan–Newman."},
+   {"t":"Independent Cascade","d":"A diffusion model: each newly “activated” user tries once to activate each neighbour with probability p. It is used in viral marketing analysis."}
   ]
   </script></div>
 </section>
@@ -674,10 +674,10 @@ code{color:var(--accent)}
   </tbody></table></div>
   <div class="callout warn"><span class="ct">Ethics and law</span><p>Social network data is personal data. In study and research work use synthetic or anonymized data, do not collect data in violation of platforms’ terms of use (scraping restrictions) and comply with the requirements of Uzbekistan’s Law “On Personal Data”. All names and connections in this lesson are fictitious.</p></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"The user with the most subscribers always has the highest PageRank.","a":false,"e":"PageRank also depends on the quality of subscribers: a few subscriptions from important users can yield more PageRank than many passive accounts."},
-   {"s":"If Jaccard's similarity is 1, the two users have the same friend list.","a":true,"e":"The intersection is equal to the union of sets."},
-   {"s":"A person's name gives more weight to a common friend if they are very popular.","a":false,"e":"Aksincha: vazn 1/log(daraja) — mashhur umumiy tanish kam ma’lumot beradi."},
-   {"s":"Instagram subscriptions are modeled with a directed graph.","a":true,"e":"Just because A subscribes to B doesn't mean that B subscribes to A."}]
+  [{"s":"The user with the most followers always has the highest PageRank too.","a":false,"e":"PageRank also depends on the quality of followers: a few follows from important users can give more PageRank than many passive accounts do."},
+   {"s":"If the Jaccard similarity is 1, the two users have identical friend lists.","a":true,"e":"The intersection equals the union, so the sets are equal."},
+   {"s":"Adamic–Adar gives a common friend more weight if that friend is very popular.","a":false,"e":"On the contrary: the weight is 1/log(degree) — a popular common acquaintance carries little information."},
+   {"s":"Instagram follows are modelled with a directed graph.","a":true,"e":"A following B does not mean that B follows A."}]
   </script></div>
 </section>
 
@@ -811,7 +811,7 @@ for i in np.argsort(-pr):
       E.forEach(function(e){var a=N[e[0]],b=N[e[1]],on=act[e[0]]&&act[e[1]],br=a.g!==b.g; svg.appendChild(el('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:on?'#F5B83D':(br?'#C8BEA8':'rgba(200,190,168,.35)'),'stroke-width':on?2.2:(br?1.6:1),'stroke-dasharray':br?'4 3':''}));});
       N.forEach(function(nd,i){
         var s=seeds.indexOf(i)>=0, c=el('circle',{cx:nd.x,cy:nd.y,r:6+A[i].length*1.1,fill:s?'#FB7185':(act[i]?'#F5B83D':G[nd.g].c),stroke:'#14110C','stroke-width':1.5});
-        c.addEventListener('click',function(){ if(busy) return; var k=seeds.indexOf(i); if(k>=0) seeds.splice(k,1); else if(seeds.length<3) seeds.push(i); act={}; out(seeds.length?'Urug‘lar: '+seeds.map(function(x){return N[x].n;}).join(', '):'Select seed users.'); draw(); });
+        c.addEventListener('click',function(){ if(busy) return; var k=seeds.indexOf(i); if(k>=0) seeds.splice(k,1); else if(seeds.length<3) seeds.push(i); act={}; out(seeds.length?'Seeds: '+seeds.map(function(x){return N[x].n;}).join(', '):'Choose the seed users.'); draw(); });
         var t=el('title',{}); t.textContent=nd.n+' — daraja '+A[i].length; c.appendChild(t); svg.appendChild(c);
         var tx=el('text',{x:nd.x+9,y:nd.y-8}); tx.textContent=nd.n; svg.appendChild(tx);
       });
@@ -825,13 +825,13 @@ for i in np.argsort(-pr):
     }
     function mc(sd,p,R){var s=0;for(var k=0;k<R;k++) s+=cascade(sd,p,false); return s/R;}
     q('.a19-run').addEventListener('click',function(){
-      if(!seeds.length){out('First, pick at least one seed.');return;} if(busy) return; busy=true;
+      if(!seeds.length){out('First choose at least one seed.');return;} if(busy) return; busy=true;
       var st=cascade(seeds,P(),true), k=0; act={};
       (function nxt(){ st[k].forEach(function(v){act[v]=1;}); draw(); var c=Object.keys(act).length;
-        out('Step '+k+': +'+st[k].length+' person, total active '+c+' / '+N.length);
-        k++; if(k<st.length) setTimeout(nxt,550); else {busy=false; out('Tarqalish tugadi: '+c+' / '+N.length+' kishi ('+(k-1)+' The result is random Monte Carlo with the mean.');} })();
+        out('Step '+k+': +'+st[k].length+' people, total active '+c+' / '+N.length);
+        k++; if(k<st.length) setTimeout(nxt,550); else {busy=false; out('Spread finished: '+c+' / '+N.length+' kishi ('+(k-1)+' steps). The result is random — see the Monte Carlo average.');} })();
     });
-    q('.a19-mc').addEventListener('click',function(){ if(!seeds.length){out('First, select the seed.');return;} var m=mc(seeds,P(),300); out('300 simulations: mean coverage '+m.toFixed(1)+' / '+N.length+' kishi ('+(100*m/N.length).toFixed(0)+'%).'); });
+    q('.a19-mc').addEventListener('click',function(){ if(!seeds.length){out('Choose a seed first.');return;} var m=mc(seeds,P(),300); out('300 simulations: average reach '+m.toFixed(1)+' / '+N.length+' kishi ('+(100*m/N.length).toFixed(0)+'%).'); });
     q('.a19-cmp').addEventListener('click',function(){
       var k=+q('.a19-k').value,p=P(),ord=N.map(function(_,i){return i;}).sort(function(a,b){return A[b].length-A[a].length||a-b;});
       var top=ord.slice(0,k), per=[]; for(var g=0;g<3&&per.length<k;g++){ for(var t=0;t<ord.length;t++) if(N[ord[t]].g===g){per.push(ord[t]);break;} }
@@ -840,12 +840,12 @@ for i in np.argsort(-pr):
       function nm(a){return a.map(function(x){return N[x].n;}).join(', ');}
       var vt=mc(top,p,500), vp=mc(per,p,500), d=vp-vt;
       out('k = '+k+', p = '+p.toFixed(2)+' (Monte-Karlo)\n'+
-        'Maximum level ['+nm(top)+']: '+vt.toFixed(1)+'\n'+
-        'One from each team ['+nm(per)+']: '+vp.toFixed(1)+'\n'+
-        'Tasodifiy k ta: '+(rs/300).toFixed(1)+'\n'+
-        (Math.abs(d)<0.4?'Conclusion: The difference in this setting is small (in the range of random oscillations).':
-         d>0?'Summary: Seeds distributed to teams '+d.toFixed(1)+' It\'s a lot of coverage per person -- it\'s an audience of "stars" on the same team.':
-         'Conclusion: This setting has the highest level of nodes ('+(-d).toFixed(1)+' In general, when p is larger, it\'s preferable to divide into groups.'));
+        'Highest degree   ['+nm(top)+']: '+vt.toFixed(1)+'\n'+
+        'One from each community ['+nm(per)+']: '+vp.toFixed(1)+'\n'+
+        'Random k: '+(rs/300).toFixed(1)+'\n'+
+        (Math.abs(d)<0.4?'Summary: with these settings the difference is small (within random variation). Increase p and k and compare again.':
+         d>0?'Summary: seeds spread across communities reached '+d.toFixed(1)+' more people — the audiences of the “stars” within one community overlap.':
+         'Summary: with these settings the highest-degree vertices won (by'+(-d).toFixed(1)+' people). Usually, at larger p, spreading across communities has the advantage.'));
     });
     q('.a19-p').addEventListener('input',function(){q('.a19-pv').textContent=P().toFixed(2);});
     q('.a19-k').addEventListener('input',function(){q('.a19-kv').textContent=this.value;});
@@ -879,10 +879,10 @@ for v in sorted(N):
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"Reciprocity","task":"<p>Obuna grafida 10 ta qirra bor, ulardan 3 juftlik o‘zaro (ya’ni 6 qirraning teskarisi mavjud). Reciprocity = ?</p>","predict":{"q":"Javob?","o":["0.6","0.3","0.5","1.0"],"a":0},"result":"<code>6 / 10 = 0.6</code>","why":"The inverse is the number of edges available divided by the total number of edges (6).","more":"Some sources also calculate in pairs (3/7) Always write the definition correctly."},
-   {"t":"PageRank yig‘indisi","task":"<p>What is the sum of all elements in a correctly calculated PageRank vector?</p>","predict":{"q":"Javob?","o":["1","n","0","d"],"a":0},"result":"<code>1</code>","why":"PageRank is the stationary probability distribution of a random traveler.","more":"If the mass of hanging knots is not redistributed, the sum decreases by 1 a common error."},
-   {"t":"Jaccard","task":"<p>N(x) = {a, b, c}, N(y) = {b, c, d, e}. Jaccard = ?</p>","predict":{"q":"Javob?","o":["0.4","0.5","0.667","0.2"],"a":0},"result":"<code>2 / 5 = 0.4</code>","why":"Kesishma {b, c} — 2 ta, birlashma {a, b, c, d, e} — 5 ta.","more":"And the total number of friends is 2 that doesn't take into account the size of the collections."},
-   {"t":"IC model and p","task":"<p>p = 0 bo‘lsa, Independent Cascade’da 2 ta urug‘ bilan qamrov qancha?</p>","predict":{"q":"Javob?","o":["2","0","butun tarmoq","1"],"a":0},"result":"<code>2</code> only seeds themselves","why":"No attempt will succeed.","more":"p = 1 da esa urug‘lar komponentlaridagi barcha tugunlar faollashadi."}]
+  [{"t":"Reciprocity","task":"<p>A follower graph has 10 edges, 3 pairs of which are mutual (so 6 edges have a reverse). Reciprocity = ?</p>","predict":{"q":"Answer?","o":["0.6","0.3","0.5","1.0"],"a":0},"result":"<code>6 / 10 = 0.6</code>","why":"The number of edges that have a reverse (6) is divided by the total number of edges.","more":"Some sources also compute it on the basis of pairs (3/7) — always state the definition clearly."},
+   {"t":"Sum of PageRank","task":"<p>What is the sum of the elements of a correctly computed PageRank vector?</p>","predict":{"q":"Answer?","o":["1","n","0","d"],"a":0},"result":"<code>1</code>","why":"PageRank is the stationary probability distribution of a random surfer.","more":"If the mass of dangling nodes is not redistributed, the sum shrinks below 1 — a common mistake."},
+   {"t":"Jaccard","task":"<p>N(x) = {a, b, c}, N(y) = {b, c, d, e}. Jaccard = ?</p>","predict":{"q":"Answer?","o":["0.4","0.5","0.667","0.2"],"a":0},"result":"<code>2 / 5 = 0.4</code>","why":"The intersection {b, c} has 2 elements, the union {a, b, c, d, e} has 5.","more":"The number of common friends is 2 — it does not take the sizes of the sets into account."},
+   {"t":"The IC model and p","task":"<p>If p = 0, what is the reach in Independent Cascade with 2 seeds?</p>","predict":{"q":"Answer?","o":["2","0","the whole network","1"],"a":0},"result":"<code>2</code> — only the seeds themselves","why":"No attempt succeeds.","more":"With p = 1, all vertices in the seeds' components become activated."}]
   </script></div>
 </section>
 
@@ -1191,11 +1191,11 @@ print("Jami qamrov:", len(qamrov))
     <div><span class="e">:ik-odamlar:</span><b>hh.uz / LinkedIn</b>“People you may know” and “similar candidates” — mutual connections and Jaccard similarity.</div>
   </div>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"What does the d (dumping) coefficient in PageRank model?","o":["Probability of continuing on the link (1 − d random jump)","Qirralar sonini","Tugunlar sonini","Iteratsiyalar sonini"],"a":0,"e":"A random traveler follows a link with probability d, jumps to any node with 1 − d."},
+  [{"q":"What does the coefficient d (damping) in PageRank model?","o":["The probability of continuing along a link (1 − d is a random jump)","The number of edges","The number of nodes","The number of iterations"],"a":0,"e":"The random surfer follows a link with probability d and jumps to any vertex with probability 1 − d."},
    {"q":"N(x) = {a, b}, N(y) = {a, b, c, d}. Jaccard?","o":["0.5","0.25","0.75","1"],"a":0,"e":"2 / 4 = 0.5."},
-   {"q":"The Z-level of a mutual friend is 2.","o":["1/ln 2 ≈ 1.44","2","0.5","ln 2"],"a":0,"e":"1/log|N(z)| = 1/ln 2."},
-   {"q":"In influencer marketing, if two bloggers have 90% of the audience, choosing two...","o":["Barely raises the humidity","Doubles the curve","Increases ER","PageRank’ni kamaytiradi"],"a":0,"e":"Non-repeatable coverage is important That's what the greedy algorithm takes into account."},
-   {"q":"What is the correct way to evaluate Independent Cascade performance?","o":["Average by simulating multiple times","Launch once","Faqat p = 1 bilan sinash","Counting only seed level"],"a":0,"e":"The expected coverage is estimated with the model random Monte Carlo."}]
+   {"q":"A common friend z has degree 2. What is their Adamic–Adar contribution?","o":["1/ln 2 ≈ 1.44","2","0.5","ln 2"],"a":0,"e":"1/log|N(z)| = 1/ln 2."},
+   {"q":"In influencer marketing, if two bloggers' audiences overlap by 90%, picking both of them...","o":["Barely increases the reach","Doubles the reach","Increases the ER","Lowers the PageRank"],"a":0,"e":"Non-duplicated reach is what matters — the greedy algorithm takes exactly this into account."},
+   {"q":"What is the correct way to evaluate an Independent Cascade result?","o":["Simulate many times and take the average","Run it just once","Test it with p = 1 only","Just count the degrees of the seeds"],"a":0,"e":"The model is random — the expected reach is estimated with Monte Carlo."}]
   </script></div>
 </section>
 
@@ -1218,18 +1218,18 @@ print("Jami qamrov:", len(qamrov))
   <p>Independent study topic from the course syllabus: <b>“Text mining methods in data mining. Web mining: searching and analysing web data.”</b> (5 hours).</p>
   <p>Social network data is <b>graph + text</b>. For your variant: (1) build the connection graph and compute PageRank, communities and recommendations (web structure mining); (2) perform text mining on post/comment texts — tokenization, stop word removal, word frequencies and each community’s keywords by TF-IDF (web content mining); (3) if usage logs are available, find the most viewed page/post paths (web usage mining). The data should be synthetic or open and anonymized.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Telegram: graph of repost between 15 Uzbek language channels + TF-IDF keywords for each channel post.",
-   "Instagram (synthetic): a graph of 40 subscribers, reciprocity, PageRank and clusters of interests from the bio.",
-   "University Forum: a question-and-answer graph (who answered who) and word frequencies by topic.",
-   "Uzum Market reviews: a two-part product/customer graph and a dictionary of the positive/negative words in the reviews.",
-   "Wikipedia: a graph of 30 article links, PageRank and keywords from the article text.",
-   "hh.uz vakansiyalari (ochiq e’lonlar): ko‘nikmalar grafi, jamoalar va vakansiya matnlarida TF-IDF.",
-   "News sites: a graph of cross-site links and the most common misspellings in headlines.",
-   "Telegram group chat (personal, anonymized): a graph of who has replied to whom, activity and topics.",
-   "YouTube comments (open API, anonymous): a graph of commenters and channels, along with a simple dictionary analysis by comment tonality.",
-   "Academic papers: co-authorship and citation graphs, keywords from annotations.",
-   "The online course platform: studentcourse graph, similar students (Jaccard) and TF-IDF in the course descriptions.",
-   "Website logs (synthetic): a graph of page transitions, the most common navigation paths and an analysis of page texts."]
+  ["Telegram: a repost graph between 15 Uzbek-language channels + TF-IDF keywords of each channel's posts.",
+   "Instagram (synthetic): a follower graph of 40 users, reciprocity, PageRank and interest clusters from bio texts.",
+   "University forum: a question-and-answer graph (who replied to whom) and word frequencies by topic.",
+   "Uzum Market reviews: a bipartite product–buyer graph and a lexicon of positive/negative words in reviews.",
+   "Wikipedia (Uzbek): a link graph of 30 articles, PageRank and keywords from the article texts.",
+   "hh.uz vacancies (public postings): a skills graph, communities and TF-IDF on vacancy texts.",
+   "News websites: a graph of links between sites and the most frequent bigrams in headlines.",
+   "A Telegram group chat (your own, anonymised): a graph of who replied to whom, activity and topics.",
+   "YouTube comments (public API, anonymous): a graph of commenters and channels, a simple lexicon-based analysis of comment sentiment.",
+   "Research papers: a co-authorship and citation graph, keywords from abstracts.",
+   "Online course platform: a student–course graph, “similar students” (Jaccard) and TF-IDF of course descriptions.",
+   "Website logs (synthetic): a page transition graph, the most frequent navigation paths and analysis of page texts."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1461,7 +1461,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Memorize the keyboard shortcuts');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' or ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1572,7 +1572,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

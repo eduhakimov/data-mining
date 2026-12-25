@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/14_Malumotlarni_segmentatsiyalash_va_klasterlash_natijalarini_vi.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/14_Malumotlarni_segmentatsiyalash_va_klasterlash_natijalarini_vi.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/14_Malumotlarni_segmentatsiyalash_va_klasterlash_natijalarini_vi.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/14_Malumotlarni_segmentatsiyalash_va_klasterlash_natijalarini_vi.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/14_Malumotlarni_segmentatsiyalash_va_klasterlash_natijalarini_vi.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A14", "kind": "amaliy", "num": 14, "prog": "dwdm", "title": "数据细分与聚类结果可视化", "lead": "簇已经找到——现在要把它们<b>用起来</b>。今天我们按 <b>RFM</b>（最近一次消费、消费频率、消费金额）对 Uzum 客户进行细分——既用 Python，也在数据仓库中用 SQL 的 NTILE 窗口函数。然后用<b>轮廓系数</b>和 <b>Davies–Bouldin</b> 指数衡量聚类质量，并以轮廓图、细分群体地图和画像表的形式可视化结果。", "duration": "2 个学时（80 分钟）", "goals": ["计算 RFM 指标，并按得分和规则对客户分群", "用 SQL 窗口函数 NTILE 直接在数据仓库中计算分位数得分", "手工计算单个点和整个聚类的轮廓系数并加以解读", "计算 Davies–Bouldin 指数并比较不同的 k", "通过轮廓图、肘部图和细分画像直观呈现聚类结果", "为仪表盘制作按细分群体汇总的数据透视表"], "plan": ["数据细分与聚类结果可视化"], "file": "14_Malumotlarni_segmentatsiyalash_va_klasterlash_natijalarini_vi.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A14", "kind": "amaliy", "num": 14, "prog": "dwdm", "title": "数据细分与聚类结果可视化", "lead": "簇已经找到——现在要把它们<b>用起来</b>。今天我们按 <b>RFM</b>（最近一次消费、消费频率、消费金额）对 Uzum 客户进行细分——既用 Python，也在数据仓库中用 SQL 的 NTILE 窗口函数。然后用<b>轮廓系数</b>和 <b>Davies–Bouldin</b> 指数衡量聚类质量，并以轮廓图、细分群体地图和画像表的形式可视化结果。", "duration": "2课时（80分钟）", "goals": ["计算 RFM 指标，并按得分和规则对客户分群", "用 SQL 窗口函数 NTILE 直接在数据仓库中计算分位数得分", "手工计算单个点和整个聚类的轮廓系数并加以解读", "计算 Davies–Bouldin 指数并比较不同的 k", "通过轮廓图、肘部图和细分画像直观呈现聚类结果", "为仪表盘制作按细分群体汇总的数据透视表"], "plan": ["数据细分与聚类结果可视化"], "file": "14_Malumotlarni_segmentatsiyalash_va_klasterlash_natijalarini_vi.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"Segmentatsiya","d":"将客户 （或对象） 数据库划分为可以执行相同操作的组. 基于规则 （RFM） 或基于集群."},
-   {"t":"RFM","d":"最近 自上次购买以来的日数，频率 购买次数，货币 总额. 每个都被转换为13 （或15） 分."},
-   {"t":"量子积分 （NTILE）","d":"Qiymatlarni saralab, teng sonli guruhlarga bo‘lish va guruh raqamini ball qilish. SQL’da NTILE(n) OVER (ORDER BY …)."},
-   {"t":"Siluet koeffitsienti","d":"s(i) = (b − a)/max(a, b): a — o‘z klasteridagi o‘rtacha masofa, b — eng yaqin boshqa klastergacha o‘rtacha masofa. −1 dan 1 gacha; 1 ga yaqin — yaxshi."},
-   {"t":"戴维斯博尔丁索引","d":"Har klaster uchun (sᵢ + sⱼ)/d(cᵢ, cⱼ) ning maksimumi, o‘rtachasi. Kichikroq — yaxshiroq (ixcham va bir-biridan uzoq klasterlar)."},
-   {"t":"配置文件 （蛇形图）","d":"每个段的平均 （通常是标准化的） 符号值是对比分段特征的一种方法."},
-   {"t":"PCA proyeksiyasi","d":"这是一种将多维数据压缩到两个主组件的方法，然后在平面上绘制集群."},
-   {"t":"Pivot jadval","d":"列按一个尺寸 （区域），列按另一个尺寸 （细分） 分组，这是盘面的基本标."}
+   {"t":"Segmentatsiya","d":"把客户（或对象）库划分成可以采取同一种行动的若干组。可以基于规则（RFM），也可以基于聚类。"},
+   {"t":"RFM","d":"Recency——距上次购买的天数，Frequency——购买次数，Monetary——消费总额。每一项都转换为 1–3（或 1–5）分。"},
+   {"t":"分位数评分（NTILE）","d":"将数值排序后分成数量相等的若干组，以组号作为分数。SQL 中写作 NTILE(n) OVER (ORDER BY …)。"},
+   {"t":"Siluet koeffitsienti","d":"s(i) = (b − a)/max(a, b)：a 是到本簇内各点的平均距离，b 是到最近的其他簇的平均距离。取值从 −1 到 1，越接近 1 越好。"},
+   {"t":"Davies–Bouldin 指数","d":"对每个簇取 (sᵢ + sⱼ)/d(cᵢ, cⱼ) 的最大值，再求平均。越小越好（簇紧凑且彼此远离）。"},
+   {"t":"画像（蛇形图，snake plot）","d":"每个细分群体各特征的均值（通常经过标准化）——用于比较各群体“性格”的方法。"},
+   {"t":"PCA proyeksiyasi","d":"把高维数据降到 2 个主成分，并在平面上画出各簇的方法。"},
+   {"t":"Pivot jadval","d":"行按一个维度（地区）分组、列按另一个维度（细分群体）分组的汇总表——仪表板的基本“积木”。"}
   ]
   </script></div>
 </section>
@@ -681,10 +681,10 @@ code{color:var(--accent)}
   </tbody></table></div>
   <div class="callout tip"><span class="ct">提示</span><p>M（金额）常用于细分群体内部的<b>优先级</b>排序：“流失风险 + M = 3”是最先要打电话联系的客户。在今天的任务中，若 M = 3，则在细分名称后加上 <code>(VIP)</code>。</p></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"图形比例可能大于1.","a":false,"e":"s(i) ∈ [−1, 1], chunki |b − a| ≤ max(a, b)."},
-   {"s":"戴维斯-博尔丁指数越小，聚类效果就越好.","a":true,"e":"密集的群体 （小si） 和远中心 （大d） 会降低索引."},
-   {"s":"在Recency中，低价值意味着良好的客户.","a":true,"e":"最近购物 活跃，所以R分是反向的."},
-   {"s":"最大化图形平均值的k总是与式 k相同.","a":false,"e":"Ko‘pincha yaqin, lekin har doim emas; ikkala mezonni va biznes mantiqini birga ko‘ring."}]
+  [{"s":"轮廓系数可以大于 1。","a":false,"e":"s(i) ∈ [−1, 1], chunki |b − a| ≤ max(a, b)."},
+   {"s":"Davies–Bouldin 指数越小，聚类效果越好。","a":true,"e":"紧凑的簇（sᵢ 小）和相距较远的中心（d 大）会降低该指数。"},
+   {"s":"在 Recency 中，数值小（天数少）表示优质客户。","a":true,"e":"最近买过东西的客户是活跃客户。因此 R 分按相反顺序给出。"},
+   {"s":"使平均轮廓系数最大的 k 总是与肘部法得到的 k 相同。","a":false,"e":"两者往往接近，但并非总是如此；应结合两个标准和业务逻辑一起看。"}]
   </script></div>
 </section>
 
@@ -750,13 +750,13 @@ code{color:var(--accent)}
       cx.strokeStyle='rgba(255,255,255,.1)'; for(var g=0;g<=4;g++){ cx.beginPath(); cx.moveTo(30,20+g*65); cx.lineTo(Wc-10,20+g*65); cx.stroke(); }
       C.forEach(function(c,i){ var s=S[i], x=30+Math.min(c[1],22)/22*(Wc-45), y=Hc-20-Math.min(c[2],14)/14*(Hc-40), r=3+ (s[1]-1)*2.5;
         cx.globalAlpha=(sel<0||sel===s[0])?.9:.12; cx.fillStyle=SEG[s[0]][1]; cx.beginPath(); cx.arc(x,y,r,0,7); cx.fill(); });
-      cx.globalAlpha=1; cx.fillStyle='#8C836F'; cx.font='11px JetBrains Mono, monospace'; cx.fillText('F (xaridlar) →',Wc-110,Hc-5); cx.fillText('↑ M (mln so‘m)',34,14);
+      cx.globalAlpha=1; cx.fillStyle='#8C836F'; cx.font='11px JetBrains Mono, monospace'; cx.fillText('F（购买次数）→',Wc-110,Hc-5); cx.fillText('↑ M（百万苏姆）',34,14);
     }
     function info(S){ if(sel<0){ w.querySelector('.a14-info').textContent='请点击某个细分的柱条。'; return; }
       var idx=S.map(function(s,i){return s[0]===sel?i:-1;}).filter(function(i){return i>=0;});
-      if(!idx.length){ w.querySelector('.a14-info').textContent=SEG[sel][0]+': hozirgi chegaralarda bo‘sh.'; return; }
+      if(!idx.length){ w.querySelector('.a14-info').textContent=SEG[sel][0]+'：在当前阈值下为空。'; return; }
       var a=[0,0,0]; idx.forEach(function(i){ a[0]+=C[i][0]; a[1]+=C[i][1]; a[2]+=C[i][2]; });
-      w.querySelector('.a14-info').textContent=SEG[sel][0]+': '+idx.length+' mijoz · o‘rtacha R = '+(a[0]/idx.length).toFixed(0)+' kun, F = '+(a[1]/idx.length).toFixed(1)+' ta xarid, M = '+(a[2]/idx.length).toFixed(2)+' mln so‘m.'; }
+      w.querySelector('.a14-info').textContent=SEG[sel][0]+': '+idx.length+' 位客户 · 平均 R = '+(a[0]/idx.length).toFixed(0)+' kun, F = '+(a[1]/idx.length).toFixed(1)+' 次购买，M = '+(a[2]/idx.length).toFixed(2)+' 百万苏姆。'; }
     w.querySelectorAll('input').forEach(function(inp){ inp.addEventListener('input',function(){ draw(); info(C.map(seg)); }); });
     draw();
   })();
@@ -856,9 +856,9 @@ ORDER BY mijoz;
       A.forEach(function(a,i){ var x=60+i*100; c3.fillStyle='rgba(245,184,61,.55)'; var h=a[0]/mi*80; c3.fillRect(x-14,100-h,28,h);
         c3.fillStyle='#4FD1C5'; c3.beginPath(); c3.arc(x,100-Math.max(0,a[1])*90,i+2===k?7:4,0,7); c3.fill();
         c3.fillStyle='#C8BEA8'; c3.font='11px JetBrains Mono, monospace'; c3.fillText('k='+(i+2),x-14,116); c3.fillText(a[1].toFixed(2),x+8,96-Math.max(0,a[1])*90); });
-      c3.fillStyle='#8C836F'; c3.fillText('柱子惯性，点中等轮',300,12);
+      c3.fillStyle='#8C836F'; c3.fillText('柱形——惯性，圆点——平均轮廓系数',300,12);
       var best=A.reduce(function(b,a,i){return a[1]>A[b][1]?i:b;},0)+2, neg=r.S.filter(function(s){return s<0;}).length;
-      w.querySelector('.a14-st').textContent='k = '+k+': o‘rtacha siluet = '+r.avg.toFixed(3)+', inertsiya = '+r.ine.toFixed(1)+', manfiy s(i): '+neg+' ta. Siluet bo‘yicha eng yaxshi k = '+best+'.';
+      w.querySelector('.a14-st').textContent='k = '+k+'：平均轮廓系数 = '+r.avg.toFixed(3)+', inertsiya = '+r.ine.toFixed(1)+', manfiy s(i): '+neg+' 个。按轮廓系数的最佳 k = '+best+'.';
     }
     w.querySelector('input').addEventListener('input',draw); w.querySelector('select').addEventListener('change',function(){ data(); draw(); });
     data(); draw();
@@ -916,10 +916,10 @@ for nom, n in soni.items():
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"Siluet hisoblash","task":"<p>Nuqta uchun a = 2 (o‘z klasterida o‘rtacha masofa), b = 8 (eng yaqin boshqa klastergacha).</p>","predict":{"q":"s = ?","o":["0.75","0.25","6","−0.75"],"a":0},"result":"s = (8 − 2)/8 = <b>0.75</b>","why":"这一点离它的集群很近.","more":"a = 8, b = 2 bo‘lsa, s = −0.75 — nuqta noto‘g‘ri klasterda."},
-   {"t":"Klastersiz ma’lumot","task":"<p>Tekis tasodifiy taqsimlangan 90 ta nuqtaga K-means (k = 4) qo‘llandi.</p>","predict":{"q":"一个普通的轮大约有多长？","o":["0.3–0.4 atrofida (kuchsiz tuzilma)","0.9 dan yuqori","Aniq 0","Manfiy"],"a":0},"result":"Odatda <b>0.3–0.4</b>","why":"K-means baribir tekislikni Voronoy kataklariga bo‘ladi; nuqtalar o‘z katagiga biroz yaqinroq, lekin aniq ajralish yo‘q.","more":"在模拟器中，选择一个没有集群的集合并与四个集群进行比较."},
-   {"t":"NTILE","task":"<p>10 ta mijoz <code>NTILE(3) OVER (ORDER BY frequency)</code> bilan ballanadi.</p>","predict":{"q":"Guruhlar hajmi?","o":["4, 3, 3","3, 3, 4","3, 4, 3","3，3，3和1没有分"],"a":0},"result":"<b>4, 3, 3</b>","why":"NTILE将剩余分为第一个组.","more":"同等值可能会落入不同的组为了稳定性，请在 ORDER BY 中添加第二个密钥."},
-   {"t":"Davies–Bouldin","task":"<p>Ikki klaster: s₁ = 1, s₂ = 1 (o‘rtacha ichki masofa), markazlar orasi 10.</p>","predict":{"q":"DB = ?","o":["0.2","5","10","2"],"a":0},"result":"(1 + 1)/10 = <b>0.2</b>","why":"Ikkala klaster uchun ham eng «yomon» qo‘shni nisbati 0.2; o‘rtachasi 0.2.","more":"Markazlar 2 ga yaqinlashsa, DB = 1 — klasterlar «ustma-ust»."}]
+  [{"t":"计算轮廓系数","task":"<p>某个点的 a = 2（在本簇内的平均距离），b = 8（到最近的其他簇）。</p>","predict":{"q":"s = ?","o":["0.75","0.25","6","−0.75"],"a":0},"result":"s = (8 − 2)/8 = <b>0.75</b>","why":"该点离自己所在的簇近得多。","more":"如果 a = 8、b = 2，则 s = −0.75——该点分错了簇。"},
+   {"t":"没有簇结构的数据","task":"<p>对 90 个均匀随机分布的点应用了 K-means（k = 4）。</p>","predict":{"q":"平均轮廓系数大约是多少？","o":["在 0.3–0.4 左右（结构很弱）","高于 0.9","恰好为 0","负数"],"a":0},"result":"通常为 <b>0.3–0.4</b>","why":"K-means 照样会把平面划分为 Voronoi 单元；点离自己的单元略近一些，但没有清晰的分离。","more":"在模拟器中选择“无簇”数据集进行检验，并与 4 组数据集比较。"},
+   {"t":"NTILE","task":"<p>用 <code>NTILE(3) OVER (ORDER BY frequency)</code> 给 10 位客户打分。</p>","predict":{"q":"各组大小是多少？","o":["4, 3, 3","3, 3, 4","3, 4, 3","3、3、3，另有 1 个无分数"],"a":0},"result":"<b>4, 3, 3</b>","why":"NTILE 会把余数逐个分给前面的组。","more":"相同的值可能落入不同的组——为保证结果稳定，请在 ORDER BY 中加第二个排序键。"},
+   {"t":"Davies–Bouldin","task":"<p>两个簇：s₁ = 1，s₂ = 1（平均簇内距离），中心间距为 10。</p>","predict":{"q":"DB = ?","o":["0.2","5","10","2"],"a":0},"result":"(1 + 1)/10 = <b>0.2</b>","why":"两个簇与“最差”邻簇的比值都是 0.2；平均值为 0.2。","more":"如果中心间距缩小到 2，则 DB = 1——两个簇“重叠”。"}]
   </script></div>
 </section>
 
@@ -1242,11 +1242,11 @@ print("Tanlangan k:", best[1])
 <section class="sec" data-toc="巩固" data-sub="练习">
   <h2>巩固</h2>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"a(i) = 3, b(i) = 2. s(i) = ?","o":["−0.333","0.333","−1","0.5"],"a":0,"e":"(2 − 3)/max(3, 2) = −1/3: nuqta qo‘shni klasterga yaqinroq."},
-   {"q":"在RFC中，R代表什么？","o":["自上次购买以来的时间","Xaridlar soni","Umumiy summa","Reyting"],"a":0,"e":"Recency — yangilik; kichik qiymat faol mijozni bildiradi."},
-   {"q":"在一个10维的平面上显示集群的标准方法？","o":["根据PCA对2个主要组件的投影","仅绘制前2个符号","在表中赋值集群号","随机选择2个符号"],"a":0,"e":"通过PCA，我们可以找到2个保持最大差距的方向."},
-   {"q":"哪个指数的\"大\"不是\"好\"？","o":["Davies–Bouldin","Siluet","Calinski–Harabasz","适用于所有"],"a":0,"e":"越小，就越好."},
-   {"q":"SQL’da 10 qatorni NTILE(4) bilan bo‘lsak, guruhlar hajmi?","o":["3, 3, 2, 2","2, 2, 3, 3","3, 2, 3, 2","2, 2, 2, 4"],"a":0,"e":"10 = 4·2 + 2: birinchi 2 ta guruh bittadan katta."}]
+  [{"q":"a(i) = 3, b(i) = 2. s(i) = ?","o":["−0.333","0.333","−1","0.5"],"a":0,"e":"(2 − 3)/max(3, 2) = −1/3：该点离相邻簇更近。"},
+   {"q":"RFM 中的“R”表示什么？","o":["距上次购买经过的时间","购买次数","Umumiy summa","排名"],"a":0,"e":"Recency 即新近度；数值小表示客户活跃。"},
+   {"q":"把 10 维空间中的簇展示在平面上的标准方法是什么？","o":["用 PCA 投影到 2 个主成分上","只画出前 2 个特征","在表格中列出簇编号","随机选取 2 个特征"],"a":0,"e":"PCA 找出最大限度保留方差的 2 个方向。"},
+   {"q":"对哪个指数来说，“越大越好”并不成立？","o":["Davies–Bouldin","Siluet","Calinski–Harabasz","对所有指数都成立"],"a":0,"e":"DB 是越小越好。"},
+   {"q":"在 SQL 中用 NTILE(4) 划分 10 行，各组大小是多少？","o":["3, 3, 2, 2","2, 2, 3, 3","3, 2, 3, 2","2, 2, 2, 4"],"a":0,"e":"10 = 4·2 + 2：前 2 组各多一行。"}]
   </script></div>
 </section>
 
@@ -1268,18 +1268,18 @@ print("Tanlangan k:", best[1])
   <h2>自主学习</h2>
   <p>课程大纲中的自主学习题目：<b>“数据挖掘与 Business Intelligence 的联系。数据可视化。”</b>（5 学时）。按照自己的变体：（1）基于 RFM 或聚类做细分（至少 4 个细分群体）；（2）用肘部法、轮廓系数和 Davies–Bouldin 论证 k 的选择；（3）在 BI 工具（Power BI、Looker Studio、Metabase 或 Superset）或 Python（matplotlib/plotly）中以<b>仪表盘</b>形式展示结果：细分规模、画像（snake plot 或热力图）、PCA 地图、按地区/时间的透视表；（4）为每个细分群体提出一项业务行动。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["葡萄市场的客户：RFM细分和\"处于危险之中\"部分的活动.",
-   "科尔辛卡忠诚度卡：按购买价格结构划分集群和分支机构.",
-   "付费/点击用户：按支付类型的比例划分.",
-   "塔什干地铁站：按每日乘客的个人资料分类 （早晨/晚上/一次）.",
-   "大学学生：学习和活动的细分部分，学院的核心.",
-   "hh.uz vakansiyalari: maosh va talablar bo‘yicha segmentlar, shaharlar kesimi.",
-   "移动运营商的用户：根据消费配置文件分类和推价格.",
-   "在线课程平台：根据学生的参与度和毕业率进行细分.",
-   "餐厅连锁店：根据订单时间和支票的客户细分.",
-   "银行客户 （人为）：卡片交易和信贷服务.",
-   "地区：社会经济指标的分类和地图.",
-   "网络商店产品：ABC/分类，以销售动态和利为准."]
+  ["Uzum Market 客户：RFM 细分，以及针对“流失风险”群体的营销活动。",
+   "Korzinka 会员卡：按购物篮构成聚类，并按门店分析。",
+   "Payme/Click 用户：按各支付类型占比细分。",
+   "塔什干地铁站：按每日客流画像聚类（早高峰型/晚高峰型/均衡型）。",
+   "大学生：按学业成绩和活跃度细分，并按院系做数据透视。",
+   "hh.uz 职位：按薪资和要求细分，并按城市分析。",
+   "移动运营商用户：按消费画像细分并推荐套餐。",
+   "在线课程平台：按学员的活跃度和完课率细分。",
+   "连锁餐厅：按下单时间和消费金额细分顾客。",
+   "银行客户（合成数据）：按银行卡交易细分并提供贷款方案。",
+   "各州：按社会经济指标聚类并在地图上展示。",
+   "网店商品：按销售动态和利润率做 ABC/聚类细分。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1476,7 +1476,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1490,7 +1490,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1511,7 +1511,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','记住快捷键');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' 或 ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1622,7 +1622,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

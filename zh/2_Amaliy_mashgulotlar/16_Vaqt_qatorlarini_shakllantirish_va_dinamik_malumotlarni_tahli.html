@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/16_Vaqt_qatorlarini_shakllantirish_va_dinamik_malumotlarni_tahli.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/16_Vaqt_qatorlarini_shakllantirish_va_dinamik_malumotlarni_tahli.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/16_Vaqt_qatorlarini_shakllantirish_va_dinamik_malumotlarni_tahli.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/16_Vaqt_qatorlarini_shakllantirish_va_dinamik_malumotlarni_tahli.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/16_Vaqt_qatorlarini_shakllantirish_va_dinamik_malumotlarni_tahli.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A16", "kind": "amaliy", "num": 16, "prog": "dwdm", "title": "构建时间序列并分析动态数据", "lead": "Korzinka 收银台的每一张小票、地铁闸机的每一次通过，还不是时间序列，而是杂乱的<b>事件日志</b>。今天你要把它做成干净、无缺口、等间隔的时间序列，然后“品尝”它：差分、增长率、移动平均、自相关，以及分解为趋势 + 季节性 + 残差的经典分解。全部用 Python 和数据仓库 SQL 两种方式完成。", "duration": "2 个学时（80 分钟）", "goals": ["从交易日志构建日、周、月时间序列（重采样）", "用日历表和 LEFT JOIN 补齐空缺日期", "用 Python 和 SQL 计算差分（differencing）、增长率（MoM、YoY）和滞后特征", "用中心化移动平均分离趋势", "用自相关函数（ACF）找出季节周期", "从零编写经典加法分解", "使用 pandas 中的 resample、rolling、shift、pct_change"], "plan": ["构建时间序列并分析动态数据"], "file": "16_Vaqt_qatorlarini_shakllantirish_va_dinamik_malumotlarni_tahli.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A16", "kind": "amaliy", "num": 16, "prog": "dwdm", "title": "构建时间序列并分析动态数据", "lead": "Korzinka 收银台的每一张小票、地铁闸机的每一次通过，还不是时间序列，而是杂乱的<b>事件日志</b>。今天你要把它做成干净、无缺口、等间隔的时间序列，然后“品尝”它：差分、增长率、移动平均、自相关，以及分解为趋势 + 季节性 + 残差的经典分解。全部用 Python 和数据仓库 SQL 两种方式完成。", "duration": "2课时（80分钟）", "goals": ["从交易日志构建日、周、月时间序列（重采样）", "用日历表和 LEFT JOIN 补齐空缺日期", "用 Python 和 SQL 计算差分（differencing）、增长率（MoM、YoY）和滞后特征", "用中心化移动平均分离趋势", "用自相关函数（ACF）找出季节周期", "从零编写经典加法分解", "使用 pandas 中的 resample、rolling、shift、pct_change"], "plan": ["构建时间序列并分析动态数据"], "file": "16_Vaqt_qatorlarini_shakllantirish_va_dinamik_malumotlarni_tahli.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"时间序列","d":"价值序列是以相同的时间步骤来衡量：每天的交易，每小时的乘客数量，每个月的通货膨胀."},
-   {"t":"重复样本 （重新样本）","d":"改变步骤：检查 → 每日总和 （下样，聚合） 或月度 → 每天 （上样，插入）."},
-   {"t":"Lag (kechikish)","d":"Qatorning k qadam oldingi qiymati: <code>x<sub>t−k</sub></code>. Pandas’da <code>shift(k)</code>, SQL’da <code>LAG(x, k)</code>."},
-   {"t":"区分 （differencing）","d":"<code>Δx<sub>t</sub> = x<sub>t</sub> − x<sub>t−1</sub></code>. Trendni olib tashlaydi; mavsumiy farq: <code>x<sub>t</sub> − x<sub>t−s</sub></code>."},
-   {"t":"Trend","d":"线的长期方向 （上升或下降），通常用移动平均值或回归来评估."},
-   {"t":"Mavsumiylik (seasonality)","d":"一定周期的振动： 周日 （7），月 （12），小时 （24）."},
-   {"t":"Avtokorrelyatsiya (ACF)","d":"连线与自身延迟的相关性 <code>r<sub>k</sub></code>. 周期性高峰期是季节性的标志."},
-   {"t":"Statsionarlik","d":"随着时间的推移，差异和自动相关性的平均值是不变的."}
+   {"t":"时间序列（time series）","d":"按等时间间隔测得的数值序列：每日销量、每小时乘客数、月度通货膨胀率。"},
+   {"t":"重采样（resampling）","d":"改变时间步长：小票 → 每日合计（降采样、聚合），或月度 → 每日（升采样、插值）。"},
+   {"t":"滞后（lag）","d":"序列向前 k 步的值：<code>x<sub>t−k</sub></code>。Pandas 中为 <code>shift(k)</code>，SQL 中为 <code>LAG(x, k)</code>。"},
+   {"t":"差分（differencing）","d":"<code>Δx<sub>t</sub> = x<sub>t</sub> − x<sub>t−1</sub></code>. Trendni olib tashlaydi; mavsumiy farq: <code>x<sub>t</sub> − x<sub>t−s</sub></code>."},
+   {"t":"Trend","d":"序列的长期走向（上升或下降）。通常用移动平均或回归来估计。"},
+   {"t":"季节性（seasonality）","d":"按固定周期重复出现的波动：星期几（7）、月份（12）、一天中的小时（24）。"},
+   {"t":"Avtokorrelyatsiya (ACF)","d":"序列与其自身滞后值的相关性 <code>r<sub>k</sub></code>。周期性的峰值是季节性的标志。"},
+   {"t":"Statsionarlik","d":"均值、方差和自相关不随时间变化的序列。ARIMA 等模型要求满足这一点。"}
   ]
   </script></div>
 </section>
@@ -675,10 +675,10 @@ code{color:var(--accent)}
   </tbody></table></div>
   <div class="callout info"><span class="ct">在数据仓库中</span><p>在 Kimball 方法中，时间是最重要的维度：每个事实表都关联到<b>日期维度</b>（<code>dim_sana</code>：日期、星期、月、季度、年、节假日标记）。该表包含<b>所有</b>日期——包括没有销售的日子。正是这一特性让补齐缺口变得容易。</p></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"如果我们直接绘制支票表，就会得到一条每日交易时间线.","a":false,"e":"检查不均步需要对前一天进行重抽样并填补空白日."},
-   {"s":"七天的集中抽可以缓解每周的季节性.","a":true,"e":"如果窗口等于周期，每个星期的每一天都会在窗口中出现一次，并且季节性振荡是平均值."},
-   {"s":"一级差异失去了线性趋势.","a":true,"e":"x = a + bt bo‘lsa, Δx = b — doimiy son."},
-   {"s":"年增长比月增长更容易受到季节性影响.","a":false,"e":"相反，YY比较了同一个季节的时间段，因此季节性影响更小."}]
+  [{"s":"直接把小票表画出来，就能得到每日销量的时间序列。","a":false,"e":"小票的时间间隔并不相等——需要先按天聚合（重采样），并补齐空缺的日期。"},
+   {"s":"要抑制周季节性，7 天中心化移动平均很合适。","a":true,"e":"当窗口等于周期时，每个星期几在窗口中恰好出现一次，季节波动就被平均掉了。"},
+   {"s":"一阶差分可以消除线性趋势。","a":true,"e":"若 x = a + bt，则 Δx = b——一个常数。"},
+   {"s":"同比（YoY）增长比环比（MoM）增长对季节影响更敏感。","a":false,"e":"恰恰相反：同比比较的是相同季节的时期，因此受季节性影响较小。"}]
   </script></div>
 </section>
 
@@ -845,9 +845,9 @@ print(f"Eng gavjum soat (o'rtacha): {s.groupby(s.index.hour).mean().idxmax()}:00
     function draw(){
       var P=par(); q('.a16-v1').textContent=P.sl.toFixed(1); q('.a16-v2').textContent=P.am; q('.a16-v3').textContent=P.no; q('.a16-v4').textContent=P.k;
       var r=calc(P); g1.clearRect(0,0,c1.width,c1.height);
-      var a=rng(r.x.concat(r.tr)), p1=panel(g1,6,150,a[0],a[1],'行和趋势');
+      var a=rng(r.x.concat(r.tr)), p1=panel(g1,6,150,a[0],a[1],'序列与趋势');
       line(g1,r.x,p1.X,p1.Y,'#4FD1C5',1.5); line(g1,r.tr,p1.X,p1.Y,'#C8BEA8',1,[5,4]); line(g1,r.T,p1.X,p1.Y,'#F5B83D',2.5);
-      var Sf=[]; for(var i=0;i<N;i++) Sf.push(r.S[i%P.p]); var b=rng(Sf.concat([-P.am-1,P.am+1])), p2=panel(g1,166,120,b[0],b[1],'季节性成分S （周期 '+P.p+')');
+      var Sf=[]; for(var i=0;i<N;i++) Sf.push(r.S[i%P.p]); var b=rng(Sf.concat([-P.am-1,P.am+1])), p2=panel(g1,166,120,b[0],b[1],'季节成分 S（周期 '+P.p+')');
       line(g1,Sf,p2.X,p2.Y,'#A78BFA',2);
       var rr=rng(r.R.concat([-5,5])), m=Math.max(Math.abs(rr[0]),Math.abs(rr[1])), p3=panel(g1,296,128,-m,m,'qoldiq R = x − T − S');
       g1.fillStyle='#FB7185'; for(i=0;i<N;i++) if(r.R[i]!==null){var y0=p3.Y(0),y1=p3.Y(r.R[i]); g1.fillRect(p3.X(i)-2,Math.min(y0,y1),4,Math.abs(y1-y0)||1);}
@@ -858,10 +858,10 @@ print(f"Eng gavjum soat (o'rtacha): {s.groupby(s.index.hour).mean().idxmax()}:00
       var bw=(Wd-L)/30, best=0;
       for(var k=0;k<30;k++){ var v=r.A[k]; if(v>r.A[best]) best=k; g2.fillStyle=(k+1)%P.p===0?'#F5B83D':'#4FD1C5'; var y=mid-v*(H/2-14); g2.fillRect(L+k*bw+bw*.2,Math.min(mid,y),bw*.6,Math.abs(y-mid)||1); if((k+1)%5===0){g2.fillStyle='#8C836F'; g2.fillText(k+1,L+k*bw+bw*.15,H-4);} }
       var sd=0,cn=0; r.R.forEach(function(v){if(v!==null){sd+=v*v;cn++;}}); sd=Math.sqrt(sd/cn);
-      var msg='Qoldiq σ = '+sd.toFixed(2)+' (haqiqiy shovqin σ = '+P.no+'） ACF最大： 滞后 '+(best+1)+' (r = '+r.A[best].toFixed(2)+').';
-      if(P.k===P.p) msg+='  k = davr: trend bahosida mavsumiy to‘lqin to‘liq so‘ndi.';
-      else if(P.am>0 && P.p%2===0) msg+='  不能完全消灭偶数周期的奇数k  2×'+P.p+'-MA kerak.';
-      else if(P.am>0) msg+='  k ≠周期：趋势价格剩下季节性波动，并且S被错误估计.';
+      var msg='Qoldiq σ = '+sd.toFixed(2)+' (haqiqiy shovqin σ = '+P.no+'）。 ACF 最大处：滞后 '+(best+1)+' (r = '+r.A[best].toFixed(2)+').';
+      if(P.k===P.p) msg+='  k = 周期：趋势估计中的季节波动已被完全抑制。';
+      else if(P.am>0 && P.p%2===0) msg+='  偶数周期无法用奇数 k 完全抑制——需要 2×'+P.p+'-MA。';
+      else if(P.am>0) msg+='  k ≠ 周期：趋势估计中残留季节波动，S 的估计有误。';
       q('.a16-msg').textContent=msg;
     }
     w.querySelectorAll('input,select').forEach(function(e){e.addEventListener('input',draw);});
@@ -894,10 +894,10 @@ print("Eng kuchli lag:", int(np.argmax(r)) + 1)
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"LEFT JOIN 和 COUNT","task":"<p>Kalendar (7 kun) LEFT JOIN kunlik savdo; bir kunda savdo yo‘q. <code>COUNT(d.jami)</code> nechaga teng?</p>","predict":{"q":"Javob?","o":["6","7","0","xato"],"a":0},"result":"<code>6</code>","why":"COUNT(ustun) NULL larni sanamaydi; COUNT(*) esa 7 beradi.","more":"Bo‘sh kunlar sonini topish: <code>SUM(d.jami IS NULL)</code>."},
-   {"t":"中心的 MA 边框","task":"<p>20 ta qiymatli qatorga k = 7 markazlashgan MA qo‘llandi. Nechta qiymat aniqlanmagan (NaN) bo‘ladi?</p>","predict":{"q":"Javob?","o":["6","7","3","0"],"a":0},"result":"<code>6</code> （开始3个，结束3个）","why":"h = (7 − 1)/2 = 3 — har ikki chetda 3 tadan qiymatga to‘liq oyna yetmaydi.","more":"Pandas: <code>s.rolling(7, center=True).mean()</code>."},
-   {"t":"pct_change 和零","task":"<p><code>pd.Series([0, 5, 10]).pct_change()</code> ning ikkinchi qiymati nima?</p>","predict":{"q":"Javob?","o":["inf","5.0","NaN","xato"],"a":0},"result":"<code>inf</code>","why":"(5 − 0)/0 — nolga bo‘lish; pandas xato bermaydi, inf qaytaradi.","more":"在基数为零的指标中，请表示绝对差异而不是百分比."},
-   {"t":"ACF 和趋势","task":"<p>如果我们有一个强势的趋势增长线，没有季节性，那么 ACF 是什么样子？</p>","predict":{"q":"Javob?","o":["呈正值 ，并且减小得很慢","只有1个时差的峰值","所有的延迟都接近于零","Davriy cho‘qqilar"],"a":0},"result":"减速的正 ACF","why":"随着趋势的推移，远距离价值也与平均线的一边相关性较高.","more":"Bu nostatsionarlik belgisi; farq olingandan keyin ACF tez so‘nadi."}]
+  [{"t":"LEFT JOIN 与 COUNT","task":"<p>日历（7 天）LEFT JOIN 每日销售；其中一天没有销售。<code>COUNT(d.jami)</code> 等于多少？</p>","predict":{"q":"答案是？","o":["6","7","0","xato"],"a":0},"result":"<code>6</code>","why":"COUNT(列) 不统计 NULL；而 COUNT(*) 返回 7。","more":"求空缺天数：<code>SUM(d.jami IS NULL)</code>。"},
+   {"t":"中心化 MA 的两端","task":"<p>对含 20 个值的序列应用 k = 7 的中心化 MA。有多少个值无定义（NaN）？</p>","predict":{"q":"答案是？","o":["6","7","3","0"],"a":0},"result":"<code>6</code>（开头 3 个，末尾 3 个）","why":"h = (7 − 1)/2 = 3——两端各有 3 个值凑不齐完整窗口。","more":"Pandas: <code>s.rolling(7, center=True).mean()</code>."},
+   {"t":"pct_change 与零","task":"<p><code></code>pd.Series([0, 5, 10]).pct_change()</p> 的第二个值是多少？","predict":{"q":"答案是？","o":["inf","5.0","NaN","xato"],"a":0},"result":"<code>inf</code>","why":"(5 − 0)/0 是除以零；pandas 不报错，而是返回 inf。","more":"对于基数可能为零的指标，应显示绝对差值而不是百分比。"},
+   {"t":"ACF 与趋势","task":"<p>一个具有强线性上升趋势、没有季节性的序列，其 ACF 是什么样子？</p>","predict":{"q":"答案是？","o":["为正值且下降非常缓慢","只在滞后 1 处有峰值","所有滞后处都接近零","周期性的峰值"],"a":0},"result":"缓慢衰减的正 ACF","why":"由于趋势的存在，即使滞后很远的值也位于均值的同一侧——相关性很高。","more":"这是非平稳性的标志；差分之后 ACF 会迅速衰减。"}]
   </script></div>
 </section>
 
@@ -1160,11 +1160,11 @@ print(f"Qoldiq std: {(sum((r - mq) ** 2 for r in qoldiq) / len(qoldiq)) ** 0.5:.
     <div><span class="e">:ik-pul:</span><b>中央银行</b>通胀和汇率统计数据总是经过季节调整后再分析。</div>
   </div>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"什么是趋势价格，可以在每月排序中消除年度季节性？","o":["2×12-MA","MA(3)","MA(7)","MA(11)"],"a":0,"e":"周期是12 （偶数） 中心的2×12-MA"},
-   {"q":"在SQL中需要什么来列出没有交易的日期？","o":["日历表 + LEFT JOIN + COALESCE","INNER JOIN","DISTINCT","HAVING"],"a":0,"e":"如果日历在左边，那么也会有空白天."},
-   {"q":"排： 100， 110， 121. 第二个增长速度是？","o":["10%","11%","21%","9,1%"],"a":0,"e":"(121 − 110)/110 = 0,10."},
-   {"q":"这意味着ACF的峰值是12，24，36.","o":["周期为 12 的季节性","Trend yo‘qligini","确定该行是随机的","没有足够的数据"],"a":0,"e":"周期性高峰是季节性的标志."},
-   {"q":"这是一个简单的方法把乘法模型变成加法？","o":["Logarifm olish","Farq olish","Kvadratga ko‘tarish","Normallashtirish"],"a":0,"e":"log(T·S·R) = log T + log S + log R."}]
+  [{"q":"在月度序列中，哪种趋势估计能抑制年度季节性？","o":["2×12-MA","MA(3)","MA(7)","MA(11)"],"a":0,"e":"周期为 12（偶数）——中心化 2×12-MA。"},
+   {"q":"在 SQL 中要把没有销售的日期也纳入序列，需要什么？","o":["日历表 + LEFT JOIN + COALESCE","INNER JOIN","DISTINCT","HAVING"],"a":0,"e":"日历表放在左侧时，空缺的日期也会保留。"},
+   {"q":"序列：100、110、121。第二个增长率是多少？","o":["10%","11%","21%","9,1%"],"a":0,"e":"(121 − 110)/110 = 0,10."},
+   {"q":"ACF 在滞后 12、24、36 处出现峰值。这说明什么？","o":["存在周期为 12 的季节性","不存在趋势","序列是随机的","数据量不足"],"a":0,"e":"周期性峰值是季节性的标志。"},
+   {"q":"把乘法模型转换为加法模型的简单方法是什么？","o":["取对数","做差分","取平方","Normallashtirish"],"a":0,"e":"log(T·S·R) = log T + log S + log R。"}]
   </script></div>
 </section>
 
@@ -1188,18 +1188,18 @@ print(f"Qoldiq std: {(sum((r - mq) ** 2 for r in qoldiq) / len(qoldiq)) ** 0.5:.
   <p>课程大纲中的自主学习题目：<b>“时间因素在数据仓库中的重要性。分析数据挖掘的概念及其主要目标。”</b>（5 学时）。</p>
   <p>按照自己的变体：（1）用递归 CTE 创建 <code>dim_sana</code> 表（至少 1 年，含星期、月、季度、节假日标记）；（2）由事实表构建时间序列，并用正确方法补齐缺口；（3）计算 MoM、YoY、移动平均和 ACF；（4）执行经典分解；（5）书面论证时间因素（历史性、不可更改性、时间切片）在数据仓库中为何重要，以及该分析服务于数据挖掘的哪个目标（描述、预测）。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["Korzinka filiali: 6 oylik kunlik savdo (sintetik), haftalik profil va dekompozitsiya (p = 7).",
-   "Toshkent metrosi: bitta bekatning 4 haftalik soatlik oqimi; sutkalik (p = 24) va haftalik profil.",
-   "Uzum Market: 3 yillik oylik buyurtmalar; YoY, 2×12-MA trend va Yangi yil cho‘qqisi tahlili.",
-   "付款：公用事业费 （每日） 的数量，月初和月底的效果，ACF分析.",
-   "Makro supermarketi: non va sut mahsulotlari kunlik sotuvi; ikki qatorni taqqoslash va hafta kunlari indeksi.",
-   "电力消耗 （每小时）：夏季和冬季的配置，多重分解 （通过日志）.",
-   "hh.uz: haftalik yangi vakansiyalar soni (2 yil); mavsumiylik (yanvar, sentabr) va trend.",
-   "my.gov.uz: kunlik arizalar soni; bayram kunlari bo‘shliqlari va ularni to‘ldirish strategiyasi.",
-   "Universitet: talabalarning LMS’ga kunlik kirishlari; semestr, sessiya va ta’til davrlari tahlili.",
-   "航空卡：每月乘客数量 （塔什干特伊斯坦布尔），季节性和年度.",
-   "Kafe: 30 minutlik buyurtmalar soni; tushlik va kechki cho‘qqilar, resample 30min → 1h → kun.",
-   "天气：安第的每日温度 （2年），并将空隙作为状态指标，以及年度季节性."]
+  ["Korzinka 门店：6 个月的每日销售额（合成数据）、周内画像和分解（p = 7）。",
+   "塔什干地铁：某一车站 4 周的逐小时客流；日内（p = 24）和周内画像。",
+   "Uzum Market：3 年的月度订单；同比、2×12-MA 趋势和新年高峰分析。",
+   "Payme：公用事业缴费笔数（按日）、月初与月末效应、ACF 分析。",
+   "Makro 超市：面包和乳制品的每日销量；比较两个序列并计算星期指数。",
+   "用电量（逐小时）：夏季与冬季画像、乘法分解（通过对数）。",
+   "hh.uz：每周新增职位数（2 年）；季节性（一月、九月）与趋势。",
+   "my.gov.uz：每日申请数量；节假日造成的缺口及其填补策略。",
+   "大学：学生每日登录 LMS 的次数；分析学期、考试周和假期。",
+   "机票售票处：每月乘客数（塔什干 – 伊斯坦布尔）、季节性和同比。",
+   "咖啡馆：每 30 分钟订单数；午间和晚间高峰，重采样 30min → 1h → 天。",
+   "天气：安集延的每日气温（2 年），作为状态指标对缺失值插值，并分析年度季节性。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1397,7 +1397,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1411,7 +1411,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1432,7 +1432,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','记住快捷键');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' 或 ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1543,7 +1543,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

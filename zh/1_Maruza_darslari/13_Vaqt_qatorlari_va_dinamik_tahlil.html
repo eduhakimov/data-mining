@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/13_Vaqt_qatorlari_va_dinamik_tahlil.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/1_Maruza_darslari/13_Vaqt_qatorlari_va_dinamik_tahlil.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/1_Maruza_darslari/13_Vaqt_qatorlari_va_dinamik_tahlil.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/1_Maruza_darslari/13_Vaqt_qatorlari_va_dinamik_tahlil.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/1_Maruza_darslari/13_Vaqt_qatorlari_va_dinamik_tahlil.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "M13", "kind": "maruza", "num": 13, "prog": "dwdm", "title": "时间序列与动态分析", "lead": "纳吾鲁孜节和新年前，Korzinka 应该订多少大米、食用油和甜食？周一早上塔什干地铁应该开出几列车？这些问题都依赖同一类数据——<b>时间序列</b>。本课中，你将学习把序列分解为趋势、季节性和随机部分，理解 ARIMA、Prophet 和 LSTM 模型的思想与公式，学会正确评估预测，并在时间轴上既美观又如实地进行可视化。分解、SARIMA 和预测模拟器就在本页面运行。", "duration": "2 个学时（80 分钟）", "goals": ["把时间序列分解为趋势、季节、周期和随机成分，并选择加法或乘法模型", "运用平稳性、自相关（ACF）和差分的概念，为建模准备好序列", "构建 naive、季节性 naive 和 Holt–Winters 基准预测，并用它们与复杂模型作比较", "解释 ARIMA(p,d,q) 和 SARIMA 模型的结构、Box–Jenkins 方法以及如何在 statsmodels 中建模", "结合公式说明 Prophet（趋势 + 傅里叶季节性 + 节假日）和 LSTM 的思想，并论证何时适合用哪一个", "用 MAE、RMSE、MAPE 和按时间的交叉验证评估预测质量", "用季节图、热力图和置信区间“扇形图”将结果可视化"], "plan": ["趋势、季节性、随机成分", "基于ARIMA、Prophet、LSTM的预测", "沿时间轴可视化分析结果"], "file": "13_Vaqt_qatorlari_va_dinamik_tahlil.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M13", "kind": "maruza", "num": 13, "prog": "dwdm", "title": "时间序列与动态分析", "lead": "纳吾鲁孜节和新年前，Korzinka 应该订多少大米、食用油和甜食？周一早上塔什干地铁应该开出几列车？这些问题都依赖同一类数据——<b>时间序列</b>。本课中，你将学习把序列分解为趋势、季节性和随机部分，理解 ARIMA、Prophet 和 LSTM 模型的思想与公式，学会正确评估预测，并在时间轴上既美观又如实地进行可视化。分解、SARIMA 和预测模拟器就在本页面运行。", "duration": "2课时（80分钟）", "goals": ["把时间序列分解为趋势、季节、周期和随机成分，并选择加法或乘法模型", "运用平稳性、自相关（ACF）和差分的概念，为建模准备好序列", "构建 naive、季节性 naive 和 Holt–Winters 基准预测，并用它们与复杂模型作比较", "解释 ARIMA(p,d,q) 和 SARIMA 模型的结构、Box–Jenkins 方法以及如何在 statsmodels 中建模", "结合公式说明 Prophet（趋势 + 傅里叶季节性 + 节假日）和 LSTM 的思想，并论证何时适合用哪一个", "用 MAE、RMSE、MAPE 和按时间的交叉验证评估预测质量", "用季节图、热力图和置信区间“扇形图”将结果可视化"], "plan": ["趋势、季节性、随机成分", "基于ARIMA、Prophet、LSTM的预测", "沿时间轴可视化分析结果"], "file": "13_Vaqt_qatorlari_va_dinamik_tahlil.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
@@ -652,14 +652,14 @@ code{color:var(--accent)}
   [
    {"t":"时间序列（time series）","d":"按相等时间间隔（小时、天、月）测得的观测序列：<code>y<sub>1</sub>, y<sub>2</sub>, …, y<sub>T</sub></code>。顺序不能打乱。"},
    {"t":"Trend","d":"序列长期的增长或下降：人口增长、通货膨胀、市场扩张。"},
-   {"t":"Mavsumiylik (seasonality)","d":"Qat’iy davr <code>m</code> bilan takrorlanuvchi naqsh: kun ichida (m = 24 soat), haftada (m = 7 kun), yilda (m = 12 oy)."},
+   {"t":"季节性（seasonality）","d":"以固定周期 <code>m</code> 重复出现的模式：一天内（m = 24 小时）、一周内（m = 7 天）、一年内（m = 12 个月）。"},
    {"t":"随机成分（残差）","d":"去掉趋势和季节性之后剩下的、无法事先预知的部分。好的模型中它类似“白噪声”。"},
-   {"t":"加法 / 乘法模型","d":"<code>y = T + S + R</code> — mavsumiy tebranish amplitudasi doimiy; <code>y = T · S · R</code> — amplituda daraja bilan birga o‘sadi. Logarifm multiplikativni additivga aylantiradi."},
+   {"t":"加法 / 乘法模型","d":"<code>y = T + S + R</code>——季节波动幅度恒定；<code>y = T · S · R</code>——幅度随水平一起增大。取对数可将乘法模型变为加法模型。"},
    {"t":"Statsionarlik","d":"均值、方差和自协方差不随时间变化。ARIMA 要求序列平稳（或经差分后变得平稳）。"},
-   {"t":"ACF","d":"Avtokorrelyatsiya funksiyasi: <code>r<sub>k</sub></code> — qatorning k qadam oldingi o‘zi bilan korrelyatsiyasi. Mavsumiy qatorda k = m da cho‘qqi bo‘ladi."},
-   {"t":"Farqlash (differencing)","d":"<code>y′<sub>t</sub> = y<sub>t</sub> − y<sub>t−1</sub></code> (trendni yo‘qotadi) yoki <code>y<sub>t</sub> − y<sub>t−m</sub></code> (mavsumiylikni yo‘qotadi). ARIMA dagi «I» harfi."},
-   {"t":"ARIMA(p, d, q)","d":"AvtoRegressiya (p ta oldingi qiymat) + d marta farqlash + Moving Average (q ta oldingi xato). Mavsumiy kengaytmasi — SARIMA(p,d,q)(P,D,Q)<sub>m</sub>."},
-   {"t":"MAPE","d":"O‘rtacha absolyut foiz xatosi: <code>(100%/n)·Σ|y − ŷ|/|y|</code>. Tushunarli, lekin y nolga yaqin bo‘lganda yaroqsiz."}
+   {"t":"ACF","d":"自相关函数：<code>r<sub>k</sub></code> 是序列与其自身 k 步之前的值的相关系数。季节性序列在 k = m 处出现峰值。"},
+   {"t":"Farqlash (differencing)","d":"<code>y′<sub>t</sub> = y<sub>t</sub> − y<sub>t−1</sub></code>（消除趋势）或 <code>y<sub>t</sub> − y<sub>t−m</sub></code>（消除季节性）。这就是 ARIMA 中的字母“I”。"},
+   {"t":"ARIMA(p, d, q)","d":"自回归（前 p 个值）+ d 次差分 + 移动平均（前 q 个误差）。其季节性扩展是 SARIMA(p,d,q)(P,D,Q)<sub>m</sub>。"},
+   {"t":"MAPE","d":"平均绝对百分比误差：<code>(100%/n)·Σ|y − ŷ|/|y|</code>。直观易懂，但当 y 接近零时不可用。"}
   ]
   </script></div>
 </section>
@@ -751,9 +751,9 @@ code{color:var(--accent)}
       r.forEach(function(v,k){var x=46+k*(W-62)/K;cx.fillStyle=((k+1)%m===0)?'#F5B83D':'#4FD1C5';cx.fillRect(x,v>0?mid-v*sc:mid,Math.max(3,(W-62)/K-4),Math.abs(v)*sc);});
       cx.strokeStyle='rgba(255,255,255,.25)';cx.beginPath();cx.moveTo(42,mid);cx.lineTo(W-10,mid);cx.stroke();
       var slow=r[0]>0.8&&r[5]>0.5,peak=r[m-1]!==undefined&&r[m-1]>cb&&r[m-1]>r[Math.max(0,m-3)];
-      q('.m13-msg').textContent=(mode==='0'?(slow?'ACF 衰减非常缓慢 → 序列有很强的趋势，不平稳。试试一阶差分。':(peak?'Sariq ustunlar (lag = '+m+', '+(2*m)+'，…）升高 → 存在季节性。':'看不到明显结构：噪声占主导。')):
-        (mode==='1'?(peak?'趋势消失了，但滞后 '+m+' dagi cho‘qqi qoldi → mavsumiy farqlash (D = 1) ham kerak.':'一阶差分后，ACF 很快落入界限之内。'):'季节差分后，滞后 m 处的峰值'+(Math.abs(r[m-1])<cb*1.5?'deyarli yo‘qoldi':'kamaydi')+'. Qolgan avtokorrelyatsiya ARIMA ning AR/MA qismlari bilan modellanadi.'))+
-        (mul?'\nMultiplikativ: tebranish amplitudasi trend bilan birga o‘sayotganini yuqori panelda ko‘ring.':'');
+      q('.m13-msg').textContent=(mode==='0'?(slow?'ACF 衰减非常缓慢 → 序列有很强的趋势，不平稳。试试一阶差分。':(peak?'黄色柱（lag = '+m+', '+(2*m)+'，…）升高 → 存在季节性。':'看不到明显结构：噪声占主导。')):
+        (mode==='1'?(peak?'趋势消失了，但滞后 '+m+' 处的峰值仍在 → 还需要季节差分（D = 1）。':'一阶差分后，ACF 很快落入界限之内。'):'季节差分后，滞后 m 处的峰值'+(Math.abs(r[m-1])<cb*1.5?'几乎消失了':'kamaydi')+'。剩余的自相关由 ARIMA 的 AR/MA 部分建模。'))+
+        (mul?'\n乘法模型：请在上方面板观察波动幅度随趋势一起增大。':'');
     }
     w.querySelectorAll('input,select').forEach(function(el){el.addEventListener('input',draw);el.addEventListener('change',draw);});
     draw();
@@ -1033,10 +1033,10 @@ model.fit(X[..., <span class="tb">None</span>], t, epochs=<span class="tn">200</
   </tbody></table></div>
 
   <div class="w-quiz" data-title="主题 13.2：选择模型"><script type="application/json">
-  [{"q":"差分后序列的 PACF 在滞后 2 之后骤然截尾，而 ACF 逐渐衰减。哪个模型是候选？","o":["AR(2)","MA(2)","MA(1)","Oq shovqin"],"a":0,"e":"PACF 的截尾指示 AR 的阶数。"},
-   {"q":"ARIMA(1,1,1) dagi o‘rtadagi «1» nimani bildiradi?","o":["序列做一次差分","一个季节周期","一个外部回归项","Prognoz ufqi 1"],"a":0,"e":"d — farqlash tartibi."},
+  [{"q":"差分后序列的 PACF 在滞后 2 之后骤然截尾，而 ACF 逐渐衰减。哪个模型是候选？","o":["AR(2)","MA(2)","MA(1)","白噪声"],"a":0,"e":"PACF 的截尾指示 AR 的阶数。"},
+   {"q":"ARIMA(1,1,1) 中间的“1”表示什么？","o":["序列做一次差分","一个季节周期","一个外部回归项","Prognoz ufqi 1"],"a":0,"e":"d——差分阶数。"},
    {"q":"一个日度订单序列，有年度和每周季节性，并受开斋节影响。哪个是快速且可解释的起始模型？","o":["Prophet（配合节假日列表）","Naive","Oddiy AR(1)","K-means"],"a":0,"e":"多重季节性和会移动的节假日正是 Prophet 的强项。"},
-   {"q":"在 LSTM 中，哪个门控制旧记忆保留多少？","o":["Unutish darvozasi f<sub>t</sub>","Chiqish darvozasi o<sub>t</sub>","Kirish darvozasi i<sub>t</sub>","Yashirin holat h<sub>t</sub>"],"a":0,"e":"C<sub>t</sub> = f<sub>t</sub> ⊙ C<sub>t−1</sub> + i<sub>t</sub> ⊙ C̃<sub>t</sub>."}]
+   {"q":"在 LSTM 中，哪个门控制旧记忆保留多少？","o":["遗忘门 f<sub>t</sub>","输出门 o<sub>t</sub>","输入门 i<sub>t</sub>","隐藏状态 h<sub>t</sub>"],"a":0,"e":"C<sub>t</sub> = f<sub>t</sub> ⊙ C<sub>t−1</sub> + i<sub>t</sub> ⊙ C̃<sub>t</sub>."}]
   </script></div>
 </section>
 
@@ -1122,7 +1122,7 @@ model.fit(X[..., <span class="tb">None</span>], t, epochs=<span class="tn">200</
       for(var i=0;i<h;i++){cx.beginPath();cx.arc(X(36+i),Yp(r.F[i]),2.6,0,7);cx.fillStyle='#4FD1C5';cx.fill();}
       cx.fillStyle='#C8BEA8';cx.fillText('十亿苏姆 · 黄色：训练 · 白色虚线：2025 年实际值 · 青绿色：预测',48,12);
       var mm=metr(r.F,r.B,h);
-      q('.m13-msg').textContent=NOM[u]+', h = '+h+': MAE = '+mm[0].toFixed(2)+' mlrd so‘m, MAPE = '+mm[1].toFixed(1)+'%. 95% oraliqqa tushdi: '+mm[2]+' / '+h+'.\n'+
+      q('.m13-msg').textContent=NOM[u]+', h = '+h+': MAE = '+mm[0].toFixed(2)+' 十亿苏姆，MAPE = '+mm[1].toFixed(1)+'%. 95% oraliqqa tushdi: '+mm[2]+' / '+h+'.\n'+
         (u===0?'Naive 把十二月的峰值“拉长”到了全年——它不懂季节性。':u===1?'季节性 naive 正确复现了模式，但丢掉了一年的增长（趋势）。':u===2?'Drift 抓住了趋势，但和 naive 一样看不到季节性。':u===3?'简单却强大：季节模式 + 年增长。复杂模型必须战胜这个基准。':'Holt–Winters 通过指数平滑更新水平、趋势和季节性。');
       w.querySelectorAll('tbody tr').forEach(function(tr){tr.classList.toggle('on',+tr.getAttribute('data-u')===u);});
     }
@@ -1277,16 +1277,16 @@ else:
 <section class="sec" data-toc="总测验" data-sub="考核">
   <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 13 结业测试"><script type="application/json">
-  [{"q":"季节波动的幅度随销售水平一同增长。哪个模型合适？","o":["乘法（或对数 + 加法）","Additiv","Faqat trend","Oq shovqin"],"a":0,"e":"幅度与水平成比例——乘法结构。"},
-   {"q":"在月度序列的经典分解中，趋势是如何计算的？","o":["用 2×12 中心化移动平均","用最后一个值","用季节指数之和","ACF bilan"],"a":0,"e":"偶数 m 的权重为 [½, 1, …, 1, ½]/12。"},
-   {"q":"ACF 衰减非常缓慢，几乎呈线性。这说明什么？","o":["序列不平稳——需要差分","序列是白噪声","MA(1) model","Mavsumiylik yo‘q"],"a":0,"e":"这是趋势或单位根的迹象。"},
-   {"q":"SARIMA(1,0,0)(0,1,0)<sub>12</sub> modelida D = 1 nimani anglatadi?","o":["一次滞后 12 的季节差分","一次普通差分","一个季节 AR 项","12 个 MA 项"],"a":0,"e":"(1 − B<sup>12</sup>) y<sub>t</sub> = y<sub>t</sub> − y<sub>t−12</sub>."},
-   {"q":"在 Box–Jenkins 方法论的诊断阶段要检查什么？","o":["残差是否像白噪声（例如 Ljung–Box 检验）","数据是否已加载到仓库","Prognoz ufqi","Klasterlar soni"],"a":0,"e":"如果残差中仍有结构——说明模型还不够。"},
-   {"q":"Prophet modelida h(t) nimani ifodalaydi?","o":["节假日和特殊日期的影响","Yashirin holatni","Farqlash tartibini","Xatolar dispersiyasini"],"a":0,"e":"y(t) = g(t) + s(t) + h(t) + ε."},
-   {"q":"如何为 LSTM 准备时间序列？","o":["加窗：最近 L 个值 → 下一个值（监督样本对）","随机打乱序列","只提供季节指数","Qatorni klasterlash"],"a":0,"e":"用 sliding window 构造形如（样本，L，特征）的张量。"},
+  [{"q":"季节波动的幅度随销售水平一同增长。哪个模型合适？","o":["乘法（或对数 + 加法）","Additiv","仅趋势","白噪声"],"a":0,"e":"幅度与水平成比例——乘法结构。"},
+   {"q":"在月度序列的经典分解中，趋势是如何计算的？","o":["用 2×12 中心化移动平均","用最后一个值","用季节指数之和","借助 ACF"],"a":0,"e":"偶数 m 的权重为 [½, 1, …, 1, ½]/12。"},
+   {"q":"ACF 衰减非常缓慢，几乎呈线性。这说明什么？","o":["序列不平稳——需要差分","序列是白噪声","MA(1) model","没有季节性"],"a":0,"e":"这是趋势或单位根的迹象。"},
+   {"q":"在 SARIMA(1,0,0)(0,1,0)<sub>12</sub> 模型中，D = 1 表示什么？","o":["一次滞后 12 的季节差分","一次普通差分","一个季节 AR 项","12 个 MA 项"],"a":0,"e":"(1 − B<sup>12</sup>) y<sub>t</sub> = y<sub>t</sub> − y<sub>t−12</sub>."},
+   {"q":"在 Box–Jenkins 方法论的诊断阶段要检查什么？","o":["残差是否像白噪声（例如 Ljung–Box 检验）","数据是否已加载到仓库","Prognoz ufqi","簇的数量"],"a":0,"e":"如果残差中仍有结构——说明模型还不够。"},
+   {"q":"Prophet modelida h(t) nimani ifodalaydi?","o":["节假日和特殊日期的影响","隐藏状态","差分阶数","误差的方差"],"a":0,"e":"y(t) = g(t) + s(t) + h(t) + ε."},
+   {"q":"如何为 LSTM 准备时间序列？","o":["加窗：最近 L 个值 → 下一个值（监督样本对）","随机打乱序列","只提供季节指数","对序列聚类"],"a":0,"e":"用 sliding window 构造形如（样本，L，特征）的张量。"},
    {"q":"哪个指标小于 1 表示模型优于季节性 naive？","o":["MASE","MAPE","RMSE","R²"],"a":0,"e":"MASE = MAE / bazaviy (mavsumiy naive) MAE."},
-   {"q":"评估时间序列模型时，哪种方法是正确的？","o":["Rolling origin（walk-forward）验证","Tasodifiy 10-fold","仅看训练集上的误差","随机顺序的留一法"],"a":0,"e":"训练期必须始终在测试期之前。"},
-   {"q":"在预测图上显示置信区间的主要原因是什么？","o":["显示不确定性随步长增大以及决策风险","让图更好看","让 Y 轴从零开始","Trendni yashirish"],"a":0,"e":"扇形图是诚实可视化的必备部分。"}]
+   {"q":"评估时间序列模型时，哪种方法是正确的？","o":["Rolling origin（walk-forward）验证","随机 10 折","仅看训练集上的误差","随机顺序的留一法"],"a":0,"e":"训练期必须始终在测试期之前。"},
+   {"q":"在预测图上显示置信区间的主要原因是什么？","o":["显示不确定性随步长增大以及决策风险","让图更好看","让 Y 轴从零开始","隐藏趋势"],"a":0,"e":"扇形图是诚实可视化的必备部分。"}]
   </script></div>
 </section>
 
@@ -1315,7 +1315,7 @@ else:
     <li>构建至少三个基准预测和一个模型（SARIMA、Holt–Winters 或傅里叶回归），在按时间划分的测试部分用 MAE 和 MAPE 比较；用扇形图或表格展示结果。</li>
   </ol>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["Korzinka 门店的日销售额：每周季节性和 Navro‘z 效应。","塔什干地铁站的每小时客流：日内和每周季节性。","Uzum Market kategoriyasi (elektronika) oylik buyurtmalari: 11.11 va yangi yil aksiyalari.","通过 Payme 缴纳公共事业费的笔数：月初和月末的峰值。","安集延州的月用电量：冬季和夏季季节性。","hh.uz’dagi IT vakansiyalar soni: oylik trend va yozgi pasayish.","大学图书馆的每日到访量：考试周和假期。","Makro 的甜食销售：斋月和古尔邦节（会移动的节假日）的效应。","Humo 卡的每周交易笔数：发薪日效应。","my.gov.uz’ga kunlik murojaatlar: ish kuni va dam olish kuni farqi.","Toshkent shahri havo sifati (PM2.5) kunlik ko‘rsatkichi: qishki isitish mavsumi.","移动运营商网络的每小时互联网流量：晚高峰和休息日。"]
+  ["Korzinka 门店的日销售额：每周季节性和 Navro‘z 效应。","塔什干地铁站的每小时客流：日内和每周季节性。","Uzum Market 某品类（电子产品）的月订单量：双十一和新年促销。","通过 Payme 缴纳公共事业费的笔数：月初和月末的峰值。","安集延州的月用电量：冬季和夏季季节性。","hh.uz 上 IT 职位数量：月度趋势和夏季回落。","大学图书馆的每日到访量：考试周和假期。","Makro 的甜食销售：斋月和古尔邦节（会移动的节假日）的效应。","Humo 卡的每周交易笔数：发薪日效应。","my.gov.uz 的每日申请量：工作日与周末的差异。","塔什干市每日空气质量（PM2.5）指标：冬季供暖季。","移动运营商网络的每小时互联网流量：晚高峰和休息日。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1514,7 +1514,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1528,7 +1528,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1660,7 +1660,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

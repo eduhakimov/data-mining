@@ -651,14 +651,14 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="10 основных терминов"><script type="application/json">
   [
    {"t":"Куб данных (data cube)","d":"Модель просмотра данных по нескольким измерениям. Каждая ячейка — мера для сочетания значений измерений (например, Q2 × Андижан × Электроника → 340 млн сум)."},
-   {"t":"O‘lchov (dimension)","d":"Точка зрения для анализа: время, регион, товар, клиент. В таблице измерения хранятся его атрибуты."},
+   {"t":"Измерение (dimension)","d":"Точка зрения для анализа: время, регион, товар, клиент. В таблице измерения хранятся его атрибуты."},
    {"t":"Мера (measure, fact)","d":"Числовое значение в кубе: сумма продаж, количество, прибыль. Агрегируется агрегатной функцией (SUM, COUNT, AVG)."},
-   {"t":"Ierarxiya (hierarchy)","d":"O‘lchov darajalari zanjiri: kun → oy → chorak → yil; tuman → viloyat → mintaqa → mamlakat."},
+   {"t":"Ierarxiya (hierarchy)","d":"Цепочка уровней измерения: день → месяц → квартал → год; район → область → регион → страна."},
    {"t":"Roll-up (drill-up)","d":"Агрегирование данных на более крупном уровне — подъём по иерархии или удаление измерения: от месяцев к кварталам."},
    {"t":"Drill-down","d":"Обратное roll-up: спуск на более детальный уровень (от квартала к месяцам) или добавление нового измерения."},
    {"t":"Slice и dice","d":"Slice — вырезать из куба «слой», выбрав одно значение по одному измерению. Dice — выбрать набор значений по нескольким измерениям и получить меньший куб (subcube)."},
    {"t":"Pivot (rotate)","d":"Поворот осей без изменения данных: обмен измерений в строках и столбцах."},
-   {"t":"Kuboid (cuboid)","d":"O‘lchovlarning qism to‘plami bo‘yicha guruhlangan agregat. n o‘lchovli kubda (ierarxiyasiz) 2ⁿ ta kuboid bor; eng yuqorisi — apex (hammasi jamlangan)."},
+   {"t":"Kuboid (cuboid)","d":"Агрегат, сгруппированный по подмножеству измерений. В кубе с n измерениями (без иерархий) 2ⁿ кубоидов; самый верхний — apex (всё свёрнуто)."},
    {"t":"ROLAP / MOLAP / HOLAP","d":"Виды OLAP-серверов: поверх реляционных таблиц (ROLAP), на многомерном массиве (MOLAP) или гибридный (HOLAP)."}
   ]
   </script></div>
@@ -720,13 +720,13 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('m07-cube'); if(!w) return;
     var OY=['Yan','Fev','Mar','Apr','May','Iyun','Iyul','Avg','Sen','Okt','Noy','Dek'];
-    var VIL=['Toshkent','Andijon','Samarqand','Farg‘ona'], HUD={'Toshkent':'Poytaxt','Andijon':'Farg‘ona vodiysi','Farg‘ona':'Farg‘ona vodiysi','Samarqand':'Zarafshon'};
+    var VIL=['Toshkent','Andijon','Samarqand','Фергана'], HUD={'Toshkent':'Poytaxt','Andijon':'Ферганская долина','Фергана':'Ферганская долина','Samarqand':'Zarafshon'};
     var KAT=['Elektronika','Kiyim','Oziq-ovqat'];
     var base=[120,62,54,48], kw=[1.0,0.55,0.8];
     var sez=[[0,-.1,0,0,0,0,.05,.1,.15,.1,.35,.55],[-.2,-.15,.25,.3,.2,.05,0,.1,.3,.1,.15,.35],[.05,0,.1,.05,0,.1,.15,.1,0,0,.05,.25]];
     function val(m,c,k){ return Math.round(base[c]*kw[k]*(1+sez[k][m])/3+((m*7+c*3+k*5)%9)); }
     var D={
-      t:{nom:'Vaqt',lv:['oy','chorak','yil'],cur:1,base:OY.length,up:[function(i){return OY[i];},function(i){return 'Q'+(Math.floor(i/3)+1);},function(){return '2026';}],col:['oy','chorak','yil']},
+      t:{nom:'Время',lv:['oy','chorak','yil'],cur:1,base:OY.length,up:[function(i){return OY[i];},function(i){return 'Q'+(Math.floor(i/3)+1);},function(){return '2026';}],col:['oy','chorak','yil']},
       g:{nom:'Hudud',lv:['viloyat','iqtisodiy hudud'],cur:0,base:4,up:[function(i){return VIL[i];},function(i){return HUD[VIL[i]];}],col:['viloyat','hudud']},
       k:{nom:'Kategoriya',lv:['kategoriya'],cur:0,base:3,up:[function(i){return KAT[i];}],col:['kategoriya']}
     };
@@ -746,12 +746,12 @@ code{color:var(--accent)}
         h+='</div>'; div.innerHTML=h;
         var ms=members(d).list; ms.forEach(function(m){ var s=document.createElement('span'); s.className='chip2'+(memOn(d,m)?' on':''); s.textContent=m; s.addEventListener('click',function(){
             var on=memOn(d,m); var cnt=ms.filter(function(x){return memOn(d,x);}).length; if(on&&cnt===1){ log.textContent='Должно остаться выбранным хотя бы одно значение.'; return; }
-            setMem(d,m,!on); log.textContent='Dice: '+o.nom+' o‘lchovida «'+m+'» '+(on?'olib tashlandi':'qo‘shildi')+' — выбирается подкуб (subcube).'; render(); });
+            setMem(d,m,!on); log.textContent='Dice: '+o.nom+' : измерение, уровень «'+m+'» '+(on?'удалён':'добавлено')+' — выбирается подкуб (subcube).'; render(); });
           div.appendChild(s); });
         box.appendChild(div);
       });
-      [].forEach.call(box.querySelectorAll('[data-up]'),function(b){ b.addEventListener('click',function(){ var o=D[b.dataset.up]; if(o.cur<o.lv.length-1){ var a=o.lv[o.cur]; o.cur++; log.textContent='Roll-up (drill-up): '+o.nom+' '+a+' → '+o.lv[o.cur]+'. Qiymatlar SUM bilan yirikroq darajaga jamlandi.'; } else log.textContent='Это высший уровень иерархии.'; render(); }); });
-      [].forEach.call(box.querySelectorAll('[data-dn]'),function(b){ b.addEventListener('click',function(){ var o=D[b.dataset.dn]; if(o.cur>0){ var a=o.lv[o.cur]; o.cur--; log.textContent='Drill-down: '+o.nom+' '+a+' → '+o.lv[o.cur]+'. Batafsilroq ko‘rinish.'; } else log.textContent='Это самый детальный уровень.'; render(); }); });
+      [].forEach.call(box.querySelectorAll('[data-up]'),function(b){ b.addEventListener('click',function(){ var o=D[b.dataset.up]; if(o.cur<o.lv.length-1){ var a=o.lv[o.cur]; o.cur++; log.textContent='Roll-up (drill-up): '+o.nom+' '+a+' → '+o.lv[o.cur]+'. Значения свёрнуты функцией SUM до более крупного уровня.'; } else log.textContent='Это высший уровень иерархии.'; render(); }); });
+      [].forEach.call(box.querySelectorAll('[data-dn]'),function(b){ b.addEventListener('click',function(){ var o=D[b.dataset.dn]; if(o.cur>0){ var a=o.lv[o.cur]; o.cur--; log.textContent='Drill-down: '+o.nom+' '+a+' → '+o.lv[o.cur]+'. Более подробное представление.'; } else log.textContent='Это самый детальный уровень.'; render(); }); });
     }
     function agg(){
       var R=members(rows), C=members(cols), T=third(), res={}, rt={}, ct={}, tot=0;
@@ -765,7 +765,7 @@ code{color:var(--accent)}
       rl.forEach(function(r){ h+='<tr><td class="t">'+r+'</td>'; cl.forEach(function(c){ h+='<td>'+(res[r+'|'+c]||0)+'</td>'; }); h+='<td>'+(rt[r]||0)+'</td></tr>'; });
       h+='<tr class="tot"><td class="t">Jami</td>'; cl.forEach(function(c){ h+='<td>'+(ct[c]||0)+'</td>'; }); h+='<td>'+tot+'</td></tr></tbody></table>';
       var tm=members(T).list.filter(function(x){return memOn(T,x);});
-      h+='<div class="log">Uchinchi o‘lchov (<b>'+D[T].nom+'</b>: '+tm.join(', ')+'). Единица: млн сум.</div>';
+      h+='<div class="log">Третье измерение (<b>'+D[T].nom+'</b>: '+tm.join(', ')+'). Единица: млн сум.</div>';
       w.querySelector('.res').innerHTML=h;
       var wh=[]; ['t','g','k'].forEach(function(d){ var ms=members(d).list, on=ms.filter(function(x){return memOn(d,x);}); if(on.length<ms.length) wh.push(D[d].col[D[d].cur]+(on.length===1?" = '"+on[0]+"'":" IN ('"+on.join("', '")+"')")); });
       var gb=[D[rows].col[D[rows].cur],D[cols].col[D[cols].cur]];
@@ -800,7 +800,7 @@ code{color:var(--accent)}
       members(d).list.forEach(function(x){ setMem(d,x,x===m); });
       log.textContent='Slice: '+D[d].nom+' = «'+m+'». Из куба вырезан один слой — теперь это измерение зафиксировано на одном значении.'; render(); w.querySelector('.m07-sd').value=d; fillSlice(); });
     w.querySelector('.m07-pivot').addEventListener('click',function(){ var r=rows; rows=cols; cols=r;
-      log.textContent='Pivot: теперь в строках — '+D[rows].nom+', ustunlarda '+D[cols].nom+'. Ma’lumot o‘zgarmadi — faqat ko‘rinish aylandi.'; render(); });
+      log.textContent='Pivot: теперь в строках — '+D[rows].nom+', ustunlarda '+D[cols].nom+'. Данные не изменились — повернулось только представление.'; render(); });
     w.querySelector('.m07-pivot').addEventListener('dblclick',function(){ var t=third(); cols=t; log.textContent='Pivot (3-е измерение в столбцы): теперь в столбцах — '+D[cols].nom+'.'; render(); });
     w.querySelector('.m07-reset').addEventListener('click',function(){ reset(); log.textContent='Исходное состояние восстановлено.'; render(); });
     reset(); render();
@@ -1127,9 +1127,9 @@ print(df.groupby("chorak")["summa"].agg(["sum", "mean", "count"]))
     <li><div class="st-title">Действие</div><p>Оповещения (alert), подписка на отчёты, передача данных моделям data mining.</p></li>
   </ol>
   <div class="w-tf" data-title="Быстрая проверка: тема 7.3"><script type="application/json">
-  [{"s":"MOLAP обычно лучше ROLAP подходит для хранения большего объёма детальных данных.","a":false,"e":"Aksincha: MOLAP tez, lekin hajm cheklanadi; katta batafsil ma’lumot uchun ROLAP qulay."},
+  [{"s":"MOLAP обычно лучше ROLAP подходит для хранения большего объёма детальных данных.","a":false,"e":"Наоборот: MOLAP быстрый, но ограничен по объёму; для больших детальных данных удобен ROLAP."},
    {"s":"Кнопка фильтра на дашборде на самом деле выполняет операцию slice или dice.","a":true,"e":"Фильтр превращается в условие WHERE."},
-   {"s":"MDX — язык запросов к многомерным кубам.","a":true,"e":"Multidimensional Expressions; SSAS, Essbase va boshqa OLAP serverlarida ishlatiladi."},
+   {"s":"MDX — язык запросов к многомерным кубам.","a":true,"e":"Multidimensional Expressions; используется в SSAS, Essbase и других OLAP-серверах."},
    {"s":"Семантический слой требует переписывать формулы мер в каждом дашборде.","a":false,"e":"Цель семантического слоя — описать формулу один раз и использовать её везде одинаково."}]
   </script></div>
 </section>
@@ -1162,7 +1162,7 @@ print(df.groupby("chorak")["summa"].agg(["sum", "mean", "count"]))
   </div>
   <div class="w-tf" data-title="Верно или неверно?"><script type="application/json">
   [{"s":"Drill-up и roll-up — одна и та же операция.","a":true,"e":"Обе поднимаются вверх по иерархии и агрегируют данные на более крупном уровне."},
-   {"s":"В 4-мерном кубе (без иерархий) 8 кубоидов.","a":false,"e":"2⁴ = 16 ta kuboid."},
+   {"s":"В 4-мерном кубе (без иерархий) 8 кубоидов.","a":false,"e":"2⁴ = 16 кубоидов."},
    {"s":"AVG — алгебраическая агрегатная функция.","a":true,"e":"Она вычисляется через два дистрибутивных значения — SUM и COUNT."},
    {"s":"В схеме «галактика» несколько таблиц фактов используют общие измерения.","a":true,"e":"Поэтому её также называют fact constellation."},
    {"s":"Операция pivot изменяет значения в кубе.","a":false,"e":"Pivot лишь поворачивает представление (оси)."}]
@@ -1173,14 +1173,14 @@ print(df.groupby("chorak")["summa"].agg(["sum", "mean", "count"]))
   <h2>Итоговый тест</h2>
   <div class="w-quiz" data-title="Итоговый тест по лекции 7"><script type="application/json">
   [{"q":"Какая операция — «переход по измерению времени от месяцев к кварталам»?","o":["Roll-up (drill-up)","Drill-down","Slice","Pivot"],"a":0,"e":"Подъём по иерархии."},
-   {"q":"Какой SQL-эквивалент у операции slice?","o":["Bitta o‘lchov bo‘yicha WHERE ustun = qiymat","Добавление столбца в GROUP BY","Обмен строк и столбцов","ORDER BY"],"a":0,"e":"Одно измерение фиксируется на одном значении."},
-   {"q":"Чем dice отличается от slice?","o":["Выбирается набор значений по нескольким измерениям","Dice работает только по измерению времени","Dice удаляет агрегаты","Farqi yo‘q"],"a":0,"e":"Результат dice — подкуб (subcube)."},
+   {"q":"Какой SQL-эквивалент у операции slice?","o":["WHERE столбец = значение по одному измерению","Добавление столбца в GROUP BY","Обмен строк и столбцов","ORDER BY"],"a":0,"e":"Одно измерение фиксируется на одном значении."},
+   {"q":"Чем dice отличается от slice?","o":["Выбирается набор значений по нескольким измерениям","Dice работает только по измерению времени","Dice удаляет агрегаты","Нет разницы"],"a":0,"e":"Результат dice — подкуб (subcube)."},
    {"q":"Если у времени 4 уровня, у региона 3, у товара 2, сколько кубоидов?","o":["5 × 4 × 3 = 60","2³ = 8","4 × 3 × 2 = 24","4 + 3 + 2 = 9"],"a":0,"e":"T = ∏(L_i + 1)."},
    {"q":"Какая агрегатная функция голистическая?","o":["MEDIAN","SUM","COUNT","AVG"],"a":0,"e":"Медиану нельзя вычислить из промежуточных результатов ограниченного размера по частям."},
-   {"q":"Какой мерой является остаток на банковской карте?","o":["Yarim additiv","Additiv","Noadditiv","Golistik"],"a":0,"e":"По счетам суммируется, по времени — нет."},
-   {"q":"Какой второй шаг в проектировании по Kimball?","o":["Объявить зернистость таблицы фактов","Faktlarni tanlash","Установить OLAP-сервер","Dashboard chizish"],"a":0,"e":"Процесс → зернистость → измерения → факты."},
+   {"q":"Какой мерой является остаток на банковской карте?","o":["Полуаддитивный","Additiv","Noadditiv","Golistik"],"a":0,"e":"По счетам суммируется, по времени — нет."},
+   {"q":"Какой второй шаг в проектировании по Kimball?","o":["Объявить зернистость таблицы фактов","Выбор фактов","Установить OLAP-сервер","Построение дашборда"],"a":0,"e":"Процесс → зернистость → измерения → факты."},
    {"q":"Чем главным образом схема «снежинка» отличается от схемы «звезда»?","o":["Таблицы измерений нормализованы по иерархии","Есть несколько таблиц фактов","Нет таблиц измерений","Факты в текстовом виде"],"a":0,"e":"Например, dim_mahsulot → dim_kategoriya."},
-   {"q":"Как работает SCD типа 2?","o":["Добавляется новая строка с новым суррогатным ключом и сроком действия","Старое значение перезаписывается","Добавляется столбец для предыдущего значения","O‘lchov o‘chiriladi"],"a":0,"e":"Благодаря этому сохраняется полная история."},
+   {"q":"Как работает SCD типа 2?","o":["Добавляется новая строка с новым суррогатным ключом и сроком действия","Старое значение перезаписывается","Добавляется столбец для предыдущего значения","Измерение удаляется"],"a":0,"e":"Благодаря этому сохраняется полная история."},
    {"q":"Какая модель хранит агрегаты в многомерном массиве, а детальные данные — в реляционном хранилище?","o":["HOLAP","ROLAP","MOLAP","OLTP"],"a":0,"e":"Gibrid OLAP."}]
   </script></div>
 </section>
@@ -1211,7 +1211,7 @@ print(df.groupby("chorak")["summa"].agg(["sum", "mean", "count"]))
     <li>Вычислите число кубоидов по формуле ∏(L<sub>i</sub> + 1) и обоснуйте, какие 3 кубоида полезно вычислить заранее.</li>
   </ol>
   <div class="w-variant" data-title="Индивидуальное задание: тема куба"><script type="application/json">
-  ["Заказы Uzum Market: время × продавец × категория × область","Кассовые чеки Korzinka: дата × магазин × товар × акция","Платежи Payme: время × провайдер × регион × канал","Транзакции по карте Humo: время × банк × категория MCC × регион","Пассажиропоток метро Ташкента: час × станция × линия × вид оплаты","hh.uz vakansiyalari: oy × soha × shahar × tajriba darajasi","Оценки в университете: семестр × факультет × предмет × преподаватель","my.gov.uz arizalari: kun × xizmat × hudud × holat","Приёмы в поликлинике: дата × врач × отделение × группа диагнозов","Трафик мобильного оператора: час × тариф × регион × вид услуги","Поставщики Makro: неделя × поставщик × склад × категория","Поездки такси: час × район × тариф × способ оплаты"]
+  ["Заказы Uzum Market: время × продавец × категория × область","Кассовые чеки Korzinka: дата × магазин × товар × акция","Платежи Payme: время × провайдер × регион × канал","Транзакции по карте Humo: время × банк × категория MCC × регион","Пассажиропоток метро Ташкента: час × станция × линия × вид оплаты","Вакансии hh.uz: месяц × отрасль × город × уровень опыта","Оценки в университете: семестр × факультет × предмет × преподаватель","Заявки my.gov.uz: день × услуга × регион × статус","Приёмы в поликлинике: дата × врач × отделение × группа диагнозов","Трафик мобильного оператора: час × тариф × регион × вид услуги","Поставщики Makro: неделя × поставщик × склад × категория","Поездки такси: час × район × тариф × способ оплаты"]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1556,7 +1556,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

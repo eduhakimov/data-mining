@@ -651,15 +651,15 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="10 key terms"><script type="application/json">
   [
    {"t":"Data stream","d":"A time-ordered, unbounded sequence of records arriving at high speed. Each record is usually seen only once."},
-   {"t":"Oyna (window)","d":"A finite chunk cut out of an unbounded stream for computation: tumbling, sliding and session windows."},
-   {"t":"Reservoir sampling","d":"Uzunligi oldindan noma’lum oqimdan k ta elementli bir tekis tasodifiy tanlanmani O(k) xotirada saqlash algoritmi."},
+   {"t":"Window","d":"A finite chunk cut out of an unbounded stream for computation: tumbling, sliding and session windows."},
+   {"t":"Reservoir sampling","d":"An algorithm that keeps a uniform random sample of k items from a stream of unknown length in O(k) memory."},
    {"t":"Count-Min sketch","d":"A structure with a d×w table of counters and d hash functions that estimates element frequencies approximately (with error only on the high side)."},
-   {"t":"EWMA","d":"Eksponensial tortilgan sirpanuvchi o‘rtacha: <code>S<sub>t</sub> = α·x<sub>t</sub> + (1 − α)·S<sub>t−1</sub></code>. Xotirada faqat bitta son saqlanadi."},
+   {"t":"EWMA","d":"Exponentially weighted moving average: <code>S<sub>t</sub> = α·x<sub>t</sub> + (1 − α)·S<sub>t−1</sub></code>. Only one number is kept in memory."},
    {"t":"KDD","d":"Knowledge Discovery in Databases — the process of obtaining knowledge from data: selection → cleaning → transformation → data mining → interpretation and evaluation."},
    {"t":"CRISP-DM","d":"Cross-Industry Standard Process for Data Mining: an iterative cycle of business understanding, data understanding, preparation, modelling, evaluation and deployment."},
-   {"t":"Data drift","d":"Kirish belgilari taqsimoti P(X) ning vaqt o‘tishi bilan o‘zgarishi: masalan, bayram oldidan o‘rtacha chek summasi oshishi."},
-   {"t":"Concept drift","d":"Belgilar va javob orasidagi bog‘liqlik P(y | X) ning o‘zgarishi: firibgarlar yangi usulga o‘tdi — eski qoidalar endi ishlamaydi."},
-   {"t":"PSI","d":"Population Stability Index: <code>Σ (a<sub>i</sub> − e<sub>i</sub>)·ln(a<sub>i</sub>/e<sub>i</sub>)</code>. 0.1 dan kichik — barqaror, 0.25 dan katta — kuchli siljish."}
+   {"t":"Data drift","d":"A change over time in the distribution of the input features P(X): for example, the average receipt amount rising before a holiday."},
+   {"t":"Concept drift","d":"A change in the relationship P(y | X) between the features and the target: fraudsters have switched to a new method, so the old rules no longer work."},
+   {"t":"PSI","d":"Population Stability Index: <code>Σ (a<sub>i</sub> − e<sub>i</sub>)·ln(a<sub>i</sub>/e<sub>i</sub>)</code>. Below 0.1 is stable, above 0.25 is a strong shift."}
   ]
   </script></div>
 </section>
@@ -769,7 +769,7 @@ code{color:var(--accent)}
       var base=drift?210:120,x;
       if(attack>0){x=900+R()*700;attack--;}else{x=Math.max(5,base+g()*(drift?55:35));}
       var st=stats(),flag=false;
-      if(st){var z=Math.abs(x-st.m)/st.s;if(z>Z()){flag=true;an++;log('['+(cnt+1)+'] '+x.toFixed(0)+' ming so‘m: z = '+z.toFixed(1)+' > '+Z().toFixed(1)+' → ANOMALY (sent for review)');}}
+      if(st){var z=Math.abs(x-st.m)/st.s;if(z>Z()){flag=true;an++;log('['+(cnt+1)+'] '+x.toFixed(0)+' thousand soum: z = '+z.toFixed(1)+' > '+Z().toFixed(1)+' → ANOMALY (sent for review)');}}
       X.push(x);FL.push(flag);ew=ew===null?x:A()*x+(1-A())*ew;EW.push(ew);cnt++;
       if(X.length>400){X.shift();FL.shift();EW.shift();}
       draw();
@@ -791,15 +791,15 @@ code{color:var(--accent)}
       cx.fillStyle='#C8BEA8';cx.fillText('payment amount (thousand soums) · blue zone: μ ± zσ · white line: EWMA',50,12);
       q('.m12-cnt').textContent=cnt;q('.m12-an').textContent=an;
       q('.m12-mu').textContent=s?s.m.toFixed(1):'—';q('.m12-sd').textContent=s?s.s.toFixed(1):'—';q('.m12-ew').textContent=ew===null?'—':ew.toFixed(1);
-      q('.m12-mem').textContent=n+' (oyna) / 1 (EWMA) / '+cnt+' (hammasi)';
+      q('.m12-mem').textContent=n+' (window) / 1 (EWMA) / '+cnt+' (all)';
     }
     function reset(){if(timer){clearInterval(timer);timer=null;q('[data-a=play]').textContent='Start';}R=rng(seed++);X=[];FL=[];EW=[];ew=null;cnt=0;an=0;attack=0;drift=false;q('[data-a=drift]').textContent='Concept drift: off';q('.m12-log').textContent='';
       for(var i=0;i<30;i++)tick();an=0;FL=FL.map(function(){return false;});q('.m12-log').textContent='';log('Stream started: 30 ordinary payments (average ≈ 120 thousand soums). Press “Start”.');draw();}
     w.addEventListener('click',function(e){var a=e.target.getAttribute&&e.target.getAttribute('data-a');if(!a)return;
       if(a==='play'){if(timer){clearInterval(timer);timer=null;e.target.textContent='Continue';}else{timer=setInterval(tick,330);e.target.textContent='Pause';}}
       else if(a==='step')tick();
-      else if(a==='fraud'){attack=4;log('>>> Firibgarlik hujumi: keyingi 4 ta to‘lov 0.9–1.6 mln so‘m.');}
-      else if(a==='drift'){drift=!drift;e.target.textContent='Konsept drifti: '+(drift?'o‘chir':'yoq');log(drift?'>>> DRIFT: bayram mavsumi — o‘rtacha chek 120 → 210 ming so‘m. Avvaliga ko‘p «soxta» anomaliya chiqadi, oyna yangilangach monitor moslashadi.':'>>> Drift o‘chirildi: taqsimot asl holiga qaytdi.');}
+      else if(a==='fraud'){attack=4;log('>>> Fraud attack: the next 4 payments are 0.9–1.6 million soum.');}
+      else if(a==='drift'){drift=!drift;e.target.textContent='Konsept drifti: '+(drift?'turn off':'yoq');log(drift?'>>> DRIFT: holiday season — the average receipt went from 120 to 210 thousand soum. At first many “false” anomalies appear; once the window is updated, the monitor adapts.':'>>> Drift turned off: the distribution has returned to its original state.');}
       else if(a==='reset')reset();
     });
     ['.m12-n','.m12-z','.m12-a'].forEach(function(s){q(s).addEventListener('input',function(){q('.m12-nv').textContent=N();q('.m12-zv').textContent=Z().toFixed(1);q('.m12-av').textContent=A().toFixed(2);draw();});});
@@ -941,7 +941,7 @@ ORDER BY oyna_boshi;
 
   <div class="w-tf" data-title="Quick check: Topic 12.1"><script type="application/json">
   [{"s":"If a stream algorithm needs to, it can go back to the beginning of the stream and re-read the data.","a":false,"e":"In the classic stream model each element is seen once — there is no going back."},
-   {"s":"A Count-Min sketch never estimates a frequency lower than the true value.","a":true,"e":"To‘qnashuvlar faqat hisoblagichlarni oshiradi; minimum ham haqiqiy qiymatdan kichik bo‘lolmaydi."},
+   {"s":"A Count-Min sketch never estimates a frequency lower than the true value.","a":true,"e":"Collisions only increase the counters; so the minimum can never be smaller than the true value."},
    {"s":"Tumbling windows overlap with each other.","a":false,"e":"Sliding windows are the ones that overlap. Tumbling windows divide time into non-overlapping chunks."},
    {"s":"For EWMA, only the previous smoothed value is stored in memory.","a":true,"e":"S<sub>t</sub> = αx<sub>t</sub> + (1 − α)S<sub>t−1</sub> — bitta son yetarli."}]
   </script></div>
@@ -1000,24 +1000,24 @@ ORDER BY oyna_boshi;
   (function(){
     var w=document.getElementById('m12-crisp'); if(!w) return;
     var F=[
-      {n:'Biznesni tushunish',e:'Business Understanding',m:'Turning a business problem into a precise, measurable data mining goal.',v:'assessing the situation (resources, constraints, risks), defining the success criterion, project plan.',r:'Project plan, document of business and data mining goals.',u:'«Har oy ketib qolayotgan mijozlar ulushini kamaytirish» → «30 kun ichida xarid qilmaydiganlarni oldindan topish, top-10% ro‘yxatda aniqlik ≥ 0.6».',b:'Move on to the next stage, but if data is lacking you often come back here.'},
-      {n:'Ma’lumotni tushunish',e:'Data Understanding',m:'Knowing what data exists, its quality and its first patterns.',v:'collecting data, descriptive statistics, visual analysis (EDA), identifying quality problems.',r:'Data description and quality report.',u:'Buyurtmalar, qaytarishlar, ilova sessiyalari va qo‘llab-quvvatlash murojaatlari jadvallari; «ketish» ta’rifi uchun tarix kamida 12 oy.',b:'Two-way link with business understanding: the data forces you to clarify the goal.'},
-      {n:'Ma’lumotni tayyorlash',e:'Data Preparation',m:'Building the final table (dataset) for modelling.',v:'selection, cleaning, feature engineering, integration, formatting.',r:'A table ready for modelling and its description.',u:'Ombordagi fakt_buyurtma va dim_mijoz’dan RFM, qaytarishlar ulushi, oxirgi sessiyadan beri kunlar; maqsad ustuni — «keyingi 30 kunda xarid yo‘q».',b:'Ko‘pincha loyiha vaqtining eng katta qismi shu yerga ketadi; modellashdan tez-tez qaytiladi.'},
-      {n:'Modellash',e:'Modeling',m:'Choosing suitable algorithms and tuning their parameters.',v:'choosing a method, building a test plan (train/validation/test, time-based split), building the model, technical evaluation.',r:'Models, parameters and their technical metrics.',u:'Logistik regressiya, gradient boosting; vaqt bo‘yicha bo‘lingan validatsiyada ROC-AUC, PR-AUC.',b:'If an algorithm requires a different data format, you go back to preparation.'},
-      {n:'Baholash',e:'Evaluation',m:'Checking whether the model achieves the business goal.',v:'evaluating results against business criteria, reviewing the process, deciding next steps.',r:'Evaluation report, deployment decision.',u:'Did the promo code sent to the top-10% list reduce churn in the pilot? Compare the cost of the promo code with the revenue retained.',b:'If the result is unsatisfactory, return to business understanding (the cycle closes).'},
-      {n:'Deployment',e:'Deployment',m:'Bringing the result into the organisation\'s workflow.',v:'deployment plan, monitoring and maintenance plan, final report, project review.',r:'A running service or report, monitoring plan.',u:'Har kecha ombordan skor hisoblanib, CRM’ga yoziladi; PSI va haftalik aniqlik kuzatiladi (12.3-mavzu).',b:'Monitoring raises new questions — a new CRISP-DM cycle begins.'}];
+      {n:'Understanding the business',e:'Business Understanding',m:'Turning a business problem into a precise, measurable data mining goal.',v:'assessing the situation (resources, constraints, risks), defining the success criterion, project plan.',r:'Project plan, document of business and data mining goals.',u:'“Reduce the share of customers leaving each month” → “identify in advance those who will not buy within 30 days, with precision ≥ 0.6 in the top-10% list”.',b:'Move on to the next stage, but if data is lacking you often come back here.'},
+      {n:'Data understanding',e:'Data Understanding',m:'Knowing what data exists, its quality and its first patterns.',v:'collecting data, descriptive statistics, visual analysis (EDA), identifying quality problems.',r:'Data description and quality report.',u:'Tables of orders, returns, app sessions and support requests; at least 12 months of history for the definition of “churn”.',b:'Two-way link with business understanding: the data forces you to clarify the goal.'},
+      {n:'Data preparation',e:'Data Preparation',m:'Building the final table (dataset) for modelling.',v:'selection, cleaning, feature engineering, integration, formatting.',r:'A table ready for modelling and its description.',u:'From fakt_buyurtma and dim_mijoz in the warehouse: RFM, share of returns, days since the last session; the target column is “no purchase in the next 30 days”.',b:'Most of the project time often goes here; you frequently come back from modeling.'},
+      {n:'Modelling',e:'Modeling',m:'Choosing suitable algorithms and tuning their parameters.',v:'choosing a method, building a test plan (train/validation/test, time-based split), building the model, technical evaluation.',r:'Models, parameters and their technical metrics.',u:'Logistic regression, gradient boosting; ROC-AUC and PR-AUC on time-split validation.',b:'If an algorithm requires a different data format, you go back to preparation.'},
+      {n:'Evaluation',e:'Evaluation',m:'Checking whether the model achieves the business goal.',v:'evaluating results against business criteria, reviewing the process, deciding next steps.',r:'Evaluation report, deployment decision.',u:'Did the promo code sent to the top-10% list reduce churn in the pilot? Compare the cost of the promo code with the revenue retained.',b:'If the result is unsatisfactory, return to business understanding (the cycle closes).'},
+      {n:'Deployment',e:'Deployment',m:'Bringing the result into the organisation\'s workflow.',v:'deployment plan, monitoring and maintenance plan, final report, project review.',r:'A running service or report, monitoring plan.',u:'Every night a score is computed from the warehouse and written to the CRM; PSI and weekly precision are monitored (topic 12.3).',b:'Monitoring raises new questions — a new CRISP-DM cycle begins.'}];
     var cx0=340,cy0=185,rx=225,ry=128,h='<svg viewBox="0 0 680 370" role="img" aria-label="CRISP-DM sikli"><defs><marker id="m12-ar2" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8C836F"/></marker></defs>';
     h+='<ellipse cx="'+cx0+'" cy="'+cy0+'" rx="'+rx+'" ry="'+ry+'" fill="none" stroke="#8C836F" stroke-dasharray="6 5"/>';
     for(var i=0;i<6;i++){var a=(-120+60*i+30)*Math.PI/180,x=cx0+rx*Math.cos(a),y=cy0+ry*Math.sin(a),dx=-rx*Math.sin(a),dy=ry*Math.cos(a),L=Math.hypot(dx,dy);
       h+='<line x1="'+(x-dx/L*2)+'" y1="'+(y-dy/L*2)+'" x2="'+(x+dx/L*2)+'" y2="'+(y+dy/L*2)+'" stroke="#8C836F" marker-end="url(#m12-ar2)"/>';}
-    h+='<g font-family="JetBrains Mono, monospace" font-size="13" text-anchor="middle"><path d="M300 165c0-8 18-14 40-14s40 6 40 14v40c0 8-18 14-40 14s-40-6-40-14z" fill="rgba(245,184,61,.15)" stroke="#F5B83D"/><path d="M300 165c0 8 18 14 40 14s40-6 40-14" fill="none" stroke="#F5B83D"/><text x="340" y="203" fill="#F4EEE2">Ma’lumot</text></g>';
+    h+='<g font-family="JetBrains Mono, monospace" font-size="13" text-anchor="middle"><path d="M300 165c0-8 18-14 40-14s40 6 40 14v40c0 8-18 14-40 14s-40-6-40-14z" fill="rgba(245,184,61,.15)" stroke="#F5B83D"/><path d="M300 165c0 8 18 14 40 14s40-6 40-14" fill="none" stroke="#F5B83D"/><text x="340" y="203" fill="#F4EEE2">Data</text></g>';
     F.forEach(function(f,i){var a=(-120+60*i)*Math.PI/180,x=cx0+rx*Math.cos(a),y=cy0+ry*Math.sin(a);
       h+='<g class="m12-n" data-i="'+i+'" font-family="Work Sans, sans-serif" text-anchor="middle"><rect x="'+(x-88)+'" y="'+(y-25)+'" width="176" height="50" rx="12"/><text x="'+x+'" y="'+(y-3)+'" fill="#F4EEE2" font-size="13">'+(i+1)+'. '+f.n+'</text><text x="'+x+'" y="'+(y+14)+'" fill="#C8BEA8" font-size="11">'+f.e+'</text></g>';});
     h+='</svg>';w.querySelector('.m12-svg').innerHTML=h;
     var info=w.querySelector('.m12-info');
     w.querySelectorAll('.m12-n').forEach(function(g){g.addEventListener('click',function(){var i=+g.getAttribute('data-i'),f=F[i];
       w.querySelectorAll('.m12-n').forEach(function(o){o.classList.remove('on');});g.classList.add('on');
-      info.innerHTML='<h4>'+(i+1)+'. '+f.n+' ('+f.e+')</h4><p><b>Maqsad:</b> '+f.m+'</p><p><b>Vazifalar:</b> '+f.v+'</p><p><b>Natija:</b> '+f.r+'</p><p><b>Uzum churn example:</b> '+f.u+'</p><p><b>Qaytish:</b> '+f.b+'</p>';});});
+      info.innerHTML='<h4>'+(i+1)+'. '+f.n+' ('+f.e+')</h4><p><b>Goal:</b> '+f.m+'</p><p><b>Tasks:</b> '+f.v+'</p><p><b>Result:</b> '+f.r+'</p><p><b>Uzum churn example:</b> '+f.u+'</p><p><b>Going back:</b> '+f.b+'</p>';});});
   })();
   </script>
 
@@ -1051,7 +1051,7 @@ ORDER BY oyna_boshi;
   </div>
 
   <div class="w-match" data-title="CRISP-DM stage and its output"><script type="application/json">
-  [["Biznesni tushunish","success criterion and project plan"],["Ma’lumotni tushunish","data quality report, EDA"],["Ma’lumotni tayyorlash","final table for modelling, new features"],["Modellash","trained models and technical metrics"],["Baholash","decision on whether the model fits the business goal"],["Deployment","running service and monitoring plan"]]
+  [["Understanding the business","success criterion and project plan"],["Data understanding","data quality report, EDA"],["Data preparation","final table for modelling, new features"],["Modelling","trained models and technical metrics"],["Evaluation","decision on whether the model fits the business goal"],["Deployment","running service and monitoring plan"]]
   </script></div>
 </section>
 
@@ -1163,9 +1163,9 @@ for t in range(1, 11):
   <div class="callout warn"><span class="ct">Attention: labels are delayed</span><p>In fraud detection the true label (chargeback) arrives weeks later, and in credit scoring months later. That is why monitoring has two stages: immediately — data drift and prediction drift (without labels), and later — real quality metrics. Retraining on drift alone, without waiting for labels, is also risky: a changed distribution does not mean the model has got worse.</p></div>
 
   <div class="w-quiz" data-title="Topic 12.3: assess the situation"><script type="application/json">
-  [{"q":"After the mobile app update, 40% of the “qurilma_turi” column started arriving empty. Which monitoring layer does this belong to?","o":["Data quality","Concept drift","Tizim kechikishi","Model kalibrlanishi"],"a":0,"e":"A broken schema or value quality is the job of data quality monitoring."},
-   {"q":"Belgining asos va joriy taqsimotlari uchun PSI = 0.31 chiqdi. Qaror qanday bo‘ladi?","o":["Strong shift: investigate the cause and review the model","Stable, do nothing","Switch the model off immediately","PSI matters only when it is greater than 1"],"a":0,"e":"PSI ≥ 0.25 — kuchli siljish; sabab (texnik xato yoki haqiqiy o‘zgarish) aniqlanib, qayta o‘qitish rejalashtiriladi."},
-   {"q":"The same features now mean a different answer (fraudsters' behaviour has changed). What is this?","o":["Concept drift — P(y|X) o‘zgarishi","Data drift only","Overfitting","Data leakage"],"a":0,"e":"The relationship itself has changed."}]
+  [{"q":"After the mobile app update, 40% of the “qurilma_turi” column started arriving empty. Which monitoring layer does this belong to?","o":["Data quality","Concept drift","System latency","Model kalibrlanishi"],"a":0,"e":"A broken schema or value quality is the job of data quality monitoring."},
+   {"q":"PSI between the baseline and current distributions of a feature came out as 0.31. What is the decision?","o":["Strong shift: investigate the cause and review the model","Stable, do nothing","Switch the model off immediately","PSI matters only when it is greater than 1"],"a":0,"e":"PSI ≥ 0.25 is a strong shift; the cause (a technical error or a real change) is identified and retraining is planned."},
+   {"q":"The same features now mean a different answer (fraudsters' behaviour has changed). What is this?","o":["Concept drift is a change in P(y|X)","Data drift only","Overfitting","Data leakage"],"a":0,"e":"The relationship itself has changed."}]
   </script></div>
 </section>
 
@@ -1200,8 +1200,8 @@ for t in range(1, 11):
   <div class="w-tf" data-title="True or false?"><script type="application/json">
   [{"s":"For reservoir sampling, the stream length must be known in advance.","a":false,"e":"Its whole point is to give a uniform sample at any moment even when the length is unknown."},
    {"s":"In CRISP-DM, deployment is separated out as a stage of its own.","a":true,"e":"This is one of the important aspects that distinguish it from KDD."},
-   {"s":"PSI = 0.05 bo‘lsa, belgi taqsimoti kuchli o‘zgargan.","a":false,"e":"0.1 dan kichik — barqaror deb hisoblanadi."},
-   {"s":"Data drift always means the model quality has got worse.","a":false,"e":"P(X) o‘zgarishi P(y|X) o‘zgarmagan bo‘lsa, model hali yaxshi ishlashi mumkin. Shuning uchun yorliqlar bo‘yicha sifat ham kuzatiladi."},
+   {"s":"If PSI = 0.05, the feature distribution has changed strongly.","a":false,"e":"Below 0.1 is considered stable."},
+   {"s":"Data drift always means the model quality has got worse.","a":false,"e":"When P(X) changes but P(y|X) does not, the model may still work well. That is why quality on the labels is monitored too."},
    {"s":"In the Page–Hinkley test, increasing λ reduces false signals, but drift is detected later.","a":true,"e":"The classic trade-off between sensitivity and delay."}]
   </script></div>
 </section>
@@ -1277,16 +1277,16 @@ else:
 <section class="sec" data-toc="Final test" data-sub="Assessment">
   <h2>Final test</h2>
   <div class="w-quiz" data-title="Final test for Lecture 12"><script type="application/json">
-  [{"q":"What restriction does the classic stream model place on an algorithm?","o":["Each element is seen once and memory is very small compared with the stream length","Data can only be read with SQL","The stream length is known in advance","The answer must always be exact"],"a":0,"e":"Bir o‘tish va cheklangan xotira — asosiy cheklovlar; evaziga taqribiy javoblar qabul qilinadi."},
+  [{"q":"What restriction does the classic stream model place on an algorithm?","o":["Each element is seen once and memory is very small compared with the stream length","Data can only be read with SQL","The stream length is known in advance","The answer must always be exact"],"a":0,"e":"One pass and limited memory are the main constraints; in exchange, approximate answers are accepted."},
    {"q":"“The average over the last 10 minutes, updated every minute” — which window is this?","o":["Sirpanuvchi (sliding)","Tumbling","Sessiya","Landmark"],"a":0,"e":"Length 10, step 1 minute — the windows overlap."},
-   {"q":"Reservoir sampling’da k = 5 va 1000-element kelganda u rezervuarga qanday ehtimol bilan kiradi?","o":["5/1000","1/1000","1/5","0.5"],"a":0,"e":"The i-th element is chosen with probability k/i."},
-   {"q":"In a Count-Min sketch, which of the d cells is taken when a frequency is requested?","o":["Minimum","Maksimum","O‘rtacha","Birinchisi"],"a":0,"e":"Collisions can only increase counts, so the minimum is the most accurate upper estimate."},
+   {"q":"In reservoir sampling with k = 5, with what probability does the 1000th element enter the reservoir when it arrives?","o":["5/1000","1/1000","1/5","0.5"],"a":0,"e":"The i-th element is chosen with probability k/i."},
+   {"q":"In a Count-Min sketch, which of the d cells is taken when a frequency is requested?","o":["Minimum","Maksimum","Moderately often","Birinchisi"],"a":0,"e":"Collisions can only increase counts, so the minimum is the most accurate upper estimate."},
    {"q":"Where does data mining stand in the KDD process?","o":["After transformation, before interpretation and evaluation","The very first stage","After deployment","It is not part of KDD"],"a":0,"e":"Selection → cleaning → transformation → data mining → interpretation/evaluation."},
-   {"q":"What is the first stage of CRISP-DM?","o":["Biznesni tushunish","Ma’lumotni tayyorlash","Modellash","Ma’lumot yig‘ish"],"a":0,"e":"The process starts from the business goal."},
-   {"q":"Which CRISP-DM stage usually takes the most time?","o":["Ma’lumotni tayyorlash","Modellash","Baholash","Biznesni tushunish"],"a":0,"e":"Cleaning, integration and feature engineering take up a large part of project time."},
-   {"q":"P(y|X) o‘zgarishi qanday nomlanadi?","o":["Concept drift","Data (covariate) drift","Watermark","Overfitting"],"a":0,"e":"The relationship between features and the response changes."},
-   {"q":"PSI = 0.18. Odatiy talqin qanday?","o":["Moderate shift — increase monitoring","Barqaror","Strong shift — switch off immediately","PSI 0.5 dan kichik bo‘lsa doim barqaror"],"a":0,"e":"0.1–0.25 oralig‘i — o‘rtacha siljish."},
-   {"q":"What is the purpose of the champion–challenger approach?","o":["To safely compare a new model with the running one and choose the better","To speed up training two models at once","Ma’lumotni shifrlash","To prevent drift completely"],"a":0,"e":"The new model is not fully deployed until it has proved itself on real traffic."}]
+   {"q":"What is the first stage of CRISP-DM?","o":["Understanding the business","Data preparation","Modelling","Data collection"],"a":0,"e":"The process starts from the business goal."},
+   {"q":"Which CRISP-DM stage usually takes the most time?","o":["Data preparation","Modelling","Evaluation","Understanding the business"],"a":0,"e":"Cleaning, integration and feature engineering take up a large part of project time."},
+   {"q":"What is a change in P(y|X) called?","o":["Concept drift","Data (covariate) drift","Watermark","Overfitting"],"a":0,"e":"The relationship between features and the response changes."},
+   {"q":"PSI = 0.18. Odatiy talqin qanday?","o":["Moderate shift — increase monitoring","Stable","Strong shift — switch off immediately","If PSI is below 0.5, it is always stable"],"a":0,"e":"The 0.1–0.25 range is a moderate shift."},
+   {"q":"What is the purpose of the champion–challenger approach?","o":["To safely compare a new model with the running one and choose the better","To speed up training two models at once","Encrypting the data","To prevent drift completely"],"a":0,"e":"The new model is not fully deployed until it has proved itself on real traffic."}]
   </script></div>
 </section>
 
@@ -1315,7 +1315,7 @@ else:
     <li>If the problem works with streaming data, choose the window type and length and at least one drift-monitoring metric (PSI, Page–Hinkley or DDM), and write a small prototype in Python.</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Real-time fraud detection in Payme payments (a window of the last 20 payments).","Predicting customer churn for Uzum Market in advance.","Monitoring Tashkent metro station load in 15-minute windows and raising alerts.","Hourly forecasting of checkout queues at Korzinka branches.","hh.uz vakansiyalarida maosh oralig‘ini bashorat qilish va inflyatsiya driftini kuzatish.","Finding anomalies in the stream of foreign payments on Humo cards.","my.gov.uz murojaatlarini mavzular bo‘yicha avtomatik yo‘naltirish va yangi mavzular paydo bo‘lishini kuzatish.","Weekly assessment of a student's dropout risk in the university LMS.","Detecting faults in advance from thermal power plant sensors (temperature, pressure).","Analysing the stream of base station load in a mobile operator's network.","Estimating the dynamic tariff coefficient in the stream of Yandex Go orders.","Maintaining a “trending now” product list with a Count-Min sketch in the Makro online store."]
+  ["Real-time fraud detection in Payme payments (a window of the last 20 payments).","Predicting customer churn for Uzum Market in advance.","Monitoring Tashkent metro station load in 15-minute windows and raising alerts.","Hourly forecasting of checkout queues at Korzinka branches.","Predicting the salary range in hh.uz vacancies and monitoring inflation drift.","Finding anomalies in the stream of foreign payments on Humo cards.","Automatically routing my.gov.uz requests by topic and watching for new topics to appear.","Weekly assessment of a student's dropout risk in the university LMS.","Detecting faults in advance from thermal power plant sensors (temperature, pressure).","Analysing the stream of base station load in a mobile operator's network.","Estimating the dynamic tariff coefficient in the stream of Yandex Go orders.","Maintaining a “trending now” product list with a Count-Min sketch in the Makro online store."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1660,7 +1660,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

@@ -652,14 +652,14 @@ code{color:var(--accent)}
   [
    {"t":"Time series","d":"A sequence of observations measured at equal time intervals (hour, day, month): <code>y<sub>1</sub>, y<sub>2</sub>, …, y<sub>T</sub></code>. The order cannot be shuffled."},
    {"t":"Trend","d":"The long-term rise or fall of a series: population growth, inflation, market expansion."},
-   {"t":"Mavsumiylik (seasonality)","d":"Qat’iy davr <code>m</code> bilan takrorlanuvchi naqsh: kun ichida (m = 24 soat), haftada (m = 7 kun), yilda (m = 12 oy)."},
+   {"t":"Seasonality","d":"A pattern repeating with a fixed period <code>m</code>: within a day (m = 24 hours), a week (m = 7 days), a year (m = 12 months)."},
    {"t":"Random component (residual)","d":"The unpredictable part left after removing trend and seasonality. In a good model it looks like “white noise”."},
-   {"t":"Additive / multiplicative model","d":"<code>y = T + S + R</code> — mavsumiy tebranish amplitudasi doimiy; <code>y = T · S · R</code> — amplituda daraja bilan birga o‘sadi. Logarifm multiplikativni additivga aylantiradi."},
+   {"t":"Additive / multiplicative model","d":"<code>y = T + S + R</code> — the amplitude of seasonal swings is constant; <code>y = T · S · R</code> — the amplitude grows with the level. A logarithm turns multiplicative into additive."},
    {"t":"Statsionarlik","d":"The mean, variance and autocovariance do not depend on time. ARIMA requires a stationary series (or one made stationary by differencing)."},
-   {"t":"ACF","d":"Avtokorrelyatsiya funksiyasi: <code>r<sub>k</sub></code> — qatorning k qadam oldingi o‘zi bilan korrelyatsiyasi. Mavsumiy qatorda k = m da cho‘qqi bo‘ladi."},
-   {"t":"Farqlash (differencing)","d":"<code>y′<sub>t</sub> = y<sub>t</sub> − y<sub>t−1</sub></code> (trendni yo‘qotadi) yoki <code>y<sub>t</sub> − y<sub>t−m</sub></code> (mavsumiylikni yo‘qotadi). ARIMA dagi «I» harfi."},
-   {"t":"ARIMA(p, d, q)","d":"AvtoRegressiya (p ta oldingi qiymat) + d marta farqlash + Moving Average (q ta oldingi xato). Mavsumiy kengaytmasi — SARIMA(p,d,q)(P,D,Q)<sub>m</sub>."},
-   {"t":"MAPE","d":"O‘rtacha absolyut foiz xatosi: <code>(100%/n)·Σ|y − ŷ|/|y|</code>. Tushunarli, lekin y nolga yaqin bo‘lganda yaroqsiz."}
+   {"t":"ACF","d":"The autocorrelation function: <code>r<sub>k</sub></code> is the correlation of the series with itself k steps earlier. In a seasonal series there is a peak at k = m."},
+   {"t":"Farqlash (differencing)","d":"<code>y′<sub>t</sub> = y<sub>t</sub> − y<sub>t−1</sub></code> (removes the trend) or <code>y<sub>t</sub> − y<sub>t−m</sub></code> (removes seasonality). This is the “I” in ARIMA."},
+   {"t":"ARIMA(p, d, q)","d":"AutoRegression (p previous values) + differencing d times + Moving Average (q previous errors). The seasonal extension is SARIMA(p,d,q)(P,D,Q)<sub>m</sub>."},
+   {"t":"MAPE","d":"Mean absolute percentage error: <code>(100%/n)·Σ|y − ŷ|/|y|</code>. Easy to understand, but unusable when y is close to zero."}
   ]
   </script></div>
 </section>
@@ -751,9 +751,9 @@ code{color:var(--accent)}
       r.forEach(function(v,k){var x=46+k*(W-62)/K;cx.fillStyle=((k+1)%m===0)?'#F5B83D':'#4FD1C5';cx.fillRect(x,v>0?mid-v*sc:mid,Math.max(3,(W-62)/K-4),Math.abs(v)*sc);});
       cx.strokeStyle='rgba(255,255,255,.25)';cx.beginPath();cx.moveTo(42,mid);cx.lineTo(W-10,mid);cx.stroke();
       var slow=r[0]>0.8&&r[5]>0.5,peak=r[m-1]!==undefined&&r[m-1]>cb&&r[m-1]>r[Math.max(0,m-3)];
-      q('.m13-msg').textContent=(mode==='0'?(slow?'The ACF decays very slowly → the series has a strong trend and is not stationary. Try the first-order difference.':(peak?'Sariq ustunlar (lag = '+m+', '+(2*m)+', …) are raised → there is seasonality.':'No clear structure is visible: noise dominates.')):
-        (mode==='1'?(peak?'The trend is gone, but the peak at lag'+m+' dagi cho‘qqi qoldi → mavsumiy farqlash (D = 1) ham kerak.':'After the first-order difference the ACF quickly fell within the bounds.'):'After seasonal differencing, the peak at lag m'+(Math.abs(r[m-1])<cb*1.5?'deyarli yo‘qoldi':'kamaydi')+'. Qolgan avtokorrelyatsiya ARIMA ning AR/MA qismlari bilan modellanadi.'))+
-        (mul?'\nMultiplikativ: tebranish amplitudasi trend bilan birga o‘sayotganini yuqori panelda ko‘ring.':'');
+      q('.m13-msg').textContent=(mode==='0'?(slow?'The ACF decays very slowly → the series has a strong trend and is not stationary. Try the first-order difference.':(peak?'Yellow bars (lag = '+m+', '+(2*m)+', …) are raised → there is seasonality.':'No clear structure is visible: noise dominates.')):
+        (mode==='1'?(peak?'The trend is gone, but the peak at lag'+m+' — the peak remained → seasonal differencing (D = 1) is also needed.':'After the first-order difference the ACF quickly fell within the bounds.'):'After seasonal differencing, the peak at lag m'+(Math.abs(r[m-1])<cb*1.5?'almost disappeared':'kamaydi')+'. The remaining autocorrelation is modeled by the AR/MA parts of ARIMA.'))+
+        (mul?'\nMultiplicative: see in the upper panel that the amplitude of the swings grows with the trend.':'');
     }
     w.querySelectorAll('input,select').forEach(function(el){el.addEventListener('input',draw);el.addEventListener('change',draw);});
     draw();
@@ -1033,10 +1033,10 @@ model.fit(X[..., <span class="tb">None</span>], t, epochs=<span class="tn">200</
   </tbody></table></div>
 
   <div class="w-quiz" data-title="Topic 13.2: choose the model"><script type="application/json">
-  [{"q":"The PACF of a differenced series cuts off sharply after lag 2, while its ACF decays gradually. Which model is the candidate?","o":["AR(2)","MA(2)","MA(1)","Oq shovqin"],"a":0,"e":"A cut-off in the PACF indicates the AR order."},
-   {"q":"ARIMA(1,1,1) dagi o‘rtadagi «1» nimani bildiradi?","o":["The series is differenced once","One seasonal period","One external regressor","Prognoz ufqi 1"],"a":0,"e":"d — farqlash tartibi."},
+  [{"q":"The PACF of a differenced series cuts off sharply after lag 2, while its ACF decays gradually. Which model is the candidate?","o":["AR(2)","MA(2)","MA(1)","White noise"],"a":0,"e":"A cut-off in the PACF indicates the AR order."},
+   {"q":"What does the middle “1” in ARIMA(1,1,1) mean?","o":["The series is differenced once","One seasonal period","One external regressor","Prognoz ufqi 1"],"a":0,"e":"d — the order of differencing."},
    {"q":"A daily orders series with yearly and weekly seasonality and an Eid al-Fitr effect. Which is a fast, interpretable starting model?","o":["Prophet (with a list of holidays)","Naive","Oddiy AR(1)","K-means"],"a":0,"e":"Several seasonalities and moving holidays are Prophet’s strength."},
-   {"q":"In an LSTM, which gate controls how much of the old memory is kept?","o":["Unutish darvozasi f<sub>t</sub>","Chiqish darvozasi o<sub>t</sub>","Kirish darvozasi i<sub>t</sub>","Yashirin holat h<sub>t</sub>"],"a":0,"e":"C<sub>t</sub> = f<sub>t</sub> ⊙ C<sub>t−1</sub> + i<sub>t</sub> ⊙ C̃<sub>t</sub>."}]
+   {"q":"In an LSTM, which gate controls how much of the old memory is kept?","o":["Forget gate f<sub>t</sub>","Output gate o<sub>t</sub>","Input gate i<sub>t</sub>","Hidden state h<sub>t</sub>"],"a":0,"e":"C<sub>t</sub> = f<sub>t</sub> ⊙ C<sub>t−1</sub> + i<sub>t</sub> ⊙ C̃<sub>t</sub>."}]
   </script></div>
 </section>
 
@@ -1122,7 +1122,7 @@ model.fit(X[..., <span class="tb">None</span>], t, epochs=<span class="tn">200</
       for(var i=0;i<h;i++){cx.beginPath();cx.arc(X(36+i),Yp(r.F[i]),2.6,0,7);cx.fillStyle='#4FD1C5';cx.fill();}
       cx.fillStyle='#C8BEA8';cx.fillText('billion soums · yellow: training · white dashed: actual 2025 · turquoise: forecast',48,12);
       var mm=metr(r.F,r.B,h);
-      q('.m13-msg').textContent=NOM[u]+', h = '+h+': MAE = '+mm[0].toFixed(2)+' mlrd so‘m, MAPE = '+mm[1].toFixed(1)+'%. 95% oraliqqa tushdi: '+mm[2]+' / '+h+'.\n'+
+      q('.m13-msg').textContent=NOM[u]+', h = '+h+': MAE = '+mm[0].toFixed(2)+' billion soum, MAPE = '+mm[1].toFixed(1)+'%. 95% oraliqqa tushdi: '+mm[2]+' / '+h+'.\n'+
         (u===0?'Naive “stretched” the December peak across the whole year — it does not know seasonality.':u===1?'Seasonal naive repeats the pattern correctly, but loses one year of growth (the trend).':u===2?'Drift captures the trend, but like naive it does not see seasonality.':u===3?'Simple but strong: seasonal pattern + yearly growth. Complex models must beat this baseline.':'Holt–Winters updates level, trend and seasonality with exponential smoothing.');
       w.querySelectorAll('tbody tr').forEach(function(tr){tr.classList.toggle('on',+tr.getAttribute('data-u')===u);});
     }
@@ -1277,16 +1277,16 @@ else:
 <section class="sec" data-toc="Final test" data-sub="Assessment">
   <h2>Final test</h2>
   <div class="w-quiz" data-title="Final test for Lecture 13"><script type="application/json">
-  [{"q":"The amplitude of seasonal swings is growing together with the sales level. Which model fits?","o":["Multiplicative (or log + additive)","Additiv","Faqat trend","Oq shovqin"],"a":0,"e":"The amplitude is proportional to the level — a multiplicative structure."},
-   {"q":"How is the trend computed in classical decomposition for a monthly series?","o":["With a 2×12 centered moving average","With the last value","With the sum of the seasonal indices","ACF bilan"],"a":0,"e":"For even m, weights [½, 1, …, 1, ½]/12."},
-   {"q":"The ACF decays very slowly, almost linearly. What does this mean?","o":["The series is not stationary — differencing is needed","The series is white noise","MA(1) model","Mavsumiylik yo‘q"],"a":0,"e":"A sign of a trend or a unit root."},
-   {"q":"SARIMA(1,0,0)(0,1,0)<sub>12</sub> modelida D = 1 nimani anglatadi?","o":["One round of seasonal differencing with lag 12","One round of ordinary differencing","One seasonal AR term","12 MA terms"],"a":0,"e":"(1 − B<sup>12</sup>) y<sub>t</sub> = y<sub>t</sub> − y<sub>t−12</sub>."},
-   {"q":"What is checked at the diagnostics stage of the Box–Jenkins methodology?","o":["Whether the residuals look like white noise (e.g. the Ljung–Box test)","Whether the data has been loaded into the warehouse","Prognoz ufqi","Klasterlar soni"],"a":0,"e":"If structure remains in the residual, the model is not sufficient."},
-   {"q":"Prophet modelida h(t) nimani ifodalaydi?","o":["The effect of holidays and special days","Yashirin holatni","Farqlash tartibini","Xatolar dispersiyasini"],"a":0,"e":"y(t) = g(t) + s(t) + h(t) + ε."},
-   {"q":"How is a time series prepared for an LSTM?","o":["Windowing: the last L values → the next value (supervised pairs)","Randomly shuffling the series","Feeding only the seasonal indices","Qatorni klasterlash"],"a":0,"e":"A sliding window builds a tensor of shape (sample, L, feature)."},
+  [{"q":"The amplitude of seasonal swings is growing together with the sales level. Which model fits?","o":["Multiplicative (or log + additive)","Additiv","Trend only","White noise"],"a":0,"e":"The amplitude is proportional to the level — a multiplicative structure."},
+   {"q":"How is the trend computed in classical decomposition for a monthly series?","o":["With a 2×12 centered moving average","With the last value","With the sum of the seasonal indices","With the ACF"],"a":0,"e":"For even m, weights [½, 1, …, 1, ½]/12."},
+   {"q":"The ACF decays very slowly, almost linearly. What does this mean?","o":["The series is not stationary — differencing is needed","The series is white noise","MA(1) model","No seasonality"],"a":0,"e":"A sign of a trend or a unit root."},
+   {"q":"In the SARIMA(1,0,0)(0,1,0)<sub>12</sub> model, what does D = 1 mean?","o":["One round of seasonal differencing with lag 12","One round of ordinary differencing","One seasonal AR term","12 MA terms"],"a":0,"e":"(1 − B<sup>12</sup>) y<sub>t</sub> = y<sub>t</sub> − y<sub>t−12</sub>."},
+   {"q":"What is checked at the diagnostics stage of the Box–Jenkins methodology?","o":["Whether the residuals look like white noise (e.g. the Ljung–Box test)","Whether the data has been loaded into the warehouse","Prognoz ufqi","Number of clusters"],"a":0,"e":"If structure remains in the residual, the model is not sufficient."},
+   {"q":"Prophet modelida h(t) nimani ifodalaydi?","o":["The effect of holidays and special days","The hidden state","The order of differencing","The variance of the errors"],"a":0,"e":"y(t) = g(t) + s(t) + h(t) + ε."},
+   {"q":"How is a time series prepared for an LSTM?","o":["Windowing: the last L values → the next value (supervised pairs)","Randomly shuffling the series","Feeding only the seasonal indices","Clustering the series"],"a":0,"e":"A sliding window builds a tensor of shape (sample, L, feature)."},
    {"q":"Which measure being below 1 means the model is better than seasonal naive?","o":["MASE","MAPE","RMSE","R²"],"a":0,"e":"MASE = MAE / bazaviy (mavsumiy naive) MAE."},
-   {"q":"Which method is correct for evaluating a time series model?","o":["Rolling origin (walk-forward) validation","Tasodifiy 10-fold","Only the error on the training set","Leave-one-out in random order"],"a":0,"e":"Training must always come before the test period."},
-   {"q":"What is the main reason for showing confidence intervals on a forecast chart?","o":["To show that uncertainty grows with the horizon and the risk of the decision","To make the chart look nice","To start the Y axis at zero","Trendni yashirish"],"a":0,"e":"A fan chart is a mandatory part of honest visualization."}]
+   {"q":"Which method is correct for evaluating a time series model?","o":["Rolling origin (walk-forward) validation","Random 10-fold","Only the error on the training set","Leave-one-out in random order"],"a":0,"e":"Training must always come before the test period."},
+   {"q":"What is the main reason for showing confidence intervals on a forecast chart?","o":["To show that uncertainty grows with the horizon and the risk of the decision","To make the chart look nice","To start the Y axis at zero","Hiding the trend"],"a":0,"e":"A fan chart is a mandatory part of honest visualization."}]
   </script></div>
 </section>
 
@@ -1315,7 +1315,7 @@ else:
     <li>Build at least three baseline forecasts and one model (SARIMA, Holt–Winters or Fourier regression), compare them on the time-based test part with MAE and MAPE; present the result with a fan chart or a table.</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Daily sales of a Korzinka branch: weekly seasonality and the Navro‘z effect.","Hourly passenger flow at a Tashkent metro station: daily and weekly seasonality.","Uzum Market kategoriyasi (elektronika) oylik buyurtmalari: 11.11 va yangi yil aksiyalari.","Number of utility payments via Payme: peaks at the start and end of the month.","Monthly electricity consumption in Andijan region: winter and summer seasonality.","hh.uz’dagi IT vakansiyalar soni: oylik trend va yozgi pasayish.","Daily visits to a university library: exam sessions and vacation periods.","Confectionery sales at Makro: the effect of Ramadan and Eid al-Adha (moving holidays).","Weekly number of transactions on Humo cards: the payday effect.","my.gov.uz’ga kunlik murojaatlar: ish kuni va dam olish kuni farqi.","Toshkent shahri havo sifati (PM2.5) kunlik ko‘rsatkichi: qishki isitish mavsumi.","Hourly internet traffic of a mobile operator network: the evening peak and weekends."]
+  ["Daily sales of a Korzinka branch: weekly seasonality and the Navro‘z effect.","Hourly passenger flow at a Tashkent metro station: daily and weekly seasonality.","Monthly orders of an Uzum Market category (electronics): the 11.11 and New Year promotions.","Number of utility payments via Payme: peaks at the start and end of the month.","Monthly electricity consumption in Andijan region: winter and summer seasonality.","Number of IT vacancies on hh.uz: the monthly trend and the summer dip.","Daily visits to a university library: exam sessions and vacation periods.","Confectionery sales at Makro: the effect of Ramadan and Eid al-Adha (moving holidays).","Weekly number of transactions on Humo cards: the payday effect.","Daily requests to my.gov.uz: the difference between working days and weekends.","Daily air quality (PM2.5) in Tashkent city: the winter heating season.","Hourly internet traffic of a mobile operator network: the evening peak and weekends."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1660,7 +1660,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

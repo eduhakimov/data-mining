@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/07_OLAP_kubini_yaratish_va_kop_olchovli_malumotlarni_tahlil_qili.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/07_OLAP_kubini_yaratish_va_kop_olchovli_malumotlarni_tahlil_qili.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/07_OLAP_kubini_yaratish_va_kop_olchovli_malumotlarni_tahlil_qili.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/07_OLAP_kubini_yaratish_va_kop_olchovli_malumotlarni_tahlil_qili.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/07_OLAP_kubini_yaratish_va_kop_olchovli_malumotlarni_tahlil_qili.html">
 </head>
 <body data-prog="dwdm">
-<script type="application/json" id="lesson-meta">{"id": "A07", "kind": "amaliy", "num": 7, "prog": "dwdm", "title": "创建OLAP立方体并分析多维数据", "lead": "金锭已经放在仓库里——现在该从各个角度审视它们了。OLAP 立方体让你能够<b>同时按多个维度</b>（地区 × 类别 × 时间）旋转、切分和汇总销售数据。今天我们在第 6 次实践课的星型模型上构建立方体：先在模拟器中体会 slice、dice、roll-up、drill-down 和 pivot 操作，再用 SQL 编写它们——SQLite 没有的 ROLLUP 和 CUBE 用 UNION ALL“手工”拼出，用窗口函数计算占比、排名和增长率。", "duration": "2 个学时（80 分钟）", "goals": ["以星型模式为例解释数据立方体、cuboid 和立方体格（lattice）的概念", "把 slice、dice、roll-up、drill-down 和 pivot 等 OLAP 操作“翻译”成 SQL 查询", "用 GROUP BY + UNION ALL 模拟 ROLLUP 和 CUBE 聚合，输出小计和总计", "用窗口函数（SUM OVER、RANK、LAG）计算占比、排名和环比增长", "把经常查询的 cuboid 物化（materialize）为聚合表", "用 pandas 的 pivot_table 在 Python 中构建多维报表"], "plan": ["创建OLAP立方体并分析多维数据"], "file": "07_OLAP_kubini_yaratish_va_kop_olchovli_malumotlarni_tahlil_qili.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A07", "kind": "amaliy", "num": 7, "prog": "dwdm", "title": "创建OLAP立方体并分析多维数据", "lead": "金锭已经放在仓库里——现在该从各个角度审视它们了。OLAP 立方体让你能够<b>同时按多个维度</b>（地区 × 类别 × 时间）旋转、切分和汇总销售数据。今天我们在第 6 次实践课的星型模型上构建立方体：先在模拟器中体会 slice、dice、roll-up、drill-down 和 pivot 操作，再用 SQL 编写它们——SQLite 没有的 ROLLUP 和 CUBE 用 UNION ALL“手工”拼出，用窗口函数计算占比、排名和增长率。", "duration": "2课时（80分钟）", "goals": ["以星型模式为例解释数据立方体、cuboid 和立方体格（lattice）的概念", "把 slice、dice、roll-up、drill-down 和 pivot 等 OLAP 操作“翻译”成 SQL 查询", "用 GROUP BY + UNION ALL 模拟 ROLLUP 和 CUBE 聚合，输出小计和总计", "用窗口函数（SUM OVER、RANK、LAG）计算占比、排名和环比增长", "把经常查询的 cuboid 物化（materialize）为聚合表", "用 pandas 的 pivot_table 在 Python 中构建多维报表"], "plan": ["创建OLAP立方体并分析多维数据"], "file": "07_OLAP_kubini_yaratish_va_kop_olchovli_malumotlarni_tahlil_qili.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">DM</span><span>数据仓库与数据挖掘</span></a>
@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"数据立方体","d":"Ko‘rsatkichlarning (summa, soni) bir nechta o‘lchov bo‘yicha barcha kombinatsiyalardagi agregatlari to‘plami. «Kub» — 3 o‘lchov uchun; umumiy holda giperkub."},
-   {"t":"Kuboid","d":"一个立方体的尺寸按部分集合分成一个层： （城市，类别）， （城市）， （） 总共2n个立方体."},
-   {"t":"Slice (kesim)","d":"Bitta o‘lchovni bitta qiymatga mahkamlash: oy = mart. Natija — o‘lchami bittaga kam «tilim»."},
-   {"t":"Dice (kubik)","d":"Bir nechta o‘lchov bo‘yicha qiymatlar to‘plamini tanlash: shahar ∈ {Andijon, Namangan}, chorak = Q2. Natija — kichikroq kub."},
-   {"t":"Roll-up (yig‘ish)","d":"Ierarxiyada yuqoriga ko‘tarilib agregatlash: oy → chorak → yil; shahar → mintaqa. Yoki o‘lchovni butunlay olib tashlash."},
-   {"t":"Drill-down (chuqurlashish)","d":"翻转：从季度到月份，从地区到城市. 当你需要详细信息时."},
-   {"t":"Pivot (aylantirish)","d":"在报告中交换箭头：在类别行，城市列或反之. 数据不变 看起来会改变."},
-   {"t":"在 ROLLUP / CUBE / GROUPING SETS 中","d":"SQL standartidagi kengaytmalar: ROLLUP(a, b) → (a, b), (a), (); CUBE(a, b) → barcha 4 kombinatsiya. SQLite’da yo‘q — UNION ALL bilan emulyatsiya qilinadi."}
+   {"t":"数据立方体（data cube）","d":"度量（金额、数量）在多个维度所有组合上的聚合集合。3 个维度时叫“立方体”，一般情形是超立方体。"},
+   {"t":"Kuboid","d":"立方体中按维度子集分组的一“层”：（城市，类别）、（城市）、（）——总合计。n 个维度有 2ⁿ 个方体。"},
+   {"t":"Slice (kesim)","d":"把某一维度固定为一个值：月份 = 3月。结果是少一个维度的“切片”。"},
+   {"t":"Dice (kubik)","d":"在多个维度上选取一组值：城市 ∈ {安集延, 纳曼干}，季度 = Q2。结果是一个更小的立方体。"},
+   {"t":"上卷（Roll-up）","d":"沿层级向上聚合：月 → 季度 → 年；城市 → 大区。或者干脆去掉一个维度。"},
+   {"t":"下钻（Drill-down）","d":"上卷的逆操作：从季度下到月份，从大区下到城市。在需要明细数据时使用。"},
+   {"t":"旋转（Pivot）","d":"在报表中交换坐标轴：类别放行、城市放列，或反过来。数据不变——改变的只是视图。"},
+   {"t":"ROLLUP / CUBE / GROUPING SETS","d":"SQL 标准的扩展：ROLLUP(a, b) → (a, b)、(a)、()；CUBE(a, b) → 全部 4 种组合。SQLite 不支持——用 UNION ALL 模拟。"}
   ]
   </script></div>
 </section>
@@ -694,10 +694,10 @@ code{color:var(--accent)}
   </figure>
   <div class="callout info"><span class="ct">你知道吗？</span><p>如果每个维度都有层次结构，cuboid 的数量就不是 2ⁿ，而是 Π(Lᵢ + 1)（Lᵢ 为第 i 个维度的层级数）。在我们的例子中：地区 3 级（门店、城市、区域），商品 2 级，时间 3 级 → (3+1)(2+1)(3+1) = 48 个 cuboid。全部预先计算代价很高——选择物化哪些是第8讲的主题（iceberg、BUC）。</p></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"切割会减少一个立方体的尺寸.","a":true,"e":"一个尺寸被固定在一个值上，它不再是\"尺寸\"."},
-   {"s":"调整数据中的Pivot值","a":false,"e":"旋转只会改变方向 （轴），数字是相同的."},
-   {"s":"从月收入转变为季度收入 滚动.","a":true,"e":"在时间层次上走向更高的位置."},
-   {"s":"一个四维的立方体 （没有等级） 有8个立方体.","a":false,"e":"2⁴ = 16 ta kuboid."}]
+  [{"s":"切片之后立方体的维数减少一个。","a":true,"e":"一个维度被固定为单个值——它就不再是“维度”了。"},
+   {"s":"Pivot 会改变数据的值。","a":false,"e":"Pivot 只改变视图（坐标轴），数字保持原样。"},
+   {"s":"从月收入变为季度收入是上卷。","a":true,"e":"沿时间层级向上。"},
+   {"s":"4 维立方体（无层级）有 8 个方体。","a":false,"e":"2⁴ = 16 个方体。"}]
   </script></div>
 </section>
 
@@ -752,7 +752,7 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('a07-kub'); if(!w) return;
     var J=[385,195,150,287,106,97,207,87,75,365,183,137,271,109,81,195,79,62,443,255,182,330,149,119,228,122,81,418,276,147,311,152,95,224,124,73,467,356,161,338,208,95,242,170,72,497,440,159,370,255,104,256,206,69];
-    var S=['Toshkent','Andijon','Namangan'], MIN=['Poytaxt','Vodiy','Vodiy'], K=['Oziq-ovqat','Ichimliklar','Maishiy kimyo'], O=['Yan','Fev','Mar','Apr','May','Iyun'], OK=['2026-01','2026-02','2026-03','2026-04','2026-05','2026-06'];
+    var S=['塔什干','Andijon','Namangan'], MIN=['Poytaxt','Vodiy','Vodiy'], K=['Oziq-ovqat','Ichimliklar','Maishiy kimyo'], O=['Yan','Fev','Mar','Apr','May','Iyun'], OK=['2026-01','2026-02','2026-03','2026-04','2026-05','2026-06'];
     var st, LV=['oy','chorak','yil'];
     function v(m,d,k){ return J[(m*3+d)*3+k]; }
     function reset(){ st={s:[1,1,1],k:[1,1,1],o:[1,1,1,1,1,1],lv:0,geo:0,r:'h',c:'k'}; }
@@ -762,7 +762,7 @@ code{color:var(--accent)}
         h+='<div class="a07-dim"><b>'+t[1]+':</b>'+t[2].map(function(x,i){ return '<button type="button" class="a07-chip'+(st[t[0]][i]?' on':'')+'" data-d="'+t[0]+'" data-i="'+i+'">'+x+'</button>'; }).join('')+'</div>';
       });
       w.querySelector('.a07-dims').innerHTML=h;
-      w.querySelectorAll('.a07-chip').forEach(function(b){ b.addEventListener('click',function(){ var a=st[b.dataset.d], i=+b.dataset.i; a[i]=a[i]?0:1; if(!a.some(Boolean)) a[i]=1; draw('子：根据所选值的小方体.'); }); });
+      w.querySelectorAll('.a07-chip').forEach(function(b){ b.addEventListener('click',function(){ var a=st[b.dataset.d], i=+b.dataset.i; a[i]=a[i]?0:1; if(!a.some(Boolean)) a[i]=1; draw('切块（Dice）：按选定值得到的小立方体。'); }); });
     }
     function mem(ax,m,d,k){
       if(ax==='h') return st.geo? MIN[d] : S[d];
@@ -809,18 +809,18 @@ code{color:var(--accent)}
     }
     w.querySelectorAll('.a07-ops button').forEach(function(b){ b.addEventListener('click',function(){
       var op=b.dataset.op, msg='';
-      if(op==='slice'){ st.o=[0,0,1,0,0,0]; if(st.r==='v'||st.c==='v'){ st.r='h'; st.c='k'; } msg='切片：时间表固定在3月份，剩下一个水平切片.'; }
-      else if(op==='dice'){ st.s=[0,1,1]; st.k=[1,1,0]; st.o=[0,0,0,1,1,1]; msg='子：选择了三个维度的值集 ，即小方体 （2 × 2 × 3）.'; }
-      else if(op==='up'){ if(st.lv<2){ st.lv++; msg='Roll-up: vaqt '+LV[st.lv-1]+' → '+LV[st.lv]+'. Jami o‘zgarmaydi, faqat detallik kamaydi.'; } else msg='时间已经达到顶点 （年）.'; if(st.r!=='v'&&st.c!=='v') st.c='v'; }
-      else if(op==='down'){ if(st.lv>0){ st.lv--; msg='Drill-down: vaqt '+LV[st.lv+1]+' → '+LV[st.lv]+'.'; } else msg='最低时间 （月）'; if(st.r!=='v'&&st.c!=='v') st.c='v'; }
-      else if(op==='geo'){ st.geo=1-st.geo; msg=st.geo?'滚动：城市 → 地区 （安迪和南门合并为谷）.':'下拉：地区 → 城市.'; }
-      else if(op==='pivot'){ var t=st.r; st.r=st.c; st.c=t; msg='轴线：行和列交换了，数字是相同的.'; }
-      else { reset(); msg='现在，圆顶已经完全恢复了.'; }
+      if(op==='slice'){ st.o=[0,0,1,0,0,0]; if(st.r==='v'||st.c==='v'){ st.r='h'; st.c='k'; } msg='切片（Slice）：时间维度固定为 3月——立方体只剩一个水平“切片”。'; }
+      else if(op==='dice'){ st.s=[0,1,1]; st.k=[1,1,0]; st.o=[0,0,0,1,1,1]; msg='切块（Dice）：在三个维度上各选了一组值——小立方体（2 × 2 × 3）。'; }
+      else if(op==='up'){ if(st.lv<2){ st.lv++; msg='Roll-up: vaqt '+LV[st.lv-1]+' → '+LV[st.lv]+'。合计不变，只是明细程度降低了。'; } else msg='时间已处于最高层级（年）。'; if(st.r!=='v'&&st.c!=='v') st.c='v'; }
+      else if(op==='down'){ if(st.lv>0){ st.lv--; msg='Drill-down: vaqt '+LV[st.lv+1]+' → '+LV[st.lv]+'.'; } else msg='时间处于最低层级（月）。'; if(st.r!=='v'&&st.c!=='v') st.c='v'; }
+      else if(op==='geo'){ st.geo=1-st.geo; msg=st.geo?'上卷：城市 → 大区（安集延和纳曼干合并为“盆地”）。':'下钻：大区 → 城市。'; }
+      else if(op==='pivot'){ var t=st.r; st.r=st.c; st.c=t; msg='Pivot：行和列互换——数字保持原样。'; }
+      else { reset(); msg='立方体已恢复到完整状态。'; }
       draw(msg);
     }); });
     w.querySelector('.a07-r').addEventListener('change',function(){ st.r=this.value; draw(); });
     w.querySelector('.a07-cl').addEventListener('change',function(){ st.c=this.value; draw(); });
-    reset(); draw('选择一个动作或点击芯片.');
+    reset(); draw('请选择一种操作，或点击标签。');
   })();
   </script>
   <div class="callout tip"><span class="ct">请观察</span><p>按两次“Roll-up 时间”：月 → 季度 → 年。JAMI 列中的总数（11 265）始终不变——roll-up 不会丢失数据，只是降低了细节程度。而执行“Slice”之后，立方体变成单独的一层，总计也会减少——因为我们只选取了部分数据。</p></div>
@@ -936,10 +936,10 @@ print(kub[(kub.chorak == "Q2") & (kub.kategoriya != "Maishiy kimyo")]
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"Kuboidlar soni","task":"<p>立方体有四个维度 （没有等级）：区域，产品，时间和道.</p>","predict":{"q":"Nechta kuboid?","o":["4","8","16","24"],"a":2},"result":"<b>16</b>","why":"Har bir o‘lchov guruhlashda yoki qatnashadi, yoki yo‘q: 2⁴ = 16 (apex kuboid () ham kiradi).","more":"Ierarxiyalar bilan — Π(Lᵢ + 1)."},
-   {"t":"滚动和总","task":"<p>一个月的立方体中所有值的总和是 11，265. 时间滚动 （月→季度）.</p>","predict":{"q":"一个平方的立方体总和？","o":["11 265","≈ 5 630","≈ 1 880","O‘zgaradi, bog‘liq"],"a":0},"result":"<code>11 265</code>","why":"卷起只是一个重组的概念.","more":"不是这样的，当你加上每月的独特客户数量时，它会超过一个季度."},
-   {"t":"在 UNION 中的列数","task":"<pre class=\"code\">SELECT shahar, chorak, SUM(summa) FROM kub_v GROUP BY shahar, chorak\nUNION ALL\nSELECT shahar, SUM(summa) FROM kub_v GROUP BY shahar;</pre>","predict":{"q":"Nima bo‘ladi?","o":["添加中间总和","错误： 不同的列数","只有第一部分可以工作","用NULL来填充"],"a":1},"result":"<b>错误发生</b>： UNION ALL 的左边和右边的 SELECTs 不具有相同数量的结果列","why":"结合的各个部分都应该有相同数量的柱子.","more":"在间隔的总和中取代四分之一 <code>'JAMI'</code> （或为NULL） 的值."},
-   {"t":"窗口功能和 GROUP BY","task":"<pre class=\"code\">SELECT shahar, SUM(summa) AS t,\n       SUM(SUM(summa)) OVER () AS hammasi\nFROM kub_v GROUP BY shahar;</pre>","predict":{"q":"最重要的是什么？","o":["每行总共 （11 265）","每行为该城市的总数","错误","NULL"],"a":0},"result":"Har qatorda <code>11265</code>","why":"窗口函数在GROUP BY之后执行：外部SUM ... OVER() 在组列的行上运行.","more":"Ulush: <code>100.0 * SUM(summa) / SUM(SUM(summa)) OVER ()</code>."}]
+  [{"t":"cuboid 的数量","task":"<p>立方体有 4 个维度（无层级）：地区、商品、时间、渠道。</p>","predict":{"q":"有多少个方体 (cuboid)？","o":["4","8","16","24"],"a":2},"result":"<b>16</b>","why":"每个维度要么参与分组，要么不参与：2⁴ = 16（包括顶点方体 ()）。","more":"有层级时为 Π(Lᵢ + 1)。"},
+   {"t":"上卷与合计","task":"<p>月度方体中所有值之和为 11,265。现在沿时间做了上卷（月 → 季度）。</p>","predict":{"q":"季度方体的总和是多少？","o":["11 265","≈ 5 630","≈ 1 880","会变化，视情况而定"],"a":0},"result":"<code>11 265</code>","why":"收入是可加的——上卷只是重新分组。","more":"不可加度量（平均价格、独立顾客数）则不然：把每月的独立顾客数相加，会大于季度的数值。"},
+   {"t":"UNION 中的列数","task":"<pre class=\"code\">SELECT shahar, chorak, SUM(summa) FROM kub_v GROUP BY shahar, chorak\nUNION ALL\nSELECT shahar, SUM(summa) FROM kub_v GROUP BY shahar;</pre>","predict":{"q":"会发生什么？","o":["会添加小计","错误：列数不一致","只有第一部分执行","用 NULL 填充"],"a":1},"result":"<b>错误</b>：SELECTs to the left and right of UNION ALL do not have the same number of result columns","why":"UNION 的各部分必须有相同数量的列。","more":"在小计行中，用 <code>'JAMI'</code>（或 NULL）代替季度。"},
+   {"t":"窗口函数与 GROUP BY","task":"<pre class=\"code\">SELECT shahar, SUM(summa) AS t,\n       SUM(SUM(summa)) OVER () AS hammasi\nFROM kub_v GROUP BY shahar;</pre>","predict":{"q":"hammasi 列会显示什么？","o":["每一行都是总合计（11,265）","每一行是该城市的合计","错误","NULL"],"a":0},"result":"每一行都是 <code>11265</code>","why":"窗口函数在 GROUP BY 之后执行：外层的 SUM … OVER () 作用于分组后的行。","more":"Ulush: <code>100.0 * SUM(summa) / SUM(SUM(summa)) OVER ()</code>."}]
   </script></div>
 </section>
 
@@ -1301,11 +1301,11 @@ ORDER BY gid, mintaqa, bolim, chorak;
     <div><span class="e">:ik-bino:</span><b>政府统计</b>按州 × 行业 × 季度划分的 GDP 表格就是典型的 OLAP 立方体。</div>
   </div>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"只有2026年3月份的过器 OLAP操作是什么？","o":["Slice","Dice","Roll-up","Pivot"],"a":0,"e":"一个维度 （时间） 固定在一个值上."},
-   {"q":"从月度报表转为季度报表？","o":["Roll-up","Drill-down","Slice","Dice"],"a":0,"e":"在时间层次上走向更高的位置."},
-   {"q":"ROLLUP(mintaqa, shahar) nechta guruhlash darajasini beradi?","o":["3： （地区，城市）， （区域）， （）","4: barcha kombinatsiyalar","2","1"],"a":0,"e":"ROLLUP是分层的：从右移除一个，而 CUBE则提供4个组合."},
-   {"q":"哪个表达式可以计算出每个城市在一个平方里面的比例？","o":["<code>SUM(summa) / SUM(SUM(summa)) OVER (PARTITION BY chorak)</code>","<code>SUM(summa) / COUNT(*)</code>","<code>RANK() OVER (ORDER BY summa)</code>","<code>LAG(summa) OVER (ORDER BY chorak)</code>"],"a":0,"e":"通过窗口函数，乘以该季度的总和."},
-   {"q":"总体立方体的主要缺点是什么？","o":["当事实更新时 ，它也需要更新，并且可以记住","So‘rovlarni sekinlashtiradi","返回不正确的结果","只有一个维度"],"a":0,"e":"换取速度的内存和更新成本."}]
+  [{"q":"“仅 2026 年 3 月”这一过滤对应哪种 OLAP 操作？","o":["Slice","Dice","Roll-up","Pivot"],"a":0,"e":"一个维度（时间）被固定为单个值。"},
+   {"q":"从月度报表转到季度报表是什么操作？","o":["Roll-up","Drill-down","Slice","Dice"],"a":0,"e":"沿时间层级向上。"},
+   {"q":"ROLLUP(mintaqa, shahar) 会产生几个分组层级？","o":["3 个：(mintaqa, shahar)、(mintaqa)、()","4 个：所有组合","2","1"],"a":0,"e":"ROLLUP 是层级式的：从右向左逐个去掉。CUBE 则给出 4 种组合。"},
+   {"q":"哪个表达式计算各城市在该季度内的占比？","o":["<code>SUM(summa) / SUM(SUM(summa)) OVER (PARTITION BY chorak)</code>","<code>SUM(summa) / COUNT(*)</code>","<code>RANK() OVER (ORDER BY summa)</code>","<code>LAG(summa) OVER (ORDER BY chorak)</code>"],"a":0,"e":"分母是用窗口函数求出的该季度合计。"},
+   {"q":"聚合（物化）方体的主要缺点是什么？","o":["事实数据更新时它也要更新，而且占用空间","使查询变慢","给出错误结果","只能是一维的"],"a":0,"e":"以存储和刷新开销换取速度。"}]
   </script></div>
 </section>
 
@@ -1327,18 +1327,18 @@ ORDER BY gid, mintaqa, bolim, chorak;
   <h2>自主学习</h2>
   <p>课程大纲中的自主学习题目：<b>“OLAP 立方体及基于它的多维分析。”</b>（5 学时）。基于你在实践课 6 中构建的星型模式（或你选题中的数据）：(1) 描述一个至少 3 个维度的立方体及每个维度的层次结构，计算 cuboid 数量；(2) 为五种 OLAP 操作各写一个业务问题和一条 SQL 查询；(3) 实现 ROLLUP 或 CUBE 的模拟，并完成至少两份使用窗口函数的报表；(4) 在 Excel 数据透视表或 Power BI 中复现结果，并附上截图。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["购物量：商店 （城市 → 地区） × 产品 （类别 → 分区） × 时间 （日 → 月 → 四月）.",
-   "Uzum Market: sotuvchi hududi × kategoriya × hafta; ko‘rsatkichlar — tushum va buyurtmalar soni.",
-   "Payme: merchant turi × karta turi (Humo/Uzcard) × soat → kun; ko‘rsatkich — aylanma va tranzaksiyalar.",
-   "塔什干地铁：站 （线路） × 收费类型 × 小时 → 日式 （工作/休息）.",
-   "hh.uz: shahar × soha × oy; ko‘rsatkichlar — vakansiyalar soni va median maosh (noadditivlikka e’tibor!).",
-   "Universitet: fakultet (guruh) × fan × semestr; ko‘rsatkichlar — o‘rtacha ball (SUM/COUNT orqali) va qarzdorlar.",
-   "Poliklinika: bo‘lim × tashxis guruhi × oy; ko‘rsatkich — qabullar soni.",
-   "Yandex Go: tuman × tarif × soat; ko‘rsatkichlar — safarlar va daromad.",
-   "Makro ombori: ombor × yetkazib beruvchi × hafta; ko‘rsatkich — kirim (qoldiq yarim additiv ekanini hisobga oling).",
-   "Telekom: hudud × tarif × oy; ko‘rsatkichlar — trafik (GB) va daromad.",
-   "my.gov.uz: viloyat × xizmat turi × oy; ko‘rsatkichlar — arizalar va o‘rtacha ko‘rib chiqish muddati.",
-   "Mehmonxona: mamlakat × xona turi × oy; ko‘rsatkichlar — tunashlar va daromad, to‘lganlik foizi."]
+  ["Korzinka：门店（城市 → 州）× 商品（类别 → 部门）× 时间（日 → 月 → 季度）。",
+   "Uzum Market：卖家地区 × 类别 × 周；度量——收入和订单数。",
+   "Payme：商户类型 × 卡类型（Humo/Uzcard）× 小时 → 日；度量——交易额和交易笔数。",
+   "塔什干地铁：车站（线路）× 支付方式 × 小时 → 日类型（工作日/休息日）。",
+   "hh.uz：城市 × 行业 × 月；度量——职位数和薪资中位数（注意不可加性！）。",
+   "大学：院系（班组）× 课程 × 学期；度量——平均分（用 SUM/COUNT 计算）和挂科学生数。",
+   "门诊部：科室 × 诊断分组 × 月；度量——就诊次数。",
+   "Yandex Go：区 × 费率 × 小时；度量——行程数和收入。",
+   "Makro 仓库：仓库 × 供应商 × 周；度量——入库量（注意库存是半可加的）。",
+   "电信：地区 × 套餐 × 月；度量——流量（GB）和收入。",
+   "my.gov.uz：州 × 服务类型 × 月；度量——申请数和平均办理时长。",
+   "酒店：国家 × 房型 × 月；度量——间夜数和收入、入住率。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1535,7 +1535,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1549,7 +1549,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1570,7 +1570,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','记住快捷键');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' 或 ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1681,7 +1681,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

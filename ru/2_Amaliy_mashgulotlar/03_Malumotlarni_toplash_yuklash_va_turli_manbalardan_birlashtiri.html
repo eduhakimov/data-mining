@@ -653,10 +653,10 @@ code{color:var(--accent)}
    {"t":"JSON","d":"Полуструктурированный формат из пар «ключ — значение» и массивов. Стандарт в ответах API и в базах NoSQL. Может иметь вложенную (nested) структуру."},
    {"t":"Log fayl","d":"Текст, в который события системы записываются в хронологическом порядке: запросы к веб-серверу, ошибки приложения, проходы через турникет. Обычно разбирается с помощью регулярных выражений."},
    {"t":"UNION ALL","d":"Последовательно добавляет результаты запросов одинаковой структуры (дубликаты не удаляет). UNION же удаляет дубликаты и поэтому медленнее."},
-   {"t":"JOIN kaliti","d":"Ikki jadvalni bog‘lovchi ustun(lar): buyurtma raqami, karta ID, JShShIR. Kalit sifati — birlashtirish sifati."},
-   {"t":"Anti-join","d":"Bir jadvalda bor, ikkinchisida juftsiz qolgan qatorlarni topish: LEFT JOIN … WHERE o‘ng.kalit IS NULL yoki NOT EXISTS."},
+   {"t":"Ключ JOIN","d":"Столбец(цы), связывающие две таблицы: номер заказа, ID карты, ПИНФЛ (JShShIR). Качество ключа — это качество объединения."},
+   {"t":"Anti-join","d":"Поиск строк, которые есть в одной таблице, но не имеют пары в другой: LEFT JOIN … WHERE правый.ключ IS NULL или NOT EXISTS."},
    {"t":"Lineage (происхождение)","d":"Метка, показывающая, из какого источника и когда пришла каждая запись (например, столбцы источник, время_загрузки). Позволяет проследить ошибки до источника."},
-   {"t":"Kodirovka (encoding)","d":"Belgilarni baytlarga aylantirish qoidasi: UTF-8, Windows-1251 va h.k. Noto‘g‘ri kodirovka «Ð¢Ð¾ÑˆÐºÐµÐ½Ñ‚» kabi «krakozyabra» beradi."}
+   {"t":"Kodirovka (encoding)","d":"Правило преобразования символов в байты: UTF-8, Windows-1251 и т. д. Неверная кодировка даёт «кракозябры» вроде «Ð¢Ð¾ÑˆÐºÐµÐ½Ñ‚»."}
   ]
   </script></div>
 </section>
@@ -815,11 +815,11 @@ print("\nSumma farqi bor:", m.loc[(m["_merge"] == "both") & (m["summa_uzum"] != 
     var SQL={inner:'SELECT b.*, t.* FROM buyurtma b\nJOIN tolov t ON t.buyurtma = b.id;',
       left:'SELECT b.*, t.* FROM buyurtma b\nLEFT JOIN tolov t ON t.buyurtma = b.id;',
       right:'SELECT b.*, t.* FROM buyurtma b\nRIGHT JOIN tolov t ON t.buyurtma = b.id;   -- SQLite 3.39+',
-      full:'SELECT b.*, t.* FROM buyurtma b\nFULL OUTER JOIN tolov t ON t.buyurtma = b.id;   -- SQLite 3.39+\n-- eski versiyalarda: LEFT JOIN … UNION ALL (o‘ngdagi juftsizlar)',
+      full:'SELECT b.*, t.* FROM buyurtma b\nFULL OUTER JOIN tolov t ON t.buyurtma = b.id;   -- SQLite 3.39+\n-- в старых версиях: LEFT JOIN … UNION ALL (строки без пары справа)',
       anti:'SELECT b.* FROM buyurtma b\nLEFT JOIN tolov t ON t.buyurtma = b.id\nWHERE t.buyurtma IS NULL;'};
     var NOTE={inner:'Только заказы, которые есть в обоих источниках. Неоплаченные 1002, 1004 и «беззаказный» C-79 потеряны — опасно для отчёта!',
-      left:'Barcha buyurtmalar saqlandi; to‘lanmaganlarda to‘lov ustunlari NULL. «Buyurtmalar bo‘yicha» hisobotlar uchun standart tanlov.',
-      right:'Barcha to‘lovlar saqlandi; C-79 (1005-buyurtma) — tizimda buyurtmasi yo‘q to‘lov. Moliya buni albatta tekshirishi kerak.',
+      left:'Все заказы сохранены; у неоплаченных столбцы оплаты равны NULL. Стандартный выбор для отчётов «по заказам».',
+      right:'Все платежи сохранены; C-79 (заказ 1005) — платёж, для которого в системе нет заказа. Финансы обязательно должны это проверить.',
       full:'Всё: все записи из обоих источников. Основа отчёта сверки (reconciliation).',
       anti:'Только левые строки без пары — неоплаченные заказы. Ответ на вопрос «Кто нам должен?».'};
     function run(){
@@ -840,10 +840,10 @@ print("\nSumma farqi bor:", m.loc[(m["_merge"] == "both") & (m["summa_uzum"] != 
       w.querySelector('.a03-sql').textContent=SQL[cur];
       var on={inner:['zb'],left:['zl','zb'],right:['zb','zr'],full:['zl','zb','zr'],anti:['zl']}[cur];
       ['zl','zb','zr'].forEach(function(z){ w.querySelector('.'+z).setAttribute('fill-opacity', on.indexOf(z)>=0?'.85':'.08'); });
-      w.querySelector('.a03-note').innerHTML='Natija: <b>'+out.length+'</b> qator. '+NOTE[cur]+(dup&&cur!=='anti'?' <b>Внимание:</b> заказ 1003 теперь в двух строках — его сумма (440 000) считается дважды! Сначала сделайте GROUP BY платежей по заказу, потом JOIN.':'');
+      w.querySelector('.a03-note').innerHTML='Результат: <b>'+out.length+'</b> qator. '+NOTE[cur]+(dup&&cur!=='anti'?' <b>Внимание:</b> заказ 1003 теперь в двух строках — его сумма (440 000) считается дважды! Сначала сделайте GROUP BY платежей по заказу, потом JOIN.':'');
     }
     w.querySelectorAll('.a03-btns button[data-j]').forEach(function(b){ b.addEventListener('click',function(){ cur=b.dataset.j; run(); }); });
-    w.querySelector('.a03-dup').addEventListener('click',function(){ dup=!dup; this.textContent='Takroriy kalit: '+(dup?'yoqiq':'o‘chiq'); run(); });
+    w.querySelector('.a03-dup').addEventListener('click',function(){ dup=!dup; this.textContent='Повторный ключ: '+(dup?'yoqiq':'удалён'); run(); });
     run();
   })();
   </script>
@@ -877,9 +877,9 @@ ORDER BY buyurtma;
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
   [{"t":"UNION или UNION ALL","task":"<pre class=\"code\">SELECT 'Non', 4000\nUNION\nSELECT 'Non', 4000;</pre>","predict":{"q":"Сколько строк будет выведено?","o":["1","2","0","Ошибка"],"a":0},"result":"<b>1</b> qator","why":"UNION удаляет дубликаты. Если в двух магазинах продали одинаковый хлеб по одной цене, одна продажа «пропадёт».","more":"При сборе данных почти всегда нужен <code>UNION ALL</code>."},
-   {"t":"JOIN и повторяющийся ключ","task":"<p>buyurtma: 3 qator (id 1, 2, 3). tolov: 4 qator, buyurtma ustunida 1, 1, 2, 9.</p><pre class=\"code\">SELECT COUNT(*) FROM buyurtma b JOIN tolov t ON t.buyurtma = b.id;</pre>","predict":{"q":"Natija?","o":["2","3","4","6"],"a":1},"result":"<code>3</code>","why":"1-buyurtma ikki to‘lov bilan (2 qator), 2-buyurtma bitta bilan (1 qator); 3 va 9 juftsiz.","more":"С LEFT JOIN было бы 4 (заказ 3 добавляется с NULL)."},
-   {"t":"WHERE «ломает» LEFT JOIN","task":"<pre class=\"code\">SELECT b.id FROM buyurtma b\nLEFT JOIN tolov t ON t.buyurtma = b.id\nWHERE t.karta = 'Humo';</pre>","predict":{"q":"Останутся ли неоплаченные заказы в результате?","o":["Да, с NULL","Нет — WHERE их убирает","Faqat birinchisi","Ошибка"],"a":1},"result":"To‘lanmaganlar <b>yo‘qoladi</b>","why":"Ularda <code>t.karta</code> NULL, <code>NULL = 'Humo'</code> esa rost emas. LEFT JOIN amalda INNER JOIN ga aylandi.","more":"Shartni <code>ON t.buyurtma = b.id AND t.karta = 'Humo'</code> ga ko‘chiring."},
-   {"t":"Kalit turi","task":"<pre class=\"code\">import pandas as pd\na = pd.DataFrame({\"id\": [1, 2]})\nb = pd.DataFrame({\"id\": [\"1\", \"2\"], \"x\": [10, 20]})\na.merge(b, on=\"id\")</pre>","predict":{"q":"Nima bo‘ladi?","o":["2 qator","0 qator","ValueError: нельзя объединить столбцы int и object","1 qator"],"a":2},"result":"<b>ValueError</b>: You are trying to merge on int64 and object columns…","why":"pandas не позволяет объединять ключи разных типов (а SQLite может молча найти 0 совпадений).","more":"<code>b[\"id\"] = b[\"id\"].astype(int)</code> — kalit turlarini oldindan moslang."}]
+   {"t":"JOIN и повторяющийся ключ","task":"<p>buyurtma: 3 qator (id 1, 2, 3). tolov: 4 qator, buyurtma ustunida 1, 1, 2, 9.</p><pre class=\"code\">SELECT COUNT(*) FROM buyurtma b JOIN tolov t ON t.buyurtma = b.id;</pre>","predict":{"q":"Natija?","o":["2","3","4","6"],"a":1},"result":"<code>3</code>","why":"Заказ 1 с двумя платежами (2 строки), заказ 2 с одним (1 строка); 3 и 9 без пары.","more":"С LEFT JOIN было бы 4 (заказ 3 добавляется с NULL)."},
+   {"t":"WHERE «ломает» LEFT JOIN","task":"<pre class=\"code\">SELECT b.id FROM buyurtma b\nLEFT JOIN tolov t ON t.buyurtma = b.id\nWHERE t.karta = 'Humo';</pre>","predict":{"q":"Останутся ли неоплаченные заказы в результате?","o":["Да, с NULL","Нет — WHERE их убирает","Только первый","Ошибка"],"a":1},"result":"Неоплаченные <b>пропадут</b>","why":"У них <code>t.karta</code> равно NULL, а <code>NULL = 'Humo'</code> не является истиной. LEFT JOIN фактически превратился в INNER JOIN.","more":"Перенесите условие в <code>ON t.buyurtma = b.id AND t.karta = 'Humo'</code>."},
+   {"t":"Тип ключа","task":"<pre class=\"code\">import pandas as pd\na = pd.DataFrame({\"id\": [1, 2]})\nb = pd.DataFrame({\"id\": [\"1\", \"2\"], \"x\": [10, 20]})\na.merge(b, on=\"id\")</pre>","predict":{"q":"Что произойдёт?","o":["2 qator","0 qator","ValueError: нельзя объединить столбцы int и object","1 qator"],"a":2},"result":"<b>ValueError</b>: You are trying to merge on int64 and object columns…","why":"pandas не позволяет объединять ключи разных типов (а SQLite может молча найти 0 совпадений).","more":"<code>b[\"id\"] = b[\"id\"].astype(int)</code> — заранее согласуйте типы ключей."}]
   </script></div>
 </section>
 
@@ -1175,8 +1175,8 @@ print("Yaroqsiz:", yaroqsiz)
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
   [{"q":"Какой оператор правильный, чтобы собрать три таблицы филиалов в одну?","o":["UNION ALL","UNION","INNER JOIN","CROSS JOIN"],"a":0,"e":"Последовательно добавлять строки и сохранять дубликаты — UNION ALL."},
    {"q":"Какой запрос найдёт заказы, платёж по которым не пришёл?","o":["LEFT JOIN … WHERE t.buyurtma IS NULL","INNER JOIN … WHERE t.summa = 0","RIGHT JOIN … WHERE b.id IS NULL","UNION … EXCEPT"],"a":0,"e":"Anti-join: слева есть, справа пары нет."},
-   {"q":"Если выполнить INNER JOIN заказов (100 строк) и платежей (120 строк; один заказ может оплачиваться частями), сколько строк может получиться в результате?","o":["Может быть и больше 100","Har doim 100","Har doim 120","Всегда меньше 100"],"a":0,"e":"Каждая подходящая пара — отдельная строка: частичные платежи увеличивают результат."},
-   {"q":"pd.merge(..., indicator=True) qo‘shadigan _merge ustunining qiymatlari qaysilar?","o":["both, left_only, right_only","True, False","0, 1, 2","inner, outer"],"a":0,"e":"Показывает, в каком источнике есть каждая строка, — удобно для сверки."},
+   {"q":"Если выполнить INNER JOIN заказов (100 строк) и платежей (120 строк; один заказ может оплачиваться частями), сколько строк может получиться в результате?","o":["Может быть и больше 100","Всегда 100","Всегда 120","Всегда меньше 100"],"a":0,"e":"Каждая подходящая пара — отдельная строка: частичные платежи увеличивают результат."},
+   {"q":"Какие значения принимает столбец _merge, добавляемый pd.merge(..., indicator=True)?","o":["both, left_only, right_only","True, False","0, 1, 2","inner, outer"],"a":0,"e":"Показывает, в каком источнике есть каждая строка, — удобно для сверки."},
    {"q":"Зачем в staging-таблицу добавляют столбец источника (lineage)?","o":["Чтобы проследить, из какой системы пришла ошибка","Чтобы ускорить запрос","Чтобы удалить дубликаты","Чтобы сделать ключ уникальным"],"a":0,"e":"Lineage — основа качества данных и аудита."}]
   </script></div>
 </section>
@@ -1203,9 +1203,9 @@ print("Yaroqsiz:", yaroqsiz)
    "Korzinka: экспорт касс 3 филиалов (разные разделители) + каталог товаров (JSON) — продажи по категориям.",
    "Ташкентское метро: логи турникетов (2 формата) + справочник станций — почасовой поток.",
    "Payme: транзакции (JSON) + список мерчантов (CSV) — оборот по мерчантам, неизвестные мерчанты.",
-   "hh.uz: vakansiyalar (JSON API) + kompaniyalar reestri (CSV) — tarmoqlar bo‘yicha vakansiyalar, reestrda yo‘q kompaniyalar.",
+   "hh.uz: вакансии (JSON API) + реестр компаний (CSV) — вакансии по отраслям, компании, отсутствующие в реестре.",
    "Университет: список деканата (CSV) + оценки LMS (JSON) + посещаемость (лог) — карточка студента.",
-   "my.gov.uz: arizalar (JSON) + vazirliklar javoblari (CSV) — javobsiz qolgan arizalar.",
+   "my.gov.uz: заявления (JSON) + ответы министерств (CSV) — заявления, оставшиеся без ответа.",
    "Yandex Go: поездки (JSON) + водители (CSV) + платежи (CSV) — неоплаченные поездки.",
    "Makro: складские остатки (CSV) + накладные поставщиков (JSON) — расхождения по приходу и остаткам.",
    "Поликлиника: приёмы (CSV) + результаты лабораторных исследований (JSON) — приёмы без результатов.",
@@ -1553,7 +1553,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);
