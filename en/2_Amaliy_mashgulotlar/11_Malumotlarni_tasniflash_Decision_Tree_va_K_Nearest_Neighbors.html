@@ -649,11 +649,11 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"Tasniflash (classification)","d":"Assigning an object to one of the classes known in advance: “approve/reject”, “fraud/normal”. A type of supervised learning."},
-   {"t":"Entropiya","d":"A measure of how mixed the classes are: H = −Σ pᵢ·log₂pᵢ. It is 0 in a pure node and 1 if two classes are equal."},
-   {"t":"Gini indeksi","d":"G = 1 − Σ pᵢ². The probability that two randomly chosen objects belong to different classes. Used by the CART algorithm."},
+   {"t":"Classification","d":"Assigning an object to one of the classes known in advance: “approve/reject”, “fraud/normal”. A type of supervised learning."},
+   {"t":"Entropy","d":"A measure of how mixed the classes are: H = −Σ pᵢ·log₂pᵢ. It is 0 in a pure node and 1 if two classes are equal."},
+   {"t":"Gini index","d":"G = 1 − Σ pᵢ². The probability that two randomly chosen objects belong to different classes. Used by the CART algorithm."},
    {"t":"Information Gain","d":"IG(A) = H(S) − Σ (|Sᵥ|/|S|)·H(Sᵥ): how much the entropy decreases after splitting on attribute A. ID3 chooses the largest IG."},
-   {"t":"Barg (leaf)","d":"The final node of a tree — it holds the predicted class (usually the majority class)."},
+   {"t":"Leaf","d":"The final node of a tree — it holds the predicted class (usually the majority class)."},
    {"t":"Pruning","d":"Limiting a tree by depth, minimum samples per leaf or a complexity penalty (ccp_alpha) — against overfitting."},
    {"t":"K-NN","d":"Finds the k training examples closest to a new object and assigns a class by their majority vote. A “lazy” learner."},
    {"t":"Weighted vote","d":"In K-NN a closer neighbor gets more weight: usually wᵢ = 1/dᵢ. In sklearn, weights='distance'."}
@@ -665,7 +665,7 @@ code{color:var(--accent)}
   <h2>Theory notes</h2>
   <p>Our main data is 14 applications to Uzum Nasiya (synthetic, for study purposes). Attributes: <b>daromad</b> (income: low / medium / high), <b>yosh</b> (age group: young / middle / senior), <b>ish</b> (work experience: yes / no), and <b>qarz</b> (another active debt: yes / no). The class is <b>tasdiq</b> (approval: yes / no). So that Uzbek letters cause no problems in code, <code>yoq</code> is written instead of “yo‘q” and <code>orta</code> instead of “o‘rta”.</p>
   <div class="table-wrap"><div class="cap">Table 11.1. Uzum Nasiya applications (training set)</div>
-  <table><thead><tr><th>№</th><th>daromad</th><th>yosh</th><th>ish</th><th>qarz</th><th>tasdiq</th><th>№</th><th>daromad</th><th>yosh</th><th>ish</th><th>qarz</th><th>tasdiq</th></tr></thead><tbody>
+  <table><thead><tr><th>№</th><th>income</th><th>yosh</th><th>ish</th><th>debt</th><th>confirmation</th><th>№</th><th>income</th><th>yosh</th><th>ish</th><th>debt</th><th>confirmation</th></tr></thead><tbody>
     <tr><td>1</td><td>low</td><td>yosh</td><td>no</td><td>no</td><td>no</td><td>8</td><td>low</td><td>medium</td><td>no</td><td>no</td><td>no</td></tr>
     <tr><td>2</td><td>low</td><td>yosh</td><td>no</td><td>bor</td><td>no</td><td>9</td><td>low</td><td>large</td><td>bor</td><td>no</td><td>ha</td></tr>
     <tr><td>3</td><td>high</td><td>yosh</td><td>no</td><td>no</td><td>ha</td><td>10</td><td>medium</td><td>medium</td><td>bor</td><td>no</td><td>ha</td></tr>
@@ -680,7 +680,7 @@ code{color:var(--accent)}
   </div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
   [{"s":"In a node with only one class, the entropy equals 0.","a":true,"e":"For p = 1, −1·log₂1 = 0. This is a pure leaf."},
-   {"s":"In a two-class problem the Gini index can reach 1.","a":false,"e":"Ikki sinfda maksimal Gini = 1 − 0.5² − 0.5² = 0.5."},
+   {"s":"In a two-class problem the Gini index can reach 1.","a":false,"e":"With two classes the maximum Gini = 1 − 0.5² − 0.5² = 0.5."},
    {"s":"K-NN computes almost nothing at the training stage.","a":true,"e":"It only stores the training set; the computation happens at prediction time."},
    {"s":"A decision tree requires the attributes to be normalized.","a":false,"e":"A tree splits each attribute with its own thresholds — scale has no effect. For K-NN, however, normalization is mandatory."}]
   </script></div>
@@ -817,7 +817,7 @@ print(dict(zip(X.columns, m.feature_importances_.round(2))))
       #a11-knn .a11-res{margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--surface-2);font-family:var(--f-mono)}
     </style>
     <h4 style="margin-top:0">:ik-xarita: K-nearest neighbours</h4>
-    <div class="a11-top"><span>where k =</span><span class="a11-kv">5</span><input type="range" min="1" max="25" step="1" value="5" aria-label="k">
+    <div class="a11-top"><span>k =</span><span class="a11-kv">5</span><input type="range" min="1" max="25" step="1" value="5" aria-label="k">
       <label><input type="checkbox" class="a11-w"> weighted vote (1/d)</label>
       <label><input type="checkbox" class="a11-reg"> decision regions</label>
       <button class="btn sm a11-new" type="button">New data</button></div>
@@ -844,10 +844,10 @@ print(dict(zip(X.columns, m.feature_importances_.round(2))))
       if(q){ var r2=cls(q[0],q[1],k,cw.checked); cx.strokeStyle='rgba(79,209,197,.7)'; cx.lineWidth=1.5;
         r2.nb.forEach(function(t){ var p=P[t[2]]; cx.beginPath(); cx.moveTo(q[0]*W,(1-q[1])*H); cx.lineTo(p[0]*W,(1-p[1])*H); cx.stroke(); });
         var rad=r2.nb[r2.nb.length-1][0]; cx.setLineDash([5,4]); cx.beginPath(); cx.ellipse(q[0]*W,(1-q[1])*H,rad*W,rad*H,0,0,7); cx.stroke(); cx.setLineDash([]);
-        w.querySelector('.a11-res').textContent='Neighbor votes: plain = '+r2.v[0].toFixed(cw.checked?2:0)+', firibgar = '+r2.v[1].toFixed(cw.checked?2:0)+' → bashorat: '+(r2.c?'FIRIBGARLIK GUMONI':'ordinary transaction')+(k%2===0&&!cw.checked&&r2.v[0]===r2.v[1]?' (a tie! this can happen with an even k)':''); }
+        w.querySelector('.a11-res').textContent='Neighbor votes: plain = '+r2.v[0].toFixed(cw.checked?2:0)+', firibgar = '+r2.v[1].toFixed(cw.checked?2:0)+' → prediction: '+(r2.c?'FIRIBGARLIK GUMONI':'ordinary transaction')+(k%2===0&&!cw.checked&&r2.v[0]===r2.v[1]?' (a tie! this can happen with an even k)':''); }
       P.forEach(function(p){ cx.fillStyle=p[2]?'#FB7185':'#F5B83D'; cx.beginPath(); cx.arc(p[0]*W,(1-p[1])*H,4.5,0,7); cx.fill(); });
       if(q){ cx.fillStyle='#4FD1C5'; cx.beginPath(); cx.moveTo(q[0]*W,(1-q[1])*H-9); cx.lineTo(q[0]*W+8,(1-q[1])*H+6); cx.lineTo(q[0]*W-8,(1-q[1])*H+6); cx.fill(); }
-      cx.fillStyle='#8C836F'; cx.font='12px JetBrains Mono, monospace'; cx.fillText('summa →',W-80,H-8); cx.fillText('↑ tungi vaqt',6,14);
+      cx.fillStyle='#8C836F'; cx.font='12px JetBrains Mono, monospace'; cx.fillText('summa →',W-80,H-8); cx.fillText('↑ night time',6,14);
     }
     cv.addEventListener('click',function(e){ var b=cv.getBoundingClientRect(); q=[(e.clientX-b.left)/b.width, 1-(e.clientY-b.top)/b.height]; draw(); });
     sl.addEventListener('input',draw); cw.addEventListener('change',draw); cr.addEventListener('change',draw);
@@ -884,9 +884,9 @@ for k in (1, 3, 5, 7):
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
   [{"t":"Pure node","task":"<p>A node has 6 applications, all “yes”. Entropy and Gini?</p>","predict":{"q":"The values?","o":["H = 0, Gini = 0","H = 1, Gini = 0.5","H = 0.5, Gini = 0","H = 0, Gini = 1"],"a":0},"result":"<b>H = 0, Gini = 0</b>","why":"One class: p = 1. −1·log₂1 = 0 and 1 − 1² = 0.","more":"Such a node is a leaf; there is no need to split it further."},
-   {"t":"The danger of an ID column","task":"<p>A column “ariza_raqami” (different in every row) was added to the table.</p>","predict":{"q":"Which attribute will ID3 put at the root?","o":["ariza_raqami — IG is maximal","daromad","ish","Neither one"],"a":0},"result":"<b>ariza_raqami</b>: IG = 0.940 (maksimal)","why":"Each value is a pure group of one row — the remaining entropy is 0. But such a tree is completely useless for new applications.","more":"That is why C4.5 uses the gain ratio, and in practice ID columns are removed from the features."},
+   {"t":"The danger of an ID column","task":"<p>A column “ariza_raqami” (different in every row) was added to the table.</p>","predict":{"q":"Which attribute will ID3 put at the root?","o":["ariza_raqami — IG is maximal","income","ish","Neither one"],"a":0},"result":"<b>ariza_raqami</b>: IG = 0.940 (maximum)","why":"Each value is a pure group of one row — the remaining entropy is 0. But such a tree is completely useless for new applications.","more":"That is why C4.5 uses the gain ratio, and in practice ID columns are removed from the features."},
    {"t":"k = n","task":"<p>The training set has 14 examples (9 yes, 5 no). K-NN with k = 14 (unweighted vote).</p>","predict":{"q":"What is the result for any new application?","o":["Always “yes”","Always “no”","It depends on the neighbor","Error"],"a":0},"result":"Always <b>“yes”</b>","why":"All examples vote: 9 &gt; 5. The model turns into a “dumb” classifier that predicts the majority class.","more":"This is over-smoothing (underfitting)."},
-   {"t":"Scale and K-NN","task":"<p>Features: age (18–60) and monthly income (2 000 000 – 30 000 000 soum). Euclidean without normalization.</p>","predict":{"q":"What in practice determines the neighbors?","o":["Income only","Age only","Ikkalasi teng","Hech biri"],"a":0},"result":"Almost only <b>income</b>","why":"A 40-year difference in age is barely noticeable next to a difference of millions of soum in income.","more":"StandardScaler or MinMaxScaler is a mandatory step before K-NN."}]
+   {"t":"Scale and K-NN","task":"<p>Features: age (18–60) and monthly income (2 000 000 – 30 000 000 soum). Euclidean without normalization.</p>","predict":{"q":"What in practice determines the neighbors?","o":["Income only","Age only","Both are equal","None of them"],"a":0},"result":"Almost only <b>income</b>","why":"A 40-year difference in age is barely noticeable next to a difference of millions of soum in income.","more":"StandardScaler or MinMaxScaler is a mandatory step before K-NN."}]
   </script></div>
 </section>
 
@@ -899,7 +899,7 @@ for k in (1, 3, 5, 7):
 from math import log2
 sonlar = list(map(int, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"9 5","out":"0.94"},{"in":"7 7","out":"1.0"},{"in":"10 0","out":"0.0","nom":"toza tugun (0·log0)"},{"in":"3 3 3","out":"1.585","nom":"3 sinf"},{"in":"1 3","out":"0.811"}]</script>
+  <script type="application/json" class="testlar">[{"in":"9 5","out":"0.94"},{"in":"7 7","out":"1.0"},{"in":"10 0","out":"0.0","nom":"pure node (0·log0)"},{"in":"3 3 3","out":"1.585","nom":"3 classes"},{"in":"1 3","out":"0.811"}]</script>
   <script type="text/plain" class="yechim">
 from math import log2
 sonlar = list(map(int, input().split()))
@@ -916,7 +916,7 @@ print(round(h, 3))
   <script type="text/plain" class="kod">
 sonlar = list(map(int, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"9 5","out":"0.459"},{"in":"5 5","out":"0.5"},{"in":"8 0","out":"0.0"},{"in":"2 2 2 2","out":"0.75","nom":"4 sinf"}]</script>
+  <script type="application/json" class="testlar">[{"in":"9 5","out":"0.459"},{"in":"5 5","out":"0.5"},{"in":"8 0","out":"0.0"},{"in":"2 2 2 2","out":"0.75","nom":"4 classes"}]</script>
   <script type="text/plain" class="yechim">
 sonlar = list(map(int, input().split()))
 n = sum(sonlar)
@@ -968,7 +968,7 @@ R = [("past","yosh","yoq","yoq","yoq"), ("past","yosh","yoq","bor","yoq"), ("yuq
      ("yuqori","yosh","bor","yoq","ha"), ("orta","orta","yoq","bor","yoq")]
 idx = list(map(int, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in": "1 2 3 4 5 6 7 8 9 10 11 12 13 14", "out": "daromad: 0.343", "nom": "ildiz"}, {"in": "1 2 8 9 11", "out": "ish: 0.0", "nom": "daromad = past"}, {"in": "4 5 6 10 14", "out": "qarz: 0.0", "nom": "daromad = o‘rta"}, {"in": "5 6 7 9 10 11 13", "out": "daromad: 0.19", "nom": "ish = bor"}]</script>
+  <script type="application/json" class="testlar">[{"in": "1 2 3 4 5 6 7 8 9 10 11 12 13 14", "out": "daromad: 0.343", "nom": "root"}, {"in": "1 2 8 9 11", "out": "ish: 0.0", "nom": "daromad = past"}, {"in": "4 5 6 10 14", "out": "qarz: 0.0", "nom": "daromad = o‘rta"}, {"in": "5 6 7 9 10 11 13", "out": "daromad: 0.19", "nom": "ish = bor"}]</script>
   <script type="text/plain" class="yechim">
 A = ["daromad", "yosh", "ish", "qarz"]
 R = [("past","yosh","yoq","yoq","yoq"), ("past","yosh","yoq","bor","yoq"), ("yuqori","yosh","yoq","yoq","ha"),
@@ -997,7 +997,7 @@ print(f"{best[0]}: {round(best[1], 3)}")
 x = list(map(int, input().split()))
 y = list(map(int, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in": "22 25 31 35 40 45 52\n0 0 1 1 1 0 0", "out": "Chegara: 28.0\nGini: 0.343"}, {"in": "18 20 23 27 30 33\n0 0 0 1 1 1", "out": "Chegara: 25.0\nGini: 0.0", "nom": "toza ajraladi"}, {"in": "30 20 40 10\n1 0 1 0", "out": "Chegara: 25.0\nGini: 0.0", "nom": "saralanmagan kirish"}, {"in": "5 5 6 6 7\n0 1 0 1 1", "out": "Chegara: 6.5\nGini: 0.4", "nom": "takroriy qiymatlar"}]</script>
+  <script type="application/json" class="testlar">[{"in": "22 25 31 35 40 45 52\n0 0 1 1 1 0 0", "out": "Chegara: 28.0\nGini: 0.343"}, {"in": "18 20 23 27 30 33\n0 0 0 1 1 1", "out": "Chegara: 25.0\nGini: 0.0", "nom": "splits cleanly"}, {"in": "30 20 40 10\n1 0 1 0", "out": "Chegara: 25.0\nGini: 0.0", "nom": "unsorted input"}, {"in": "5 5 6 6 7\n0 1 0 1 1", "out": "Chegara: 6.5\nGini: 0.4", "nom": "duplicate values"}]</script>
   <script type="text/plain" class="yechim">
 x = list(map(int, input().split()))
 y = list(map(int, input().split()))
@@ -1026,7 +1026,7 @@ P = [(1,1,"A"), (2,1,"A"), (1,2,"A"), (2,3,"A"), (6,5,"B"), (7,7,"B"),
 qx, qy, k = map(float, input().split())
 k = int(k)
   </script>
-  <script type="application/json" class="testlar">[{"in": "3 3 3", "out": "Sinf: A (A=3, B=0)"}, {"in": "5 5 3", "out": "Sinf: B (A=0, B=3)"}, {"in": "4.5 4 1", "out": "Sinf: A (A=1, B=0)", "nom": "k = 1, teng masofa"}, {"in": "5 4.5 4", "out": "Sinf: B (A=1, B=3)", "nom": "juft k"}, {"in": "9 9 10", "out": "Sinf: B (A=5, B=5)", "nom": "k = n"}]</script>
+  <script type="application/json" class="testlar">[{"in": "3 3 3", "out": "Sinf: A (A=3, B=0)"}, {"in": "5 5 3", "out": "Sinf: B (A=0, B=3)"}, {"in": "4.5 4 1", "out": "Sinf: A (A=1, B=0)", "nom": "k = 1, equal distance"}, {"in": "5 4.5 4", "out": "Sinf: B (A=1, B=3)", "nom": "even k"}, {"in": "9 9 10", "out": "Sinf: B (A=5, B=5)", "nom": "k = n"}]</script>
   <script type="text/plain" class="yechim">
 P = [(1,1,"A"), (2,1,"A"), (1,2,"A"), (2,3,"A"), (6,5,"B"), (7,7,"B"),
      (6,6,"B"), (8,6,"B"), (4,4,"A"), (5,4,"B")]
@@ -1112,7 +1112,7 @@ N = HA + YOQ
 qol = sum(H(a, b) for a, b in gur)
 print(round(H(HA, YOQ) - qol, 3))
   </script>
-  <script type="application/json" class="testlar">[{"in":"2,3 4,0 3,2","out":"0.247","nom":"daromad"},{"in":"3,4 6,1","out":"0.152","nom":"ish"},{"in":"5,0 0,5","out":"1.0","nom":"ideal bo‘linish"},{"in":"2,2 2,2","out":"0.0","nom":"foydasiz bo‘linish"}]</script>
+  <script type="application/json" class="testlar">[{"in":"2,3 4,0 3,2","out":"0.247","nom":"income"},{"in":"3,4 6,1","out":"0.152","nom":"ish"},{"in":"5,0 0,5","out":"1.0","nom":"perfect split"},{"in":"2,2 2,2","out":"0.0","nom":"useless split"}]</script>
   <script type="text/plain" class="yechim">
 from math import log2
 def H(ha, yoq):
@@ -1457,7 +1457,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

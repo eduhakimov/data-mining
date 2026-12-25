@@ -651,10 +651,10 @@ code{color:var(--accent)}
   [
    {"t":"Duplicate record","d":"Several rows representing one object. An exact duplicate: all columns are identical; a hidden duplicate: due to a format difference (“+998 90 123 45 67” and “901234567”)."},
    {"t":"Missing value","d":"NULL / NaN. Types: MCAR (completely random), MAR (depends on other columns), MNAR (depends on the value itself — for example, high earners do not report their income)."},
-   {"t":"Imputatsiya","d":"Filling a missing value with an estimated value: the mean, median, mode, a group-wise value, regression or k-NN."},
+   {"t":"Imputation","d":"Filling a missing value with an estimated value: the mean, median, mode, a group-wise value, regression or k-NN."},
    {"t":"IQR and Tukey fences","d":"IQR = Q3 − Q1. Lower fence Q1 − 1.5·IQR, upper fence Q3 + 1.5·IQR. Values outside them are probable anomalies."},
    {"t":"Winsorization (clipping)","d":"Instead of deleting values that fall outside a threshold, setting them equal to the threshold itself. The row is kept, its influence is limited."},
-   {"t":"Min-max normalizatsiya","d":"x' = (x − min) / (max − min) → the range [0, 1]. Sensitive to anomalies: one large value “squeezes” the rest close to 0."},
+   {"t":"Min-max normalization","d":"x' = (x − min) / (max − min) → the range [0, 1]. Sensitive to anomalies: one large value “squeezes” the rest close to 0."},
    {"t":"z-score standardization","d":"x' = (x − x̄) / s → mean 0, std 1. Necessary for distance-based algorithms (k-NN, K-means, SVM)."},
    {"t":"One-hot encoding","d":"Turning a nominal column into a separate 0/1 column for each value: city → city_Andijon, city_Toshkent… Where there is no order, it does not create an artificial one."}
   ]
@@ -845,7 +845,7 @@ print("\nOne-hot:\n", pd.get_dummies(toza["shahar"], prefix="sh", dtype=int).hea
       cx.strokeStyle='#4FD1C5'; cx.lineWidth=2; [lo,hi].forEach(function(v){ if(v>30){ cx.beginPath(); cx.moveTo(X(v),18); cx.lineTo(X(v),H-28); cx.stroke(); } });
       d.forEach(function(v,i){ var y=45+((i*37)%90); cx.beginPath(); cx.arc(X(v),y,5,0,7); cx.fillStyle=flag[i]?'#FB7185':'#F5B83D'; cx.fill(); });
       cx.fillStyle='#C8BEA8'; cx.fillText('logarithmic axis, thousand soums', L, 13);
-      w.querySelector('.a04-st').innerHTML='<div>n<b>'+d.length+'</b></div><div>bounds<b>'+fmt(Math.max(lo,0))+' … '+fmt(hi)+'</b></div><div>anomalies<b>'+nf+'</b></div><div>mean (after)<b>'+fmt(A.mu)+'</b></div><div>mediana<b>'+fmt(A.med)+'</b></div><div>std (after)<b>'+fmt(A.sd)+'</b></div>';
+      w.querySelector('.a04-st').innerHTML='<div>n<b>'+d.length+'</b></div><div>bounds<b>'+fmt(Math.max(lo,0))+' … '+fmt(hi)+'</b></div><div>anomalies<b>'+nf+'</b></div><div>mean (after)<b>'+fmt(A.mu)+'</b></div><div>median<b>'+fmt(A.med)+'</b></div><div>std (after)<b>'+fmt(A.sd)+'</b></div>';
       var msg='';
       if(w.querySelector('.a04-big').checked && m==='z') msg='The erroneous row inflated the mean and std so much that the z-threshold also widened a lot: the “masking” effect — a large anomaly hides the others. IQR relies on quartiles and is resistant to this.';
       else if(m==='iqr') msg='IQR fences are based on quartiles — the anomalies themselves hardly shift the boundary. In skewed distributions (payment amounts) k = 1.5 may give many “false” alerts — k = 3 picks out “extreme” anomalies.';
@@ -860,7 +860,7 @@ print("\nOne-hot:\n", pd.get_dummies(toza["shahar"], prefix="sh", dtype=int).hea
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"Comparing with NULL","task":"<pre class=\"code\">SELECT COUNT(*) FROM talaba WHERE ball = NULL;</pre><p>The table has 2 students with a NULL score.</p>","predict":{"q":"Natija?","o":["2","0","Error","The number of all rows"],"a":1},"result":"<code>0</code>","why":"Any comparison with NULL gives NULL (unknown), not true.","more":"Correct: <code>WHERE ball IS NULL</code>. In pandas: <code>df[\"ball\"].isna()</code>."},
+  [{"t":"Comparing with NULL","task":"<pre class=\"code\">SELECT COUNT(*) FROM talaba WHERE ball = NULL;</pre><p>The table has 2 students with a NULL score.</p>","predict":{"q":"Result?","o":["2","0","Error","The number of all rows"],"a":1},"result":"<code>0</code>","why":"Any comparison with NULL gives NULL (unknown), not true.","more":"Correct: <code>WHERE ball IS NULL</code>. In pandas: <code>df[\"ball\"].isna()</code>."},
    {"t":"Filling with the median","task":"<pre class=\"code\">import pandas as pd\ns = pd.Series([10, None, 30, 1000])\nprint(s.fillna(s.median()).tolist())</pre>","predict":{"q":"What goes into the empty spot?","o":["30.0","346.67","10.0","0"],"a":0,"e":""},"result":"<code>[10.0, 30.0, 30.0, 1000.0]</code>","why":"The median of [10, 30, 1000] → 30. The mean would be 346.67 — because of the 1000.","more":"Filling with the median is safer in skewed columns."},
    {"t":"Min-max and an anomaly","task":"<pre class=\"code\">x = [10, 20, 30, 40, 1000]\n# what value does 40 get after min-max?</pre>","predict":{"q":"Answer?","o":["≈ 0.03","0.8","1.0","0.04"],"a":0},"result":"<code>(40 − 10) / (1000 − 10) ≈ 0.0303</code>","why":"One large value stretched the range and “squeezed” all the other values toward 0.","more":"First deal with the anomaly or use robust scaling (with the median and IQR: <code>RobustScaler</code>)."},
    {"t":"drop_duplicates","task":"<pre class=\"code\">import pandas as pd\ndf = pd.DataFrame({\"fio\": [\"Aziz\", \"aziz \", \"Aziz\"]})\nprint(len(df.drop_duplicates()))</pre>","predict":{"q":"How many rows remain?","o":["1","2","3","0"],"a":1},"result":"<code>2</code>","why":"\"aziz \" is a different string (lowercase and a space). Only exactly identical rows are removed.","more":"Normalize first: <code>df[\"fio\"].str.strip().str.lower()</code>, then remove duplicates."}]
@@ -970,7 +970,7 @@ ORDER BY t.id;
   <script type="text/plain" class="kod">
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"5\n+998 90 123-45-67\n901234567\n(93) 555 12 12\n12345\n998977000001","out":"+998901234567\n+998901234567\n+998935551212\nYaroqsiz\n+998977000001\nNoyob: 3"},{"in":"3\n+7 916 123 45 67\n8 90 123 45 67\n+998-91-444-22-11","out":"Yaroqsiz\nYaroqsiz\n+998914442211\nNoyob: 1","nom":"xorijiy va noto‘g‘ri"},{"in":"2\n99 888 77 66\n+998 (99) 888-77-66","out":"+998998887766\n+998998887766\nNoyob: 1"}]</script>
+  <script type="application/json" class="testlar">[{"in":"5\n+998 90 123-45-67\n901234567\n(93) 555 12 12\n12345\n998977000001","out":"+998901234567\n+998901234567\n+998935551212\nYaroqsiz\n+998977000001\nNoyob: 3"},{"in":"3\n+7 916 123 45 67\n8 90 123 45 67\n+998-91-444-22-11","out":"Yaroqsiz\nYaroqsiz\n+998914442211\nNoyob: 1","nom":"foreign and invalid"},{"in":"2\n99 888 77 66\n+998 (99) 888-77-66","out":"+998998887766\n+998998887766\nNoyob: 1"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 noyob = set()
@@ -1015,7 +1015,7 @@ print("Anomaliyalar:", " ".join(f"{v:g}" for v in an) if an else "yo‘q")
   <script type="text/plain" class="kod">
 x = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"4 8 6 2","out":"minmax: 0.33 1.00 0.67 0.00\nz: -0.39 1.16 0.39 -1.16"},{"in":"10 20 30 40 1000","out":"minmax: 0.00 0.01 0.02 0.03 1.00\nz: -0.48 -0.46 -0.44 -0.41 1.79","nom":"anomaliya min-max’ni siqadi"},{"in":"0 100","out":"minmax: 0.00 1.00\nz: -0.71 0.71"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4 8 6 2","out":"minmax: 0.33 1.00 0.67 0.00\nz: -0.39 1.16 0.39 -1.16"},{"in":"10 20 30 40 1000","out":"minmax: 0.00 0.01 0.02 0.03 1.00\nz: -0.48 -0.46 -0.44 -0.41 1.79","nom":"an anomaly squeezes min-max"},{"in":"0 100","out":"minmax: 0.00 1.00\nz: -0.71 0.71"}]</script>
   <script type="text/plain" class="yechim">
 x = list(map(float, input().split()))
 mn, mx = min(x), max(x)
@@ -1032,7 +1032,7 @@ n = int(input())
 yozuvlar = [input().split(",") for _ in range(n)]
 DARAJA = {"bakalavr": 0, "magistr": 1, "doktorant": 2}
   </script>
-  <script type="application/json" class="testlar">[{"in":"4\nToshkent,magistr\nAndijon,bakalavr\nToshkent,doktorant\nNamangan,magistr","out":"sh_Andijon,sh_Namangan,sh_Toshkent,daraja_kod\n0,0,1,1\n1,0,0,0\n0,0,1,2\n0,1,0,1"},{"in":"2\nXiva,bakalavr\nXiva,bakalavr","out":"sh_Xiva,daraja_kod\n1,0\n1,0","nom":"bitta shahar"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4\nToshkent,magistr\nAndijon,bakalavr\nToshkent,doktorant\nNamangan,magistr","out":"sh_Andijon,sh_Namangan,sh_Toshkent,daraja_kod\n0,0,1,1\n1,0,0,0\n0,0,1,2\n0,1,0,1"},{"in":"2\nXiva,bakalavr\nXiva,bakalavr","out":"sh_Xiva,daraja_kod\n1,0\n1,0","nom":"a single city"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 yozuvlar = [input().split(",") for _ in range(n)]
@@ -1062,7 +1062,7 @@ n = len(toza)
 med = toza[n // 2]
 print(" ".join(f"{med:g}" if v == "NA" else v for v in x))
   </script>
-  <script type="application/json" class="testlar">[{"in":"10 NA 30 1000","out":"10 30 30 1000"},{"in":"NA 4 1 NA 3 2","out":"2.5 4 1 2.5 3 2","nom":"juft sonli — o‘rtadagi ikkitasi"},{"in":"7.5 NA","out":"7.5 7.5"}]</script>
+  <script type="application/json" class="testlar">[{"in":"10 NA 30 1000","out":"10 30 30 1000"},{"in":"NA 4 1 NA 3 2","out":"2.5 4 1 2.5 3 2","nom":"even count — the two middle values"},{"in":"7.5 NA","out":"7.5 7.5"}]</script>
   <script type="text/plain" class="yechim">
 x = input().split()
 toza = sorted(float(v) for v in x if v != "NA")
@@ -1093,7 +1093,7 @@ for _ in range(n):
     i, fio, fak, ball = input().split(";")
     # davom ettiring
     </script>
-    <script type="application/json" class="testlar">[{"in":"6\n1;  aliyev   aziz ;ki;78\n2;karimova malika;iqtisod;\n3;TURSUNOV SARDOR;Ki ;250\n1;Aliyev Aziz;KI;81\n4;olimova nodira;iqtisod;91\n5;rahimov jasur;KI;64","out":"1;Aliyev Aziz;KI;81\n2;Karimova Malika;IQTISOD;91*\n3;Tursunov Sardor;KI;72.5*\n4;Olimova Nodira;IQTISOD;91\n5;Rahimov Jasur;KI;64\nTakrorlar: 1, xato ball: 1, to‘ldirildi: 2","nom":"namuna"},{"in":"3\n7;a b;fil;\n8;c d;fil;-5\n9;e f;tarix;60","out":"7;A B;FIL;0*\n8;C D;FIL;0*\n9;E F;TARIX;60\nTakrorlar: 0, xato ball: 1, to‘ldirildi: 2","nom":"fakultetda ball yo‘q"},{"in":"4\n1;x;ki;10\n2;y;ki;20\n3;z;ki;\n2;y;ki;40","out":"1;X;KI;10\n2;Y;KI;40\n3;Z;KI;25*\nTakrorlar: 1, xato ball: 0, to‘ldirildi: 1","nom":"takror yangilandi"}]</script>
+    <script type="application/json" class="testlar">[{"in":"6\n1;  aliyev   aziz ;ki;78\n2;karimova malika;iqtisod;\n3;TURSUNOV SARDOR;Ki ;250\n1;Aliyev Aziz;KI;81\n4;olimova nodira;iqtisod;91\n5;rahimov jasur;KI;64","out":"1;Aliyev Aziz;KI;81\n2;Karimova Malika;IQTISOD;91*\n3;Tursunov Sardor;KI;72.5*\n4;Olimova Nodira;IQTISOD;91\n5;Rahimov Jasur;KI;64\nTakrorlar: 1, xato ball: 1, to‘ldirildi: 2","nom":"example"},{"in":"3\n7;a b;fil;\n8;c d;fil;-5\n9;e f;tarix;60","out":"7;A B;FIL;0*\n8;C D;FIL;0*\n9;E F;TARIX;60\nTakrorlar: 0, xato ball: 1, to‘ldirildi: 2","nom":"no scores in a faculty"},{"in":"4\n1;x;ki;10\n2;y;ki;20\n3;z;ki;\n2;y;ki;40","out":"1;X;KI;10\n2;Y;KI;40\n3;Z;KI;25*\nTakrorlar: 1, xato ball: 0, to‘ldirildi: 1","nom":"a duplicate was updated"}]</script>
     <script type="text/plain" class="yechim">
 n = int(input())
 yozuv = {}
@@ -1151,7 +1151,7 @@ print(f"Takrorlar: {takror}, xato ball: {xato}, to‘ldirildi: {toldi}")
   </div>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
   [{"q":"Q1 = 80, Q3 = 100. What is the upper fence for k = 1.5?","o":["130","120","150","115"],"a":0,"e":"IQR = 20; 100 + 1.5·20 = 130."},
-   {"q":"Which statistic is most suitable for filling empties in a salary column?","o":["Mediana","Moderately often","Moda","Maksimum"],"a":0,"e":"Salary is right-skewed; the median is resistant to deviations."},
+   {"q":"Which statistic is most suitable for filling empties in a salary column?","o":["Median","Moderately often","Mode","Maximum"],"a":0,"e":"Salary is right-skewed; the median is resistant to deviations."},
    {"q":"Why are normalization parameters taken only from the training set?","o":["So that test data does not “leak” into the model","To make the calculation faster","Because the test set is small","sklearn does not allow it otherwise"],"a":0,"e":"Otherwise the model “knows” about the test in advance and the estimate is overly optimistic (data leakage)."},
    {"q":"If the “city” column (12 values) is one-hot encoded, how many columns result?","o":["12 (or 11, dropping one)","1","2","24"],"a":0,"e":"Each value becomes a separate column; in linear models one of them can be dropped to avoid multicollinearity (drop_first)."},
    {"q":"What does winsorization do?","o":["Sets values outside the threshold equal to the threshold value","Deletes rows with anomalies","Fills empties with the mean","Removes duplicates"],"a":0,"e":"The row is kept, but the influence of the extreme value is limited."}]
@@ -1407,7 +1407,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

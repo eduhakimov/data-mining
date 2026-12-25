@@ -651,12 +651,12 @@ code{color:var(--accent)}
   [
    {"t":"CSV (Comma-Separated Values)","d":"A text format in which every line is a record and the values are separated by a delimiter (comma, semicolon, tab). Simple, but full of problems with types, encodings and quotation marks."},
    {"t":"JSON","d":"A semi-structured format made of key-value pairs and arrays. The standard in API responses and NoSQL databases. It can have a nested structure."},
-   {"t":"Log fayl","d":"Text in which system events are written in time order: web server requests, application errors, turnstile passes. Usually parsed with regex."},
+   {"t":"Log file","d":"Text in which system events are written in time order: web server requests, application errors, turnstile passes. Usually parsed with regex."},
    {"t":"UNION ALL","d":"Appends the results of queries with the same structure one after another (does not remove duplicates). UNION removes duplicates and is therefore slower."},
    {"t":"JOIN key","d":"The column(s) linking two tables: order number, card ID, personal ID number (JShShIR). The quality of the key is the quality of the merge."},
    {"t":"Anti-join","d":"Finding rows that exist in one table but have no match in the other: LEFT JOIN … WHERE right.key IS NULL or NOT EXISTS."},
    {"t":"Lineage (origin)","d":"A marker showing which source a record came from and when (for example, the source and loaded_at columns). It lets you trace errors back to the source."},
-   {"t":"Kodirovka (encoding)","d":"The rule for converting characters into bytes: UTF-8, Windows-1251, etc. A wrong encoding produces gibberish like “Ð¢Ð¾ÑˆÐºÐµÐ½Ñ‚”."}
+   {"t":"Encoding","d":"The rule for converting characters into bytes: UTF-8, Windows-1251, etc. A wrong encoding produces gibberish like “Ð¢Ð¾ÑˆÐºÐµÐ½Ñ‚”."}
   ]
   </script></div>
 </section>
@@ -840,7 +840,7 @@ print("\nSumma farqi bor:", m.loc[(m["_merge"] == "both") & (m["summa_uzum"] != 
       w.querySelector('.a03-sql').textContent=SQL[cur];
       var on={inner:['zb'],left:['zl','zb'],right:['zb','zr'],full:['zl','zb','zr'],anti:['zl']}[cur];
       ['zl','zb','zr'].forEach(function(z){ w.querySelector('.'+z).setAttribute('fill-opacity', on.indexOf(z)>=0?'.85':'.08'); });
-      w.querySelector('.a03-note').innerHTML='Result: <b>'+out.length+'</b> qator. '+NOTE[cur]+(dup&&cur!=='anti'?' <b>Warning:</b> order 1003 is now in two rows — its amount (440 000) is counted twice! First GROUP BY the payments by order, then JOIN.':'');
+      w.querySelector('.a03-note').innerHTML='Result: <b>'+out.length+'</b> row(s). '+NOTE[cur]+(dup&&cur!=='anti'?' <b>Warning:</b> order 1003 is now in two rows — its amount (440 000) is counted twice! First GROUP BY the payments by order, then JOIN.':'');
     }
     w.querySelectorAll('.a03-btns button[data-j]').forEach(function(b){ b.addEventListener('click',function(){ cur=b.dataset.j; run(); }); });
     w.querySelector('.a03-dup').addEventListener('click',function(){ dup=!dup; this.textContent='Duplicate key: '+(dup?'yoqiq':'removed'); run(); });
@@ -876,10 +876,10 @@ ORDER BY buyurtma;
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"UNION or UNION ALL","task":"<pre class=\"code\">SELECT 'Non', 4000\nUNION\nSELECT 'Non', 4000;</pre>","predict":{"q":"How many rows are returned?","o":["1","2","0","Error"],"a":0},"result":"<b>1</b> qator","why":"UNION removes duplicates. If two shops sold the same bread at the same price, one sale “disappears”.","more":"When collecting data you almost always need <code>UNION ALL</code>."},
-   {"t":"JOIN and a duplicate key","task":"<p>buyurtma: 3 qator (id 1, 2, 3). tolov: 4 qator, buyurtma ustunida 1, 1, 2, 9.</p><pre class=\"code\">SELECT COUNT(*) FROM buyurtma b JOIN tolov t ON t.buyurtma = b.id;</pre>","predict":{"q":"Natija?","o":["2","3","4","6"],"a":1},"result":"<code>3</code>","why":"Order 1 with two payments (2 rows), order 2 with one (1 row); 3 and 9 have no match.","more":"With LEFT JOIN it would be 4 (order 3 is added with NULL)."},
+  [{"t":"UNION or UNION ALL","task":"<pre class=\"code\">SELECT 'Non', 4000\nUNION\nSELECT 'Non', 4000;</pre>","predict":{"q":"How many rows are returned?","o":["1","2","0","Error"],"a":0},"result":"<b>1</b> row","why":"UNION removes duplicates. If two shops sold the same bread at the same price, one sale “disappears”.","more":"When collecting data you almost always need <code>UNION ALL</code>."},
+   {"t":"JOIN and a duplicate key","task":"<p>buyurtma: 3 rows (id 1, 2, 3). tolov: 4 rows, with 1, 1, 2, 9 in the buyurtma column.</p><pre class=\"code\">SELECT COUNT(*) FROM buyurtma b JOIN tolov t ON t.buyurtma = b.id;</pre>","predict":{"q":"Result?","o":["2","3","4","6"],"a":1},"result":"<code>3</code>","why":"Order 1 with two payments (2 rows), order 2 with one (1 row); 3 and 9 have no match.","more":"With LEFT JOIN it would be 4 (order 3 is added with NULL)."},
    {"t":"WHERE “breaks” LEFT JOIN","task":"<pre class=\"code\">SELECT b.id FROM buyurtma b\nLEFT JOIN tolov t ON t.buyurtma = b.id\nWHERE t.karta = 'Humo';</pre>","predict":{"q":"Do the unpaid orders remain in the result?","o":["Yes, with NULL","No — WHERE removes them","Only the first","Error"],"a":1},"result":"The unpaid ones <b>disappear</b>","why":"In them <code>t.karta</code> is NULL, and <code>NULL = 'Humo'</code> is not true. The LEFT JOIN has effectively turned into an INNER JOIN.","more":"Move the condition into <code>ON t.buyurtma = b.id AND t.karta = 'Humo'</code>."},
-   {"t":"Key type","task":"<pre class=\"code\">import pandas as pd\na = pd.DataFrame({\"id\": [1, 2]})\nb = pd.DataFrame({\"id\": [\"1\", \"2\"], \"x\": [10, 20]})\na.merge(b, on=\"id\")</pre>","predict":{"q":"What happens?","o":["2 qator","0 qator","ValueError: cannot merge int and object columns","1 qator"],"a":2},"result":"<b>ValueError</b>: You are trying to merge on int64 and object columns…","why":"pandas does not allow merging keys of different types (while SQLite may silently find 0 matches).","more":"<code>b[\"id\"] = b[\"id\"].astype(int)</code> — align the key types beforehand."}]
+   {"t":"Key type","task":"<pre class=\"code\">import pandas as pd\na = pd.DataFrame({\"id\": [1, 2]})\nb = pd.DataFrame({\"id\": [\"1\", \"2\"], \"x\": [10, 20]})\na.merge(b, on=\"id\")</pre>","predict":{"q":"What happens?","o":["2 rows","0 rows","ValueError: cannot merge int and object columns","1 row"],"a":2},"result":"<b>ValueError</b>: You are trying to merge on int64 and object columns…","why":"pandas does not allow merging keys of different types (while SQLite may silently find 0 matches).","more":"<code>b[\"id\"] = b[\"id\"].astype(int)</code> — align the key types beforehand."}]
   </script></div>
 </section>
 
@@ -988,7 +988,7 @@ for _ in range(n):
     satr = input()
     # IP — birinchi so‘z; status — oxiridan ikkinchi so‘z
   </script>
-  <script type="application/json" class="testlar">[{"in":"5\n10.0.0.5 - - [12/Mar/2026:10:00:01] \"GET /katalog HTTP/1.1\" 200 5120\n10.0.0.7 - - [12/Mar/2026:10:00:03] \"GET /savat HTTP/1.1\" 200 830\n10.0.0.5 - - [12/Mar/2026:10:00:04] \"POST /tolov HTTP/1.1\" 500 112\n10.0.0.9 - - [12/Mar/2026:10:00:09] \"GET /eski HTTP/1.1\" 404 0\n10.0.0.5 - - [12/Mar/2026:10:00:11] \"GET /katalog HTTP/1.1\" 200 5120","out":"So‘rovlar: 5\nXatolar (4xx/5xx): 2\n200: 3\n404: 1\n500: 1\nFaol IP: 10.0.0.5"},{"in":"3\n1.1.1.1 - - [x] \"GET / HTTP/1.1\" 301 0\n2.2.2.2 - - [x] \"GET / HTTP/1.1\" 200 10\n1.1.1.1 - - [x] \"GET /a HTTP/1.1\" 200 10","out":"So‘rovlar: 3\nXatolar (4xx/5xx): 0\n200: 2\n301: 1\nFaol IP: 1.1.1.1"},{"in":"2\n9.9.9.9 - - [x] \"GET / HTTP/1.1\" 503 0\n8.8.8.8 - - [x] \"GET / HTTP/1.1\" 403 0","out":"So‘rovlar: 2\nXatolar (4xx/5xx): 2\n403: 1\n503: 1\nFaol IP: 9.9.9.9","nom":"teng — birinchisi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"5\n10.0.0.5 - - [12/Mar/2026:10:00:01] \"GET /katalog HTTP/1.1\" 200 5120\n10.0.0.7 - - [12/Mar/2026:10:00:03] \"GET /savat HTTP/1.1\" 200 830\n10.0.0.5 - - [12/Mar/2026:10:00:04] \"POST /tolov HTTP/1.1\" 500 112\n10.0.0.9 - - [12/Mar/2026:10:00:09] \"GET /eski HTTP/1.1\" 404 0\n10.0.0.5 - - [12/Mar/2026:10:00:11] \"GET /katalog HTTP/1.1\" 200 5120","out":"So‘rovlar: 5\nXatolar (4xx/5xx): 2\n200: 3\n404: 1\n500: 1\nFaol IP: 10.0.0.5"},{"in":"3\n1.1.1.1 - - [x] \"GET / HTTP/1.1\" 301 0\n2.2.2.2 - - [x] \"GET / HTTP/1.1\" 200 10\n1.1.1.1 - - [x] \"GET /a HTTP/1.1\" 200 10","out":"So‘rovlar: 3\nXatolar (4xx/5xx): 0\n200: 2\n301: 1\nFaol IP: 1.1.1.1"},{"in":"2\n9.9.9.9 - - [x] \"GET / HTTP/1.1\" 503 0\n8.8.8.8 - - [x] \"GET / HTTP/1.1\" 403 0","out":"So‘rovlar: 2\nXatolar (4xx/5xx): 2\n403: 1\n503: 1\nFaol IP: 9.9.9.9","nom":"tie — the first one"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 kodlar, iplar = {}, {}
@@ -1035,7 +1035,7 @@ for _ in range(n):
 m = int(input())
 baho = {}
   </script>
-  <script type="application/json" class="testlar">[{"in":"3\n11,Aliyev A.,MKT-25\n12,Karimova M.,MKT-25\n13,Tursunov S.,MKT-26\n3\n11,86\n13,72\n15,90","out":"Aliyev A. (MKT-25): 86\nKarimova M. (MKT-25): baho yo‘q\nTursunov S. (MKT-26): 72\nRo‘yxatda yo‘q id: 15"},{"in":"1\n5,Olimova D.,KI-24\n0","out":"Olimova D. (KI-24): baho yo‘q\nRo‘yxatda yo‘q id: yo‘q","nom":"baholar bo‘sh"},{"in":"2\n1,A,G1\n2,B,G1\n3\n9,50\n2,61\n7,40","out":"A (G1): baho yo‘q\nB (G1): 61\nRo‘yxatda yo‘q id: 7, 9","nom":"bir nechta juftsiz"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3\n11,Aliyev A.,MKT-25\n12,Karimova M.,MKT-25\n13,Tursunov S.,MKT-26\n3\n11,86\n13,72\n15,90","out":"Aliyev A. (MKT-25): 86\nKarimova M. (MKT-25): baho yo‘q\nTursunov S. (MKT-26): 72\nRo‘yxatda yo‘q id: 15"},{"in":"1\n5,Olimova D.,KI-24\n0","out":"Olimova D. (KI-24): baho yo‘q\nRo‘yxatda yo‘q id: yo‘q","nom":"grades are empty"},{"in":"2\n1,A,G1\n2,B,G1\n3\n9,50\n2,61\n7,40","out":"A (G1): baho yo‘q\nB (G1): 61\nRo‘yxatda yo‘q id: 7, 9","nom":"several unmatched"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 talabalar = []
@@ -1125,7 +1125,7 @@ for _ in range(n):
     s = input()
     # formatni aniqlang va yozuvlar ro‘yxatiga qo‘shing
     </script>
-    <script type="application/json" class="testlar">[{"in":"6\ncsv;Chorsu;08:15;12\n{\"bekat\": \"Bodomzor\", \"vaqt\": \"08:40\", \"kirdi\": 7}\nkv bekat=Chorsu|soat=8|kirdi=30\ncsv;Chorsu;09:05;4\nxato yozuv\nkv bekat=Bodomzor|soat=9|kirdi=15","out":"Bodomzor 08:00 — 7\nBodomzor 09:00 — 15\nChorsu 08:00 — 42\nChorsu 09:00 — 4\nEng band: Chorsu 08:00 (42)\nYaroqsiz: 1","nom":"namuna"},{"in":"3\nkv bekat=Mustaqillik maydoni|soat=18|kirdi=50\n{\"bekat\": \"Mustaqillik maydoni\", \"vaqt\": \"18:59\", \"kirdi\": 25}\ncsv;Mustaqillik maydoni;17:30;80","out":"Mustaqillik maydoni 17:00 — 80\nMustaqillik maydoni 18:00 — 75\nEng band: Mustaqillik maydoni 17:00 (80)\nYaroqsiz: 0","nom":"bo‘sh joyli nom"},{"in":"2\ncsv;A;07:00;5\nkv bekat=B|soat=7|kirdi=5","out":"A 07:00 — 5\nB 07:00 — 5\nEng band: A 07:00 (5)\nYaroqsiz: 0","nom":"tenglik — birinchisi"}]</script>
+    <script type="application/json" class="testlar">[{"in":"6\ncsv;Chorsu;08:15;12\n{\"bekat\": \"Bodomzor\", \"vaqt\": \"08:40\", \"kirdi\": 7}\nkv bekat=Chorsu|soat=8|kirdi=30\ncsv;Chorsu;09:05;4\nxato yozuv\nkv bekat=Bodomzor|soat=9|kirdi=15","out":"Bodomzor 08:00 — 7\nBodomzor 09:00 — 15\nChorsu 08:00 — 42\nChorsu 09:00 — 4\nEng band: Chorsu 08:00 (42)\nYaroqsiz: 1","nom":"example"},{"in":"3\nkv bekat=Mustaqillik maydoni|soat=18|kirdi=50\n{\"bekat\": \"Mustaqillik maydoni\", \"vaqt\": \"18:59\", \"kirdi\": 25}\ncsv;Mustaqillik maydoni;17:30;80","out":"Mustaqillik maydoni 17:00 — 80\nMustaqillik maydoni 18:00 — 75\nEng band: Mustaqillik maydoni 17:00 (80)\nYaroqsiz: 0","nom":"name with a space"},{"in":"2\ncsv;A;07:00;5\nkv bekat=B|soat=7|kirdi=5","out":"A 07:00 — 5\nB 07:00 — 5\nEng band: A 07:00 (5)\nYaroqsiz: 0","nom":"tie — the first one"}]</script>
     <script type="text/plain" class="yechim">
 import json
 n = int(input())
@@ -1430,7 +1430,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

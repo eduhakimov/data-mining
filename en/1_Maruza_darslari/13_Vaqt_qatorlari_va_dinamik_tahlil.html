@@ -655,9 +655,9 @@ code{color:var(--accent)}
    {"t":"Seasonality","d":"A pattern repeating with a fixed period <code>m</code>: within a day (m = 24 hours), a week (m = 7 days), a year (m = 12 months)."},
    {"t":"Random component (residual)","d":"The unpredictable part left after removing trend and seasonality. In a good model it looks like “white noise”."},
    {"t":"Additive / multiplicative model","d":"<code>y = T + S + R</code> — the amplitude of seasonal swings is constant; <code>y = T · S · R</code> — the amplitude grows with the level. A logarithm turns multiplicative into additive."},
-   {"t":"Statsionarlik","d":"The mean, variance and autocovariance do not depend on time. ARIMA requires a stationary series (or one made stationary by differencing)."},
+   {"t":"Stationarity","d":"The mean, variance and autocovariance do not depend on time. ARIMA requires a stationary series (or one made stationary by differencing)."},
    {"t":"ACF","d":"The autocorrelation function: <code>r<sub>k</sub></code> is the correlation of the series with itself k steps earlier. In a seasonal series there is a peak at k = m."},
-   {"t":"Farqlash (differencing)","d":"<code>y′<sub>t</sub> = y<sub>t</sub> − y<sub>t−1</sub></code> (removes the trend) or <code>y<sub>t</sub> − y<sub>t−m</sub></code> (removes seasonality). This is the “I” in ARIMA."},
+   {"t":"Differencing","d":"<code>y′<sub>t</sub> = y<sub>t</sub> − y<sub>t−1</sub></code> (removes the trend) or <code>y<sub>t</sub> − y<sub>t−m</sub></code> (removes seasonality). This is the “I” in ARIMA."},
    {"t":"ARIMA(p, d, q)","d":"AutoRegression (p previous values) + differencing d times + Moving Average (q previous errors). The seasonal extension is SARIMA(p,d,q)(P,D,Q)<sub>m</sub>."},
    {"t":"MAPE","d":"Mean absolute percentage error: <code>(100%/n)·Σ|y − ŷ|/|y|</code>. Easy to understand, but unusable when y is close to zero."}
   ]
@@ -741,7 +741,7 @@ code{color:var(--accent)}
       for(var t=h;t<n-h;t++){var s=0,wsum=0;for(var j=-h;j<=h;j++){var wt=(m%2===0&&Math.abs(j)===h)?0.5:1;s+=wt*Y[t+j];wsum+=wt;}MA[t]=s/wsum;}
       cx.fillStyle='#0E0B07';cx.fillRect(0,0,W,420);
       var mn=Math.min.apply(null,Y),mx=Math.max.apply(null,Y);
-      panel(8,150,Y,'#F5B83D','qator y(t)  ·  feruza: '+(m%2===0?'2×':'')+m+'-MA (trend estimate)',mn,mx,MA,'#4FD1C5');
+      panel(8,150,Y,'#F5B83D','series y(t)  ·  turquoise: '+(m%2===0?'2×':'')+m+'-MA (trend estimate)',mn,mx,MA,'#4FD1C5');
       var sm=Math.max(1,Math.max.apply(null,S.map(Math.abs)));panel(166,62,S,'#60A5FA','mavsumiy komponent S(t)',-sm,sm);
       var rm=Math.max(1,Math.max.apply(null,Rr.map(Math.abs)));panel(236,62,Rr,'#C084FC','tasodifiy komponent R(t)',-rm,rm);
       var mode=q('.m13-acf').value,z=Y.slice();if(mode==='1')z=Y.slice(1).map(function(v,i){return v-Y[i];});else if(mode==='m')z=Y.slice(m).map(function(v,i){return v-Y[i];});
@@ -833,7 +833,7 @@ ORDER BY oy;
   <div class="table-wrap"><div class="cap">Table 13.2. Baseline (benchmark) forecasts — before any model</div>
   <table><thead><tr><th>Method</th><th>Forecast <code>ŷ<sub>T+h</sub></code></th><th>When it is good</th></tr></thead><tbody>
     <tr><td>Naive</td><td><code>y<sub>T</sub></code></td><td>random walk (exchange rate, stock price)</td></tr>
-    <tr><td>Mavsumiy naive</td><td><code>y<sub>T+h−m·k</sub></code> — the same period of the last season</td><td>strong seasonality, weak trend</td></tr>
+    <tr><td>Seasonal naive</td><td><code>y<sub>T+h−m·k</sub></code> — the same period of the last season</td><td>strong seasonality, weak trend</td></tr>
     <tr><td>Drift</td><td><code>y<sub>T</sub> + h·(y<sub>T</sub> − y<sub>1</sub>)/(T − 1)</code></td><td>a steady linear trend</td></tr>
     <tr><td>Simple exponential smoothing (SES)</td><td><code>ℓ<sub>t</sub> = α y<sub>t</sub> + (1 − α) ℓ<sub>t−1</sub></code>, <code>ŷ = ℓ<sub>T</sub></code></td><td>a level with no trend and no seasonality</td></tr>
     <tr><td>Holt (with trend)</td><td><code>ℓ<sub>t</sub> = α y<sub>t</sub> + (1−α)(ℓ<sub>t−1</sub> + b<sub>t−1</sub>)</code>, <code>b<sub>t</sub> = β(ℓ<sub>t</sub> − ℓ<sub>t−1</sub>) + (1−β) b<sub>t−1</sub></code></td><td>a series with a trend</td></tr>
@@ -1034,8 +1034,8 @@ model.fit(X[..., <span class="tb">None</span>], t, epochs=<span class="tn">200</
 
   <div class="w-quiz" data-title="Topic 13.2: choose the model"><script type="application/json">
   [{"q":"The PACF of a differenced series cuts off sharply after lag 2, while its ACF decays gradually. Which model is the candidate?","o":["AR(2)","MA(2)","MA(1)","White noise"],"a":0,"e":"A cut-off in the PACF indicates the AR order."},
-   {"q":"What does the middle “1” in ARIMA(1,1,1) mean?","o":["The series is differenced once","One seasonal period","One external regressor","Prognoz ufqi 1"],"a":0,"e":"d — the order of differencing."},
-   {"q":"A daily orders series with yearly and weekly seasonality and an Eid al-Fitr effect. Which is a fast, interpretable starting model?","o":["Prophet (with a list of holidays)","Naive","Oddiy AR(1)","K-means"],"a":0,"e":"Several seasonalities and moving holidays are Prophet’s strength."},
+   {"q":"What does the middle “1” in ARIMA(1,1,1) mean?","o":["The series is differenced once","One seasonal period","One external regressor","Forecast horizon 1"],"a":0,"e":"d — the order of differencing."},
+   {"q":"A daily orders series with yearly and weekly seasonality and an Eid al-Fitr effect. Which is a fast, interpretable starting model?","o":["Prophet (with a list of holidays)","Naive","A simple AR(1)","K-means"],"a":0,"e":"Several seasonalities and moving holidays are Prophet’s strength."},
    {"q":"In an LSTM, which gate controls how much of the old memory is kept?","o":["Forget gate f<sub>t</sub>","Output gate o<sub>t</sub>","Input gate i<sub>t</sub>","Hidden state h<sub>t</sub>"],"a":0,"e":"C<sub>t</sub> = f<sub>t</sub> ⊙ C<sub>t−1</sub> + i<sub>t</sub> ⊙ C̃<sub>t</sub>."}]
   </script></div>
 </section>
@@ -1075,7 +1075,7 @@ model.fit(X[..., <span class="tb">None</span>], t, epochs=<span class="tn">200</
       #m13-prog .m13-msg{font:.86rem/1.5 var(--f-mono);padding:8px 12px;border-left:3px solid var(--accent);background:var(--surface);white-space:pre-wrap;border-radius:0 8px 8px 0;margin-top:10px}
     </style>
     <div class="m13-ctl">
-      <label>Method: <select class="m13-u"><option value="0">Naive</option><option value="1">Mavsumiy naive</option><option value="2">Drift</option><option value="3">Seasonal naive + drift</option><option value="4" selected>Holt–Winters (additive)</option></select></label>
+      <label>Method: <select class="m13-u"><option value="0">Naive</option><option value="1">Seasonal naive</option><option value="2">Drift</option><option value="3">Seasonal naive + drift</option><option value="4" selected>Holt–Winters (additive)</option></select></label>
       <label>Horizon h = <b class="m13-hv">12</b> months <input type="range" class="m13-h" min="1" max="12" value="12"></label>
       <label><input type="checkbox" class="m13-ci" checked> 80% and 95% intervals</label>
     </div>
@@ -1089,7 +1089,7 @@ model.fit(X[..., <span class="tb">None</span>], t, epochs=<span class="tn">200</
     function q(s){return w.querySelector(s);}
     var Y=[36.5,36.8,43.5,41.6,42.0,41.2,42.1,45.8,45.4,43.9,46.9,52.9,43.8,43.1,50.9,50.1,48.5,48.8,47.8,50.9,51.5,51.4,52.7,60.0,51.0,50.9,56.1,56.3,56.8,56.5,55.3,58.7,59.4,58.2,61.7,66.4,58.1,58.9,64.8,63.8,64.1,63.7,62.7,66.4,68.5,64.8,68.8,74.3];
     var TR=Y.slice(0,36),TE=Y.slice(36),T=36,m=12,cv=q('canvas'),cx=cv.getContext('2d'),W=680,H=300;
-    var NOM=['Naive','Mavsumiy naive','Drift','Seasonal naive + drift','Holt–Winters (additive)'];
+    var NOM=['Naive','Seasonal naive','Drift','Seasonal naive + drift','Holt–Winters (additive)'];
     function sd(a){var mu=a.reduce(function(x,y){return x+y;},0)/a.length,v=0;a.forEach(function(x){v+=(x-mu)*(x-mu);});return Math.sqrt(v/(a.length-1));}
     var d1=TR.slice(1).map(function(v,i){return v-TR[i];}),ds=TR.slice(m).map(function(v,i){return v-TR[i];}),s1=sd(d1),ss=sd(ds);
     function mean(a){return a.reduce(function(x,y){return x+y;},0)/a.length;}
@@ -1122,7 +1122,7 @@ model.fit(X[..., <span class="tb">None</span>], t, epochs=<span class="tn">200</
       for(var i=0;i<h;i++){cx.beginPath();cx.arc(X(36+i),Yp(r.F[i]),2.6,0,7);cx.fillStyle='#4FD1C5';cx.fill();}
       cx.fillStyle='#C8BEA8';cx.fillText('billion soums · yellow: training · white dashed: actual 2025 · turquoise: forecast',48,12);
       var mm=metr(r.F,r.B,h);
-      q('.m13-msg').textContent=NOM[u]+', h = '+h+': MAE = '+mm[0].toFixed(2)+' billion soum, MAPE = '+mm[1].toFixed(1)+'%. 95% oraliqqa tushdi: '+mm[2]+' / '+h+'.\n'+
+      q('.m13-msg').textContent=NOM[u]+', h = '+h+': MAE = '+mm[0].toFixed(2)+' billion soum, MAPE = '+mm[1].toFixed(1)+'%. Fell within the 95% interval: '+mm[2]+' / '+h+'.\n'+
         (u===0?'Naive “stretched” the December peak across the whole year — it does not know seasonality.':u===1?'Seasonal naive repeats the pattern correctly, but loses one year of growth (the trend).':u===2?'Drift captures the trend, but like naive it does not see seasonality.':u===3?'Simple but strong: seasonal pattern + yearly growth. Complex models must beat this baseline.':'Holt–Winters updates level, trend and seasonality with exponential smoothing.');
       w.querySelectorAll('tbody tr').forEach(function(tr){tr.classList.toggle('on',+tr.getAttribute('data-u')===u);});
     }
@@ -1164,7 +1164,7 @@ print(df.tail(4)[["sana", "savdo", "ort_12", "std_12"]].round(2).to_string(index
   </script></div>
 
   <div class="w-match" data-title="Question and chart type"><script type="application/json">
-  [["Is the December peak at the same level every year?","seasonal plot (years overlaid)"],["How do weekdays and holidays affect daily sales?","calendar heatmap"],["How uncertain is the forecast?","fan chart (80% and 95% intervals)"],["Qator statsionarmi?","moving average and std chart, ACF"],["Is any pattern left in the model residuals?","residual ACF and time plot"],["What are the shares of trend and seasonality?","dekompozitsiya panellari"]]
+  [["Is the December peak at the same level every year?","seasonal plot (years overlaid)"],["How do weekdays and holidays affect daily sales?","calendar heatmap"],["How uncertain is the forecast?","fan chart (80% and 95% intervals)"],["Is the series stationary?","moving average and std chart, ACF"],["Is any pattern left in the model residuals?","residual ACF and time plot"],["What are the shares of trend and seasonality?","decomposition panels"]]
   </script></div>
 </section>
 
@@ -1198,7 +1198,7 @@ print(df.tail(4)[["sana", "savdo", "ort_12", "std_12"]].round(2).to_string(index
   </div>
   <div class="w-tf" data-title="True or false?"><script type="application/json">
   [{"s":"A seasonal naive forecast is always better than a naive forecast.","a":false,"e":"With a strong trend, seasonal naive loses one year of growth and can come out worse (as happened in the example in the lesson)."},
-   {"s":"The “I” in an ARIMA model shows how many times the series is differenced.","a":true,"e":"d parametri — Integrated."},
+   {"s":"The “I” in an ARIMA model shows how many times the series is differenced.","a":true,"e":"The d parameter — Integrated."},
    {"s":"Ordinary k-fold cross-validation is safe on a time series.","a":false,"e":"Shuffling leaks the future into the past. Rolling origin is used."},
    {"s":"In the Prophet model seasonality is expressed with a Fourier series.","a":true,"e":"s(t) = Σ [a<sub>n</sub> cos(2πnt/P) + b<sub>n</sub> sin(2πnt/P)]."},
    {"s":"A confidence interval usually narrows as the forecast horizon increases.","a":false,"e":"Uncertainty accumulates — the interval widens (the “fan”)."}]
@@ -1214,7 +1214,7 @@ m = int(input())
 y = list(map(int, input().split()))
 # davom ettiring
   </script>
-  <script type="application/json" class="testlar">[{"in":"4\n10 12 15 11 13 16 18 14","out":"3 4 3 3","nom":"choraklik, m = 4"},{"in":"1\n5 7 6","out":"2 -1","nom":"oddiy farq, m = 1"},{"in":"3\n1 2","out":"Ma’lumot yetarli emas"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4\n10 12 15 11 13 16 18 14","out":"3 4 3 3","nom":"quarterly, m = 4"},{"in":"1\n5 7 6","out":"2 -1","nom":"ordinary difference, m = 1"},{"in":"3\n1 2","out":"Ma’lumot yetarli emas"}]</script>
   <script type="text/plain" class="yechim">
 m = int(input())
 y = list(map(int, input().split()))
@@ -1230,7 +1230,7 @@ alfa = float(input())
 y = list(map(float, input().split()))
 # davom ettiring
   </script>
-  <script type="application/json" class="testlar">[{"in":"0.5\n10 20 30","out":"Prognoz: 22.50"},{"in":"1\n4 8 6","out":"Prognoz: 6.00","nom":"α = 1 → naive"},{"in":"0.2\n100 100 100 160","out":"Prognoz: 112.00","nom":"sakrashga sekin reaksiya"}]</script>
+  <script type="application/json" class="testlar">[{"in":"0.5\n10 20 30","out":"Prognoz: 22.50"},{"in":"1\n4 8 6","out":"Prognoz: 6.00","nom":"α = 1 → naive"},{"in":"0.2\n100 100 100 160","out":"Prognoz: 112.00","nom":"slow reaction to a jump"}]</script>
   <script type="text/plain" class="yechim">
 alfa = float(input())
 y = list(map(float, input().split()))
@@ -1252,7 +1252,7 @@ test = list(map(float, input().split()))
 # Mavsumiy naive MAE: ...
 # G‘olib: ...
     </script>
-    <script type="application/json" class="testlar">[{"in":"4\n10 20 30 40 12 22 32 42\n14 24 34","out":"Naive MAE: 18.00\nMavsumiy naive MAE: 2.00\nG‘olib: mavsumiy naive","nom":"kuchli mavsumiylik"},{"in":"2\n5 6 7 8\n9 10","out":"Naive MAE: 1.50\nMavsumiy naive MAE: 2.00\nG‘olib: naive","nom":"trend ustun"},{"in":"1\n3 5\n4 6","out":"Naive MAE: 1.00\nMavsumiy naive MAE: 1.00\nG‘olib: teng","nom":"m = 1"}]</script>
+    <script type="application/json" class="testlar">[{"in":"4\n10 20 30 40 12 22 32 42\n14 24 34","out":"Naive MAE: 18.00\nMavsumiy naive MAE: 2.00\nG‘olib: mavsumiy naive","nom":"strong seasonality"},{"in":"2\n5 6 7 8\n9 10","out":"Naive MAE: 1.50\nMavsumiy naive MAE: 2.00\nG‘olib: naive","nom":"trend dominates"},{"in":"1\n3 5\n4 6","out":"Naive MAE: 1.00\nMavsumiy naive MAE: 1.00\nG‘olib: teng","nom":"m = 1"}]</script>
     <script type="text/plain" class="yechim">
 m = int(input())
 train = list(map(float, input().split()))
@@ -1277,14 +1277,14 @@ else:
 <section class="sec" data-toc="Final test" data-sub="Assessment">
   <h2>Final test</h2>
   <div class="w-quiz" data-title="Final test for Lecture 13"><script type="application/json">
-  [{"q":"The amplitude of seasonal swings is growing together with the sales level. Which model fits?","o":["Multiplicative (or log + additive)","Additiv","Trend only","White noise"],"a":0,"e":"The amplitude is proportional to the level — a multiplicative structure."},
+  [{"q":"The amplitude of seasonal swings is growing together with the sales level. Which model fits?","o":["Multiplicative (or log + additive)","Additive","Trend only","White noise"],"a":0,"e":"The amplitude is proportional to the level — a multiplicative structure."},
    {"q":"How is the trend computed in classical decomposition for a monthly series?","o":["With a 2×12 centered moving average","With the last value","With the sum of the seasonal indices","With the ACF"],"a":0,"e":"For even m, weights [½, 1, …, 1, ½]/12."},
    {"q":"The ACF decays very slowly, almost linearly. What does this mean?","o":["The series is not stationary — differencing is needed","The series is white noise","MA(1) model","No seasonality"],"a":0,"e":"A sign of a trend or a unit root."},
    {"q":"In the SARIMA(1,0,0)(0,1,0)<sub>12</sub> model, what does D = 1 mean?","o":["One round of seasonal differencing with lag 12","One round of ordinary differencing","One seasonal AR term","12 MA terms"],"a":0,"e":"(1 − B<sup>12</sup>) y<sub>t</sub> = y<sub>t</sub> − y<sub>t−12</sub>."},
-   {"q":"What is checked at the diagnostics stage of the Box–Jenkins methodology?","o":["Whether the residuals look like white noise (e.g. the Ljung–Box test)","Whether the data has been loaded into the warehouse","Prognoz ufqi","Number of clusters"],"a":0,"e":"If structure remains in the residual, the model is not sufficient."},
-   {"q":"Prophet modelida h(t) nimani ifodalaydi?","o":["The effect of holidays and special days","The hidden state","The order of differencing","The variance of the errors"],"a":0,"e":"y(t) = g(t) + s(t) + h(t) + ε."},
+   {"q":"What is checked at the diagnostics stage of the Box–Jenkins methodology?","o":["Whether the residuals look like white noise (e.g. the Ljung–Box test)","Whether the data has been loaded into the warehouse","Forecast horizon","Number of clusters"],"a":0,"e":"If structure remains in the residual, the model is not sufficient."},
+   {"q":"What does h(t) represent in the Prophet model?","o":["The effect of holidays and special days","The hidden state","The order of differencing","The variance of the errors"],"a":0,"e":"y(t) = g(t) + s(t) + h(t) + ε."},
    {"q":"How is a time series prepared for an LSTM?","o":["Windowing: the last L values → the next value (supervised pairs)","Randomly shuffling the series","Feeding only the seasonal indices","Clustering the series"],"a":0,"e":"A sliding window builds a tensor of shape (sample, L, feature)."},
-   {"q":"Which measure being below 1 means the model is better than seasonal naive?","o":["MASE","MAPE","RMSE","R²"],"a":0,"e":"MASE = MAE / bazaviy (mavsumiy naive) MAE."},
+   {"q":"Which measure being below 1 means the model is better than seasonal naive?","o":["MASE","MAPE","RMSE","R²"],"a":0,"e":"MASE = MAE / baseline (seasonal naive) MAE."},
    {"q":"Which method is correct for evaluating a time series model?","o":["Rolling origin (walk-forward) validation","Random 10-fold","Only the error on the training set","Leave-one-out in random order"],"a":0,"e":"Training must always come before the test period."},
    {"q":"What is the main reason for showing confidence intervals on a forecast chart?","o":["To show that uncertainty grows with the horizon and the risk of the decision","To make the chart look nice","To start the Y axis at zero","Hiding the trend"],"a":0,"e":"A fan chart is a mandatory part of honest visualization."}]
   </script></div>
@@ -1537,7 +1537,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

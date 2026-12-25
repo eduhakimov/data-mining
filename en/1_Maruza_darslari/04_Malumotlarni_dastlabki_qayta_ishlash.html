@@ -651,12 +651,12 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="10 key terms"><script type="application/json">
   [
    {"t":"Data cleaning","d":"The process of detecting and correcting erroneous, duplicate, inconsistent and incomplete records."},
-   {"t":"Anomaliya (outlier)","d":"A value that differs sharply from the other observations. It may be an error (age = 218) or a real rare event (fraud)."},
+   {"t":"Outlier","d":"A value that differs sharply from the other observations. It may be an error (age = 218) or a real rare event (fraud)."},
    {"t":"Z-score","d":"z = (x − x̄) / s. How many standard deviations a value is from the mean. Usually |z| &gt; 3 means an anomaly."},
    {"t":"IQR rule","d":"IQR = Q3 − Q1. Values outside the range [Q1 − 1.5·IQR; Q3 + 1.5·IQR] are suspicious (Tukey’s rule)."},
-   {"t":"Imputatsiya (imputation)","d":"Filling empty (missing) values with an estimated value: mean, median, mode, previous value, a model."},
+   {"t":"Imputation","d":"Filling empty (missing) values with an estimated value: mean, median, mode, previous value, a model."},
    {"t":"One-hot encoding","d":"Creating a separate 0/1 column for each value of a categorical feature: city=Andijon → [1,0,0]."},
-   {"t":"Min-max normalizatsiya","d":"x′ = (x − min) / (max − min) — brings values into the range [0; 1]."},
+   {"t":"Min-max normalization","d":"x′ = (x − min) / (max − min) — brings values into the range [0; 1]."},
    {"t":"Standardization (z-score scaling)","d":"x′ = (x − x̄) / s — a scale with mean 0 and standard deviation 1."},
    {"t":"Discretization (binning)","d":"Splitting a continuous value into intervals: age → \"18–24\", \"25–34\"… By equal width or equal frequency."},
    {"t":"Feature selection","d":"Keeping the features most useful for the model and removing useless and redundant ones: filter, wrapper, embedded methods."}
@@ -906,7 +906,7 @@ print(df.to_string(index=False))
   <table><thead><tr><th>Method</th><th>Formula</th><th>Output range</th><th>Note</th></tr></thead><tbody>
     <tr><td>Min-max</td><td><code>x′ = (x − min) / (max − min)</code></td><td>[0; 1]</td><td>Sensitive to outliers: one large value "squeezes" the rest toward 0</td></tr>
     <tr><td>Z-score (standardization)</td><td><code>x′ = (x − x̄) / s</code></td><td>mean 0, s = 1</td><td>Most widely used</td></tr>
-    <tr><td>Robust</td><td><code>x′ = (x − med) / IQR</code></td><td>chegarasiz</td><td>Resistant to outliers</td></tr>
+    <tr><td>Robust</td><td><code>x′ = (x − med) / IQR</code></td><td>unbounded</td><td>Resistant to outliers</td></tr>
     <tr><td>Decimal scaling</td><td><code>x′ = x / 10ʲ</code>, j — the smallest integer for which max|x′| &lt; 1</td><td>(−1; 1)</td><td>Simple, easy to understand</td></tr>
   </tbody></table></div>
 
@@ -1063,7 +1063,7 @@ mn, mx = max(a), min(a)
 natija = [(x - mn) / mx - mn for x in a]
 print(" ".join(f"{v:.2f}" for v in natija))
   </script>
-  <script type="application/json" class="testlar">[{"in":"10 20 30 50","out":"0.00 0.25 0.50 1.00","nom":"4 ta son"},{"in":"5 15","out":"0.00 1.00","nom":"2 ta son"},{"in":"-10 0 10","out":"0.00 0.50 1.00","nom":"manfiy"}]</script>
+  <script type="application/json" class="testlar">[{"in":"10 20 30 50","out":"0.00 0.25 0.50 1.00","nom":"4 numbers"},{"in":"5 15","out":"0.00 1.00","nom":"2 numbers"},{"in":"-10 0 10","out":"0.00 0.50 1.00","nom":"negative"}]</script>
   <script type="text/plain" class="yechim">
 a = list(map(int, input().split()))
 mn, mx = min(a), max(a)
@@ -1136,7 +1136,7 @@ WHERE ball IS NULL;
   <script type="text/plain" class="kod">
 a = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"85 120 64 150 98 110 75 560 90 105","out":"560","nom":"bitta katta"},{"in":"10 11 9 10 12 10","out":"yo‘q","nom":"anomaliyasiz"},{"in":"1 50 52 49 51 50 48 53 50 100","out":"1 100","nom":"ikki tomonlama"}]</script>
+  <script type="application/json" class="testlar">[{"in":"85 120 64 150 98 110 75 560 90 105","out":"560","nom":"one large"},{"in":"10 11 9 10 12 10","out":"yo‘q","nom":"no anomalies"},{"in":"1 50 52 49 51 50 48 53 50 100","out":"1 100","nom":"both directions"}]</script>
   <script type="text/plain" class="yechim">
 a = list(map(float, input().split()))
 n = len(a)
@@ -1150,7 +1150,7 @@ print(" ".join(f"{x:g}" for x in anom) if anom else "yo‘q")
   <script type="text/plain" class="kod">
 qiymatlar = input().split()
   </script>
-  <script type="application/json" class="testlar">[{"in":"78 NA 62 91 NA 70","out":"78 74 62 91 74 70","nom":"juft sonli mediana"},{"in":"NA 5 1 3","out":"3 5 1 3","nom":"toq sonli mediana"},{"in":"10 20","out":"10 20","nom":"NA yo‘q"}]</script>
+  <script type="application/json" class="testlar">[{"in":"78 NA 62 91 NA 70","out":"78 74 62 91 74 70","nom":"median of an even count"},{"in":"NA 5 1 3","out":"3 5 1 3","nom":"median of an odd count"},{"in":"10 20","out":"10 20","nom":"no NA"}]</script>
   <script type="text/plain" class="yechim">
 qiymatlar = input().split()
 bor = sorted(float(x) for x in qiymatlar if x != "NA")
@@ -1168,7 +1168,7 @@ print(" ".join(f"{v:g}" for v in natija))
 a = list(map(float, input().split()))
 # davom ettiring
   </script>
-    <script type="application/json" class="testlar">[{"in":"85 120 64 150 98 110 75 560 90 105 3","out":"Q1=80, Q3=115, IQR=35\nChegaralar: [27.5; 167.5]\nAnomaliyalar: 560 3","nom":"ikki tomonlama"},{"in":"1 2 3 4 5 6 7 8","out":"Q1=2.75, Q3=6.25, IQR=3.5\nChegaralar: [-2.5; 11.5]\nAnomaliyalar: yo‘q","nom":"anomaliyasiz"},{"in":"10 12 11 13 12 40","out":"Q1=11.25, Q3=12.75, IQR=1.5\nChegaralar: [9; 15]\nAnomaliyalar: 40","nom":"bitta yuqori"}]</script>
+    <script type="application/json" class="testlar">[{"in":"85 120 64 150 98 110 75 560 90 105 3","out":"Q1=80, Q3=115, IQR=35\nChegaralar: [27.5; 167.5]\nAnomaliyalar: 560 3","nom":"both directions"},{"in":"1 2 3 4 5 6 7 8","out":"Q1=2.75, Q3=6.25, IQR=3.5\nChegaralar: [-2.5; 11.5]\nAnomaliyalar: yo‘q","nom":"no anomalies"},{"in":"10 12 11 13 12 40","out":"Q1=11.25, Q3=12.75, IQR=1.5\nChegaralar: [9; 15]\nAnomaliyalar: 40","nom":"one high outlier"}]</script>
     <script type="text/plain" class="yechim">
 a = list(map(float, input().split()))
 b = sorted(a)
@@ -1195,7 +1195,7 @@ print("Anomaliyalar:", " ".join(f"{x:g}" for x in anom) if anom else "yo‘q")
 <section class="sec" data-toc="Final test" data-sub="Assessment">
   <h2>Final test</h2>
   <div class="w-quiz" data-title="Final test for Lecture 4"><script type="application/json">
-  [{"q":"Which quality dimension does the problem of the records \"Andijon\", \"Andijan\" and \"Андижан\" belong to?","o":["Consistency","Yagonalik","Completeness","Timeliness"],"a":0,"e":"The same thing is written in different ways — consistency."},
+  [{"q":"Which quality dimension does the problem of the records \"Andijon\", \"Andijan\" and \"Андижан\" belong to?","o":["Consistency","Uniqueness","Completeness","Timeliness"],"a":0,"e":"The same thing is written in different ways — consistency."},
    {"q":"What is the main weakness of the z-score method?","o":["The mean and std are spoiled by the anomalies themselves (masking)","It works only on categorical data","It requires the median","It is very expensive to compute"],"a":0,"e":"A large anomaly raises s and hides the others."},
    {"q":"How is the upper threshold calculated in the IQR rule?","o":["Q3 + 1,5·IQR","Q1 + 1,5·IQR","x̄ + 3s","med + MAD"],"a":0,"e":"Tukey’s rule."},
    {"q":"Heavily indebted customers do not state the debt amount. Which mechanism is this?","o":["MNAR","MCAR","MAR","No gaps"],"a":0,"e":"The gap depends on the value itself — not random."},
@@ -1455,7 +1455,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

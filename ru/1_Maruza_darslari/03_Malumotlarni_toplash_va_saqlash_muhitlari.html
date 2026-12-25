@@ -650,12 +650,12 @@ code{color:var(--accent)}
   <p class="lead-p">Сначала попробуйте сами вспомнить значение термина, затем нажмите на карточку и проверьте себя.</p>
   <div class="w-flip" data-title="10 основных терминов"><script type="application/json">
   [
-   {"t":"Tranzaksiya","d":"Набор операций, выполняемых как единое целое (платёж: списание с одного счёта + зачисление на другой). СУБД гарантирует это свойствами ACID."},
-   {"t":"Log (jurnal)","d":"Записи о событиях системы, ведущиеся по времени: запросы к веб-серверу, нажатия в приложении, ошибки."},
-   {"t":"Sensor / IoT","d":"Устройство, измеряющее физическую величину (температуру, движение, поток) и непрерывно отправляющее сигнал. Его данные — временной ряд."},
+   {"t":"Транзакция","d":"Набор операций, выполняемых как единое целое (платёж: списание с одного счёта + зачисление на другой). СУБД гарантирует это свойствами ACID."},
+   {"t":"Журнал (log)","d":"Записи о событиях системы, ведущиеся по времени: запросы к веб-серверу, нажатия в приложении, ошибки."},
+   {"t":"Датчик / IoT","d":"Устройство, измеряющее физическую величину (температуру, движение, поток) и непрерывно отправляющее сигнал. Его данные — временной ряд."},
    {"t":"ACID","d":"Атомарность, согласованность (Consistency), изоляция, долговечность (Durability) — гарантии реляционных транзакций."},
    {"t":"NoSQL","d":"Семейство нереляционных систем хранения: key-value, документные, колоночные (wide-column), графовые. Гибкая схема и горизонтальное масштабирование."},
-   {"t":"CAP teoremasi","d":"Распределённая система при разделении сети (P) может полностью гарантировать лишь одно из двух: согласованность (C) или доступность (A)."},
+   {"t":"Теорема CAP","d":"Распределённая система при разделении сети (P) может полностью гарантировать лишь одно из двух: согласованность (C) или доступность (A)."},
    {"t":"HDFS","d":"Hadoop Distributed File System: делит большие файлы на блоки и хранит их с копированием (репликацией) на многих серверах."},
    {"t":"MapReduce","d":"Модель распределённых вычислений: map (пары ключ-значение) → shuffle (группировка по ключу) → reduce (свёртка)."},
    {"t":"Режим batch (пакетный)","d":"Данные накапливаются и обрабатываются большими порциями в заданное время: ночной ETL, месячный отчёт."},
@@ -675,7 +675,7 @@ code{color:var(--accent)}
     <tr><td><b>Сенсоры / IoT</b></td><td>Турникеты метро, умные электросчётчики, температура холодильника</td><td>Непрерывно, каждую секунду</td><td>Временной ряд</td><td>Шум, обрывы, ошибка калибровки</td></tr>
     <tr><td><b>Внешние источники</b></td><td>API курса валют, погода, порталы открытых данных</td><td>Небольшой, периодический</td><td>JSON, CSV, XML</td><td>Задержки, лимиты API, лицензия</td></tr>
     <tr><td><b>Пользовательский контент</b></td><td>Отзывы Uzum, сообщения Telegram, изображения</td><td>Большое</td><td>Неструктурированный</td><td>Спам, орфографические ошибки, смешанные алфавиты (латиница/кириллица)</td></tr>
-    <tr><td><b>Опросы и ручной ввод</b></td><td>Опросы студентов, отчёты в Excel</td><td>Малый</td><td>Таблица</td><td>Человеческие ошибки, пустые ячейки</td></tr>
+    <tr><td><b>Опросы и ручной ввод</b></td><td>Опросы студентов, отчёты в Excel</td><td>Малый</td><td>Расписание</td><td>Человеческие ошибки, пустые ячейки</td></tr>
   </tbody></table></div>
 
   <h3>Способы сбора</h3>
@@ -768,7 +768,7 @@ print("\nTrend: harorat o‘sib bormoqda" if silliq[-1] - silliq[0] > 1 else "\n
   </script></div>
 
   <div class="w-match" data-title="Источник и его характерная проблема"><script type="application/json">
-  [["Сенсор турникета метро","Обрывы и шум"],["Лог доступа Nginx","Бот-трафик и изменение формата"],["Payme tranzaksiyalari","Отмены и дубликаты"],["Uzum sharhlari","Спам и смешанное написание (латиница/кириллица)"],["API курса валют","Задержки и лимиты запросов"]]
+  [["Сенсор турникета метро","Обрывы и шум"],["Лог доступа Nginx","Бот-трафик и изменение формата"],["Транзакции Payme","Отмены и дубликаты"],["Отзывы Uzum","Спам и смешанное написание (латиница/кириллица)"],["API курса валют","Задержки и лимиты запросов"]]
   </script></div>
 </section>
 
@@ -948,10 +948,10 @@ print("\nREDUCE (top-3):", sorted(natija.items(), key=lambda x: -x[1])[:3])
   </tbody></table></div>
 
   <div class="w-quiz" data-title="Какая система хранения?"><script type="application/json">
-  [{"q":"В Uzum характеристики товаров различаются по категориям (телефон — память, одежда — размер). Где удобно хранить карточки?","o":["Документная NoSQL (MongoDB)","Key-value кеш","Grafli baza","Только файлы CSV"],"a":0,"e":"Вложенные объекты с переменной схемой — документная база."},
-   {"q":"Банковские переводы — деньги терять нельзя. Какое свойство самое важное?","o":["ACID tranzaksiyalar","Sxemasizlik","Максимальная доступность (A) в любой ситуации","Колоночное сжатие"],"a":0,"e":"Атомарность и согласованность — сильная сторона реляционных СУБД."},
-   {"q":"Нужны суммы «месяцы × области» по 2 млрд транзакций за год. Какой формат самый эффективный?","o":["Колоночное (columnar) хранилище","Строчная OLTP-база","Key-value","Grafli baza"],"a":0,"e":"Мало столбцов многих строк — колоночный формат."},
-   {"q":"Какая модель естественна для «поиска колец, в которых мошенники переводят деньги друг другу»?","o":["Grafli baza","Key-value","Колоночное","Hujjatli"],"a":0,"e":"Запросы по связям — граф."}]
+  [{"q":"В Uzum характеристики товаров различаются по категориям (телефон — память, одежда — размер). Где удобно хранить карточки?","o":["Документная NoSQL (MongoDB)","Key-value кеш","Графовая база","Только файлы CSV"],"a":0,"e":"Вложенные объекты с переменной схемой — документная база."},
+   {"q":"Банковские переводы — деньги терять нельзя. Какое свойство самое важное?","o":["ACID-транзакции","Sxemasizlik","Максимальная доступность (A) в любой ситуации","Колоночное сжатие"],"a":0,"e":"Атомарность и согласованность — сильная сторона реляционных СУБД."},
+   {"q":"Нужны суммы «месяцы × области» по 2 млрд транзакций за год. Какой формат самый эффективный?","o":["Колоночное (columnar) хранилище","Строчная OLTP-база","Key-value","Графовая база"],"a":0,"e":"Мало столбцов многих строк — колоночный формат."},
+   {"q":"Какая модель естественна для «поиска колец, в которых мошенники переводят деньги друг другу»?","o":["Графовая база","Key-value","Колоночное","Документная"],"a":0,"e":"Запросы по связям — граф."}]
   </script></div>
 </section>
 
@@ -962,8 +962,8 @@ print("\nREDUCE (top-3):", sorted(natija.items(), key=lambda x: -x[1])[:3])
   <div class="table-wrap"><div class="cap">Таблица 3.4. Режимы обработки</div>
   <table><thead><tr><th>Режим</th><th>Задержка (latency)</th><th>Типичные средства</th><th>Когда</th><th>Пример</th></tr></thead><tbody>
     <tr><td><b>Batch</b></td><td>минуты – часы</td><td>Ночной ETL, Hadoop MapReduce, Spark batch, cron/Airflow</td><td>Отчёты, обновление хранилища, переобучение моделей</td><td>Ежедневный отчёт о продажах Korzinka</td></tr>
-    <tr><td><b>Micro-batch</b></td><td>soniyalar</td><td>Spark Structured Streaming</td><td>Почти реальное время, простое программирование</td><td>Дашборд Uzum обновляется каждые 30 с</td></tr>
-    <tr><td><b>Stream</b> (реальное время)</td><td>millisekundlar</td><td>Apache Kafka, Apache Flink, Kafka Streams</td><td>Когда нужна немедленная реакция</td><td>Блокировка подозрительного платежа по карте Humo</td></tr>
+    <tr><td><b>Micro-batch</b></td><td>секунды</td><td>Spark Structured Streaming</td><td>Почти реальное время, простое программирование</td><td>Дашборд Uzum обновляется каждые 30 с</td></tr>
+    <tr><td><b>Stream</b> (реальное время)</td><td>миллисекунды</td><td>Apache Kafka, Apache Flink, Kafka Streams</td><td>Когда нужна немедленная реакция</td><td>Блокировка подозрительного платежа по карте Humo</td></tr>
   </tbody></table></div>
 
   <h3>Симулятор batch и stream: станция «Бодомзор»</h3>
@@ -1041,7 +1041,7 @@ print("\nREDUCE (top-3):", sorted(natija.items(), key=lambda x: -x[1])[:3])
       // nuqtalar
       evs.forEach(function(e){g.beginPath();g.arc(e.x,e.y===0?75:205,4,0,6.283);g.fillStyle=e.y===0?acc:ac2;g.fill();});
       // natija panellari
-      g.fillStyle=tx; g.fillText('Hisobot:',450,60); g.font='bold 22px JetBrains Mono, monospace'; g.fillStyle=acc; g.fillText(batchVal===null?'—':batchVal+' /10s',450,92);
+      g.fillStyle=tx; g.fillText('Отчёт:',450,60); g.font='bold 22px JetBrains Mono, monospace'; g.fillStyle=acc; g.fillText(batchVal===null?'—':batchVal+' /10s',450,92);
       g.font='13px Work Sans, sans-serif'; g.fillStyle=tx; g.fillText('Текущее значение:',450,190);
       var sv=st.length; g.font='bold 22px JetBrains Mono, monospace'; g.fillStyle=sv>=TH?'#FB7185':ac2; g.fillText(sv+' /10s'+(sv>=TH?'  !':''),450,222);
       g.font='13px Work Sans, sans-serif'; g.fillStyle=tx; g.fillText('t = '+t.toFixed(1)+' s'+(t<peakUntil?'   ПРОБКА':''),620,22);
@@ -1184,7 +1184,7 @@ n = int(input())
 for _ in range(n):
     ip, metod, yol, kod = input().split()
   </script>
-  <script type="application/json" class="testlar">[{"in":"5\n10.0.0.5 GET /pay 200\n10.0.0.9 POST /login 401\n10.0.0.5 GET /bal 200\n10.0.0.7 GET /pay 500\n10.0.0.9 POST /login 404","out":"ok: 2\nmijoz_xato: 2\nserver_xato: 1","nom":"aralash"},{"in":"3\n1.1.1.1 GET / 200\n1.1.1.2 GET /a 201\n1.1.1.3 GET /b 204","out":"ok: 3\nmijoz_xato: 0\nserver_xato: 0","nom":"faqat 2xx"},{"in":"2\n2.2.2.2 GET /x 503\n2.2.2.2 GET /x 502","out":"ok: 0\nmijoz_xato: 0\nserver_xato: 2","nom":"faqat 5xx"}]</script>
+  <script type="application/json" class="testlar">[{"in":"5\n10.0.0.5 GET /pay 200\n10.0.0.9 POST /login 401\n10.0.0.5 GET /bal 200\n10.0.0.7 GET /pay 500\n10.0.0.9 POST /login 404","out":"ok: 2\nmijoz_xato: 2\nserver_xato: 1","nom":"смешанный"},{"in":"3\n1.1.1.1 GET / 200\n1.1.1.2 GET /a 201\n1.1.1.3 GET /b 204","out":"ok: 3\nmijoz_xato: 0\nserver_xato: 0","nom":"только 2xx"},{"in":"2\n2.2.2.2 GET /x 503\n2.2.2.2 GET /x 502","out":"ok: 0\nmijoz_xato: 0\nserver_xato: 2","nom":"только 5xx"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 s = {"ok": 0, "mijoz_xato": 0, "server_xato": 0}
@@ -1206,7 +1206,7 @@ for g in ("ok", "mijoz_xato", "server_xato"):
 W = int(input())
 vaqtlar = list(map(int, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"10\n1 4 7 11 12 13 19 22 25","out":"[0, 10): 3\n[10, 20): 4\n[20, 30): 2","nom":"W=10"},{"in":"5\n0 4 5 21","out":"[0, 5): 2\n[5, 10): 1\n[20, 25): 1","nom":"bo‘sh oyna tashlanadi"},{"in":"60\n3 59 60 61","out":"[0, 60): 2\n[60, 120): 2","nom":"W=60"}]</script>
+  <script type="application/json" class="testlar">[{"in":"10\n1 4 7 11 12 13 19 22 25","out":"[0, 10): 3\n[10, 20): 4\n[20, 30): 2","nom":"W=10"},{"in":"5\n0 4 5 21","out":"[0, 5): 2\n[5, 10): 1\n[20, 25): 1","nom":"пустое окно отбрасывается"},{"in":"60\n3 59 60 61","out":"[0, 60): 2\n[60, 120): 2","nom":"W=60"}]</script>
   <script type="text/plain" class="yechim">
 W = int(input())
 vaqtlar = list(map(int, input().split()))
@@ -1227,7 +1227,7 @@ k = int(input())
 oqim = list(map(int, input().split()))
 # davom ettiring
   </script>
-    <script type="application/json" class="testlar">[{"in":"3\n40 42 38 41 90 45 44 43 120","out":"ALERT 4: 90 (o‘rtacha=40.3)\nALERT 8: 120 (o‘rtacha=44.0)","nom":"ikki cho‘qqi"},{"in":"2\n10 10 10 10","out":"Tinch","nom":"barqaror"},{"in":"2\n10 20 46 40","out":"ALERT 2: 46 (o‘rtacha=15.0)","nom":"chegara 1.5x"}]</script>
+    <script type="application/json" class="testlar">[{"in":"3\n40 42 38 41 90 45 44 43 120","out":"ALERT 4: 90 (o‘rtacha=40.3)\nALERT 8: 120 (o‘rtacha=44.0)","nom":"два пика"},{"in":"2\n10 10 10 10","out":"Tinch","nom":"стабильный"},{"in":"2\n10 20 46 40","out":"ALERT 2: 46 (o‘rtacha=15.0)","nom":"порог 1.5x"}]</script>
     <script type="text/plain" class="yechim">
 k = int(input())
 oqim = list(map(int, input().split()))
@@ -1246,15 +1246,15 @@ if not bor:
 <section class="sec" data-toc="Итоговый тест" data-sub="Контроль">
   <h2>Итоговый тест</h2>
   <div class="w-quiz" data-title="Итоговый тест по лекции 3"><script type="application/json">
-  [{"q":"Какой источник обычно обладает наибольшей точностью, но страдает проблемами отмен и дубликатов?","o":["Tranzaksiyalar","Sensorlar","Foydalanuvchi sharhlari","Веб-логи"],"a":0,"e":"Транзакции записываются с гарантиями СУБД."},
-   {"q":"Что означает «A» в ACID?","o":["Атомарность — транзакция выполняется либо вся, либо никак","Доступность (Availability)","Asinxronlik","Agregatsiya"],"a":0,"e":"Atomicity."},
-   {"q":"У карточек товаров разные поля. Какой тип NoSQL подходит?","o":["Hujjatli","Grafli","Key-value","Только реляционная"],"a":0,"e":"Документы JSON поддерживают переменную схему."},
+  [{"q":"Какой источник обычно обладает наибольшей точностью, но страдает проблемами отмен и дубликатов?","o":["Транзакции","Датчики","Отзывы пользователей","Веб-логи"],"a":0,"e":"Транзакции записываются с гарантиями СУБД."},
+   {"q":"Что означает «A» в ACID?","o":["Атомарность — транзакция выполняется либо вся, либо никак","Доступность (Availability)","Асинхронность","Агрегация"],"a":0,"e":"Atomicity."},
+   {"q":"У карточек товаров разные поля. Какой тип NoSQL подходит?","o":["Документная","Графовые","Key-value","Только реляционная"],"a":0,"e":"Документы JSON поддерживают переменную схему."},
    {"q":"Между чем нужно выбирать по теореме CAP во время разделения сети?","o":["Согласованность или доступность","Скорость или объём","SQL или NoSQL","Batch или stream"],"a":0,"e":"Полностью гарантируется одно из C и A."},
    {"q":"Почему аналитические хранилища предпочитают колоночное хранение?","o":["Запросы читают мало столбцов многих строк, а столбцы хорошо сжимаются","Для быстрой записи одной записи","Для транзакций","Потому что не требуется JOIN"],"a":0,"e":"Читается только нужный столбец — I/O резко сокращается."},
    {"q":"Каков правильный порядок этапов MapReduce?","o":["map → shuffle → reduce","reduce → map → shuffle","shuffle → map → reduce","map → reduce → shuffle"],"a":0,"e":"Сначала пары ключ-значение, затем группировка, в конце свёртка."},
    {"q":"Чему равен типичный коэффициент репликации в HDFS?","o":["3","1","2","10"],"a":0,"e":"По умолчанию 3 копии."},
-   {"q":"Какой режим нужен, чтобы заблокировать подозрительный платёж по карте Humo до завершения платежа?","o":["Stream (реальное время)","Tungi batch","Месячный отчёт","Ручная проверка"],"a":0,"e":"Реакция за миллисекунды — stream."},
-   {"q":"«Среднее за последние 10 минут, обновляется каждую минуту» — какое это окно?","o":["Sliding","Tumbling","Session","Global"],"a":0,"e":"Окна пересекаются и сдвигаются на каждом шаге."},
+   {"q":"Какой режим нужен, чтобы заблокировать подозрительный платёж по карте Humo до завершения платежа?","o":["Stream (реальное время)","Ночной batch","Месячный отчёт","Ручная проверка"],"a":0,"e":"Реакция за миллисекунды — stream."},
+   {"q":"«Среднее за последние 10 минут, обновляется каждую минуту» — какое это окно?","o":["Sliding","Tumbling","Session","Глобальный"],"a":0,"e":"Окна пересекаются и сдвигаются на каждом шаге."},
    {"q":"Из каких слоёв состоит архитектура Lambda?","o":["Batch, speed, serving","Map, shuffle, reduce","Extract, transform, load","Staging, ODS, data mart"],"a":0,"e":"Batch — точная история, speed — быстрые новые данные, serving — объединение."}]
   </script></div>
 </section>
@@ -1506,7 +1506,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

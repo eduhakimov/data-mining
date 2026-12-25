@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"Graf G = (V, E)","d":"A set V of vertices (nodes) and a set E of edges between them. It can be directed (following) or undirected (friendship), weighted (time, amount) or unweighted."},
+   {"t":"Graph G = (V, E)","d":"A set V of vertices (nodes) and a set E of edges between them. It can be directed (following) or undirected (friendship), weighted (time, amount) or unweighted."},
    {"t":"Adjacency list","d":"For each vertex, a list of its neighbours: <code>{\"Chorsu\": [\"Tinchlik\", \"G‘afur G‘ulom\"]}</code>. Economical for sparse graphs — O(V + E) memory."},
    {"t":"Adjacency matrix","d":"An n×n matrix A, A[i][j] = 1 if there is an edge i–j. O(n²) memory, but it enables linear algebra: A² gives the number of 2-step paths."},
    {"t":"Degree","d":"The number of edges attached to a vertex. In a directed graph, in-degree and out-degree are distinguished."},
    {"t":"BFS / Dijkstra","d":"BFS gives the path with the fewest steps in an unweighted graph; Dijkstra gives the shortest (cheapest) path in a graph with non-negative weights, using a priority queue (heap)."},
    {"t":"Closeness centrality","d":"<code>C(v) = (n−1) / Σ d(v, u)</code> — how close a vertex is to the others on average. A large value means it is in the centre."},
    {"t":"Betweenness centrality","d":"<code>B(v) = Σ σ<sub>st</sub>(v)/σ<sub>st</sub></code> — the sum of the shares of shortest paths passing through v. It finds “bridge” vertices (Brandes algorithm)."},
-   {"t":"Klaster koeffitsienti","d":"The share of existing edges among a vertex's neighbours: <code>C(v) = 2L / (k(k−1))</code>. “Are my friends' friends also friends?”"}
+   {"t":"Clustering coefficient","d":"The share of existing edges among a vertex's neighbours: <code>C(v) = 2L / (k(k−1))</code>. “Are my friends' friends also friends?”"}
   ]
   </script></div>
 </section>
@@ -677,8 +677,8 @@ code{color:var(--accent)}
       <g font-family="JetBrains Mono, monospace" font-size="12">
         <g stroke="#C8BEA8" stroke-width="2"><line x1="40" y1="60" x2="120" y2="40"/><line x1="40" y1="60" x2="90" y2="130"/><line x1="120" y1="40" x2="90" y2="130"/><line x1="90" y1="130" x2="160" y2="150"/></g>
         <g fill="#F5B83D"><circle cx="40" cy="60" r="13"/><circle cx="120" cy="40" r="13"/><circle cx="90" cy="130" r="13"/><circle cx="160" cy="150" r="13"/></g>
-        <g fill="#14110C" text-anchor="middle" font-weight="700"><text x="40" y="64">The</text><text x="120" y="44">B. Other</text><text x="90" y="134">C from</text><text x="160" y="154">D. Other</text></g>
-        <text x="100" y="182" fill="#C8BEA8" text-anchor="middle">graf</text>
+        <g fill="#14110C" text-anchor="middle" font-weight="700"><text x="40" y="64">A</text><text x="120" y="44">B</text><text x="90" y="134">C</text><text x="160" y="154">D</text></g>
+        <text x="100" y="182" fill="#C8BEA8" text-anchor="middle">graph</text>
         <text x="230" y="40" fill="#4FD1C5">adjacency list</text>
         <text x="230" y="64" fill="#F4EEE2">A: [B, C]</text><text x="230" y="84" fill="#F4EEE2">B: [A, C]</text><text x="230" y="104" fill="#F4EEE2">C: [A, B, D]</text><text x="230" y="124" fill="#F4EEE2">D: [C]</text>
         <text x="430" y="40" fill="#4FD1C5">matrix A</text>
@@ -873,12 +873,12 @@ for i, c in enumerate(komponentlar(graf(yollar, yopiq)), 1):
     }
     function msg(s){w.querySelector('.a18-msg').textContent=s;}
     function click(i){
-      if(mode==='yop'){ closed[i]=!closed[i]; path=[]; sel=[]; var A=adj(); msg(N[i].n+(closed[i]?' yopildi.':' ochildi.')+' Komponentlar: '+comps(A)+'.'); draw(); return; }
+      if(mode==='yop'){ closed[i]=!closed[i]; path=[]; sel=[]; var A=adj(); msg(N[i].n+(closed[i]?' closed.':' decrypted.')+' Komponentlar: '+comps(A)+'.'); draw(); return; }
       if(mode==='yol'){ if(closed[i]) return; sel.push(i); if(sel.length>2) sel=[i]; path=[];
         if(sel.length===2){ var r=bfs(adj(),sel[0]); if(r[0][sel[1]]<0){msg('No path: the stations are in different components.');} else { var x=sel[1]; while(x>=0){path.unshift(x); x=r[1][x];} msg('Path with fewest stations ('+(path.length-1)+' interval): '+path.map(function(j){return N[j].n;}).join(' → ')); } }
         else msg('Choose the second station. Start: '+N[i].n);
         draw(); return; }
-      var M=metrics(adj()); msg(N[i].n+': daraja '+M.deg[i]+', closeness '+M.clo[i].toFixed(3)+', interval '+M.bet[i].toFixed(1));
+      var M=metrics(adj()); msg(N[i].n+': degree '+M.deg[i]+', closeness '+M.clo[i].toFixed(3)+', interval '+M.bet[i].toFixed(1));
     }
     w.querySelectorAll('[data-m]').forEach(function(b){b.addEventListener('click',function(){w.querySelectorAll('[data-m]').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); metric=b.getAttribute('data-m'); draw();});});
     w.querySelectorAll('[data-r]').forEach(function(b){b.addEventListener('click',function(){w.querySelectorAll('[data-r]').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); mode=b.getAttribute('data-r'); sel=[]; path=[]; msg({info:'Click a station to see its metrics.',yol:'Click the start station.',yop:'Click the station you want to close.'}[mode]); draw();});});
@@ -921,8 +921,8 @@ for ism, c in zip(ismlar, lokal):
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
   [{"t":"Sum of degrees","task":"<p>An undirected graph has 14 edges. What is the sum of all degrees?</p>","predict":{"q":"Answer?","o":["28","14","7","196"],"a":0},"result":"<code>28</code>","why":"Each edge adds 1 to the degree of two vertices: Σdeg = 2|E|.","more":"That is why the number of rows after UNION ALL in SQL is also 2|E|."},
    {"t":"The diagonal of A²","task":"<p>For the matrix A of an undirected graph, what does (A²)<sub>ii</sub> equal?</p>","predict":{"q":"Answer?","o":["The degree of vertex i","0 ga","The number of triangles","1 ga"],"a":0},"result":"daraja(i)","why":"The number of 2-step paths that leave i, go to a neighbour and return to i, that is, the number of neighbours.","more":"(A³)<sub>ii</sub>, meanwhile, is twice the number of triangles that include i."},
-   {"t":"The middle of a chain","task":"<p>A – B – C – D – E is a chain graph. Which vertex has the highest betweenness centrality, and what does it equal?</p>","predict":{"q":"Answer?","o":["C, 4","B, 3","C, 6","all are equal"],"a":0},"result":"C: 4 (A–D, A–E, B–D, B–E juftliklari)","why":"Pairs passing through C: {A, B} on the left × {D, E} on the right = 4.","more":"For B and D: 3 each (for example, B: A–C, A–D, A–E)."},
-   {"t":"Dijkstra and negative weights","task":"<p>The graph has an edge with a negative weight (for example, cashback −5). What about Dijkstra's result?</p>","predict":{"q":"Answer?","o":["It may be wrong","Always correct","It raises an error","Infinite loop"],"a":0},"result":"Kafolatlanmaydi","why":"Dijkstra assumes that no cheaper path will later be found to a closed vertex.","more":"For negative weights the Bellman–Ford algorithm is used."}]
+   {"t":"The middle of a chain","task":"<p>A – B – C – D – E is a chain graph. Which vertex has the highest betweenness centrality, and what does it equal?</p>","predict":{"q":"Answer?","o":["C, 4","B, 3","C, 6","all are equal"],"a":0},"result":"C: 4 (pairs A–D, A–E, B–D, B–E)","why":"Pairs passing through C: {A, B} on the left × {D, E} on the right = 4.","more":"For B and D: 3 each (for example, B: A–C, A–D, A–E)."},
+   {"t":"Dijkstra and negative weights","task":"<p>The graph has an edge with a negative weight (for example, cashback −5). What about Dijkstra's result?</p>","predict":{"q":"Answer?","o":["It may be wrong","Always correct","It raises an error","Infinite loop"],"a":0},"result":"Not guaranteed","why":"Dijkstra assumes that no cheaper path will later be found to a closed vertex.","more":"For negative weights the Bellman–Ford algorithm is used."}]
   </script></div>
 </section>
 
@@ -935,7 +935,7 @@ for ism, c in zip(ismlar, lokal):
 m = int(input())
 qoshni = {}
   </script>
-  <script type="application/json" class="testlar">[{"in":"4\nA B\nA C\nA D\nC D","out":"A 3\nC 2\nD 2\nB 1"},{"in":"3\nChorsu Paxtakor\nPaxtakor Novza\nChorsu Paxtakor","out":"Paxtakor 2\nChorsu 1\nNovza 1","nom":"takroriy qirra"},{"in":"1\nX Y","out":"X 1\nY 1"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4\nA B\nA C\nA D\nC D","out":"A 3\nC 2\nD 2\nB 1"},{"in":"3\nChorsu Paxtakor\nPaxtakor Novza\nChorsu Paxtakor","out":"Paxtakor 2\nChorsu 1\nNovza 1","nom":"duplicate edge"},{"in":"1\nX Y","out":"X 1\nY 1"}]</script>
   <script type="text/plain" class="yechim">
 m = int(input())
 qoshni = {}
@@ -953,7 +953,7 @@ from collections import deque
 m = int(input())
 qoshni = {}
   </script>
-  <script type="application/json" class="testlar">[{"in":"5\nA B\nB C\nC D\nA E\nE D\nA D","out":"Masofa: 2\nA -> E -> D"},{"in":"3\nA B\nC D\nD E\nA E","out":"Yo‘l yo‘q","nom":"turli komponentlar"},{"in":"2\nX Y\nY Z\nX X","out":"Masofa: 0\nX","nom":"manba = manzil"}]</script>
+  <script type="application/json" class="testlar">[{"in":"5\nA B\nB C\nC D\nA E\nE D\nA D","out":"Masofa: 2\nA -> E -> D"},{"in":"3\nA B\nC D\nD E\nA E","out":"Yo‘l yo‘q","nom":"different components"},{"in":"2\nX Y\nY Z\nX X","out":"Masofa: 0\nX","nom":"manba = manzil"}]</script>
   <script type="text/plain" class="yechim">
 from collections import deque
 m = int(input())
@@ -991,7 +991,7 @@ n = int(input())
 m = int(input())
 qoshni = {i: [] for i in range(1, n + 1)}
   </script>
-  <script type="application/json" class="testlar">[{"in":"6\n3\n1 2\n2 3\n4 5","out":"Komponentlar: 3\nO‘lchamlar: 3 2 1"},{"in":"4\n0","out":"Komponentlar: 4\nO‘lchamlar: 1 1 1 1","nom":"qirrasiz graf"},{"in":"5\n4\n1 2\n2 3\n3 4\n4 5","out":"Komponentlar: 1\nO‘lchamlar: 5","nom":"zanjir"}]</script>
+  <script type="application/json" class="testlar">[{"in":"6\n3\n1 2\n2 3\n4 5","out":"Komponentlar: 3\nO‘lchamlar: 3 2 1"},{"in":"4\n0","out":"Komponentlar: 4\nO‘lchamlar: 1 1 1 1","nom":"graph with no edges"},{"in":"5\n4\n1 2\n2 3\n3 4\n4 5","out":"Komponentlar: 1\nO‘lchamlar: 5","nom":"chain"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 m = int(input())
@@ -1026,7 +1026,7 @@ from collections import deque
 m = int(input())
 qoshni = {}
   </script>
-  <script type="application/json" class="testlar">[{"in":"4\nA B\nB C\nC D\nB E","out":"A: 0.500\nB: 0.800\nC: 0.667\nD: 0.444\nE: 0.500"},{"in":"3\nA B\nA C\nA D","out":"A: 1.000\nB: 0.600\nC: 0.600\nD: 0.600","nom":"yulduz"},{"in":"3\nA B\nB C\nC A","out":"A: 1.000\nB: 1.000\nC: 1.000","nom":"uchburchak"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4\nA B\nB C\nC D\nB E","out":"A: 0.500\nB: 0.800\nC: 0.667\nD: 0.444\nE: 0.500"},{"in":"3\nA B\nA C\nA D","out":"A: 1.000\nB: 0.600\nC: 0.600\nD: 0.600","nom":"star"},{"in":"3\nA B\nB C\nC A","out":"A: 1.000\nB: 1.000\nC: 1.000","nom":"triangle"}]</script>
   <script type="text/plain" class="yechim">
 from collections import deque
 m = int(input())
@@ -1057,7 +1057,7 @@ for v in sorted(qoshni):
 m = int(input())
 qoshni = {}
   </script>
-  <script type="application/json" class="testlar">[{"in":"5\nA B\nA C\nB C\nC D\nA D","out":"A: 0.667\nB: 1.000\nC: 0.667\nD: 1.000\nO‘rtacha: 0.833"},{"in":"3\nA B\nB C\nC A","out":"A: 1.000\nB: 1.000\nC: 1.000\nO‘rtacha: 1.000","nom":"klika"},{"in":"3\nA B\nA C\nA D","out":"A: 0.000\nB: 0.000\nC: 0.000\nD: 0.000\nO‘rtacha: 0.000","nom":"yulduz — uchburchaksiz"}]</script>
+  <script type="application/json" class="testlar">[{"in":"5\nA B\nA C\nB C\nC D\nA D","out":"A: 0.667\nB: 1.000\nC: 0.667\nD: 1.000\nO‘rtacha: 0.833"},{"in":"3\nA B\nB C\nC A","out":"A: 1.000\nB: 1.000\nC: 1.000\nO‘rtacha: 1.000","nom":"clique"},{"in":"3\nA B\nA C\nA D","out":"A: 0.000\nB: 0.000\nC: 0.000\nD: 0.000\nO‘rtacha: 0.000","nom":"star — no triangles"}]</script>
   <script type="text/plain" class="yechim">
 m = int(input())
 qoshni = {}
@@ -1085,7 +1085,7 @@ import heapq
 m = int(input())
 qoshni = {}
   </script>
-  <script type="application/json" class="testlar">[{"in":"5\nChorsu Paxtakor 6\nPaxtakor Mustaqillik 2\nChorsu Navoiy 4\nNavoiy Mustaqillik 7\nMustaqillik AmirTemur 2\nChorsu AmirTemur","out":"Vaqt: 10 daqiqa\nChorsu -> Paxtakor -> Mustaqillik -> AmirTemur"},{"in":"3\nA B 5\nB C 5\nA C 12\nA C","out":"Vaqt: 10 daqiqa\nA -> B -> C","nom":"to‘g‘ri yo‘l uzunroq"},{"in":"1\nA B 3\nA Z","out":"Yo‘l yo‘q","nom":"manzil yo‘q"}]</script>
+  <script type="application/json" class="testlar">[{"in":"5\nChorsu Paxtakor 6\nPaxtakor Mustaqillik 2\nChorsu Navoiy 4\nNavoiy Mustaqillik 7\nMustaqillik AmirTemur 2\nChorsu AmirTemur","out":"Vaqt: 10 daqiqa\nChorsu -> Paxtakor -> Mustaqillik -> AmirTemur"},{"in":"3\nA B 5\nB C 5\nA C 12\nA C","out":"Vaqt: 10 daqiqa\nA -> B -> C","nom":"the direct path is longer"},{"in":"1\nA B 3\nA Z","out":"Yo‘l yo‘q","nom":"no destination"}]</script>
   <script type="text/plain" class="yechim">
 import heapq
 m = int(input())
@@ -1205,7 +1205,7 @@ while nav:
 for v in range(1, n + 1):
     print(f"{v}: {d[v]}")
   </script>
-  <script type="application/json" class="testlar">[{"in":"5 4\n1 2\n2 3\n1 4\n4 3","out":"1: 0\n2: 1\n3: 2\n4: 1\n5: -1"},{"in":"4 3\n2 1\n3 2\n4 3","out":"1: 0\n2: 1\n3: 2\n4: 3","nom":"teskari yozilgan qirralar"},{"in":"6 6\n1 2\n2 3\n3 4\n4 5\n5 6\n1 6","out":"1: 0\n2: 1\n3: 2\n4: 3\n5: 2\n6: 1","nom":"sikl"}]</script>
+  <script type="application/json" class="testlar">[{"in":"5 4\n1 2\n2 3\n1 4\n4 3","out":"1: 0\n2: 1\n3: 2\n4: 1\n5: -1"},{"in":"4 3\n2 1\n3 2\n4 3","out":"1: 0\n2: 1\n3: 2\n4: 3","nom":"edges written in reverse"},{"in":"6 6\n1 2\n2 3\n3 4\n4 5\n5 6\n1 6","out":"1: 0\n2: 1\n3: 2\n4: 3\n5: 2\n6: 1","nom":"loop"}]</script>
   <script type="text/plain" class="yechim">
 from collections import deque
 n, m = map(int, input().split())
@@ -1245,7 +1245,7 @@ for _ in range(m):
 CB = {v: 0.0 for v in qoshni}
 # Brandes algoritmini yozing
     </script>
-    <script type="application/json" class="testlar">[{"in":"6\nA B\nA C\nB C\nC D\nD E\nD F","out":"D: 7.00\nC: 6.00\nA: 0.00","nom":"ikki klaster va ko‘prik"},{"in":"4\nA B\nB C\nC D\nB E","out":"B: 5.00\nC: 3.00\nA: 0.00","nom":"daraxt"},{"in":"4\nA B\nB D\nA C\nC D","out":"A: 0.50\nB: 0.50\nC: 0.50","nom":"to‘rtburchak — teng yo‘llar"}]</script>
+    <script type="application/json" class="testlar">[{"in":"6\nA B\nA C\nB C\nC D\nD E\nD F","out":"D: 7.00\nC: 6.00\nA: 0.00","nom":"two clusters and a bridge"},{"in":"4\nA B\nB C\nC D\nB E","out":"B: 5.00\nC: 3.00\nA: 0.00","nom":"tree"},{"in":"4\nA B\nB D\nA C\nC D","out":"A: 0.50\nB: 0.50\nC: 0.50","nom":"square — equal paths"}]</script>
     <script type="text/plain" class="yechim">
 from collections import deque
 m = int(input())
@@ -1562,7 +1562,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

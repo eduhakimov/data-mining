@@ -650,16 +650,16 @@ code{color:var(--accent)}
   <p class="lead-p">First try to recall the meaning of each term yourself, then click the card to check.</p>
   <div class="w-flip" data-title="10 key terms"><script type="application/json">
   [
-   {"t":"Klasterlash (clustering)","d":"Splitting objects into groups without predefined labels so that members of a group are similar to each other and members of different groups are different."},
+   {"t":"Clustering","d":"Splitting objects into groups without predefined labels so that members of a group are similar to each other and members of different groups are different."},
    {"t":"Unsupervised learning","d":"Finding structure in data that has no correct answer (target, label): clustering, dimensionality reduction, anomaly detection."},
    {"t":"Centroid","d":"The mean of the points in a cluster: <code>μ = (1/|C|)·Σ x</code>. K-means represents each cluster by its center."},
    {"t":"Inertia (WCSS)","d":"The sum of squared deviations within clusters: <code>J = Σ Σ ‖x − μ<sub>j</sub>‖²</code>. This is exactly what K-means minimizes."},
    {"t":"Euclidean distance","d":"<code>d(x,y) = √Σ(x<sub>i</sub> − y<sub>i</sub>)²</code> — the “straight-line” distance. Very sensitive to scale."},
-   {"t":"Dendrogramma","d":"A tree showing the result of hierarchical clustering: the height is the merge distance. Cutting it horizontally chooses the number of clusters."},
+   {"t":"Dendrogram","d":"A tree showing the result of hierarchical clustering: the height is the merge distance. Cutting it horizontally chooses the number of clusters."},
    {"t":"Linkage","d":"A rule for measuring the distance between two clusters: single (nearest), complete (farthest), average (mean), Ward (increase in variance)."},
    {"t":"eps and minPts","d":"DBSCAN parameters: <code>eps</code> is the neighborhood radius, <code>minPts</code> is the minimum number of points required within the radius for a point to be a “core” point."},
    {"t":"Noise","d":"Low-density points that DBSCAN does not add to any cluster. They are often anomaly candidates."},
-   {"t":"Silhouette koeffitsienti","d":"<code>s = (b − a) / max(a, b)</code>, in the range [−1; 1]. Close to 1 means the point fits its cluster well, around 0 means it is on the border, negative means it is in the wrong cluster."}
+   {"t":"Silhouette coefficient","d":"<code>s = (b − a) / max(a, b)</code>, in the range [−1; 1]. Close to 1 means the point fits its cluster well, around 0 means it is on the border, negative means it is in the wrong cluster."}
   ]
   </script></div>
 </section>
@@ -812,7 +812,7 @@ ORDER BY mijoz_id;
       <button class="btn sm primary" type="button" data-a="seed">Drop centroids</button>
       <button class="btn sm" type="button" data-a="as">1) Assign</button>
       <button class="btn sm" type="button" data-a="up">2) Update centroid</button>
-      <button class="btn sm" type="button" data-a="auto">Avto</button>
+      <button class="btn sm" type="button" data-a="auto">Auto</button>
     </div>
     <div class="m11-hud"><span>Iteration <b class="m11-it">0</b></span><span>Inertia (WCSS) <b class="m11-in">—</b></span><span>Changed points <b class="m11-ch">—</b></span><span>Next <b class="m11-hl">drop centroids</b></span></div>
     <div class="m11-msg">Data is ready. Click “Drop centroids”.</div>
@@ -863,7 +863,7 @@ ORDER BY mijoz_id;
       q('.m11-hl').textContent={bosh:'placing the centroids',assign:'1) assignment',update:'2) updating the centroids',done:'finished (converged)'}[phase];
     }
     function msg(t){q('.m11-msg').textContent=t;}
-    function stop(){if(timer){clearInterval(timer);timer=null;q('[data-a=auto]').textContent='Avto';}}
+    function stop(){if(timer){clearInterval(timer);timer=null;q('[data-a=auto]').textContent='Auto';}}
     function reset(t){stop();L=P.map(function(){return -1;});C=[];prevC=null;it=0;phase='bosh';q('.m11-ch').textContent='—';draw();msg(t||'Data is ready. Click “Drop centroids”.');}
     function doSeed(){if(!P.length)return;stop();L=P.map(function(){return -1;});seedC();prevC=null;it=0;phase='assign';q('.m11-ch').textContent='—';draw();
       msg(C.length+' centroids dropped ('+(q('.m11-init').value==='pp'?'k-means++: each next centroid was chosen farther from the existing ones, with probability proportional to D²':'random points: two centroids may land in the same blob')+').\nNow “1) Assign”.');}
@@ -1125,8 +1125,8 @@ for usul in ["single", "complete", "average", "ward"]:
       var ye=Hk-18-Math.min(eps,mx)/mx*(Hk-30);kx.strokeStyle='#F5B83D';kx.setLineDash([6,4]);kx.beginPath();kx.moveTo(40,ye);kx.lineTo(632,ye);kx.stroke();kx.setLineDash([]);
       kx.fillStyle='#C8BEA8';kx.font='12px JetBrains Mono, monospace';kx.fillText((mp-1)+'-nearest neighbor distance (sorted)',44,14);kx.fillStyle='#F5B83D';kx.fillText('eps',8,ye+4);
     }
-    function msgFor(i){var mp=+q('.m11-m').value,t=core[i]?'YADRO':(lab[i]===-1?'SHOVQIN':'CHEGARA');
-      q('.m11-msg').textContent='Selected point: '+t+'. eps-doirada '+nb[i].length+' points (itself included), minPts = '+mp+'.\n'+(core[i]?'The number of neighbors ≥ minPts — it “grows” the cluster.':(lab[i]===-1?'Few neighbors and not close to any core point — it does not join a cluster.':'Not a core point itself, but a neighbor of some core point — it stands at the edge of the cluster.'));}
+    function msgFor(i){var mp=+q('.m11-m').value,t=core[i]?'YADRO':(lab[i]===-1?'SHOVQIN':'BOUNDARY');
+      q('.m11-msg').textContent='Selected point: '+t+'. Within the eps radius '+nb[i].length+' points (itself included), minPts = '+mp+'.\n'+(core[i]?'The number of neighbors ≥ minPts — it “grows” the cluster.':(lab[i]===-1?'Few neighbors and not close to any core point — it does not join a cluster.':'Not a core point itself, but a neighbor of some core point — it stands at the edge of the cluster.'));}
     q('.m11-e').addEventListener('input',function(){q('.m11-ev').textContent=(+this.value).toFixed(3);run();if(sel>=0)msgFor(sel);});
     q('.m11-m').addEventListener('input',function(){q('.m11-mv').textContent=this.value;run();if(sel>=0)msgFor(sel);});
     q('.m11-ds').addEventListener('change',function(){make(this.value);sel=-1;run();q('.m11-msg').textContent=this.value==='dens'?'The two blobs have different densities: a single eps cannot suit both. This is DBSCAN’s main weak spot (solution: OPTICS, HDBSCAN).':'Click any point.';});
@@ -1162,7 +1162,7 @@ print("Shovqin nuqtalar soni:", int((db == -1).sum()))
     <tr><td>Noise / outliers</td><td>every point joins a cluster</td><td>remain as separate small branches</td><td>an explicit “noise” label</td></tr>
     <tr><td>Complexity</td><td><code>O(nkdt)</code> — very fast</td><td><code>O(n²)</code> memory, <code>O(n² log n)</code>…<code>O(n³)</code> time</td><td>with an index ≈ <code>O(n log n)</code></td></tr>
     <tr><td>Different densities</td><td>bad</td><td>medium</td><td>poor (a single eps) → HDBSCAN</td></tr>
-    <tr><td>Stability of the result</td><td>depends on initialization</td><td>deterministik</td><td>almost deterministic (border points depend on order)</td></tr>
+    <tr><td>Stability of the result</td><td>depends on initialization</td><td>deterministic</td><td>almost deterministic (border points depend on order)</td></tr>
     <tr><td>Typical use</td><td>RFM segments, quantizing image colors</td><td>taxonomies of documents/genes, small data</td><td>GPS points, anomalies, spatial data</td></tr>
   </tbody></table></div>
 
@@ -1170,7 +1170,7 @@ print("Shovqin nuqtalar soni:", int((db == -1).sum()))
   [{"q":"From the GPS points of Yandex Go orders, you need to find “hot spots” of arbitrary shape in the city and ignore random orders. Which algorithm fits best?","o":["DBSCAN","K-means","Hierarchical with Ward linkage","None — only classification"],"a":0,"e":"Arbitrary shape and separating noise are the strengths of the density-based method."},
    {"q":"How does inertia change during K-means iterations?","o":["It never increases","It always decreases by at least 10%","It changes randomly","It increases in the first iteration, then decreases"],"a":0,"e":"Neither assignment nor update increases J — that is why the algorithm stops in a finite number of steps (at a local minimum)."},
    {"q":"What is the known “disease” of single linkage?","o":["The chaining effect: two clusters merge through one thin chain of points","It finds only spherical clusters","It requires k in advance","It marks noise separately"],"a":0,"e":"The nearest-pair distance can join two large groups through a single “bridge” point."},
-   {"q":"In DBSCAN a point is not a core point, but it is an eps-neighbor of one core point. What kind of point is it?","o":["Chegara (border)","Noise","Centre","Medoid"],"a":0,"e":"A border point belongs to the cluster, but does not “grow” the cluster beyond itself."}]
+   {"q":"In DBSCAN a point is not a core point, but it is an eps-neighbor of one core point. What kind of point is it?","o":["Border","Noise","Centre","Medoid"],"a":0,"e":"A border point belongs to the cluster, but does not “grow” the cluster beyond itself."}]
   </script></div>
 </section>
 
@@ -1320,7 +1320,7 @@ print("+" + "-" * W + "+")
   <div class="callout info"><span class="ct">Clustering and the data warehouse</span><p>The segment found is written to the <b>customer dimension table</b> (dim_mijoz) in the warehouse as a new attribute, <code>segment</code>. A segment changes over time, so it is convenient to store it as a slowly changing dimension (SCD Type 2): “the customer was VIP in March and dormant in August”. After that any OLAP report can be built by segment.</p></div>
 
   <div class="w-match" data-title="Measure and its interpretation"><script type="application/json">
-  [["Inertia (WCSS)","always decreases as k grows — it cannot choose k on its own"],["Silhouette = 0.71","the clusters are well separated and compact"],["Silhouette ≈ 0","the point is on the border of two clusters"],["Davies–Bouldin","the smaller, the better"],["Calinski–Harabasz","the ratio of between-cluster / within-cluster variance, larger is better"],["t-SNE proyeksiyasi","for visual inspection only; do not interpret the distances literally"]]
+  [["Inertia (WCSS)","always decreases as k grows — it cannot choose k on its own"],["Silhouette = 0.71","the clusters are well separated and compact"],["Silhouette ≈ 0","the point is on the border of two clusters"],["Davies–Bouldin","the smaller, the better"],["Calinski–Harabasz","the ratio of between-cluster / within-cluster variance, larger is better"],["t-SNE projection","for visual inspection only; do not interpret the distances literally"]]
   </script></div>
 </section>
 
@@ -1370,7 +1370,7 @@ x, y = map(float, input().split())
 k = int(input())
 # davom ettiring
   </script>
-  <script type="application/json" class="testlar">[{"in":"1 1\n3\n0 0\n5 5\n1 2","out":"Klaster: 2\nMasofa: 1.00","nom":"3 markaz"},{"in":"10 2\n2\n0 0\n9 9","out":"Klaster: 1\nMasofa: 7.07","nom":"2 markaz"},{"in":"4 4\n2\n2 4\n6 4","out":"Klaster: 0\nMasofa: 2.00","nom":"teng masofa — kichik indeks"}]</script>
+  <script type="application/json" class="testlar">[{"in":"1 1\n3\n0 0\n5 5\n1 2","out":"Klaster: 2\nMasofa: 1.00","nom":"3 centroids"},{"in":"10 2\n2\n0 0\n9 9","out":"Klaster: 1\nMasofa: 7.07","nom":"2 centroids"},{"in":"4 4\n2\n2 4\n6 4","out":"Klaster: 0\nMasofa: 2.00","nom":"equal distance — the smaller index"}]</script>
   <script type="text/plain" class="yechim">
 x, y = map(float, input().split())
 k = int(input())
@@ -1390,7 +1390,7 @@ n = int(input())
 pts = [tuple(map(float, input().split())) for _ in range(n)]
 # Markaz: (mx, my)  va  WCSS: ...
   </script>
-  <script type="application/json" class="testlar">[{"in":"3\n1 2\n3 4\n5 6","out":"Markaz: (3.00, 4.00)\nWCSS: 16.00"},{"in":"4\n0 0\n2 0\n0 2\n2 2","out":"Markaz: (1.00, 1.00)\nWCSS: 8.00"},{"in":"1\n7 -3","out":"Markaz: (7.00, -3.00)\nWCSS: 0.00","nom":"bitta nuqta"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3\n1 2\n3 4\n5 6","out":"Markaz: (3.00, 4.00)\nWCSS: 16.00"},{"in":"4\n0 0\n2 0\n0 2\n2 2","out":"Markaz: (1.00, 1.00)\nWCSS: 8.00"},{"in":"1\n7 -3","out":"Markaz: (7.00, -3.00)\nWCSS: 0.00","nom":"one point"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 pts = [tuple(map(float, input().split())) for _ in range(n)]
@@ -1414,7 +1414,7 @@ A = nuqtalar(input())
 B = nuqtalar(input())
 # a, b, s ni hisoblang
     </script>
-    <script type="application/json" class="testlar">[{"in":"0 0\n0 1;1 0\n4 0;0 4","out":"a = 1.000\nb = 4.000\ns = 0.750","nom":"yaxshi biriktirilgan"},{"in":"2 0\n0 0\n3 0","out":"a = 2.000\nb = 1.000\ns = -0.500","nom":"noto‘g‘ri klasterda"},{"in":"1 1\n1 2;2 1;2 2\n5 5","out":"a = 1.138\nb = 5.657\ns = 0.799"}]</script>
+    <script type="application/json" class="testlar">[{"in":"0 0\n0 1;1 0\n4 0;0 4","out":"a = 1.000\nb = 4.000\ns = 0.750","nom":"well assigned"},{"in":"2 0\n0 0\n3 0","out":"a = 2.000\nb = 1.000\ns = -0.500","nom":"in the wrong cluster"},{"in":"1 1\n1 2;2 1;2 2\n5 5","out":"a = 1.138\nb = 5.657\ns = 0.799"}]</script>
     <script type="text/plain" class="yechim">
 def nuqtalar(satr):
     return [tuple(map(float, p.split())) for p in satr.split(";")]
@@ -1437,10 +1437,10 @@ print(f"s = {s:.3f}")
   <h2>Final test</h2>
   <div class="w-quiz" data-title="Final test for Lecture 11"><script type="application/json">
   [{"q":"Why does clustering count as unsupervised learning?","o":["The correct answer (label) is not used in training","The model has no parameters at all","It works only with texts","A human does not check the result"],"a":0,"e":"In unsupervised learning only x is given, there is no y (label)."},
-   {"q":"Which objective function does K-means minimize?","o":["Σ Σ ‖x − μ<sub>j</sub>‖² (the sum of squared deviations within clusters)","The minimum distance between clusters","Silhouette koeffitsienti","Number of clusters"],"a":0,"e":"Inertia, or WCSS."},
+   {"q":"Which objective function does K-means minimize?","o":["Σ Σ ‖x − μ<sub>j</sub>‖² (the sum of squared deviations within clusters)","The minimum distance between clusters","Silhouette coefficient","Number of clusters"],"a":0,"e":"Inertia, or WCSS."},
    {"q":"One feature is measured in soum (hundreds of thousands), another in pieces (1–20). What should be done before K-means?","o":["Scaling (z-score or min-max)","Nothing — the algorithm adapts itself","Swap the columns","Double k"],"a":0,"e":"Otherwise the soum feature completely controls the Euclidean distance."},
    {"q":"What is the main idea of k-means++?","o":["Each next initial centroid is chosen, with probability D², from points far from the existing centroids","The centroids always start at the origin","k is increased by one at every iteration","The medoid is taken as the center"],"a":0,"e":"This improves the quality of initialization and gives an O(log k) approximation guarantee."},
-   {"q":"What does cutting a dendrogram horizontally at height h give?","o":["The set of clusters made of groups whose merge distance is smaller than h","The best linkage type","The silhouette value of each point","Klaster markazlarini"],"a":0,"e":"The number of vertical lines crossed by the cutting line is the number of clusters."},
+   {"q":"What does cutting a dendrogram horizontally at height h give?","o":["The set of clusters made of groups whose merge distance is smaller than h","The best linkage type","The silhouette value of each point","Cluster centres"],"a":0,"e":"The number of vertical lines crossed by the cutting line is the number of clusters."},
    {"q":"Which linkage is most prone to the “chaining effect”?","o":["Single","Complete","Ward","Average"],"a":0,"e":"Single linkage merges two groups through one close pair."},
    {"q":"What usually happens in DBSCAN if eps is chosen too small?","o":["Many points are marked as noise and many tiny clusters appear","All points merge into one cluster","The algorithm asks for k","The result does not change"],"a":0,"e":"If eps is large — on the contrary, everything merges into one cluster."},
    {"q":"For the silhouette, a(i) = 2 and b(i) = 5. s(i) = ?","o":["0.6","0.4","−0.6","2.5"],"a":0,"e":"(5 − 2) / max(2, 5) = 3/5 = 0.6."},
@@ -1696,7 +1696,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

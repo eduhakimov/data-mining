@@ -650,14 +650,14 @@ code{color:var(--accent)}
   <p class="lead-p">First try to recall what the term means yourself, then click the card to check.</p>
   <div class="w-flip" data-title="10 key terms"><script type="application/json">
   [
-   {"t":"Materializatsiya (materialization)","d":"Precomputing an aggregate (cuboid) and storing it as a table. It can be full, partial or zero."},
+   {"t":"Materialization","d":"Precomputing an aggregate (cuboid) and storing it as a table. It can be full, partial or zero."},
    {"t":"Base cuboid","d":"The most detailed cuboid over all dimensions. All other cuboids can be computed from it."},
-   {"t":"Apex kuboid","d":"The very top of the lattice: not grouped by any dimension, a single cell — the grand total (all, all, …, all)."},
+   {"t":"Apex cuboid","d":"The very top of the lattice: not grouped by any dimension, a single cell — the grand total (all, all, …, all)."},
    {"t":"Sparse cube","d":"Only a tiny fraction of the possible cells is non-empty. For example, not every customer buys every product every day."},
-   {"t":"Iceberg kub","d":"A cube in which only the cells that satisfy a condition (for example, COUNT ≥ min_sup) are computed: «the part of the iceberg above water»."},
+   {"t":"Iceberg cube","d":"A cube in which only the cells that satisfy a condition (for example, COUNT ≥ min_sup) are computed: «the part of the iceberg above water»."},
    {"t":"min_sup (minimum support)","d":"The threshold in the iceberg condition: a cell must contain at least this many rows."},
    {"t":"BUC (Bottom-Up Computation)","d":"The algorithm by Beyer and Ramakrishnan (1999): starting from the apex, it partitions by dimensions, prunes partitions smaller than min_sup and computes the iceberg cube."},
-   {"t":"Anti-monotonlik","d":"If a cell fails the condition, none of its more detailed «descendants» will satisfy it either (COUNT only shrinks). This is the basis of pruning."},
+   {"t":"Anti-monotonicity","d":"If a cell fails the condition, none of its more detailed «descendants» will satisfy it either (COUNT only shrinks). This is the basis of pruning."},
    {"t":"Lattice of cuboids","d":"Cuboids and the «can be computed from» relation: (time) can be computed from (time, region). The materialization choice is made on this graph."},
    {"t":"Closed cell","d":"A cell none of whose descendants has the same measure as it. A closed cube stores only such cells and compresses without loss."}
   ]
@@ -780,7 +780,7 @@ print(f"Iceberg (min_sup={MIN_SUP}) to‘liq kubning {jami_ice / jami_hay:.1%} q
     <div class="ctl"><label>min_sup: <select class="m08-ms"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
       <button type="button" class="btn sm primary m08-step">Next step ▸</button><button type="button" class="btn sm m08-all">To the end ▸▸</button><button type="button" class="btn sm m08-rst">↺ Again</button></div>
     <div class="g">
-      <div><table><thead><tr><th>#</th><th>Time</th><th>Region</th><th>Category</th></tr></thead><tbody class="m08-tb"></tbody></table>
+      <div><table><thead><tr><th>#</th><th>Time</th><th>Area</th><th>Category</th></tr></thead><tbody class="m08-tb"></tbody></table>
         <div class="st"><span>Emitted: <b class="m08-no">0</b></span><span>Pruned: <b class="m08-np">0</b></span><span>Full cube: <b class="m08-nf">—</b></span></div></div>
       <div class="ev"></div>
     </div>
@@ -788,7 +788,7 @@ print(f"Iceberg (min_sup={MIN_SUP}) to‘liq kubning {jami_ice / jami_hay:.1%} q
   <script>
   (function(){
     var w=document.getElementById('m08-buc'); if(!w) return;
-    var R=[['Q1','Tashkent','Elektronika'],['Q1','Tashkent','Kiyim'],['Q1','Andijon','Elektronika'],['Q2','Tashkent','Elektronika'],['Q2','Andijon','Kiyim'],['Q2','Samarkand','Elektronika'],['Q1','Tashkent','Elektronika'],['Q2','Tashkent','Kiyim']];
+    var R=[['Q1','Tashkent','Elektronika'],['Q1','Tashkent','Kiyim'],['Q1','Andijan','Elektronika'],['Q2','Tashkent','Elektronika'],['Q2','Andijan','Kiyim'],['Q2','Samarkand','Elektronika'],['Q1','Tashkent','Elektronika'],['Q2','Tashkent','Kiyim']];
     var ev=[], pos=0, full=0;
     function run(ms){
       var out=[];
@@ -817,7 +817,7 @@ print(f"Iceberg (min_sup={MIN_SUP}) to‘liq kubning {jami_ice / jami_hay:.1%} q
       if(pos>=ev.length) return false;
       var e=ev[pos], box=w.querySelector('.ev'); [].forEach.call(box.querySelectorAll('.cur'),function(x){x.classList.remove('cur');});
       var d=document.createElement('div'); d.className=(e.t==='o'?'o':'p')+' cur';
-      d.textContent=new Array(e.d+1).join('   ')+(e.t==='o'?'✓ yozildi  ':'✗ kesildi  ')+cs(e.cell)+'  count = '+e.n+(e.t==='p'?'  < min_sup':'');
+      d.textContent=new Array(e.d+1).join('   ')+(e.t==='o'?'✓ written  ':'✗ pruned  ')+cs(e.cell)+'  count = '+e.n+(e.t==='p'?'  < min_sup':'');
       box.appendChild(d); box.scrollTop=1e9; table(e.rows); pos++; stats();
       if(pos===ev.length){ var f=document.createElement('div'); f.textContent='— Finished: '+ev.filter(function(x){return x.t==='o';}).length+' iceberg cells (in the full cube '+full+' ta).'; box.appendChild(f); }
       return true;
@@ -947,9 +947,9 @@ HAVING COUNT(*) >= 2;
       N.forEach(function(u){ var on=!!mat[u.id];
         h+='<g class="nd" data-id="'+u.id+'"><rect x="'+(u.x-62)+'" y="'+(u.y-20)+'" width="124" height="40" rx="10" fill="'+(on?'rgba(245,184,61,.85)':'#1D1912')+'" stroke="'+(on?'#F5B83D':'#4FD1C5')+'" stroke-width="2"/>'+
           '<text x="'+u.x+'" y="'+(u.y-3)+'" text-anchor="middle" font-family="JetBrains Mono" font-size="13" font-weight="700" fill="'+(on?'#14110C':'#F4EEE2')+'">'+u.id+'</text>'+
-          '<text x="'+u.x+'" y="'+(u.y+13)+'" text-anchor="middle" font-family="Work Sans" font-size="10" fill="'+(on?'#14110C':'#C8BEA8')+'">|v| = '+f(u.s)+'k · narx '+f(per[u.id])+'</text></g>'; });
+          '<text x="'+u.x+'" y="'+(u.y+13)+'" text-anchor="middle" font-family="Work Sans" font-size="10" fill="'+(on?'#14110C':'#C8BEA8')+'">|v| = '+f(u.s)+'k · cost '+f(per[u.id])+'</text></g>'; });
       s.innerHTML=h;
-      [].forEach.call(s.querySelectorAll('.nd'),function(g){ g.addEventListener('click',function(){ var id=g.dataset.id; if(id==='THM'){ w.querySelector('.lg').textContent='The base cuboid is always stored: everything else is computed from it.'; return; } mat[id]=!mat[id]; upd('By hand: '+id+(mat[id]?' saqlandi.':' removed.')); }); });
+      [].forEach.call(s.querySelectorAll('.nd'),function(g){ g.addEventListener('click',function(){ var id=g.dataset.id; if(id==='THM'){ w.querySelector('.lg').textContent='The base cuboid is always stored: everything else is computed from it.'; return; } mat[id]=!mat[id]; upd('By hand: '+id+(mat[id]?' saved.':' removed.')); }); });
     }
     function upd(msg){ var c=cost(mat), sp=0; N.forEach(function(u){ if(mat[u.id]) sp+=u.s; }); w.querySelector('.m08-sp').textContent=f(sp)+'k'; w.querySelector('.m08-c').textContent=f(c.tot); draw(c.per); if(msg) w.querySelector('.lg').textContent=msg; }
     w.querySelector('.m08-clr').addEventListener('click',function(){ mat={'THM':true}; upd('Base cuboid only: each query reads 6 000k rows.'); });
@@ -957,7 +957,7 @@ HAVING COUNT(*) >= 2;
       mat={'THM':true}; var k=+w.querySelector('.m08-k').value, log='';
       for(var r=1;r<=k;r++){ var cur=cost(mat).per, best=null, bb=-1, rows=[];
         N.forEach(function(v){ if(mat[v.id]) return; var b=0; N.forEach(function(u){ if(anc(u.id,v.id)) b+=Math.max(0,cur[u.id]-v.s); }); rows.push(v.id+'='+f(b)); if(b>bb){bb=b;best=v.id;} });
-        mat[best]=true; log+=r+'-step: benefits ['+rows.join(', ')+']\n   -> tanlandi: '+best+' (foyda '+f(bb)+')\n'; }
+        mat[best]=true; log+=r+'-step: benefits ['+rows.join(', ')+']\n   -> tanlandi: '+best+' (benefit '+f(bb)+')\n'; }
       upd(log+'Result: total cost '+f(cost(mat).tot)+' (instead of 48,000).'); });
     upd();
   })();
@@ -965,7 +965,7 @@ HAVING COUNT(*) >= 2;
   <p>Observation: the HM cuboid with 800 thousand rows is chosen first — it cuts 4 queries (HM, H, M, ()) from 6 000k to 800k. TH and TM, with 6 000k each, give no benefit at all: they are as large as the base cuboid. <b>Storing a cuboid whose size is close to its ancestor's is a waste of space.</b></p>
 
   <div class="w-match" data-title="Concept and its meaning"><script type="application/json">
-  [["Iceberg kub","Only cells with COUNT ≥ min_sup"],["Apex kuboid","Umumiy jami: (*, *, *)"],["Bazaviy kuboid","The most detailed over all dimensions"],["HRU greedy","Choosing, one after another, the view with the largest benefit"],["Yopiq kub","Compressing cells with the same measure into one"],["Shell fragments","Assembling from low-dimensional cuboids at query time"]]
+  [["Iceberg cube","Only cells with COUNT ≥ min_sup"],["Apex cuboid","Grand total: (*, *, *)"],["Base cuboid","The most detailed over all dimensions"],["HRU greedy","Choosing, one after another, the view with the largest benefit"],["Closed cube","Compressing cells with the same measure into one"],["Shell fragments","Assembling from low-dimensional cuboids at query time"]]
   </script></div>
 </section>
 
@@ -1008,7 +1008,7 @@ HAVING COUNT(*) >= 2;
   <div class="w-quiz" data-title="Final test for Lecture 8"><script type="application/json">
   [{"q":"How many cuboids are there in a 6-dimensional cube without hierarchies?","o":["64","36","12","720"],"a":0,"e":"2⁶ = 64."},
    {"q":"The dimensions have 3, 2 and 1 levels respectively. How many cuboids?","o":["4 × 3 × 2 = 24","3 × 2 × 1 = 6","2³ = 8","3 + 2 + 1 = 6"],"a":0,"e":"T = ∏(L_i + 1)."},
-   {"q":"What is the apex cuboid?","o":["A cuboid with all dimensions at «all», having a single cell","The most detailed cuboid","The cuboid with the largest size","A cuboid that failed the iceberg condition"],"a":0,"e":"(*, *, …, *) — umumiy jami."},
+   {"q":"What is the apex cuboid?","o":["A cuboid with all dimensions at «all», having a single cell","The most detailed cuboid","The cuboid with the largest size","A cuboid that failed the iceberg condition"],"a":0,"e":"(*, *, …, *) — the grand total."},
    {"q":"Thanks to which property can BUC prune partitions?","o":["The anti-monotonicity of the condition COUNT ≥ min_sup","The distributivity of SUM","Whether the data is sorted","Materialization of the base cuboid"],"a":0,"e":"If an ancestor fails the condition, its descendants fail too."},
    {"q":"How is an iceberg cube expressed in SQL?","o":["GROUP BY CUBE(...) HAVING COUNT(*) >= min_sup","SELECT DISTINCT ...","GROUP BY ... ORDER BY COUNT(*)","WHERE COUNT(*) >= min_sup"],"a":0,"e":"A condition on an aggregate is HAVING; WHERE works before aggregation."},
    {"q":"Which condition is NOT safe for pruning in BUC?","o":["AVG(summa) >= 500","COUNT(*) >= 10","SUM(summa) >= 1000 for non-negative amounts","COUNT(*) >= 2"],"a":0,"e":"AVG is not anti-monotone."},
@@ -1267,7 +1267,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

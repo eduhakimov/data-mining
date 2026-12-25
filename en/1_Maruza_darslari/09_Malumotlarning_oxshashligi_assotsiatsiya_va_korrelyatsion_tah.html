@@ -650,14 +650,14 @@ code{color:var(--accent)}
   <p class="lead-p">First try to recall the meaning of the term yourself, then click the card to check.</p>
   <div class="w-flip" data-title="10 key terms"><script type="application/json">
   [
-   {"t":"Tranzaksiya (transaction)","d":"The set of items in a single purchase event: a receipt, basket or order. For example, T1 = {bread, milk, eggs}."},
+   {"t":"Transaction","d":"The set of items in a single purchase event: a receipt, basket or order. For example, T1 = {bread, milk, eggs}."},
    {"t":"Itemset","d":"Any set of items. If it consists of k items, it is a k-itemset: {bread, milk} is a 2-itemset."},
    {"t":"Support","d":"The number (support count) or share of transactions containing the set: sup(X) = |{T : X ⊆ T}| / N."},
    {"t":"Frequent itemset","d":"An itemset whose support is not below the min_sup threshold."},
    {"t":"Association rule","d":"An implication of the form X → Y (X ∩ Y = ∅): “if X is bought, Y is bought too”. For example, {smartphone} → {phone case}."},
    {"t":"Confidence","d":"conf(X → Y) = sup(X ∪ Y) / sup(X) — the probability P(Y | X) that Y also appears in transactions containing X."},
    {"t":"Lift","d":"lift(X → Y) = conf(X → Y) / sup(Y). Greater than 1 means positive association, 1 means independence, less than 1 means negative association."},
-   {"t":"Apriori xossasi","d":"Every subset of a frequent itemset is also frequent. Conversely: if some subset is infrequent, the itemset itself is infrequent."},
+   {"t":"Apriori property","d":"Every subset of a frequent itemset is also frequent. Conversely: if some subset is infrequent, the itemset itself is infrequent."},
    {"t":"Closed and maximal itemsets","d":"Closed: no superset has the same support. Maximal: no superset is frequent. Maximal ⊆ closed ⊆ frequent."},
    {"t":"Correlation coefficient (Pearson r)","d":"A measure of linear association between two numeric variables: from −1 to +1. Near 0 — no linear association."}
   ]
@@ -674,7 +674,7 @@ code{color:var(--accent)}
     <tr><td>T2</td><td>Bread, Tea, Sugar</td></tr>
     <tr><td>T3</td><td>Bread, Milk, Tea, Sugar</td></tr>
     <tr><td>T4</td><td>Sut, Tuxum</td></tr>
-    <tr><td>T5</td><td>Non, Sut, Shakar</td></tr>
+    <tr><td>T5</td><td>Bread, Milk, Sugar</td></tr>
     <tr><td>T6</td><td>Tea, Sugar</td></tr>
     <tr><td>T7</td><td>Bread, Milk, Tea, Sugar</td></tr>
     <tr><td>T8</td><td>Non, Sut, Tuxum</td></tr>
@@ -883,8 +883,8 @@ for l, s in barcha.items():
   <div class="w-trials" data-title="Calculate and predict"><script type="application/json">
   [{"t":"Confidence","task":"<p>Using Table 9.1, calculate the confidence of the rule {Tea} → {Sugar}.</p>","predict":{"q":"conf = ?","o":["50%","80%","100%","4/8"],"a":2},"result":"100%","why":"sup({Tea, Sugar}) = 4, sup({Tea}) = 4 → 4/4 = 1. Every customer who bought tea also bought sugar."},
    {"t":"Lift","task":"<p>Calculate the lift for this rule. sup({Sugar}) = 5, N = 8.</p>","predict":{"q":"lift = ?","o":["0,63","1,0","1,6","5"],"a":2},"result":"1,6","why":"lift = 1 / (5/8) = 1.6 > 1 — positive association: when tea is bought, the probability of sugar is 1.6 times higher than average."},
-   {"t":"Reverse rule","task":"<p>{Shakar} → {Choy} qoidasi-chi?</p>","predict":{"q":"What are conf and lift?","o":["conf = 80%, lift = 1,6","conf = 100%, lift = 1,6","conf = 80%, lift = 1,25","conf = 50%, lift = 0,8"],"a":0},"result":"conf = 4/5 = 80%, lift = 1,6","why":"Confidence depends on direction (it is asymmetric), while lift is symmetric: lift(X → Y) = lift(Y → X)."},
-   {"t":"Prune","task":"<p>min_sup = 3. L₂ = {NS, NC, NSh, SSh, STx, CSh} (N — Non, S — Sut, C — Choy, Sh — Shakar, Tx — Tuxum). Nomzod {Sut, Choy, Shakar}.</p>","predict":{"q":"Will Apriori count it?","o":["Ha","No — {Milk, Tea} is not in L₂","No — it has 3 items","Yes, but only once"],"a":1},"result":"Kesiladi","why":"The support of {Milk, Tea} is 2 < 3, so it is infrequent. By the Apriori property its superset is infrequent too — it is discarded without reading the data."}]
+   {"t":"Reverse rule","task":"<p>What about the rule {Shakar} → {Choy}?</p>","predict":{"q":"What are conf and lift?","o":["conf = 80%, lift = 1,6","conf = 100%, lift = 1,6","conf = 80%, lift = 1,25","conf = 50%, lift = 0,8"],"a":0},"result":"conf = 4/5 = 80%, lift = 1,6","why":"Confidence depends on direction (it is asymmetric), while lift is symmetric: lift(X → Y) = lift(Y → X)."},
+   {"t":"Prune","task":"<p>min_sup = 3. L₂ = {NS, NC, NSh, SSh, STx, CSh} (N — Non, S — Sut, C — Choy, Sh — Shakar, Tx — Tuxum). Candidate {Sut, Choy, Shakar}.</p>","predict":{"q":"Will Apriori count it?","o":["Ha","No — {Milk, Tea} is not in L₂","No — it has 3 items","Yes, but only once"],"a":1},"result":"It is pruned","why":"The support of {Milk, Tea} is 2 < 3, so it is infrequent. By the Apriori property its superset is infrequent too — it is discarded without reading the data."}]
   </script></div>
   <div class="w-order" data-title="Put the Apriori steps in order"><script type="application/json">
   ["Count the support of each item to get L₁","Create candidates C₂ by joining L₁ ⋈ L₁","Prune candidates that have an infrequent subset","Read the data, count candidate support and get L₂","Repeat level by level until L_k is empty","Build rules from the frequent itemsets by min_conf"]
@@ -973,7 +973,7 @@ print(f"IR (nomutanosiblik) = {abs(sa - sb) / (sa + sb - ab):.3f}")
     var w=document.getElementById('m09-heat'); if(!w) return;
     var seed=42; function rnd(){ seed=(seed*1103515245+12345)%2147483648; return seed/2147483648; }
     function gauss(){ var u=rnd()||1e-9, v=rnd(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
-    var V=['Age','App, min','Buyurtma','Avg. receipt','Discount %','Returns'];
+    var V=['Age','App, min','Order','Avg. receipt','Discount %','Returns'];
     var base=[], n=80;
     for(var i=0;i<n;i++){ var age=18+Math.round(rnd()*42); var app=Math.max(3,60-0.8*age+gauss()*9); var ord=Math.max(0,Math.round(1+app*0.12+gauss()*1.6));
       var chk=Math.max(40,90+age*4.2+gauss()*45); var disc=Math.max(0,Math.min(95,70-chk*0.18+gauss()*10)); var ret=Math.max(0,Math.round(ord*0.12+gauss()*0.8));
@@ -1095,7 +1095,7 @@ print("\nE’tibor bering: Aziz-Dilnoza kosinusi =", round(kos[0, 3], 3),
   </div>
   <div class="w-tf" data-title="True or false?"><script type="application/json">
   [{"s":"If {A, B, C} is frequent, then {A, C} is certainly frequent too.","a":true,"e":"Apriori property: the support of a subset is not less than that of its superset."},
-   {"s":"lift(X → Y) and lift(Y → X) are always equal.","a":true,"e":"lift = P(X∪Y) / (P(X)P(Y)) — simmetrik."},
+   {"s":"lift(X → Y) and lift(Y → X) are always equal.","a":true,"e":"lift = P(X∪Y) / (P(X)P(Y)) — symmetric."},
    {"s":"A rule with 90% confidence always indicates positive correlation.","a":false,"e":"If P(Y) = 95%, then lift = 0.9/0.95 < 1 — negative."},
    {"s":"FP-Growth works without generating candidate itemsets.","a":true,"e":"It recursively «grows» an FP-tree."},
    {"s":"If Pearson r = 0, the two variables are not related at all.","a":false,"e":"Only a linear relationship is absent; for example, y = x² on a symmetric interval has r ≈ 0."}]
@@ -1114,7 +1114,7 @@ print("\nE’tibor bering: Aziz-Dilnoza kosinusi =", round(kos[0, 3], 3),
    {"q":"Which measure is null-invariant?","o":["Kulczynski","lift","χ²","support"],"a":0,"e":"Kulczynski = ½(P(A|B) + P(B|A)) — does not depend on transactions that contain neither of the two."},
    {"q":"What does lift < 1 mean?","o":["X and Y are negatively correlated","The rule was computed incorrectly","Confidence exceeded 100%","X and Y are independent"],"a":0,"e":"Given X, the probability of Y is below average."},
    {"q":"Which coefficient is affected more by a single sharp outlier?","o":["Pearson","Spearman","The same for both","To none of them"],"a":0,"e":"Spearman works with ranks — it is more robust."},
-   {"q":"Ikki savat: A = {non, sut, choy}, B = {non, choy, shakar, qahva}. Jaccard = ?","o":["2/5 = 0,4","2/3","2/4","3/7"],"a":0,"e":"Intersection {bread, tea} = 2, union 5 items."}]
+   {"q":"Two baskets: A = {non, sut, choy}, B = {non, choy, shakar, qahva}. Jaccard = ?","o":["2/5 = 0,4","2/3","2/4","3/7"],"a":0,"e":"Intersection {bread, tea} = 2, union 5 items."}]
   </script></div>
 </section>
 
@@ -1366,7 +1366,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

@@ -652,11 +652,11 @@ code{color:var(--accent)}
    {"t":"Временной ряд (time series)","d":"Последовательность значений, измеренных через равные промежутки времени: дневные продажи, почасовое число пассажиров, месячная инфляция."},
    {"t":"Resampling (передискретизация)","d":"Изменение шага: чеки → дневная сумма (downsampling, агрегация) или месяц → день (upsampling, интерполяция)."},
    {"t":"Лаг (запаздывание)","d":"Значение ряда на k шагов назад: <code>x<sub>t−k</sub></code>. В Pandas — <code>shift(k)</code>, в SQL — <code>LAG(x, k)</code>."},
-   {"t":"Взятие разностей (differencing)","d":"<code>Δx<sub>t</sub> = x<sub>t</sub> − x<sub>t−1</sub></code>. Trendni olib tashlaydi; mavsumiy farq: <code>x<sub>t</sub> − x<sub>t−s</sub></code>."},
-   {"t":"Trend","d":"Долгосрочное направление ряда (рост или спад). Обычно оценивается скользящим средним или регрессией."},
+   {"t":"Взятие разностей (differencing)","d":"<code>Δx<sub>t</sub> = x<sub>t</sub> − x<sub>t−1</sub></code>. Убирает тренд; сезонная разность: <code>x<sub>t</sub> − x<sub>t−s</sub></code>."},
+   {"t":"Тренд","d":"Долгосрочное направление ряда (рост или спад). Обычно оценивается скользящим средним или регрессией."},
    {"t":"Сезонность (seasonality)","d":"Колебание, повторяющееся с определённым периодом: дни недели (7), месяцы (12), часы суток (24)."},
-   {"t":"Avtokorrelyatsiya (ACF)","d":"Корреляция ряда с его собственными лагами <code>r<sub>k</sub></code>. Периодический пик — признак сезонности."},
-   {"t":"Statsionarlik","d":"Ряд, у которого среднее, дисперсия и автокорреляция не меняются со временем. Этого требуют модели вроде ARIMA."}
+   {"t":"Автокорреляция (ACF)","d":"Корреляция ряда с его собственными лагами <code>r<sub>k</sub></code>. Периодический пик — признак сезонности."},
+   {"t":"Стационарность","d":"Ряд, у которого среднее, дисперсия и автокорреляция не меняются со временем. Этого требуют модели вроде ARIMA."}
   ]
   </script></div>
 </section>
@@ -894,9 +894,9 @@ print("Eng kuchli lag:", int(np.argmax(r)) + 1)
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
-  [{"t":"LEFT JOIN и COUNT","task":"<p>Календарь (7 дней) LEFT JOIN дневные продажи; в один день продаж нет. Чему равно <code>COUNT(d.jami)</code>?</p>","predict":{"q":"Ответ?","o":["6","7","0","xato"],"a":0},"result":"<code>6</code>","why":"COUNT(столбец) не считает NULL; а COUNT(*) даёт 7.","more":"Как найти число пустых дней: <code>SUM(d.jami IS NULL)</code>."},
+  [{"t":"LEFT JOIN и COUNT","task":"<p>Календарь (7 дней) LEFT JOIN дневные продажи; в один день продаж нет. Чему равно <code>COUNT(d.jami)</code>?</p>","predict":{"q":"Ответ?","o":["6","7","0","ошибка"],"a":0},"result":"<code>6</code>","why":"COUNT(столбец) не считает NULL; а COUNT(*) даёт 7.","more":"Как найти число пустых дней: <code>SUM(d.jami IS NULL)</code>."},
    {"t":"Края центрированной MA","task":"<p>К ряду из 20 значений применили центрированную MA с k = 7. Сколько значений будут не определены (NaN)?</p>","predict":{"q":"Ответ?","o":["6","7","3","0"],"a":0},"result":"<code>6</code> (3 в начале, 3 в конце)","why":"h = (7 − 1)/2 = 3 — на каждом краю по 3 значениям не хватает полного окна.","more":"Pandas: <code>s.rolling(7, center=True).mean()</code>."},
-   {"t":"pct_change и ноль","task":"<p><code>Чему равно второе значение </code>pd.Series([0, 5, 10]).pct_change()</p>?","predict":{"q":"Ответ?","o":["inf","5.0","NaN","xato"],"a":0},"result":"<code>inf</code>","why":"(5 − 0)/0 — деление на ноль; pandas не выдаёт ошибку, а возвращает inf.","more":"Для показателей, база которых может быть нулевой, вместо процента показывайте абсолютную разность."},
+   {"t":"pct_change и ноль","task":"<p><code>Чему равно второе значение </code>pd.Series([0, 5, 10]).pct_change()</p>?","predict":{"q":"Ответ?","o":["inf","5.0","NaN","ошибка"],"a":0},"result":"<code>inf</code>","why":"(5 − 0)/0 — деление на ноль; pandas не выдаёт ошибку, а возвращает inf.","more":"Для показателей, база которых может быть нулевой, вместо процента показывайте абсолютную разность."},
    {"t":"ACF и тренд","task":"<p>Как выглядит ACF ряда с сильным линейным возрастающим трендом без сезонности?</p>","predict":{"q":"Ответ?","o":["Положительна и убывает очень медленно","Пик только на лаге 1","Близка к нулю на всех лагах","Периодические пики"],"a":0},"result":"Медленно затухающая положительная ACF","why":"Из-за тренда значения даже на дальних лагах лежат по одну сторону от среднего — корреляция высокая.","more":"Это признак нестационарности; после взятия разностей ACF быстро затухает."}]
   </script></div>
 </section>
@@ -910,7 +910,7 @@ print("Eng kuchli lag:", int(np.argmax(r)) + 1)
 from datetime import date, timedelta
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"5\n2026-03-01 120\n2026-03-03 80\n2026-03-01 30\n2026-03-04 50\n2026-03-03 20","out":"2026-03-01 150\n2026-03-02 0\n2026-03-03 100\n2026-03-04 50","nom":"misol"},{"in":"2\n2026-02-27 10\n2026-03-02 5","out":"2026-02-27 10\n2026-02-28 0\n2026-03-01 0\n2026-03-02 5","nom":"oy chegarasi (fevral)"},{"in":"1\n2026-01-01 7","out":"2026-01-01 7","nom":"bitta kun"}]</script>
+  <script type="application/json" class="testlar">[{"in":"5\n2026-03-01 120\n2026-03-03 80\n2026-03-01 30\n2026-03-04 50\n2026-03-03 20","out":"2026-03-01 150\n2026-03-02 0\n2026-03-03 100\n2026-03-04 50","nom":"пример"},{"in":"2\n2026-02-27 10\n2026-03-02 5","out":"2026-02-27 10\n2026-02-28 0\n2026-03-01 0\n2026-03-02 5","nom":"граница месяца (февраль)"},{"in":"1\n2026-01-01 7","out":"2026-01-01 7","nom":"один день"}]</script>
   <script type="text/plain" class="yechim">
 from datetime import date, timedelta
 n = int(input())
@@ -929,7 +929,7 @@ while d <= oxir:
   <script type="text/plain" class="kod">
 xs = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"100 120 90 90 135","out":"Farq: 20 -30 0 45\nO‘sish %: 20.0 -25.0 0.0 50.0"},{"in":"50 55","out":"Farq: 5\nO‘sish %: 10.0"},{"in":"8 6 3","out":"Farq: -2 -3\nO‘sish %: -25.0 -50.0","nom":"pasayish"}]</script>
+  <script type="application/json" class="testlar">[{"in":"100 120 90 90 135","out":"Farq: 20 -30 0 45\nO‘sish %: 20.0 -25.0 0.0 50.0"},{"in":"50 55","out":"Farq: 5\nO‘sish %: 10.0"},{"in":"8 6 3","out":"Farq: -2 -3\nO‘sish %: -25.0 -50.0","nom":"спад"}]</script>
   <script type="text/plain" class="yechim">
 xs = list(map(float, input().split()))
 farq = [b - a for a, b in zip(xs, xs[1:])]
@@ -944,7 +944,7 @@ k = int(input())
 xs = list(map(float, input().split()))
 h = k // 2
   </script>
-  <script type="application/json" class="testlar">[{"in":"3\n10 20 30 20 10","out":"- 20.0 23.3 20.0 -"},{"in":"5\n1 2 3 4 5 6 7","out":"- - 3.0 4.0 5.0 - -"},{"in":"7\n1 2 3","out":"- - -","nom":"oyna qatordan uzun"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3\n10 20 30 20 10","out":"- 20.0 23.3 20.0 -"},{"in":"5\n1 2 3 4 5 6 7","out":"- - 3.0 4.0 5.0 - -"},{"in":"7\n1 2 3","out":"- - -","nom":"окно длиннее ряда"}]</script>
   <script type="text/plain" class="yechim">
 k = int(input())
 xs = list(map(float, input().split()))
@@ -963,7 +963,7 @@ print(" ".join(natija))
 p = int(input())
 xs = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"4\n10 20 30 40 12 22 32 42","out":"1: -15.00\n2: -5.00\n3: +5.00\n4: +15.00"},{"in":"3\n5 5 5 5 5 5","out":"1: +0.00\n2: +0.00\n3: +0.00","nom":"mavsumiylik yo‘q"},{"in":"2\n1 9 3 11","out":"1: -4.00\n2: +4.00","nom":"p = 2"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4\n10 20 30 40 12 22 32 42","out":"1: -15.00\n2: -5.00\n3: +5.00\n4: +15.00"},{"in":"3\n5 5 5 5 5 5","out":"1: +0.00\n2: +0.00\n3: +0.00","nom":"сезонности нет"},{"in":"2\n1 9 3 11","out":"1: -4.00\n2: +4.00","nom":"p = 2"}]</script>
   <script type="text/plain" class="yechim">
 p = int(input())
 xs = list(map(float, input().split()))
@@ -978,7 +978,7 @@ for i in range(p):
 K = int(input())
 xs = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"4\n1 5 1 5 1 5 1 5","out":"-0.875 0.750 -0.625 0.500\nEng kuchli lag: 2","nom":"davr 2"},{"in":"8\n10 12 14 30 11 13 15 31 12 14 16 32 13 15 17 33","out":"-0.186 -0.260 -0.285 0.740 -0.140 -0.207 -0.237 0.484\nEng kuchli lag: 4","nom":"davr 4"},{"in":"3\n3 1 4 1 5 9 2 6","out":"-0.175 0.044 0.146\nEng kuchli lag: 3","nom":"tasodifiy"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4\n1 5 1 5 1 5 1 5","out":"-0.875 0.750 -0.625 0.500\nEng kuchli lag: 2","nom":"период 2"},{"in":"8\n10 12 14 30 11 13 15 31 12 14 16 32 13 15 17 33","out":"-0.186 -0.260 -0.285 0.740 -0.140 -0.207 -0.237 0.484\nEng kuchli lag: 4","nom":"период 4"},{"in":"3\n3 1 4 1 5 9 2 6","out":"-0.175 0.044 0.146\nEng kuchli lag: 3","nom":"случайный"}]</script>
   <script type="text/plain" class="yechim">
 K = int(input())
 xs = list(map(float, input().split()))
@@ -1114,7 +1114,7 @@ h = p // 2
 T = [None] * n
 # 1) trend, 2) mavsumiy indekslar, 3) qoldiq
     </script>
-    <script type="application/json" class="testlar">[{"in":"4\n10 20 30 40 12 22 32 42 14 24 34 44","out":"Mavsumiy indekslar: -14.25 -4.75 4.75 14.25\nEng yuqori davr: 4\nQoldiq std: 0.00","nom":"juft davr, ideal qator"},{"in":"3\n5 9 1 6 10 2 7 11 3","out":"Mavsumiy indekslar: 0.33 4.00 -4.33\nEng yuqori davr: 2\nQoldiq std: 0.00","nom":"toq davr"},{"in":"7\n120 125 130 128 150 210 190 122 127 133 129 155 215 195 125 128 135 131 158 220 199","out":"Mavsumiy indekslar: -29.53 -26.10 -20.31 -24.05 0.26 60.04 39.69\nEng yuqori davr: 6\nQoldiq std: 0.90","nom":"Korzinka: haftalik savdo"}]</script>
+    <script type="application/json" class="testlar">[{"in":"4\n10 20 30 40 12 22 32 42 14 24 34 44","out":"Mavsumiy indekslar: -14.25 -4.75 4.75 14.25\nEng yuqori davr: 4\nQoldiq std: 0.00","nom":"чётный период, идеальный ряд"},{"in":"3\n5 9 1 6 10 2 7 11 3","out":"Mavsumiy indekslar: 0.33 4.00 -4.33\nEng yuqori davr: 2\nQoldiq std: 0.00","nom":"нечётный период"},{"in":"7\n120 125 130 128 150 210 190 122 127 133 129 155 215 195 125 128 135 131 158 220 199","out":"Mavsumiy indekslar: -29.53 -26.10 -20.31 -24.05 0.26 60.04 39.69\nEng yuqori davr: 6\nQoldiq std: 0.90","nom":"Korzinka: недельные продажи"}]</script>
     <script type="text/plain" class="yechim">
 p = int(input())
 xs = list(map(float, input().split()))
@@ -1164,7 +1164,7 @@ print(f"Qoldiq std: {(sum((r - mq) ** 2 for r in qoldiq) / len(qoldiq)) ** 0.5:.
    {"q":"Что нужно в SQL, чтобы включить в ряд и дни без продаж?","o":["Таблица-календарь + LEFT JOIN + COALESCE","INNER JOIN","DISTINCT","HAVING"],"a":0,"e":"Если календарь стоит слева, пустые дни тоже сохраняются."},
    {"q":"Ряд: 100, 110, 121. Второй темп роста?","o":["10%","11%","21%","9,1%"],"a":0,"e":"(121 − 110)/110 = 0,10."},
    {"q":"ACF дала пики на лагах 12, 24, 36. О чём это говорит?","o":["О сезонности с периодом 12","Об отсутствии тренда","О случайности ряда","О нехватке данных"],"a":0,"e":"Периодические пики — признак сезонности."},
-   {"q":"Простой способ превратить мультипликативную модель в аддитивную?","o":["Взять логарифм","Взять разности","Возвести в квадрат","Normallashtirish"],"a":0,"e":"log(T·S·R) = log T + log S + log R."}]
+   {"q":"Простой способ превратить мультипликативную модель в аддитивную?","o":["Взять логарифм","Взять разности","Возвести в квадрат","Нормализация"],"a":0,"e":"log(T·S·R) = log T + log S + log R."}]
   </script></div>
 </section>
 
@@ -1420,7 +1420,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

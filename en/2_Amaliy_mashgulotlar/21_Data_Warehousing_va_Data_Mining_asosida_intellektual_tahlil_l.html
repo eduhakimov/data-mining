@@ -651,7 +651,7 @@ code{color:var(--accent)}
   [
    {"t":"CRISP-DM","d":"The standard for data mining projects: business understanding → data understanding → preparation → modelling → evaluation → deployment. The phases are iterative."},
    {"t":"Staging area","d":"An intermediate layer where raw data from the sources is placed temporarily. Cleaning and transformation happen here without touching the operational systems."},
-   {"t":"Surrogat kalit","d":"An artificial integer key assigned by the warehouse itself (mijoz_key). The warehouse stays stable even if source keys change or collide; it is required for SCD."},
+   {"t":"Surrogate key","d":"An artificial integer key assigned by the warehouse itself (mijoz_key). The warehouse stays stable even if source keys change or collide; it is required for SCD."},
    {"t":"SCD Type 2","d":"Slowly changing dimension: when an attribute changes, the old record is closed (amal_oxiri, joriy = 0) and a new version is added, so history is kept."},
    {"t":"ROLLUP","d":"Subtotals and grand totals along a grouping hierarchy: region × month → region total → grand total. In SQLite it is emulated with UNION ALL."},
    {"t":"RFM analysis","d":"Segmenting customers by scoring them on Recency (days since the last purchase), Frequency (number of purchases) and Monetary (amount)."},
@@ -675,7 +675,7 @@ code{color:var(--accent)}
         <rect x="310" y="60" width="140" height="110" rx="10" fill="rgba(245,184,61,.2)" stroke="#F5B83D" stroke-width="2"/><text x="380" y="88" fill="#F5B83D">Warehouse (DWH)</text><text x="380" y="108" fill="#C8BEA8" font-size="10">fakt_savdo</text><text x="380" y="124" fill="#C8BEA8" font-size="10">dim_mijoz (SCD2)</text><text x="380" y="140" fill="#C8BEA8" font-size="10">dim_mahsulot, dim_sana</text>
         <rect x="490" y="20" width="120" height="50" rx="10" fill="rgba(167,139,250,.14)" stroke="#A78BFA"/><text x="550" y="42" fill="#A78BFA">Data mart</text><text x="550" y="58" fill="#C8BEA8" font-size="10">OLAP, ROLLUP</text>
         <rect x="490" y="155" width="120" height="50" rx="10" fill="rgba(52,211,153,.12)" stroke="#34D399"/><text x="550" y="177" fill="#34D399">Data mining</text><text x="550" y="193" fill="#C8BEA8" font-size="10">RFM, rules</text>
-        <rect x="650" y="85" width="102" height="60" rx="10" fill="rgba(251,113,133,.12)" stroke="#FB7185"/><text x="701" y="112" fill="#FB7185">Dashboard</text><text x="701" y="128" fill="#C8BEA8" font-size="10">qarorlar</text>
+        <rect x="650" y="85" width="102" height="60" rx="10" fill="rgba(251,113,133,.12)" stroke="#FB7185"/><text x="701" y="112" fill="#FB7185">Dashboard</text><text x="701" y="128" fill="#C8BEA8" font-size="10">decisions</text>
         <path d="M118 40L158 100M118 115H158M118 190L158 130M270 115H306M450 95L486 50M450 140L486 175M610 45L646 100M610 180L646 130" stroke="#F5B83D" stroke-width="1.8" fill="none" marker-end="url(#a21ar)"/>
         <text x="288" y="106" fill="#C8BEA8" font-size="9">ETL</text>
       </g>
@@ -842,7 +842,7 @@ SELECT (SELECT COUNT(*) FROM stg_savdo) AS stagingda,
       var tot=0, mj={}; keep.forEach(function(r){tot+=r.s; mj[r.m===null?'(empty)':r.m]=1;});
       var nrej=rej.dub+rej.nul+rej.neg+rej.out, cnt=[rows.length,rows.length,nrej,keep.length,Object.keys(mj).length,fmt(tot)];
       log.push('From the sources: '+rows.length+' rows (clean: 60).');
-      log.push('Rejected — duplicates: '+rej.dub+', empty customer: '+rej.nul+', narx ≤ 0: '+rej.neg+', huge amount: '+rej.out+'.');
+      log.push('Rejected — duplicates: '+rej.dub+', empty customer: '+rej.nul+', price ≤ 0: '+rej.neg+', huge amount: '+rej.out+'.');
       var leak=[]; ['dub','nul','neg','out'].forEach(function(k){ if(on[k]&&!rule[k]) leak.push({dub:'duplicates counted revenue twice',nul:'the “(bo‘sh)” customer got into the segments',neg:'negative prices reduced the revenue',out:'huge mistyped amounts sharply inflated the revenue'}[k]); });
       log.push(leak.length?'Problems that leaked into the warehouse: '+leak.join('; ')+'.':'All enabled problems were caught in ETL.');
       var st=0; draw(cnt,-1);
@@ -910,7 +910,7 @@ for k in range(3):
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"A plain UPDATE and history","task":"<p>Instead of SCD 2, <code>UPDATE dim_mijoz SET viloyat='Toshkent' WHERE mijoz_id=101</code> was run. In which region will Aziz's 2025 purchases appear on the dashboard?</p>","predict":{"q":"Answer?","o":["Tashkent","Andijon","ikkalasida","nowhere"],"a":0},"result":"Tashkent","why":"The fact is linked to the dimension through mijoz_key; the key did not change, but the attribute was overwritten.","more":"This is SCD Type 1 — acceptable for attributes that need no history (for example, fixing a typo in a name)."},
+  [{"t":"A plain UPDATE and history","task":"<p>Instead of SCD 2, <code>UPDATE dim_mijoz SET viloyat='Toshkent' WHERE mijoz_id=101</code> was run. In which region will Aziz's 2025 purchases appear on the dashboard?</p>","predict":{"q":"Answer?","o":["Tashkent","Andijan","in both","nowhere"],"a":0},"result":"Tashkent","why":"The fact is linked to the dimension through mijoz_key; the key did not change, but the attribute was overwritten.","more":"This is SCD Type 1 — acceptable for attributes that need no history (for example, fixing a typo in a name)."},
    {"t":"ROLLUP rows","task":"<p>There are 3 regions and 3 months, with sales in every combination. How many rows do region×month + region totals + grand total give?</p>","predict":{"q":"Answer?","o":["13","9","12","16"],"a":0},"result":"9 + 3 + 1 = 13","why":"Each level of the hierarchy adds its own rows.","more":"CUBE would also add monthly totals: 9 + 3 + 3 + 1 = 16."},
    {"t":"NTILE","task":"<p><code>NTILE(3) OVER (ORDER BY m)</code> was applied to 7 customers. How many customers are in the groups?</p>","predict":{"q":"Answer?","o":["3, 2, 2","2, 2, 3","3, 3, 1","2, 3, 2"],"a":0},"result":"3, 2, 2","why":"The remainder is added one by one to the first groups: 7 = 3·2 + 1.","more":"If there are equal values, add an extra key (mijoz) to ORDER BY for a deterministic result."},
    {"t":"Lift","task":"<p>support(non, sut) = 0.3, support(non) = 0.6, support(sut) = 0.5. lift(non → sut) = ?</p>","predict":{"q":"Answer?","o":["1.0","0.5","2.0","0.6"],"a":0},"result":"confidence = 0.3/0.6 = 0.5; lift = 0.5/0.5 = 1.0","why":"lift = 1 — bread and milk are not related (independent).","more":"Such a rule is useless for cross-selling, even if its support is high."}]
@@ -1062,7 +1062,7 @@ n = int(input())
 ustunlar = input().split(",")
 qatorlar = [input().split(",") for _ in range(n)]
   </script>
-  <script type="application/json" class="testlar">[{"in":"5\nid,mijoz,summa\n1,Aziz,3200\n2,,250\n3,Bek,NULL\n1,Aziz,3200\n4,Malika,300","out":"id: bo‘sh=0\nmijoz: bo‘sh=1\nsumma: bo‘sh=1\nDublikat qatorlar: 1\nToza noyob qatorlar: 2"},{"in":"2\na,b\n1,2\n3,4","out":"a: bo‘sh=0\nb: bo‘sh=0\nDublikat qatorlar: 0\nToza noyob qatorlar: 2","nom":"toza ma’lumot"},{"in":"3\nx\nNULL\nNULL\n5","out":"x: bo‘sh=2\nDublikat qatorlar: 1\nToza noyob qatorlar: 1","nom":"NULL dublikati"}]</script>
+  <script type="application/json" class="testlar">[{"in":"5\nid,mijoz,summa\n1,Aziz,3200\n2,,250\n3,Bek,NULL\n1,Aziz,3200\n4,Malika,300","out":"id: bo‘sh=0\nmijoz: bo‘sh=1\nsumma: bo‘sh=1\nDublikat qatorlar: 1\nToza noyob qatorlar: 2"},{"in":"2\na,b\n1,2\n3,4","out":"a: bo‘sh=0\nb: bo‘sh=0\nDublikat qatorlar: 0\nToza noyob qatorlar: 2","nom":"clean data"},{"in":"3\nx\nNULL\nNULL\n5","out":"x: bo‘sh=2\nDublikat qatorlar: 1\nToza noyob qatorlar: 1","nom":"NULL dublikati"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 ustunlar = input().split(",")
@@ -1088,7 +1088,7 @@ min_sup, min_conf = map(float, input().split())
 n = int(input())
 savatlar = [set(input().split()) for _ in range(n)]
   </script>
-  <script type="application/json" class="testlar">[{"in":"0.3 0.6\n5\nnon sut tuxum\nnon sut\nnon choy\nsut tuxum\nnon sut tuxum","out":"tuxum -> sut: support=0.60 confidence=1.00 lift=1.25\nsut -> tuxum: support=0.60 confidence=0.75 lift=1.25\nnon -> sut: support=0.60 confidence=0.75 lift=0.94\nsut -> non: support=0.60 confidence=0.75 lift=0.94\ntuxum -> non: support=0.40 confidence=0.67 lift=0.83","nom":"Korzinka savatlari"},{"in":"0.5 0.9\n4\na b\nc d\na c\nb d","out":"Qoida topilmadi"},{"in":"0.2 0.5\n4\nnon sut\nnon sut\nchoy shakar\nnon","out":"choy -> shakar: support=0.25 confidence=1.00 lift=4.00\nshakar -> choy: support=0.25 confidence=1.00 lift=4.00\nsut -> non: support=0.50 confidence=1.00 lift=1.33\nnon -> sut: support=0.50 confidence=0.67 lift=1.33","nom":"yuqori lift"}]</script>
+  <script type="application/json" class="testlar">[{"in":"0.3 0.6\n5\nnon sut tuxum\nnon sut\nnon choy\nsut tuxum\nnon sut tuxum","out":"tuxum -> sut: support=0.60 confidence=1.00 lift=1.25\nsut -> tuxum: support=0.60 confidence=0.75 lift=1.25\nnon -> sut: support=0.60 confidence=0.75 lift=0.94\nsut -> non: support=0.60 confidence=0.75 lift=0.94\ntuxum -> non: support=0.40 confidence=0.67 lift=0.83","nom":"Korzinka baskets"},{"in":"0.5 0.9\n4\na b\nc d\na c\nb d","out":"Qoida topilmadi"},{"in":"0.2 0.5\n4\nnon sut\nnon sut\nchoy shakar\nnon","out":"choy -> shakar: support=0.25 confidence=1.00 lift=4.00\nshakar -> choy: support=0.25 confidence=1.00 lift=4.00\nsut -> non: support=0.50 confidence=1.00 lift=1.33\nnon -> sut: support=0.50 confidence=0.67 lift=1.33","nom":"high lift"}]</script>
   <script type="text/plain" class="yechim">
 from itertools import combinations
 min_sup, min_conf = map(float, input().split())
@@ -1225,10 +1225,10 @@ WHERE o_rin = 1;
     <div><span class="e">:ik-bino:</span><b>Public sector</b>A warehouse of requests and a dashboard — monitoring service deadlines.</div>
   </div>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"What is the first stage of CRISP-DM?","o":["Understanding the business","Modellashtirish","Cleaning the data","Deployment"],"a":0,"e":"First the question and the success criterion are defined."},
+  [{"q":"What is the first stage of CRISP-DM?","o":["Understanding the business","Modeling","Cleaning the data","Deployment"],"a":0,"e":"First the question and the success criterion are defined."},
    {"q":"When writing a fact, what is stored instead of the source name?","o":["The dimension's surrogate key","The source's primary key","Text name","Nothing"],"a":0,"e":"A surrogate key is needed for warehouse stability and for SCD."},
    {"q":"What happens in SCD Type 2 when an attribute changes?","o":["The old record is closed and a new version is added","The old record is deleted","The attribute is overwritten","The fact table is rebuilt"],"a":0,"e":"History is kept — past facts stay linked to the old version."},
-   {"q":"What does R in RFM mean?","o":["Time elapsed since the last purchase","Number of purchases","Daromad","Ranking"],"a":0,"e":"Recency is how recent; F is frequency, M is money."},
+   {"q":"What does R in RFM mean?","o":["Time elapsed since the last purchase","Number of purchases","Revenue","Ranking"],"a":0,"e":"Recency is how recent; F is frequency, M is money."},
    {"q":"What is the right thing to do with rows rejected in ETL?","o":["Write them to an error log and show them in the quality report","Delete them without saying anything","Write them to the warehouse anyway","Write them back to the source"],"a":0,"e":"Transparency: the data owner can see the problem and fix it at the source."}]
   </script></div>
 </section>
@@ -1492,7 +1492,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

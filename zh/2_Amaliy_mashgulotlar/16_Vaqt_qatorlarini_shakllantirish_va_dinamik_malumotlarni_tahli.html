@@ -652,11 +652,11 @@ code{color:var(--accent)}
    {"t":"时间序列（time series）","d":"按等时间间隔测得的数值序列：每日销量、每小时乘客数、月度通货膨胀率。"},
    {"t":"重采样（resampling）","d":"改变时间步长：小票 → 每日合计（降采样、聚合），或月度 → 每日（升采样、插值）。"},
    {"t":"滞后（lag）","d":"序列向前 k 步的值：<code>x<sub>t−k</sub></code>。Pandas 中为 <code>shift(k)</code>，SQL 中为 <code>LAG(x, k)</code>。"},
-   {"t":"差分（differencing）","d":"<code>Δx<sub>t</sub> = x<sub>t</sub> − x<sub>t−1</sub></code>. Trendni olib tashlaydi; mavsumiy farq: <code>x<sub>t</sub> − x<sub>t−s</sub></code>."},
-   {"t":"Trend","d":"序列的长期走向（上升或下降）。通常用移动平均或回归来估计。"},
+   {"t":"差分（differencing）","d":"<code>Δx<sub>t</sub> = x<sub>t</sub> − x<sub>t−1</sub></code>。用于去除趋势；季节差分：<code>x<sub>t</sub> − x<sub>t−s</sub></code>。"},
+   {"t":"趋势","d":"序列的长期走向（上升或下降）。通常用移动平均或回归来估计。"},
    {"t":"季节性（seasonality）","d":"按固定周期重复出现的波动：星期几（7）、月份（12）、一天中的小时（24）。"},
-   {"t":"Avtokorrelyatsiya (ACF)","d":"序列与其自身滞后值的相关性 <code>r<sub>k</sub></code>。周期性的峰值是季节性的标志。"},
-   {"t":"Statsionarlik","d":"均值、方差和自相关不随时间变化的序列。ARIMA 等模型要求满足这一点。"}
+   {"t":"自相关（ACF）","d":"序列与其自身滞后值的相关性 <code>r<sub>k</sub></code>。周期性的峰值是季节性的标志。"},
+   {"t":"平稳性","d":"均值、方差和自相关不随时间变化的序列。ARIMA 等模型要求满足这一点。"}
   ]
   </script></div>
 </section>
@@ -894,9 +894,9 @@ print("Eng kuchli lag:", int(np.argmax(r)) + 1)
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"LEFT JOIN 与 COUNT","task":"<p>日历（7 天）LEFT JOIN 每日销售；其中一天没有销售。<code>COUNT(d.jami)</code> 等于多少？</p>","predict":{"q":"答案是？","o":["6","7","0","xato"],"a":0},"result":"<code>6</code>","why":"COUNT(列) 不统计 NULL；而 COUNT(*) 返回 7。","more":"求空缺天数：<code>SUM(d.jami IS NULL)</code>。"},
+  [{"t":"LEFT JOIN 与 COUNT","task":"<p>日历（7 天）LEFT JOIN 每日销售；其中一天没有销售。<code>COUNT(d.jami)</code> 等于多少？</p>","predict":{"q":"答案是？","o":["6","7","0","错误"],"a":0},"result":"<code>6</code>","why":"COUNT(列) 不统计 NULL；而 COUNT(*) 返回 7。","more":"求空缺天数：<code>SUM(d.jami IS NULL)</code>。"},
    {"t":"中心化 MA 的两端","task":"<p>对含 20 个值的序列应用 k = 7 的中心化 MA。有多少个值无定义（NaN）？</p>","predict":{"q":"答案是？","o":["6","7","3","0"],"a":0},"result":"<code>6</code>（开头 3 个，末尾 3 个）","why":"h = (7 − 1)/2 = 3——两端各有 3 个值凑不齐完整窗口。","more":"Pandas: <code>s.rolling(7, center=True).mean()</code>."},
-   {"t":"pct_change 与零","task":"<p><code></code>pd.Series([0, 5, 10]).pct_change()</p> 的第二个值是多少？","predict":{"q":"答案是？","o":["inf","5.0","NaN","xato"],"a":0},"result":"<code>inf</code>","why":"(5 − 0)/0 是除以零；pandas 不报错，而是返回 inf。","more":"对于基数可能为零的指标，应显示绝对差值而不是百分比。"},
+   {"t":"pct_change 与零","task":"<p><code></code>pd.Series([0, 5, 10]).pct_change()</p> 的第二个值是多少？","predict":{"q":"答案是？","o":["inf","5.0","NaN","错误"],"a":0},"result":"<code>inf</code>","why":"(5 − 0)/0 是除以零；pandas 不报错，而是返回 inf。","more":"对于基数可能为零的指标，应显示绝对差值而不是百分比。"},
    {"t":"ACF 与趋势","task":"<p>一个具有强线性上升趋势、没有季节性的序列，其 ACF 是什么样子？</p>","predict":{"q":"答案是？","o":["为正值且下降非常缓慢","只在滞后 1 处有峰值","所有滞后处都接近零","周期性的峰值"],"a":0},"result":"缓慢衰减的正 ACF","why":"由于趋势的存在，即使滞后很远的值也位于均值的同一侧——相关性很高。","more":"这是非平稳性的标志；差分之后 ACF 会迅速衰减。"}]
   </script></div>
 </section>
@@ -910,7 +910,7 @@ print("Eng kuchli lag:", int(np.argmax(r)) + 1)
 from datetime import date, timedelta
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"5\n2026-03-01 120\n2026-03-03 80\n2026-03-01 30\n2026-03-04 50\n2026-03-03 20","out":"2026-03-01 150\n2026-03-02 0\n2026-03-03 100\n2026-03-04 50","nom":"misol"},{"in":"2\n2026-02-27 10\n2026-03-02 5","out":"2026-02-27 10\n2026-02-28 0\n2026-03-01 0\n2026-03-02 5","nom":"oy chegarasi (fevral)"},{"in":"1\n2026-01-01 7","out":"2026-01-01 7","nom":"bitta kun"}]</script>
+  <script type="application/json" class="testlar">[{"in":"5\n2026-03-01 120\n2026-03-03 80\n2026-03-01 30\n2026-03-04 50\n2026-03-03 20","out":"2026-03-01 150\n2026-03-02 0\n2026-03-03 100\n2026-03-04 50","nom":"示例"},{"in":"2\n2026-02-27 10\n2026-03-02 5","out":"2026-02-27 10\n2026-02-28 0\n2026-03-01 0\n2026-03-02 5","nom":"月份边界（二月）"},{"in":"1\n2026-01-01 7","out":"2026-01-01 7","nom":"一天"}]</script>
   <script type="text/plain" class="yechim">
 from datetime import date, timedelta
 n = int(input())
@@ -929,7 +929,7 @@ while d <= oxir:
   <script type="text/plain" class="kod">
 xs = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"100 120 90 90 135","out":"Farq: 20 -30 0 45\nO‘sish %: 20.0 -25.0 0.0 50.0"},{"in":"50 55","out":"Farq: 5\nO‘sish %: 10.0"},{"in":"8 6 3","out":"Farq: -2 -3\nO‘sish %: -25.0 -50.0","nom":"pasayish"}]</script>
+  <script type="application/json" class="testlar">[{"in":"100 120 90 90 135","out":"Farq: 20 -30 0 45\nO‘sish %: 20.0 -25.0 0.0 50.0"},{"in":"50 55","out":"Farq: 5\nO‘sish %: 10.0"},{"in":"8 6 3","out":"Farq: -2 -3\nO‘sish %: -25.0 -50.0","nom":"下降"}]</script>
   <script type="text/plain" class="yechim">
 xs = list(map(float, input().split()))
 farq = [b - a for a, b in zip(xs, xs[1:])]
@@ -944,7 +944,7 @@ k = int(input())
 xs = list(map(float, input().split()))
 h = k // 2
   </script>
-  <script type="application/json" class="testlar">[{"in":"3\n10 20 30 20 10","out":"- 20.0 23.3 20.0 -"},{"in":"5\n1 2 3 4 5 6 7","out":"- - 3.0 4.0 5.0 - -"},{"in":"7\n1 2 3","out":"- - -","nom":"oyna qatordan uzun"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3\n10 20 30 20 10","out":"- 20.0 23.3 20.0 -"},{"in":"5\n1 2 3 4 5 6 7","out":"- - 3.0 4.0 5.0 - -"},{"in":"7\n1 2 3","out":"- - -","nom":"窗口长于序列"}]</script>
   <script type="text/plain" class="yechim">
 k = int(input())
 xs = list(map(float, input().split()))
@@ -963,7 +963,7 @@ print(" ".join(natija))
 p = int(input())
 xs = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"4\n10 20 30 40 12 22 32 42","out":"1: -15.00\n2: -5.00\n3: +5.00\n4: +15.00"},{"in":"3\n5 5 5 5 5 5","out":"1: +0.00\n2: +0.00\n3: +0.00","nom":"mavsumiylik yo‘q"},{"in":"2\n1 9 3 11","out":"1: -4.00\n2: +4.00","nom":"p = 2"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4\n10 20 30 40 12 22 32 42","out":"1: -15.00\n2: -5.00\n3: +5.00\n4: +15.00"},{"in":"3\n5 5 5 5 5 5","out":"1: +0.00\n2: +0.00\n3: +0.00","nom":"没有季节性"},{"in":"2\n1 9 3 11","out":"1: -4.00\n2: +4.00","nom":"p = 2"}]</script>
   <script type="text/plain" class="yechim">
 p = int(input())
 xs = list(map(float, input().split()))
@@ -978,7 +978,7 @@ for i in range(p):
 K = int(input())
 xs = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"4\n1 5 1 5 1 5 1 5","out":"-0.875 0.750 -0.625 0.500\nEng kuchli lag: 2","nom":"davr 2"},{"in":"8\n10 12 14 30 11 13 15 31 12 14 16 32 13 15 17 33","out":"-0.186 -0.260 -0.285 0.740 -0.140 -0.207 -0.237 0.484\nEng kuchli lag: 4","nom":"davr 4"},{"in":"3\n3 1 4 1 5 9 2 6","out":"-0.175 0.044 0.146\nEng kuchli lag: 3","nom":"tasodifiy"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4\n1 5 1 5 1 5 1 5","out":"-0.875 0.750 -0.625 0.500\nEng kuchli lag: 2","nom":"周期 2"},{"in":"8\n10 12 14 30 11 13 15 31 12 14 16 32 13 15 17 33","out":"-0.186 -0.260 -0.285 0.740 -0.140 -0.207 -0.237 0.484\nEng kuchli lag: 4","nom":"周期 4"},{"in":"3\n3 1 4 1 5 9 2 6","out":"-0.175 0.044 0.146\nEng kuchli lag: 3","nom":"随机"}]</script>
   <script type="text/plain" class="yechim">
 K = int(input())
 xs = list(map(float, input().split()))
@@ -1114,7 +1114,7 @@ h = p // 2
 T = [None] * n
 # 1) trend, 2) mavsumiy indekslar, 3) qoldiq
     </script>
-    <script type="application/json" class="testlar">[{"in":"4\n10 20 30 40 12 22 32 42 14 24 34 44","out":"Mavsumiy indekslar: -14.25 -4.75 4.75 14.25\nEng yuqori davr: 4\nQoldiq std: 0.00","nom":"juft davr, ideal qator"},{"in":"3\n5 9 1 6 10 2 7 11 3","out":"Mavsumiy indekslar: 0.33 4.00 -4.33\nEng yuqori davr: 2\nQoldiq std: 0.00","nom":"toq davr"},{"in":"7\n120 125 130 128 150 210 190 122 127 133 129 155 215 195 125 128 135 131 158 220 199","out":"Mavsumiy indekslar: -29.53 -26.10 -20.31 -24.05 0.26 60.04 39.69\nEng yuqori davr: 6\nQoldiq std: 0.90","nom":"Korzinka: haftalik savdo"}]</script>
+    <script type="application/json" class="testlar">[{"in":"4\n10 20 30 40 12 22 32 42 14 24 34 44","out":"Mavsumiy indekslar: -14.25 -4.75 4.75 14.25\nEng yuqori davr: 4\nQoldiq std: 0.00","nom":"偶数周期，理想序列"},{"in":"3\n5 9 1 6 10 2 7 11 3","out":"Mavsumiy indekslar: 0.33 4.00 -4.33\nEng yuqori davr: 2\nQoldiq std: 0.00","nom":"奇数周期"},{"in":"7\n120 125 130 128 150 210 190 122 127 133 129 155 215 195 125 128 135 131 158 220 199","out":"Mavsumiy indekslar: -29.53 -26.10 -20.31 -24.05 0.26 60.04 39.69\nEng yuqori davr: 6\nQoldiq std: 0.90","nom":"Korzinka：每周销售额"}]</script>
     <script type="text/plain" class="yechim">
 p = int(input())
 xs = list(map(float, input().split()))
@@ -1164,7 +1164,7 @@ print(f"Qoldiq std: {(sum((r - mq) ** 2 for r in qoldiq) / len(qoldiq)) ** 0.5:.
    {"q":"在 SQL 中要把没有销售的日期也纳入序列，需要什么？","o":["日历表 + LEFT JOIN + COALESCE","INNER JOIN","DISTINCT","HAVING"],"a":0,"e":"日历表放在左侧时，空缺的日期也会保留。"},
    {"q":"序列：100、110、121。第二个增长率是多少？","o":["10%","11%","21%","9,1%"],"a":0,"e":"(121 − 110)/110 = 0,10."},
    {"q":"ACF 在滞后 12、24、36 处出现峰值。这说明什么？","o":["存在周期为 12 的季节性","不存在趋势","序列是随机的","数据量不足"],"a":0,"e":"周期性峰值是季节性的标志。"},
-   {"q":"把乘法模型转换为加法模型的简单方法是什么？","o":["取对数","做差分","取平方","Normallashtirish"],"a":0,"e":"log(T·S·R) = log T + log S + log R。"}]
+   {"q":"把乘法模型转换为加法模型的简单方法是什么？","o":["取对数","做差分","取平方","归一化"],"a":0,"e":"log(T·S·R) = log T + log S + log R。"}]
   </script></div>
 </section>
 
@@ -1420,7 +1420,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

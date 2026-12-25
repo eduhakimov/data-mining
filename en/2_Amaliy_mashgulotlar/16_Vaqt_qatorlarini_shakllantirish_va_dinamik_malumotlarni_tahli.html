@@ -652,11 +652,11 @@ code{color:var(--accent)}
    {"t":"Time series","d":"A sequence of values measured at equal time steps: daily sales, hourly passenger counts, monthly inflation."},
    {"t":"Resampling","d":"Changing the time step: receipts → daily total (downsampling, aggregation) or monthly → daily (upsampling, interpolation)."},
    {"t":"Lag","d":"The value of the series k steps back: <code>x<sub>t−k</sub></code>. In Pandas <code>shift(k)</code>, in SQL <code>LAG(x, k)</code>."},
-   {"t":"Differencing","d":"<code>Δx<sub>t</sub> = x<sub>t</sub> − x<sub>t−1</sub></code>. Trendni olib tashlaydi; mavsumiy farq: <code>x<sub>t</sub> − x<sub>t−s</sub></code>."},
+   {"t":"Differencing","d":"<code>Δx<sub>t</sub> = x<sub>t</sub> − x<sub>t−1</sub></code>. It removes the trend; seasonal difference: <code>x<sub>t</sub> − x<sub>t−s</sub></code>."},
    {"t":"Trend","d":"The long-term direction of the series (growth or decline). It is usually estimated with a moving average or regression."},
    {"t":"Seasonality","d":"A fluctuation that repeats with a fixed period: days of the week (7), months (12), hours of the day (24)."},
-   {"t":"Avtokorrelyatsiya (ACF)","d":"The correlation of the series with its own lags <code>r<sub>k</sub></code>. A periodic peak is a sign of seasonality."},
-   {"t":"Statsionarlik","d":"A series whose mean, variance and autocorrelation do not change over time. Models such as ARIMA require this."}
+   {"t":"Autocorrelation (ACF)","d":"The correlation of the series with its own lags <code>r<sub>k</sub></code>. A periodic peak is a sign of seasonality."},
+   {"t":"Stationarity","d":"A series whose mean, variance and autocorrelation do not change over time. Models such as ARIMA require this."}
   ]
   </script></div>
 </section>
@@ -894,9 +894,9 @@ print("Eng kuchli lag:", int(np.argmax(r)) + 1)
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"LEFT JOIN and COUNT","task":"<p>Calendar (7 days) LEFT JOIN daily sales; one day has no sales. What does <code>COUNT(d.jami)</code> equal?</p>","predict":{"q":"Answer?","o":["6","7","0","xato"],"a":0},"result":"<code>6</code>","why":"COUNT(column) does not count NULLs, while COUNT(*) returns 7.","more":"Finding the number of empty days: <code>SUM(d.jami IS NULL)</code>."},
+  [{"t":"LEFT JOIN and COUNT","task":"<p>Calendar (7 days) LEFT JOIN daily sales; one day has no sales. What does <code>COUNT(d.jami)</code> equal?</p>","predict":{"q":"Answer?","o":["6","7","0","error"],"a":0},"result":"<code>6</code>","why":"COUNT(column) does not count NULLs, while COUNT(*) returns 7.","more":"Finding the number of empty days: <code>SUM(d.jami IS NULL)</code>."},
    {"t":"Edges of a centred MA","task":"<p>A centred MA with k = 7 was applied to a series of 20 values. How many values are undefined (NaN)?</p>","predict":{"q":"Answer?","o":["6","7","3","0"],"a":0},"result":"<code>6</code> (3 at the start, 3 at the end)","why":"h = (7 − 1)/2 = 3 — at each edge 3 values do not have a full window.","more":"Pandas: <code>s.rolling(7, center=True).mean()</code>."},
-   {"t":"pct_change and zero","task":"<p><code>What is the second value of </code>pd.Series([0, 5, 10]).pct_change()</p>?","predict":{"q":"Answer?","o":["inf","5.0","NaN","xato"],"a":0},"result":"<code>inf</code>","why":"(5 − 0)/0 is division by zero; pandas raises no error and returns inf.","more":"For metrics whose base can be zero, show the absolute difference instead of a percentage."},
+   {"t":"pct_change and zero","task":"<p><code>What is the second value of </code>pd.Series([0, 5, 10]).pct_change()</p>?","predict":{"q":"Answer?","o":["inf","5.0","NaN","error"],"a":0},"result":"<code>inf</code>","why":"(5 − 0)/0 is division by zero; pandas raises no error and returns inf.","more":"For metrics whose base can be zero, show the absolute difference instead of a percentage."},
    {"t":"ACF and trend","task":"<p>What does the ACF of a series with a strong increasing linear trend and no seasonality look like?</p>","predict":{"q":"Answer?","o":["Positive and decreasing very slowly","A peak at lag 1 only","Close to zero at all lags","Periodic peaks"],"a":0},"result":"A slowly decaying positive ACF","why":"Because of the trend, values at distant lags are also on the same side of the mean — the correlation is high.","more":"This is a sign of non-stationarity; after differencing the ACF dies out quickly."}]
   </script></div>
 </section>
@@ -910,7 +910,7 @@ print("Eng kuchli lag:", int(np.argmax(r)) + 1)
 from datetime import date, timedelta
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"5\n2026-03-01 120\n2026-03-03 80\n2026-03-01 30\n2026-03-04 50\n2026-03-03 20","out":"2026-03-01 150\n2026-03-02 0\n2026-03-03 100\n2026-03-04 50","nom":"misol"},{"in":"2\n2026-02-27 10\n2026-03-02 5","out":"2026-02-27 10\n2026-02-28 0\n2026-03-01 0\n2026-03-02 5","nom":"oy chegarasi (fevral)"},{"in":"1\n2026-01-01 7","out":"2026-01-01 7","nom":"bitta kun"}]</script>
+  <script type="application/json" class="testlar">[{"in":"5\n2026-03-01 120\n2026-03-03 80\n2026-03-01 30\n2026-03-04 50\n2026-03-03 20","out":"2026-03-01 150\n2026-03-02 0\n2026-03-03 100\n2026-03-04 50","nom":"example"},{"in":"2\n2026-02-27 10\n2026-03-02 5","out":"2026-02-27 10\n2026-02-28 0\n2026-03-01 0\n2026-03-02 5","nom":"month boundary (February)"},{"in":"1\n2026-01-01 7","out":"2026-01-01 7","nom":"one day"}]</script>
   <script type="text/plain" class="yechim">
 from datetime import date, timedelta
 n = int(input())
@@ -929,7 +929,7 @@ while d <= oxir:
   <script type="text/plain" class="kod">
 xs = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"100 120 90 90 135","out":"Farq: 20 -30 0 45\nO‘sish %: 20.0 -25.0 0.0 50.0"},{"in":"50 55","out":"Farq: 5\nO‘sish %: 10.0"},{"in":"8 6 3","out":"Farq: -2 -3\nO‘sish %: -25.0 -50.0","nom":"pasayish"}]</script>
+  <script type="application/json" class="testlar">[{"in":"100 120 90 90 135","out":"Farq: 20 -30 0 45\nO‘sish %: 20.0 -25.0 0.0 50.0"},{"in":"50 55","out":"Farq: 5\nO‘sish %: 10.0"},{"in":"8 6 3","out":"Farq: -2 -3\nO‘sish %: -25.0 -50.0","nom":"decline"}]</script>
   <script type="text/plain" class="yechim">
 xs = list(map(float, input().split()))
 farq = [b - a for a, b in zip(xs, xs[1:])]
@@ -944,7 +944,7 @@ k = int(input())
 xs = list(map(float, input().split()))
 h = k // 2
   </script>
-  <script type="application/json" class="testlar">[{"in":"3\n10 20 30 20 10","out":"- 20.0 23.3 20.0 -"},{"in":"5\n1 2 3 4 5 6 7","out":"- - 3.0 4.0 5.0 - -"},{"in":"7\n1 2 3","out":"- - -","nom":"oyna qatordan uzun"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3\n10 20 30 20 10","out":"- 20.0 23.3 20.0 -"},{"in":"5\n1 2 3 4 5 6 7","out":"- - 3.0 4.0 5.0 - -"},{"in":"7\n1 2 3","out":"- - -","nom":"window longer than the series"}]</script>
   <script type="text/plain" class="yechim">
 k = int(input())
 xs = list(map(float, input().split()))
@@ -963,7 +963,7 @@ print(" ".join(natija))
 p = int(input())
 xs = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"4\n10 20 30 40 12 22 32 42","out":"1: -15.00\n2: -5.00\n3: +5.00\n4: +15.00"},{"in":"3\n5 5 5 5 5 5","out":"1: +0.00\n2: +0.00\n3: +0.00","nom":"mavsumiylik yo‘q"},{"in":"2\n1 9 3 11","out":"1: -4.00\n2: +4.00","nom":"p = 2"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4\n10 20 30 40 12 22 32 42","out":"1: -15.00\n2: -5.00\n3: +5.00\n4: +15.00"},{"in":"3\n5 5 5 5 5 5","out":"1: +0.00\n2: +0.00\n3: +0.00","nom":"no seasonality"},{"in":"2\n1 9 3 11","out":"1: -4.00\n2: +4.00","nom":"p = 2"}]</script>
   <script type="text/plain" class="yechim">
 p = int(input())
 xs = list(map(float, input().split()))
@@ -978,7 +978,7 @@ for i in range(p):
 K = int(input())
 xs = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"4\n1 5 1 5 1 5 1 5","out":"-0.875 0.750 -0.625 0.500\nEng kuchli lag: 2","nom":"davr 2"},{"in":"8\n10 12 14 30 11 13 15 31 12 14 16 32 13 15 17 33","out":"-0.186 -0.260 -0.285 0.740 -0.140 -0.207 -0.237 0.484\nEng kuchli lag: 4","nom":"davr 4"},{"in":"3\n3 1 4 1 5 9 2 6","out":"-0.175 0.044 0.146\nEng kuchli lag: 3","nom":"tasodifiy"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4\n1 5 1 5 1 5 1 5","out":"-0.875 0.750 -0.625 0.500\nEng kuchli lag: 2","nom":"period 2"},{"in":"8\n10 12 14 30 11 13 15 31 12 14 16 32 13 15 17 33","out":"-0.186 -0.260 -0.285 0.740 -0.140 -0.207 -0.237 0.484\nEng kuchli lag: 4","nom":"period 4"},{"in":"3\n3 1 4 1 5 9 2 6","out":"-0.175 0.044 0.146\nEng kuchli lag: 3","nom":"random"}]</script>
   <script type="text/plain" class="yechim">
 K = int(input())
 xs = list(map(float, input().split()))
@@ -1114,7 +1114,7 @@ h = p // 2
 T = [None] * n
 # 1) trend, 2) mavsumiy indekslar, 3) qoldiq
     </script>
-    <script type="application/json" class="testlar">[{"in":"4\n10 20 30 40 12 22 32 42 14 24 34 44","out":"Mavsumiy indekslar: -14.25 -4.75 4.75 14.25\nEng yuqori davr: 4\nQoldiq std: 0.00","nom":"juft davr, ideal qator"},{"in":"3\n5 9 1 6 10 2 7 11 3","out":"Mavsumiy indekslar: 0.33 4.00 -4.33\nEng yuqori davr: 2\nQoldiq std: 0.00","nom":"toq davr"},{"in":"7\n120 125 130 128 150 210 190 122 127 133 129 155 215 195 125 128 135 131 158 220 199","out":"Mavsumiy indekslar: -29.53 -26.10 -20.31 -24.05 0.26 60.04 39.69\nEng yuqori davr: 6\nQoldiq std: 0.90","nom":"Korzinka: haftalik savdo"}]</script>
+    <script type="application/json" class="testlar">[{"in":"4\n10 20 30 40 12 22 32 42 14 24 34 44","out":"Mavsumiy indekslar: -14.25 -4.75 4.75 14.25\nEng yuqori davr: 4\nQoldiq std: 0.00","nom":"even period, ideal series"},{"in":"3\n5 9 1 6 10 2 7 11 3","out":"Mavsumiy indekslar: 0.33 4.00 -4.33\nEng yuqori davr: 2\nQoldiq std: 0.00","nom":"odd period"},{"in":"7\n120 125 130 128 150 210 190 122 127 133 129 155 215 195 125 128 135 131 158 220 199","out":"Mavsumiy indekslar: -29.53 -26.10 -20.31 -24.05 0.26 60.04 39.69\nEng yuqori davr: 6\nQoldiq std: 0.90","nom":"Korzinka: weekly sales"}]</script>
     <script type="text/plain" class="yechim">
 p = int(input())
 xs = list(map(float, input().split()))
@@ -1164,7 +1164,7 @@ print(f"Qoldiq std: {(sum((r - mq) ** 2 for r in qoldiq) / len(qoldiq)) ** 0.5:.
    {"q":"What is needed in SQL to include days without sales in the series?","o":["A calendar table + LEFT JOIN + COALESCE","INNER JOIN","DISTINCT","HAVING"],"a":0,"e":"If the calendar is on the left side, empty days are kept too."},
    {"q":"Series: 100, 110, 121. What is the second growth rate?","o":["10%","11%","21%","9,1%"],"a":0,"e":"(121 − 110)/110 = 0,10."},
    {"q":"The ACF has peaks at lags 12, 24 and 36. What does this indicate?","o":["Seasonality with period 12","That there is no trend","That the series is random","That there is not enough data"],"a":0,"e":"Periodic peaks are a sign of seasonality."},
-   {"q":"A simple way to turn a multiplicative model into an additive one?","o":["Taking the logarithm","Differencing","Squaring","Normallashtirish"],"a":0,"e":"log(T·S·R) = log T + log S + log R."}]
+   {"q":"A simple way to turn a multiplicative model into an additive one?","o":["Taking the logarithm","Differencing","Squaring","Normalization"],"a":0,"e":"log(T·S·R) = log T + log S + log R."}]
   </script></div>
 </section>
 
@@ -1420,7 +1420,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

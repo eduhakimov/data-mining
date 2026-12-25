@@ -650,14 +650,14 @@ code{color:var(--accent)}
   <p class="lead-p">先自己回忆一下术语的含义，再点击卡片核对。</p>
   <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
-   {"t":"Materializatsiya (materialization)","d":"预先计算聚合（方体）并以表的形式存储。可以是完全、部分或零物化。"},
+   {"t":"物化（materialization）","d":"预先计算聚合（方体）并以表的形式存储。可以是完全、部分或零物化。"},
    {"t":"基本方体（base cuboid）","d":"按所有维度划分的最详细的方体。其余所有方体都可以由它计算得出。"},
-   {"t":"Apex kuboid","d":"格的最顶端：不按任何维度分组，只有一个单元格——总计 (all, all, …, all)。"},
+   {"t":"顶点立方体（apex cuboid）","d":"格的最顶端：不按任何维度分组，只有一个单元格——总计 (all, all, …, all)。"},
    {"t":"稀疏立方体（sparse cube）","d":"可能的单元格中只有极小一部分非空。例如，并非每位客户每天都会购买所有商品。"},
-   {"t":"Iceberg kub","d":"只计算满足条件（例如 COUNT ≥ min_sup）的单元格的立方体：“冰山露出水面的部分”。"},
+   {"t":"冰山立方体（Iceberg）","d":"只计算满足条件（例如 COUNT ≥ min_sup）的单元格的立方体：“冰山露出水面的部分”。"},
    {"t":"min_sup（最小支持度）","d":"冰山条件中的阈值：单元格中的行数至少要达到这个值。"},
    {"t":"BUC（Bottom-Up Computation）","d":"Beyer 和 Ramakrishnan（1999）提出的算法：从顶点开始按维度分块，剪掉小于 min_sup 的块，从而计算冰山立方体。"},
-   {"t":"Anti-monotonlik","d":"如果一个单元格不满足条件，它任何更详细的“后代”也不会满足（COUNT 只会变小）。这是剪枝的依据。"},
+   {"t":"反单调性","d":"如果一个单元格不满足条件，它任何更详细的“后代”也不会满足（COUNT 只会变小）。这是剪枝的依据。"},
    {"t":"方体格（lattice）","d":"方体及“可由……计算”关系：（时间）可以由（时间，地区）计算。物化的选择就在这张图上进行。"},
    {"t":"闭单元格（closed cell）","d":"其后代中没有任何一个与它具有相同度量值的单元格。闭立方体只存储这样的单元格，实现无损压缩。"}
   ]
@@ -788,7 +788,7 @@ print(f"Iceberg (min_sup={MIN_SUP}) to‘liq kubning {jami_ice / jami_hay:.1%} q
   <script>
   (function(){
     var w=document.getElementById('m08-buc'); if(!w) return;
-    var R=[['Q1','塔什干','Elektronika'],['Q1','塔什干','Kiyim'],['Q1','Andijon','Elektronika'],['Q2','塔什干','Elektronika'],['Q2','Andijon','Kiyim'],['Q2','撒马尔罕','Elektronika'],['Q1','塔什干','Elektronika'],['Q2','塔什干','Kiyim']];
+    var R=[['Q1','塔什干','Elektronika'],['Q1','塔什干','Kiyim'],['Q1','安集延','Elektronika'],['Q2','塔什干','Elektronika'],['Q2','安集延','Kiyim'],['Q2','撒马尔罕','Elektronika'],['Q1','塔什干','Elektronika'],['Q2','塔什干','Kiyim']];
     var ev=[], pos=0, full=0;
     function run(ms){
       var out=[];
@@ -817,7 +817,7 @@ print(f"Iceberg (min_sup={MIN_SUP}) to‘liq kubning {jami_ice / jami_hay:.1%} q
       if(pos>=ev.length) return false;
       var e=ev[pos], box=w.querySelector('.ev'); [].forEach.call(box.querySelectorAll('.cur'),function(x){x.classList.remove('cur');});
       var d=document.createElement('div'); d.className=(e.t==='o'?'o':'p')+' cur';
-      d.textContent=new Array(e.d+1).join('   ')+(e.t==='o'?'✓ yozildi  ':'✗ kesildi  ')+cs(e.cell)+'  count = '+e.n+(e.t==='p'?'  < min_sup':'');
+      d.textContent=new Array(e.d+1).join('   ')+(e.t==='o'?'✓ 已写入  ':'✗ 已剪枝  ')+cs(e.cell)+'  count = '+e.n+(e.t==='p'?'  < min_sup':'');
       box.appendChild(d); box.scrollTop=1e9; table(e.rows); pos++; stats();
       if(pos===ev.length){ var f=document.createElement('div'); f.textContent='— 完成： '+ev.filter(function(x){return x.t==='o';}).length+' 个冰山单元格（完整立方体中 '+full+' ta).'; box.appendChild(f); }
       return true;
@@ -947,9 +947,9 @@ HAVING COUNT(*) >= 2;
       N.forEach(function(u){ var on=!!mat[u.id];
         h+='<g class="nd" data-id="'+u.id+'"><rect x="'+(u.x-62)+'" y="'+(u.y-20)+'" width="124" height="40" rx="10" fill="'+(on?'rgba(245,184,61,.85)':'#1D1912')+'" stroke="'+(on?'#F5B83D':'#4FD1C5')+'" stroke-width="2"/>'+
           '<text x="'+u.x+'" y="'+(u.y-3)+'" text-anchor="middle" font-family="JetBrains Mono" font-size="13" font-weight="700" fill="'+(on?'#14110C':'#F4EEE2')+'">'+u.id+'</text>'+
-          '<text x="'+u.x+'" y="'+(u.y+13)+'" text-anchor="middle" font-family="Work Sans" font-size="10" fill="'+(on?'#14110C':'#C8BEA8')+'">|v| = '+f(u.s)+'k · narx '+f(per[u.id])+'</text></g>'; });
+          '<text x="'+u.x+'" y="'+(u.y+13)+'" text-anchor="middle" font-family="Work Sans" font-size="10" fill="'+(on?'#14110C':'#C8BEA8')+'">|v| = '+f(u.s)+'k · 代价 '+f(per[u.id])+'</text></g>'; });
       s.innerHTML=h;
-      [].forEach.call(s.querySelectorAll('.nd'),function(g){ g.addEventListener('click',function(){ var id=g.dataset.id; if(id==='THM'){ w.querySelector('.lg').textContent='基本方体始终被存储：其他一切都由它计算。'; return; } mat[id]=!mat[id]; upd('手工计算： '+id+(mat[id]?' saqlandi.':' 已移除。')); }); });
+      [].forEach.call(s.querySelectorAll('.nd'),function(g){ g.addEventListener('click',function(){ var id=g.dataset.id; if(id==='THM'){ w.querySelector('.lg').textContent='基本方体始终被存储：其他一切都由它计算。'; return; } mat[id]=!mat[id]; upd('手工计算： '+id+(mat[id]?' 已保存。':' 已移除。')); }); });
     }
     function upd(msg){ var c=cost(mat), sp=0; N.forEach(function(u){ if(mat[u.id]) sp+=u.s; }); w.querySelector('.m08-sp').textContent=f(sp)+'k'; w.querySelector('.m08-c').textContent=f(c.tot); draw(c.per); if(msg) w.querySelector('.lg').textContent=msg; }
     w.querySelector('.m08-clr').addEventListener('click',function(){ mat={'THM':true}; upd('仅基本方体：每个查询读取 6 000k 行。'); });
@@ -957,7 +957,7 @@ HAVING COUNT(*) >= 2;
       mat={'THM':true}; var k=+w.querySelector('.m08-k').value, log='';
       for(var r=1;r<=k;r++){ var cur=cost(mat).per, best=null, bb=-1, rows=[];
         N.forEach(function(v){ if(mat[v.id]) return; var b=0; N.forEach(function(u){ if(anc(u.id,v.id)) b+=Math.max(0,cur[u.id]-v.s); }); rows.push(v.id+'='+f(b)); if(b>bb){bb=b;best=v.id;} });
-        mat[best]=true; log+=r+'步：收益 ['+rows.join(', ')+']\n   -> tanlandi: '+best+' (foyda '+f(bb)+')\n'; }
+        mat[best]=true; log+=r+'步：收益 ['+rows.join(', ')+']\n   -> tanlandi: '+best+' （收益 '+f(bb)+')\n'; }
       upd(log+'结果：总代价 '+f(cost(mat).tot)+' （而不是 48 000）。'); });
     upd();
   })();
@@ -965,7 +965,7 @@ HAVING COUNT(*) >= 2;
   <p>观察：80 万行的 HM 方体最先被选中——它把 4 个查询 (HM, H, M, ()) 从 6 000k 降到 800k。而各为 6 000k 的 TH 和 TM 毫无收益：它们和基本方体一样大。<b>存储大小接近其祖先的方体，是在白白浪费空间。</b></p>
 
   <div class="w-match" data-title="概念及其含义"><script type="application/json">
-  [["Iceberg kub","只有 COUNT ≥ min_sup 的单元格"],["Apex kuboid","Umumiy jami: (*, *, *)"],["Bazaviy kuboid","按所有维度最详细"],["HRU greedy","依次选择收益最大的视图"],["Yopiq kub","把度量值相同的单元格压缩为一个"],["Shell fragments","查询时由低维方体拼装"]]
+  [["冰山立方体（Iceberg）","只有 COUNT ≥ min_sup 的单元格"],["顶点立方体（apex cuboid）","总计：(*, *, *)"],["基本立方体","按所有维度最详细"],["HRU greedy","依次选择收益最大的视图"],["闭合立方体","把度量值相同的单元格压缩为一个"],["Shell fragments","查询时由低维方体拼装"]]
   </script></div>
 </section>
 
@@ -1008,7 +1008,7 @@ HAVING COUNT(*) >= 2;
   <div class="w-quiz" data-title="讲座 8 结业测试"><script type="application/json">
   [{"q":"无层次的 6 维立方体中有多少个方体？","o":["64","36","12","720"],"a":0,"e":"2⁶ = 64."},
    {"q":"各维度分别有 3、2 和 1 个级别。方体数是多少？","o":["4 × 3 × 2 = 24","3 × 2 × 1 = 6","2³ = 8","3 + 2 + 1 = 6"],"a":0,"e":"T = ∏(L_i + 1)."},
-   {"q":"什么是顶点方体？","o":["所有维度均为“all”、只有一个单元格的方体","最详细的方体","体积最大的方体","不满足冰山条件的方体"],"a":0,"e":"(*, *, …, *) — umumiy jami."},
+   {"q":"什么是顶点方体？","o":["所有维度均为“all”、只有一个单元格的方体","最详细的方体","体积最大的方体","不满足冰山条件的方体"],"a":0,"e":"(*, *, …, *)——总计。"},
    {"q":"BUC 凭借什么性质可以剪掉块？","o":["条件 COUNT ≥ min_sup 的反单调性","SUM 的分配性","数据是否已排序","基本方体的物化"],"a":0,"e":"祖先不满足条件，后代也不满足。"},
    {"q":"冰山立方体在 SQL 中如何表示？","o":["GROUP BY CUBE(...) HAVING COUNT(*) >= min_sup","SELECT DISTINCT ...","GROUP BY ... ORDER BY COUNT(*)","WHERE COUNT(*) >= min_sup"],"a":0,"e":"对聚合值的条件用 HAVING；WHERE 在聚合之前执行。"},
    {"q":"哪个条件用于 BUC 剪枝是不安全的？","o":["AVG(summa) >= 500","COUNT(*) >= 10","金额非负时的 SUM(summa) >= 1000","COUNT(*) >= 2"],"a":0,"e":"AVG 不是反单调的。"},
@@ -1267,7 +1267,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

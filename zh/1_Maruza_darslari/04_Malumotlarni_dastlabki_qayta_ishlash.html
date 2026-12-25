@@ -651,12 +651,12 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
    {"t":"数据清洗（data cleaning）","d":"发现并纠正错误、重复、不一致和不完整记录的过程。"},
-   {"t":"Anomaliya (outlier)","d":"与其他观测值差异极大的值。它可能是错误（年龄 = 218），也可能是真实的罕见事件（欺诈）。"},
+   {"t":"异常值（outlier）","d":"与其他观测值差异极大的值。它可能是错误（年龄 = 218），也可能是真实的罕见事件（欺诈）。"},
    {"t":"Z-score","d":"z = (x − x̄) / s。表示数值偏离均值多少个标准差。通常 |z| &gt; 3 视为异常。"},
    {"t":"IQR 规则","d":"IQR = Q3 − Q1。落在区间 [Q1 − 1.5·IQR; Q3 + 1.5·IQR] 之外的值是可疑值（Tukey 法则）。"},
-   {"t":"Imputatsiya (imputation)","d":"用估计值填补空（缺失）值：平均值、中位数、众数、前一个值、模型。"},
+   {"t":"缺失值填补（imputation）","d":"用估计值填补空（缺失）值：平均值、中位数、众数、前一个值、模型。"},
    {"t":"One-hot 编码","d":"为类别特征的每个取值建立单独的 0/1 列：城市=安集延 → [1,0,0]。"},
-   {"t":"Min-max normalizatsiya","d":"x′ = (x − min) / (max − min)——把数值缩放到区间 [0; 1]。"},
+   {"t":"最小-最大归一化","d":"x′ = (x − min) / (max − min)——把数值缩放到区间 [0; 1]。"},
    {"t":"标准化（z-score scaling）","d":"x′ = (x − x̄) / s——均值为 0、标准差为 1 的尺度。"},
    {"t":"离散化（分箱）","d":"把连续值划分为区间：年龄 → “18–24”“25–34”……按等宽或等频划分。"},
    {"t":"特征选择（feature selection）","d":"保留对模型最有用的特征，去掉无用和重复的特征：filter、wrapper、embedded 方法。"}
@@ -906,7 +906,7 @@ print(df.to_string(index=False))
   <table><thead><tr><th>方法</th><th>公式</th><th>结果区间</th><th>说明</th></tr></thead><tbody>
     <tr><td>Min-max</td><td><code>x′ = (x − min) / (max − min)</code></td><td>[0; 1]</td><td>对离群值敏感：一个很大的值会把其余的值“挤”向 0</td></tr>
     <tr><td>Z-score（标准化）</td><td><code>x′ = (x − x̄) / s</code></td><td>均值 0，s = 1</td><td>使用最广泛</td></tr>
-    <tr><td>Robust</td><td><code>x′ = (x − med) / IQR</code></td><td>chegarasiz</td><td>对离群值有抵抗力</td></tr>
+    <tr><td>Robust</td><td><code>x′ = (x − med) / IQR</code></td><td>无界</td><td>对离群值有抵抗力</td></tr>
     <tr><td>小数定标（decimal scaling）</td><td><code>x′ = x / 10ʲ</code>，j 为使 max|x′| &lt; 1 成立的最小整数</td><td>(−1; 1)</td><td>简单，易懂</td></tr>
   </tbody></table></div>
 
@@ -1063,7 +1063,7 @@ mn, mx = max(a), min(a)
 natija = [(x - mn) / mx - mn for x in a]
 print(" ".join(f"{v:.2f}" for v in natija))
   </script>
-  <script type="application/json" class="testlar">[{"in":"10 20 30 50","out":"0.00 0.25 0.50 1.00","nom":"4 ta son"},{"in":"5 15","out":"0.00 1.00","nom":"2 ta son"},{"in":"-10 0 10","out":"0.00 0.50 1.00","nom":"manfiy"}]</script>
+  <script type="application/json" class="testlar">[{"in":"10 20 30 50","out":"0.00 0.25 0.50 1.00","nom":"4 个数"},{"in":"5 15","out":"0.00 1.00","nom":"2 个数"},{"in":"-10 0 10","out":"0.00 0.50 1.00","nom":"负数"}]</script>
   <script type="text/plain" class="yechim">
 a = list(map(int, input().split()))
 mn, mx = min(a), max(a)
@@ -1136,7 +1136,7 @@ WHERE ball IS NULL;
   <script type="text/plain" class="kod">
 a = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"85 120 64 150 98 110 75 560 90 105","out":"560","nom":"bitta katta"},{"in":"10 11 9 10 12 10","out":"yo‘q","nom":"anomaliyasiz"},{"in":"1 50 52 49 51 50 48 53 50 100","out":"1 100","nom":"ikki tomonlama"}]</script>
+  <script type="application/json" class="testlar">[{"in":"85 120 64 150 98 110 75 560 90 105","out":"560","nom":"一个大值"},{"in":"10 11 9 10 12 10","out":"yo‘q","nom":"无异常"},{"in":"1 50 52 49 51 50 48 53 50 100","out":"1 100","nom":"双向"}]</script>
   <script type="text/plain" class="yechim">
 a = list(map(float, input().split()))
 n = len(a)
@@ -1150,7 +1150,7 @@ print(" ".join(f"{x:g}" for x in anom) if anom else "yo‘q")
   <script type="text/plain" class="kod">
 qiymatlar = input().split()
   </script>
-  <script type="application/json" class="testlar">[{"in":"78 NA 62 91 NA 70","out":"78 74 62 91 74 70","nom":"juft sonli mediana"},{"in":"NA 5 1 3","out":"3 5 1 3","nom":"toq sonli mediana"},{"in":"10 20","out":"10 20","nom":"NA yo‘q"}]</script>
+  <script type="application/json" class="testlar">[{"in":"78 NA 62 91 NA 70","out":"78 74 62 91 74 70","nom":"偶数个数的中位数"},{"in":"NA 5 1 3","out":"3 5 1 3","nom":"奇数个数的中位数"},{"in":"10 20","out":"10 20","nom":"没有 NA"}]</script>
   <script type="text/plain" class="yechim">
 qiymatlar = input().split()
 bor = sorted(float(x) for x in qiymatlar if x != "NA")
@@ -1168,7 +1168,7 @@ print(" ".join(f"{v:g}" for v in natija))
 a = list(map(float, input().split()))
 # davom ettiring
   </script>
-    <script type="application/json" class="testlar">[{"in":"85 120 64 150 98 110 75 560 90 105 3","out":"Q1=80, Q3=115, IQR=35\nChegaralar: [27.5; 167.5]\nAnomaliyalar: 560 3","nom":"ikki tomonlama"},{"in":"1 2 3 4 5 6 7 8","out":"Q1=2.75, Q3=6.25, IQR=3.5\nChegaralar: [-2.5; 11.5]\nAnomaliyalar: yo‘q","nom":"anomaliyasiz"},{"in":"10 12 11 13 12 40","out":"Q1=11.25, Q3=12.75, IQR=1.5\nChegaralar: [9; 15]\nAnomaliyalar: 40","nom":"bitta yuqori"}]</script>
+    <script type="application/json" class="testlar">[{"in":"85 120 64 150 98 110 75 560 90 105 3","out":"Q1=80, Q3=115, IQR=35\nChegaralar: [27.5; 167.5]\nAnomaliyalar: 560 3","nom":"双向"},{"in":"1 2 3 4 5 6 7 8","out":"Q1=2.75, Q3=6.25, IQR=3.5\nChegaralar: [-2.5; 11.5]\nAnomaliyalar: yo‘q","nom":"无异常"},{"in":"10 12 11 13 12 40","out":"Q1=11.25, Q3=12.75, IQR=1.5\nChegaralar: [9; 15]\nAnomaliyalar: 40","nom":"一个偏高值"}]</script>
     <script type="text/plain" class="yechim">
 a = list(map(float, input().split()))
 b = sorted(a)
@@ -1195,7 +1195,7 @@ print("Anomaliyalar:", " ".join(f"{x:g}" for x in anom) if anom else "yo‘q")
 <section class="sec" data-toc="总测验" data-sub="考核">
   <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 4 结业测试"><script type="application/json">
-  [{"q":"“Andijon”“Andijan”和“Андижан”这些写法的问题属于哪个质量指标？","o":["一致性（consistency）","Yagonalik","完整性","时效性"],"a":0,"e":"同一事物写法不同——一致性。"},
+  [{"q":"“Andijon”“Andijan”和“Андижан”这些写法的问题属于哪个质量指标？","o":["一致性（consistency）","唯一性","完整性","时效性"],"a":0,"e":"同一事物写法不同——一致性。"},
    {"q":"z-score 方法的主要弱点是什么？","o":["平均值和 std 会被异常值本身带偏（masking）","只适用于类别数据","需要中位数","计算开销非常大"],"a":0,"e":"大的异常值会拉大 s，从而掩盖其他异常值。"},
    {"q":"IQR 规则中的上界如何计算？","o":["Q3 + 1,5·IQR","Q1 + 1,5·IQR","x̄ + 3s","med + MAD"],"a":0,"e":"Tukey 准则。"},
    {"q":"高负债客户不填写债务金额。这属于哪种机制？","o":["MNAR","MCAR","MAR","没有缺失"],"a":0,"e":"缺失取决于数值本身——非随机。"},
@@ -1203,7 +1203,7 @@ print("Anomaliyalar:", " ".join(f"{x:g}" for x in anom) if anom else "yo‘q")
    {"q":"min-max 归一化的结果（在训练数据上）落在哪个区间？","o":["[0; 1]","[−1; 1]","均值 0，标准差 1","[0; 100]"],"a":0,"e":"(x − min)/(max − min)."},
    {"q":"归一化参数应从哪些数据中计算？","o":["只从训练部分","基于全部数据","只从测试部分","每个部分分别计算"],"a":0,"e":"否则就是 data leakage。"},
    {"q":"要把付款金额的右偏分布拉平，应使用哪种变换？","o":["log(1 + x)","x²","1 − x","sign(x)"],"a":0,"e":"Log 会压缩大数值。"},
-   {"q":"按模型质量评估并选出特征集合，这是哪种方法？","o":["Wrapper","Filter","Embedded","Binning"],"a":0,"e":"例如 RFE 或前向选择。"},
+   {"q":"按模型质量评估并选出特征集合，这是哪种方法？","o":["Wrapper","过滤器（Filter）","Embedded","Binning"],"a":0,"e":"例如 RFE 或前向选择。"},
    {"q":"对方差为 0 的特征（所有记录取值相同）应如何处理？","o":["删除——它不提供任何信息","进行归一化","进行独热编码","给予双倍权重"],"a":0,"e":"VarianceThreshold 会把它丢掉。"}]
   </script></div>
 </section>
@@ -1455,7 +1455,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

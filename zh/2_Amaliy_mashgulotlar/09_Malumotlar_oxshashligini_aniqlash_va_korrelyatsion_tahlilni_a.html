@@ -652,11 +652,11 @@ code{color:var(--accent)}
    {"t":"距离（distance）","d":"表示两个对象差异程度的数值：d(x,x)=0，d(x,y)=d(y,x)，满足三角不等式。距离越小，相似度越高。"},
    {"t":"闵可夫斯基距离","d":"d = (Σ|xᵢ−yᵢ|ᵖ)^(1/p)。p=1 为曼哈顿距离，p=2 为欧几里得距离，p→∞ 为切比雪夫距离（最大差值）。"},
    {"t":"余弦相似度","d":"cos θ = (x·y)/(|x|·|y|)。关注向量的方向而非长度——适用于文本和评分。"},
-   {"t":"Jaccard koeffitsienti","d":"J(A,B) = |A∩B| / |A∪B|。集合（购物篮、标签）的相似度；两者都没有的元素不计。"},
-   {"t":"Pirson korrelyatsiyasi (r)","d":"两个数值变量之间线性关系的强度：−1 ≤ r ≤ 1。r = cov(X,Y)/(σₓσᵧ)。"},
-   {"t":"Spirmen korrelyatsiyasi (ρ)","d":"用数值的秩（排序名次）代替数值本身计算皮尔逊系数。能反映单调（包括非线性）关系，且对离群值稳健。"},
+   {"t":"杰卡德系数","d":"J(A,B) = |A∩B| / |A∪B|。集合（购物篮、标签）的相似度；两者都没有的元素不计。"},
+   {"t":"皮尔逊相关系数（r）","d":"两个数值变量之间线性关系的强度：−1 ≤ r ≤ 1。r = cov(X,Y)/(σₓσᵧ)。"},
+   {"t":"斯皮尔曼相关系数（ρ）","d":"用数值的秩（排序名次）代替数值本身计算皮尔逊系数。能反映单调（包括非线性）关系，且对离群值稳健。"},
    {"t":"χ²（卡方）检验","d":"检验名义属性之间的关联：χ² = Σ(O−E)²/E。在 2×2 表中若大于 3.841，则在 0.05 水平上相关。"},
-   {"t":"Korrelyatsiya matritsasi","d":"所有列两两之间 r 值的表格；通常用彩色热力图（heatmap）展示。"}
+   {"t":"相关矩阵","d":"所有列两两之间 r 值的表格；通常用彩色热力图（heatmap）展示。"}
   ]
   </script></div>
 </section>
@@ -896,7 +896,7 @@ print(juft.abs().sort_values(ascending=False).head(3))
     <tr><td><b>合计</b></td><td>300</td><td>1200</td><td>1500</td></tr>
   </tbody></table></div>
   <ol class="steps">
-    <li><div class="st-title">期望频数</div><p><code>E = (qator jami × ustun jami) / umumiy jami</code>：例如 450 · 300 / 1500 = 90。这是在两个特征<b>不</b>相关时的期望值。</p></li>
+    <li><div class="st-title">期望频数</div><p><code>E =（行合计 × 列合计）/ 总计</code>：例如 450 · 300 / 1500 = 90。这是在两个特征<b>不</b>相关时的期望值。</p></li>
     <li><div class="st-title">统计学</div><p><code>χ² = Σ (O − E)² / E</code> = 284.44 + 71.11 + 121.90 + 30.48 ≈ <b>507.94</b>.</p></li>
     <li><div class="st-title">决策</div><p>自由度 (2−1)(2−1) = 1；0.05 显著性水平下的临界值为 3.841。507.94 ≫ 3.841 → 两个特征<b>相关</b>：Premium 订阅者更常选择快速配送。</p></li>
   </ol>
@@ -914,8 +914,8 @@ print("chi2 =", round(chi2, 2), "| bog‘liq" if chi2 > 3.841 else "| bog‘liq 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
   [{"t":"余弦与尺度","task":"<p>a = (1, 2, 3)，b = (10, 20, 30)。余弦相似度和欧几里得距离分别是多少？</p>","predict":{"q":"哪一组是正确的？","o":["cos = 1，欧几里得距离很大（≈33.7）","cos = 0.1, Evklid = 0","cos = 1, Evklid = 0","cos = 0, Evklid = 1"],"a":0},"result":"cos = 1, d ≈ 33.67","why":"方向相同（b = 10a），但端点相距很远。","more":"文本宜用余弦：长短两篇文档若主题相同，cos 会很高。"},
-   {"t":"Parabola","task":"<p>x = −2, −1, 0, 1, 2; y = x². Pirson r = ?</p>","predict":{"q":"r 的值？","o":["0","1","−1","0.5"],"a":0},"result":"<b>r = 0</b>","why":"关系是完全确定的（y 由 x 唯一决定），但非线性且对称：正负贡献相互抵消。","more":"一定要看散点图（安斯库姆四重奏）。"},
-   {"t":"Jaccard","task":"<p>Savat A = {non, sut, tuxum}, B = {sut, tuxum, choy, shakar}.</p>","predict":{"q":"J(A, B) = ?","o":["2/5 = 0.4","2/3","2/4 = 0.5","2/7"],"a":0},"result":"<b>0.4</b>","why":"交集 {牛奶, 鸡蛋} 有 2 个；并集 {面包, 牛奶, 鸡蛋, 茶, 糖} 有 5 个。","more":"这个数与下一课的关联规则直接相关。"},
+   {"t":"抛物线","task":"<p>x = −2, −1, 0, 1, 2；y = x²。皮尔逊 r = ？</p>","predict":{"q":"r 的值？","o":["0","1","−1","0.5"],"a":0},"result":"<b>r = 0</b>","why":"关系是完全确定的（y 由 x 唯一决定），但非线性且对称：正负贡献相互抵消。","more":"一定要看散点图（安斯库姆四重奏）。"},
+   {"t":"Jaccard","task":"<p>购物篮 A = {non, sut, tuxum}，B = {sut, tuxum, choy, shakar}。</p>","predict":{"q":"J(A, B) = ?","o":["2/5 = 0.4","2/3","2/4 = 0.5","2/7"],"a":0},"result":"<b>0.4</b>","why":"交集 {牛奶, 鸡蛋} 有 2 个；并集 {面包, 牛奶, 鸡蛋, 茶, 糖} 有 5 个。","more":"这个数与下一课的关联规则直接相关。"},
    {"t":"离群值的影响","task":"<p>在气温 ↔ 冰淇淋数据中（r ≈ 0.98），最热一天的销量被误录为 <b>98</b>，应为 9.8。排序（秩）没有变化——它仍然是最大值。</p>","predict":{"q":"会发生什么？","o":["r 明显下降，ρ 完全不变","r 和 ρ 都不变","ρ 急剧下降，r 不变","两者都变为 1"],"a":0},"result":"r 从 ≈ 0.98 降到 ≈ 0.53，而 ρ 保持不变（1.0）","why":"皮尔逊依赖平方项——一个巨大的偏差会“带偏”总和。对斯皮尔曼来说，98 和 9.8 都只是“最大值”（第 10 名）。","more":"但如果离群值连排序也打乱了（模拟器中的“远点”——x 最大、y 最小），ρ 也会明显下降。试试看！"}]
   </script></div>
 </section>
@@ -929,7 +929,7 @@ print("chi2 =", round(chi2, 2), "| bog‘liq" if chi2 > 3.841 else "| bog‘liq 
 a = list(map(float, input().split()))
 b = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in": "1 2 3\n4 6 3", "out": "Evklid: 5.0\nManxetten: 7.0\nChebishev: 4.0"}, {"in": "86 72 90 65 78\n84 70 88 70 80", "out": "Evklid: 6.403\nManxetten: 13.0\nChebishev: 5.0"}, {"in": "0 0\n0 0", "out": "Evklid: 0.0\nManxetten: 0.0\nChebishev: 0.0", "nom": "bir xil nuqta"}, {"in": "1.5 -2\n-1 2", "out": "Evklid: 4.717\nManxetten: 6.5\nChebishev: 4.0"}]</script>
+  <script type="application/json" class="testlar">[{"in": "1 2 3\n4 6 3", "out": "Evklid: 5.0\nManxetten: 7.0\nChebishev: 4.0"}, {"in": "86 72 90 65 78\n84 70 88 70 80", "out": "Evklid: 6.403\nManxetten: 13.0\nChebishev: 5.0"}, {"in": "0 0\n0 0", "out": "Evklid: 0.0\nManxetten: 0.0\nChebishev: 0.0", "nom": "同一个点"}, {"in": "1.5 -2\n-1 2", "out": "Evklid: 4.717\nManxetten: 6.5\nChebishev: 4.0"}]</script>
   <script type="text/plain" class="yechim">
 a = list(map(float, input().split()))
 b = list(map(float, input().split()))
@@ -944,7 +944,7 @@ print("Chebishev:", round(max(f), 3))
 A = input().split()
 B = input().split()
   </script>
-  <script type="application/json" class="testlar">[{"in": "non sut tuxum\nsut tuxum choy shakar", "out": "Umumiy: 2\nJaccard: 0.4"}, {"in": "olma olma nok\nnok olma", "out": "Umumiy: 2\nJaccard: 1.0", "nom": "takrorlar"}, {"in": "kitob\nqalam", "out": "Umumiy: 0\nJaccard: 0.0", "nom": "umumiy yo‘q"}, {"in": "a b c d e f\nf g h", "out": "Umumiy: 1\nJaccard: 0.125"}]</script>
+  <script type="application/json" class="testlar">[{"in": "non sut tuxum\nsut tuxum choy shakar", "out": "Umumiy: 2\nJaccard: 0.4"}, {"in": "olma olma nok\nnok olma", "out": "Umumiy: 2\nJaccard: 1.0", "nom": "重复项"}, {"in": "kitob\nqalam", "out": "Umumiy: 0\nJaccard: 0.0", "nom": "没有交集"}, {"in": "a b c d e f\nf g h", "out": "Umumiy: 1\nJaccard: 0.125"}]</script>
   <script type="text/plain" class="yechim">
 A = set(input().split())
 B = set(input().split())
@@ -957,7 +957,7 @@ print("Jaccard:", round(len(A & B) / len(A | B), 3))
 t1 = input().split()
 t2 = input().split()
   </script>
-  <script type="application/json" class="testlar">[{"in": "olma nok olma\nolma uzum", "out": "0.632"}, {"in": "python sql pandas tahlil\npython pandas sklearn tahlil sql", "out": "0.894"}, {"in": "java spring\npython pandas", "out": "0.0", "nom": "umumiy so‘z yo‘q"}, {"in": "sql sql\nsql", "out": "1.0", "nom": "bir xil yo‘nalish"}]</script>
+  <script type="application/json" class="testlar">[{"in": "olma nok olma\nolma uzum", "out": "0.632"}, {"in": "python sql pandas tahlil\npython pandas sklearn tahlil sql", "out": "0.894"}, {"in": "java spring\npython pandas", "out": "0.0", "nom": "没有共同词"}, {"in": "sql sql\nsql", "out": "1.0", "nom": "方向相同"}]</script>
   <script type="text/plain" class="yechim">
 t1 = input().split()
 t2 = input().split()
@@ -975,7 +975,7 @@ print(round(dot / (na * nb), 3))
 X = list(map(float, input().split()))
 Y = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in": "-2 3 8 14 19 24 29 34 37 31\n1.2 1.5 2.1 3.0 4.2 5.9 7.4 9.1 9.8 8.0", "out": "0.9813", "nom": "harorat ~ muzqaymoq"}, {"in": "1 2 3 4 5\n2 4 6 8 10", "out": "1.0"}, {"in": "1 2 3 4 5\n10 8 6 4 2", "out": "-1.0"}, {"in": "-2 -1 0 1 2\n4 1 0 1 4", "out": "0.0", "nom": "parabola"}]</script>
+  <script type="application/json" class="testlar">[{"in": "-2 3 8 14 19 24 29 34 37 31\n1.2 1.5 2.1 3.0 4.2 5.9 7.4 9.1 9.8 8.0", "out": "0.9813", "nom": "气温 ~ 冰淇淋"}, {"in": "1 2 3 4 5\n2 4 6 8 10", "out": "1.0"}, {"in": "1 2 3 4 5\n10 8 6 4 2", "out": "-1.0"}, {"in": "-2 -1 0 1 2\n4 1 0 1 4", "out": "0.0", "nom": "parabola"}]</script>
   <script type="text/plain" class="yechim">
 X = list(map(float, input().split()))
 Y = list(map(float, input().split()))
@@ -992,7 +992,7 @@ print(round(s / (sx * sy), 4))
 X = list(map(float, input().split()))
 Y = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in": "85 60 72 90 55\n40 25 30 45 35", "out": "0.7"}, {"in": "1 2 3 4 5 6\n1 4 9 16 25 36", "out": "1.0", "nom": "monoton (kvadrat)"}, {"in": "1 2 3 4\n40 30 20 10", "out": "-1.0"}, {"in": "10 20 30 40 50\n3 1 4 5 2", "out": "0.2"}]</script>
+  <script type="application/json" class="testlar">[{"in": "85 60 72 90 55\n40 25 30 45 35", "out": "0.7"}, {"in": "1 2 3 4 5 6\n1 4 9 16 25 36", "out": "1.0", "nom": "单调（平方）"}, {"in": "1 2 3 4\n40 30 20 10", "out": "-1.0"}, {"in": "10 20 30 40 50\n3 1 4 5 2", "out": "0.2"}]</script>
   <script type="text/plain" class="yechim">
 X = list(map(float, input().split()))
 Y = list(map(float, input().split()))
@@ -1033,7 +1033,7 @@ print("Normallangan:", min(nomzod, key=lambda n: d(nr(nomzod[n]), nr(q))))
   <script type="text/plain" class="kod">
 a, b, c, d = map(int, input().split())
   </script>
-  <script type="application/json" class="testlar">[{"in": "250 200 50 1000", "out": "507.94\nBog‘liq", "nom": "Premium ~ tez yetkazish"}, {"in": "30 70 60 140", "out": "0.0\nBog‘liq emas", "nom": "mustaqil"}, {"in": "40 60 55 45", "out": "4.51\nBog‘liq"}, {"in": "12 8 5 15", "out": "5.01\nBog‘liq"}]</script>
+  <script type="application/json" class="testlar">[{"in": "250 200 50 1000", "out": "507.94\nBog‘liq", "nom": "Premium ~ 快速配送"}, {"in": "30 70 60 140", "out": "0.0\nBog‘liq emas", "nom": "相互独立"}, {"in": "40 60 55 45", "out": "4.51\nBog‘liq"}, {"in": "12 8 5 15", "out": "5.01\nBog‘liq"}]</script>
   <script type="text/plain" class="yechim">
 a, b, c, d = map(int, input().split())
 O = [[a, b], [c, d]]
@@ -1147,9 +1147,9 @@ print("Tavsiya:", ", ".join(M[i] for i in t) if t else "yo‘q")
   <h2>巩固</h2>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
   [{"q":"两篇文档主题相同，但其中一篇长 10 倍。哪种度量会认为它们相似？","o":["余弦相似度","欧几里得距离","曼哈顿距离","切比雪夫距离"],"a":0,"e":"余弦关注向量的方向，而不是长度。"},
-   {"q":"闵可夫斯基距离中 p = 1 给出哪种距离？","o":["Manxetten","Evklid","Chebishev","Kosinus"],"a":0,"e":"p=1 为绝对值之和，p=2 为欧几里得距离，p→∞ 为切比雪夫距离。"},
+   {"q":"闵可夫斯基距离中 p = 1 给出哪种距离？","o":["曼哈顿距离","欧几里得距离","切比雪夫","余弦"],"a":0,"e":"p=1 为绝对值之和，p=2 为欧几里得距离，p→∞ 为切比雪夫距离。"},
    {"q":"对关系 y = eˣ，下列哪种说法正确？","o":["ρ = 1, r &lt; 1","r = 1, ρ &lt; 1","r = ρ = 0","r = −1"],"a":0,"e":"关系是严格单调的（秩完全一致），但非线性。"},
-   {"q":"如何检验两个名义特征（例如州和支付方式）的关联？","o":["χ² 检验","Pirson r","欧几里得距离","Kosinus"],"a":0,"e":"类别数据使用列联表和 χ²。"},
+   {"q":"如何检验两个名义特征（例如州和支付方式）的关联？","o":["χ² 检验","皮尔逊 r","欧几里得距离","余弦"],"a":0,"e":"类别数据使用列联表和 χ²。"},
    {"q":"相关矩阵的对角线总是等于多少？","o":["1","0","−1","n"],"a":0,"e":"每个变量与自身完全相关。"}]
   </script></div>
 </section>
@@ -1404,7 +1404,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

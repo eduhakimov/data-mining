@@ -651,13 +651,13 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
    {"t":"时间序列（time series）","d":"按相等时间间隔（小时、天、月）测得的观测序列：<code>y<sub>1</sub>, y<sub>2</sub>, …, y<sub>T</sub></code>。顺序不能打乱。"},
-   {"t":"Trend","d":"序列长期的增长或下降：人口增长、通货膨胀、市场扩张。"},
+   {"t":"趋势","d":"序列长期的增长或下降：人口增长、通货膨胀、市场扩张。"},
    {"t":"季节性（seasonality）","d":"以固定周期 <code>m</code> 重复出现的模式：一天内（m = 24 小时）、一周内（m = 7 天）、一年内（m = 12 个月）。"},
    {"t":"随机成分（残差）","d":"去掉趋势和季节性之后剩下的、无法事先预知的部分。好的模型中它类似“白噪声”。"},
    {"t":"加法 / 乘法模型","d":"<code>y = T + S + R</code>——季节波动幅度恒定；<code>y = T · S · R</code>——幅度随水平一起增大。取对数可将乘法模型变为加法模型。"},
-   {"t":"Statsionarlik","d":"均值、方差和自协方差不随时间变化。ARIMA 要求序列平稳（或经差分后变得平稳）。"},
+   {"t":"平稳性","d":"均值、方差和自协方差不随时间变化。ARIMA 要求序列平稳（或经差分后变得平稳）。"},
    {"t":"ACF","d":"自相关函数：<code>r<sub>k</sub></code> 是序列与其自身 k 步之前的值的相关系数。季节性序列在 k = m 处出现峰值。"},
-   {"t":"Farqlash (differencing)","d":"<code>y′<sub>t</sub> = y<sub>t</sub> − y<sub>t−1</sub></code>（消除趋势）或 <code>y<sub>t</sub> − y<sub>t−m</sub></code>（消除季节性）。这就是 ARIMA 中的字母“I”。"},
+   {"t":"差分（differencing）","d":"<code>y′<sub>t</sub> = y<sub>t</sub> − y<sub>t−1</sub></code>（消除趋势）或 <code>y<sub>t</sub> − y<sub>t−m</sub></code>（消除季节性）。这就是 ARIMA 中的字母“I”。"},
    {"t":"ARIMA(p, d, q)","d":"自回归（前 p 个值）+ d 次差分 + 移动平均（前 q 个误差）。其季节性扩展是 SARIMA(p,d,q)(P,D,Q)<sub>m</sub>。"},
    {"t":"MAPE","d":"平均绝对百分比误差：<code>(100%/n)·Σ|y − ŷ|/|y|</code>。直观易懂，但当 y 接近零时不可用。"}
   ]
@@ -741,7 +741,7 @@ code{color:var(--accent)}
       for(var t=h;t<n-h;t++){var s=0,wsum=0;for(var j=-h;j<=h;j++){var wt=(m%2===0&&Math.abs(j)===h)?0.5:1;s+=wt*Y[t+j];wsum+=wt;}MA[t]=s/wsum;}
       cx.fillStyle='#0E0B07';cx.fillRect(0,0,W,420);
       var mn=Math.min.apply(null,Y),mx=Math.max.apply(null,Y);
-      panel(8,150,Y,'#F5B83D','qator y(t)  ·  feruza: '+(m%2===0?'2×':'')+m+'-MA（趋势估计）',mn,mx,MA,'#4FD1C5');
+      panel(8,150,Y,'#F5B83D','序列 y(t)  ·  青绿色： '+(m%2===0?'2×':'')+m+'-MA（趋势估计）',mn,mx,MA,'#4FD1C5');
       var sm=Math.max(1,Math.max.apply(null,S.map(Math.abs)));panel(166,62,S,'#60A5FA','mavsumiy komponent S(t)',-sm,sm);
       var rm=Math.max(1,Math.max.apply(null,Rr.map(Math.abs)));panel(236,62,Rr,'#C084FC','tasodifiy komponent R(t)',-rm,rm);
       var mode=q('.m13-acf').value,z=Y.slice();if(mode==='1')z=Y.slice(1).map(function(v,i){return v-Y[i];});else if(mode==='m')z=Y.slice(m).map(function(v,i){return v-Y[i];});
@@ -833,7 +833,7 @@ ORDER BY oy;
   <div class="table-wrap"><div class="cap">表 13.2. 基准（benchmark）预测——任何模型之前先做</div>
   <table><thead><tr><th>方法</th><th>预测 <code>ŷ<sub>T+h</sub></code></th><th>何时适用</th></tr></thead><tbody>
     <tr><td>Naive</td><td><code>y<sub>T</sub></code></td><td>随机游走（汇率、股价）</td></tr>
-    <tr><td>Mavsumiy naive</td><td><code>y<sub>T+h−m·k</sub></code> ——上一个季节的同一时期</td><td>季节性强、趋势弱</td></tr>
+    <tr><td>季节性朴素法</td><td><code>y<sub>T+h−m·k</sub></code> ——上一个季节的同一时期</td><td>季节性强、趋势弱</td></tr>
     <tr><td>Drift</td><td><code>y<sub>T</sub> + h·(y<sub>T</sub> − y<sub>1</sub>)/(T − 1)</code></td><td>稳定的线性趋势</td></tr>
     <tr><td>简单指数平滑（SES）</td><td><code>ℓ<sub>t</sub> = α y<sub>t</sub> + (1 − α) ℓ<sub>t−1</sub></code>, <code>ŷ = ℓ<sub>T</sub></code></td><td>无趋势、无季节性的水平</td></tr>
     <tr><td>Holt（带趋势）</td><td><code>ℓ<sub>t</sub> = α y<sub>t</sub> + (1−α)(ℓ<sub>t−1</sub> + b<sub>t−1</sub>)</code>, <code>b<sub>t</sub> = β(ℓ<sub>t</sub> − ℓ<sub>t−1</sub>) + (1−β) b<sub>t−1</sub></code></td><td>有趋势的序列</td></tr>
@@ -1034,8 +1034,8 @@ model.fit(X[..., <span class="tb">None</span>], t, epochs=<span class="tn">200</
 
   <div class="w-quiz" data-title="主题 13.2：选择模型"><script type="application/json">
   [{"q":"差分后序列的 PACF 在滞后 2 之后骤然截尾，而 ACF 逐渐衰减。哪个模型是候选？","o":["AR(2)","MA(2)","MA(1)","白噪声"],"a":0,"e":"PACF 的截尾指示 AR 的阶数。"},
-   {"q":"ARIMA(1,1,1) 中间的“1”表示什么？","o":["序列做一次差分","一个季节周期","一个外部回归项","Prognoz ufqi 1"],"a":0,"e":"d——差分阶数。"},
-   {"q":"一个日度订单序列，有年度和每周季节性，并受开斋节影响。哪个是快速且可解释的起始模型？","o":["Prophet（配合节假日列表）","Naive","Oddiy AR(1)","K-means"],"a":0,"e":"多重季节性和会移动的节假日正是 Prophet 的强项。"},
+   {"q":"ARIMA(1,1,1) 中间的“1”表示什么？","o":["序列做一次差分","一个季节周期","一个外部回归项","预测步长 1"],"a":0,"e":"d——差分阶数。"},
+   {"q":"一个日度订单序列，有年度和每周季节性，并受开斋节影响。哪个是快速且可解释的起始模型？","o":["Prophet（配合节假日列表）","朴素法","普通 AR(1)","K-means"],"a":0,"e":"多重季节性和会移动的节假日正是 Prophet 的强项。"},
    {"q":"在 LSTM 中，哪个门控制旧记忆保留多少？","o":["遗忘门 f<sub>t</sub>","输出门 o<sub>t</sub>","输入门 i<sub>t</sub>","隐藏状态 h<sub>t</sub>"],"a":0,"e":"C<sub>t</sub> = f<sub>t</sub> ⊙ C<sub>t−1</sub> + i<sub>t</sub> ⊙ C̃<sub>t</sub>."}]
   </script></div>
 </section>
@@ -1075,7 +1075,7 @@ model.fit(X[..., <span class="tb">None</span>], t, epochs=<span class="tn">200</
       #m13-prog .m13-msg{font:.86rem/1.5 var(--f-mono);padding:8px 12px;border-left:3px solid var(--accent);background:var(--surface);white-space:pre-wrap;border-radius:0 8px 8px 0;margin-top:10px}
     </style>
     <div class="m13-ctl">
-      <label>方法： <select class="m13-u"><option value="0">Naive</option><option value="1">Mavsumiy naive</option><option value="2">Drift</option><option value="3">季节性 naive + drift</option><option value="4" selected>Holt–Winters（加法）</option></select></label>
+      <label>方法： <select class="m13-u"><option value="0">Naive</option><option value="1">季节性朴素法</option><option value="2">Drift</option><option value="3">季节性 naive + drift</option><option value="4" selected>Holt–Winters（加法）</option></select></label>
       <label>步长 h = <b class="m13-hv">12</b> 个月 <input type="range" class="m13-h" min="1" max="12" value="12"></label>
       <label><input type="checkbox" class="m13-ci" checked> 80% 和 95% 区间</label>
     </div>
@@ -1089,7 +1089,7 @@ model.fit(X[..., <span class="tb">None</span>], t, epochs=<span class="tn">200</
     function q(s){return w.querySelector(s);}
     var Y=[36.5,36.8,43.5,41.6,42.0,41.2,42.1,45.8,45.4,43.9,46.9,52.9,43.8,43.1,50.9,50.1,48.5,48.8,47.8,50.9,51.5,51.4,52.7,60.0,51.0,50.9,56.1,56.3,56.8,56.5,55.3,58.7,59.4,58.2,61.7,66.4,58.1,58.9,64.8,63.8,64.1,63.7,62.7,66.4,68.5,64.8,68.8,74.3];
     var TR=Y.slice(0,36),TE=Y.slice(36),T=36,m=12,cv=q('canvas'),cx=cv.getContext('2d'),W=680,H=300;
-    var NOM=['Naive','Mavsumiy naive','Drift','季节性 naive + drift','Holt–Winters（加法）'];
+    var NOM=['Naive','季节性朴素法','Drift','季节性 naive + drift','Holt–Winters（加法）'];
     function sd(a){var mu=a.reduce(function(x,y){return x+y;},0)/a.length,v=0;a.forEach(function(x){v+=(x-mu)*(x-mu);});return Math.sqrt(v/(a.length-1));}
     var d1=TR.slice(1).map(function(v,i){return v-TR[i];}),ds=TR.slice(m).map(function(v,i){return v-TR[i];}),s1=sd(d1),ss=sd(ds);
     function mean(a){return a.reduce(function(x,y){return x+y;},0)/a.length;}
@@ -1122,7 +1122,7 @@ model.fit(X[..., <span class="tb">None</span>], t, epochs=<span class="tn">200</
       for(var i=0;i<h;i++){cx.beginPath();cx.arc(X(36+i),Yp(r.F[i]),2.6,0,7);cx.fillStyle='#4FD1C5';cx.fill();}
       cx.fillStyle='#C8BEA8';cx.fillText('十亿苏姆 · 黄色：训练 · 白色虚线：2025 年实际值 · 青绿色：预测',48,12);
       var mm=metr(r.F,r.B,h);
-      q('.m13-msg').textContent=NOM[u]+', h = '+h+': MAE = '+mm[0].toFixed(2)+' 十亿苏姆，MAPE = '+mm[1].toFixed(1)+'%. 95% oraliqqa tushdi: '+mm[2]+' / '+h+'.\n'+
+      q('.m13-msg').textContent=NOM[u]+', h = '+h+': MAE = '+mm[0].toFixed(2)+' 十亿苏姆，MAPE = '+mm[1].toFixed(1)+'%。落入 95% 区间的： '+mm[2]+' / '+h+'.\n'+
         (u===0?'Naive 把十二月的峰值“拉长”到了全年——它不懂季节性。':u===1?'季节性 naive 正确复现了模式，但丢掉了一年的增长（趋势）。':u===2?'Drift 抓住了趋势，但和 naive 一样看不到季节性。':u===3?'简单却强大：季节模式 + 年增长。复杂模型必须战胜这个基准。':'Holt–Winters 通过指数平滑更新水平、趋势和季节性。');
       w.querySelectorAll('tbody tr').forEach(function(tr){tr.classList.toggle('on',+tr.getAttribute('data-u')===u);});
     }
@@ -1164,7 +1164,7 @@ print(df.tail(4)[["sana", "savdo", "ort_12", "std_12"]].round(2).to_string(index
   </script></div>
 
   <div class="w-match" data-title="问题与图表类型"><script type="application/json">
-  [["每年十二月的峰值水平是否相同？","季节图（各年叠加）"],["星期几和节假日如何影响日销售额？","日历热力图"],["预测有多不确定？","扇形图（80% 和 95% 区间）"],["Qator statsionarmi?","移动平均与标准差图、ACF"],["模型残差中是否还有规律？","残差 ACF 与时间图"],["趋势和季节性各占多少？","dekompozitsiya panellari"]]
+  [["每年十二月的峰值水平是否相同？","季节图（各年叠加）"],["星期几和节假日如何影响日销售额？","日历热力图"],["预测有多不确定？","扇形图（80% 和 95% 区间）"],["序列是平稳的吗？","移动平均与标准差图、ACF"],["模型残差中是否还有规律？","残差 ACF 与时间图"],["趋势和季节性各占多少？","分解图面板"]]
   </script></div>
 </section>
 
@@ -1198,7 +1198,7 @@ print(df.tail(4)[["sana", "savdo", "ort_12", "std_12"]].round(2).to_string(index
   </div>
   <div class="w-tf" data-title="对还是错？"><script type="application/json">
   [{"s":"季节性 naive 预测总是比 naive 预测好。","a":false,"e":"如果趋势很强，季节性 naive 会丢掉一年的增长，结果可能更差（课中的例子就是这样）。"},
-   {"s":"ARIMA 模型中的“I”表示序列被差分的次数。","a":true,"e":"d parametri — Integrated."},
+   {"s":"ARIMA 模型中的“I”表示序列被差分的次数。","a":true,"e":"参数 d——Integrated。"},
    {"s":"在时间序列上用普通 k 折交叉验证是安全的。","a":false,"e":"打乱会把未来泄漏到过去。应使用 rolling origin。"},
    {"s":"在 Prophet 模型中，季节性用傅里叶级数表示。","a":true,"e":"s(t) = Σ [a<sub>n</sub> cos(2πnt/P) + b<sub>n</sub> sin(2πnt/P)]."},
    {"s":"置信区间通常随预测步长增大而变窄。","a":false,"e":"不确定性会累积——区间变宽（“扇形”）。"}]
@@ -1214,7 +1214,7 @@ m = int(input())
 y = list(map(int, input().split()))
 # davom ettiring
   </script>
-  <script type="application/json" class="testlar">[{"in":"4\n10 12 15 11 13 16 18 14","out":"3 4 3 3","nom":"choraklik, m = 4"},{"in":"1\n5 7 6","out":"2 -1","nom":"oddiy farq, m = 1"},{"in":"3\n1 2","out":"Ma’lumot yetarli emas"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4\n10 12 15 11 13 16 18 14","out":"3 4 3 3","nom":"季度数据，m = 4"},{"in":"1\n5 7 6","out":"2 -1","nom":"普通差分，m = 1"},{"in":"3\n1 2","out":"Ma’lumot yetarli emas"}]</script>
   <script type="text/plain" class="yechim">
 m = int(input())
 y = list(map(int, input().split()))
@@ -1230,7 +1230,7 @@ alfa = float(input())
 y = list(map(float, input().split()))
 # davom ettiring
   </script>
-  <script type="application/json" class="testlar">[{"in":"0.5\n10 20 30","out":"Prognoz: 22.50"},{"in":"1\n4 8 6","out":"Prognoz: 6.00","nom":"α = 1 → naive"},{"in":"0.2\n100 100 100 160","out":"Prognoz: 112.00","nom":"sakrashga sekin reaksiya"}]</script>
+  <script type="application/json" class="testlar">[{"in":"0.5\n10 20 30","out":"Prognoz: 22.50"},{"in":"1\n4 8 6","out":"Prognoz: 6.00","nom":"α = 1 → naive"},{"in":"0.2\n100 100 100 160","out":"Prognoz: 112.00","nom":"对跳变反应迟缓"}]</script>
   <script type="text/plain" class="yechim">
 alfa = float(input())
 y = list(map(float, input().split()))
@@ -1252,7 +1252,7 @@ test = list(map(float, input().split()))
 # Mavsumiy naive MAE: ...
 # G‘olib: ...
     </script>
-    <script type="application/json" class="testlar">[{"in":"4\n10 20 30 40 12 22 32 42\n14 24 34","out":"Naive MAE: 18.00\nMavsumiy naive MAE: 2.00\nG‘olib: mavsumiy naive","nom":"kuchli mavsumiylik"},{"in":"2\n5 6 7 8\n9 10","out":"Naive MAE: 1.50\nMavsumiy naive MAE: 2.00\nG‘olib: naive","nom":"trend ustun"},{"in":"1\n3 5\n4 6","out":"Naive MAE: 1.00\nMavsumiy naive MAE: 1.00\nG‘olib: teng","nom":"m = 1"}]</script>
+    <script type="application/json" class="testlar">[{"in":"4\n10 20 30 40 12 22 32 42\n14 24 34","out":"Naive MAE: 18.00\nMavsumiy naive MAE: 2.00\nG‘olib: mavsumiy naive","nom":"强季节性"},{"in":"2\n5 6 7 8\n9 10","out":"Naive MAE: 1.50\nMavsumiy naive MAE: 2.00\nG‘olib: naive","nom":"趋势占主导"},{"in":"1\n3 5\n4 6","out":"Naive MAE: 1.00\nMavsumiy naive MAE: 1.00\nG‘olib: teng","nom":"m = 1"}]</script>
     <script type="text/plain" class="yechim">
 m = int(input())
 train = list(map(float, input().split()))
@@ -1277,14 +1277,14 @@ else:
 <section class="sec" data-toc="总测验" data-sub="考核">
   <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 13 结业测试"><script type="application/json">
-  [{"q":"季节波动的幅度随销售水平一同增长。哪个模型合适？","o":["乘法（或对数 + 加法）","Additiv","仅趋势","白噪声"],"a":0,"e":"幅度与水平成比例——乘法结构。"},
+  [{"q":"季节波动的幅度随销售水平一同增长。哪个模型合适？","o":["乘法（或对数 + 加法）","可加","仅趋势","白噪声"],"a":0,"e":"幅度与水平成比例——乘法结构。"},
    {"q":"在月度序列的经典分解中，趋势是如何计算的？","o":["用 2×12 中心化移动平均","用最后一个值","用季节指数之和","借助 ACF"],"a":0,"e":"偶数 m 的权重为 [½, 1, …, 1, ½]/12。"},
    {"q":"ACF 衰减非常缓慢，几乎呈线性。这说明什么？","o":["序列不平稳——需要差分","序列是白噪声","MA(1) model","没有季节性"],"a":0,"e":"这是趋势或单位根的迹象。"},
    {"q":"在 SARIMA(1,0,0)(0,1,0)<sub>12</sub> 模型中，D = 1 表示什么？","o":["一次滞后 12 的季节差分","一次普通差分","一个季节 AR 项","12 个 MA 项"],"a":0,"e":"(1 − B<sup>12</sup>) y<sub>t</sub> = y<sub>t</sub> − y<sub>t−12</sub>."},
-   {"q":"在 Box–Jenkins 方法论的诊断阶段要检查什么？","o":["残差是否像白噪声（例如 Ljung–Box 检验）","数据是否已加载到仓库","Prognoz ufqi","簇的数量"],"a":0,"e":"如果残差中仍有结构——说明模型还不够。"},
-   {"q":"Prophet modelida h(t) nimani ifodalaydi?","o":["节假日和特殊日期的影响","隐藏状态","差分阶数","误差的方差"],"a":0,"e":"y(t) = g(t) + s(t) + h(t) + ε."},
+   {"q":"在 Box–Jenkins 方法论的诊断阶段要检查什么？","o":["残差是否像白噪声（例如 Ljung–Box 检验）","数据是否已加载到仓库","预测步长","簇的数量"],"a":0,"e":"如果残差中仍有结构——说明模型还不够。"},
+   {"q":"在 Prophet 模型中，h(t) 表示什么？","o":["节假日和特殊日期的影响","隐藏状态","差分阶数","误差的方差"],"a":0,"e":"y(t) = g(t) + s(t) + h(t) + ε."},
    {"q":"如何为 LSTM 准备时间序列？","o":["加窗：最近 L 个值 → 下一个值（监督样本对）","随机打乱序列","只提供季节指数","对序列聚类"],"a":0,"e":"用 sliding window 构造形如（样本，L，特征）的张量。"},
-   {"q":"哪个指标小于 1 表示模型优于季节性 naive？","o":["MASE","MAPE","RMSE","R²"],"a":0,"e":"MASE = MAE / bazaviy (mavsumiy naive) MAE."},
+   {"q":"哪个指标小于 1 表示模型优于季节性 naive？","o":["MASE","MAPE","RMSE","R²"],"a":0,"e":"MASE = MAE / 基准（季节性朴素）MAE。"},
    {"q":"评估时间序列模型时，哪种方法是正确的？","o":["Rolling origin（walk-forward）验证","随机 10 折","仅看训练集上的误差","随机顺序的留一法"],"a":0,"e":"训练期必须始终在测试期之前。"},
    {"q":"在预测图上显示置信区间的主要原因是什么？","o":["显示不确定性随步长增大以及决策风险","让图更好看","让 Y 轴从零开始","隐藏趋势"],"a":0,"e":"扇形图是诚实可视化的必备部分。"}]
   </script></div>
@@ -1537,7 +1537,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

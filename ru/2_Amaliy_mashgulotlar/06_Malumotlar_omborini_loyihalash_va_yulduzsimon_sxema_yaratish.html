@@ -653,7 +653,7 @@ code{color:var(--accent)}
    {"t":"Таблица фактов","d":"Измеримые события бизнес-процесса: количество, сумма, скидка. Столбцы — внешние ключи к измерениям и числовые показатели (measures). Самая большая таблица."},
    {"t":"Таблица измерения (dimension)","d":"Описательные атрибуты, дающие фактам контекст: дата (месяц, квартал, день недели), магазин (город, формат), товар (категория, бренд). Фильтрация и группировка — здесь."},
    {"t":"Гранулярность (grain)","d":"Что означает одна строка таблицы фактов: «одна товарная позиция в чеке». Рекомендуется самая низкая (атомарная) гранулярность — из неё можно получить любой агрегат."},
-   {"t":"Surrogat kalit","d":"Бессмысленный целочисленный ключ (1, 2, 3…), создаваемый внутри хранилища. Не зависит от естественного ключа системы-источника (номер карты, SKU) — работает и при изменении источника, и при хранении истории."},
+   {"t":"Суррогатный ключ","d":"Бессмысленный целочисленный ключ (1, 2, 3…), создаваемый внутри хранилища. Не зависит от естественного ключа системы-источника (номер карты, SKU) — работает и при изменении источника, и при хранении истории."},
    {"t":"Аддитивные, полуаддитивные, неаддитивные","d":"Аддитивные (сумма, количество) — складываются по любому измерению; полуаддитивные (остаток на складе, баланс счёта) — не складываются по времени; неаддитивные (цена, процент) — не складываются вовсе."},
    {"t":"SCD (Slowly Changing Dimension)","d":"Медленно изменяющееся измерение. Тип 1 — старое значение перезаписывается (без истории). Тип 2 — добавляется строка новой версии (valid_from, valid_to, признак актуальности) — история сохраняется."},
    {"t":"Схема «снежинка» (snowflake)","d":"Измерения нормализованы: товар → категория → отдел в отдельных таблицах. Место экономится, но JOIN-ов больше. Galaxy — несколько таблиц фактов разделяют общие измерения."}
@@ -678,10 +678,10 @@ code{color:var(--accent)}
         <rect x="250" y="88" width="180" height="128" rx="10" fill="#241d10" stroke="#F5B83D" stroke-width="2"/>
         <text x="340" y="106" fill="#F5B83D" text-anchor="middle" font-weight="700">fakt_savdo</text>
         <text x="262" y="126" fill="#C8BEA8">sana_key  (FK)</text><text x="262" y="141" fill="#C8BEA8">dokon_key (FK)</text><text x="262" y="156" fill="#C8BEA8">mahsulot_key (FK)</text><text x="262" y="171" fill="#C8BEA8">mijoz_key (FK)</text>
-        <text x="262" y="187" fill="#8C836F">chek_id (вырожд.)</text><text x="262" y="204" fill="#4FD1C5">soni, summa</text>
+        <text x="262" y="187" fill="#8C836F">chek_id (вырожд.)</text><text x="262" y="204" fill="#4FD1C5">количество, сумма</text>
         <rect x="20" y="20" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="120" y="38" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_sana</text><text x="32" y="56" fill="#C8BEA8">sana_key (PK) 20260403</text><text x="32" y="72" fill="#C8BEA8">oy, chorak, yil</text><text x="32" y="88" fill="#C8BEA8">hafta_kuni, dam_olish</text>
         <rect x="460" y="20" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="560" y="38" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_dokon</text><text x="472" y="56" fill="#C8BEA8">dokon_key (PK)</text><text x="472" y="72" fill="#C8BEA8">nom, shahar</text><text x="472" y="88" fill="#C8BEA8">формат</text>
-        <rect x="20" y="205" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="120" y="223" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_mahsulot</text><text x="32" y="241" fill="#C8BEA8">mahsulot_key (PK)</text><text x="32" y="257" fill="#C8BEA8">nom, kategoriya</text><text x="32" y="273" fill="#C8BEA8">brend</text>
+        <rect x="20" y="205" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="120" y="223" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_mahsulot</text><text x="32" y="241" fill="#C8BEA8">mahsulot_key (PK)</text><text x="32" y="257" fill="#C8BEA8">nom, kategoriya</text><text x="32" y="273" fill="#C8BEA8">бренд</text>
         <rect x="460" y="205" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="560" y="223" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_mijoz (SCD2)</text><text x="472" y="241" fill="#C8BEA8">mijoz_key (PK), karta</text><text x="472" y="257" fill="#C8BEA8">имя, город</text><text x="472" y="273" fill="#C8BEA8">valid_from/to, joriy</text>
       </g>
     </svg>
@@ -724,10 +724,10 @@ code{color:var(--accent)}
     var w=document.getElementById('a06-sx'); if(!w) return;
     var T=['Fakt','dim_sana','dim_dokon','dim_mahsulot','dim_mijoz'];
     var A=[['soni','Fakt','Показатель события, аддитивный'],['summa','Fakt','Аддитивный показатель'],['chegirma_summa','Fakt','Аддитивный показатель'],['chek_id','Fakt','Вырожденное измерение: своей таблицы нет, остаётся в фактах'],
-      ['sana','dim_sana',''],['oy_nomi','dim_sana','Sana atributi'],['hafta_kuni','dim_sana','Sana atributi'],['bayram_belgisi','dim_sana','Из даты не вычислить — хранится в измерении'],
+      ['sana','dim_sana',''],['oy_nomi','dim_sana','Атрибут даты'],['hafta_kuni','dim_sana','Атрибут даты'],['bayram_belgisi','dim_sana','Из даты не вычислить — хранится в измерении'],
       ['dokon_nomi','dim_dokon',''],['shahar','dim_dokon','Расположение магазина (не город клиента!)'],['dokon_maydoni_m2','dim_dokon','Число, но это свойство магазина — не складывается'],
-      ['mahsulot_nomi','dim_mahsulot',''],['kategoriya','dim_mahsulot','Денормализовано: в таблице товаров'],['birlik_narxi','dim_mahsulot','Noadditiv; joriy narx — mahsulot atributi (sotuv narxi faktda summa orqali)'],
-      ['mijoz_yosh_guruhi','dim_mijoz','Mijoz atributi']];
+      ['mahsulot_nomi','dim_mahsulot',''],['kategoriya','dim_mahsulot','Денормализовано: в таблице товаров'],['birlik_narxi','dim_mahsulot','Неаддитивна; текущая цена — атрибут товара (цена продажи в факте через сумму)'],
+      ['mijoz_yosh_guruhi','dim_mijoz','Атрибут клиента']];
     var g=w.querySelector('.a06-g');
     A.forEach(function(a,i){ var d=document.createElement('div'); d.className='a06-a'; d.innerHTML='<span>'+a[0]+'</span><select aria-label="'+a[0]+'"><option value="">—</option>'+T.map(function(t){return '<option>'+t+'</option>';}).join('')+'</select>'; g.appendChild(d); });
     var svg=w.querySelector('svg');
@@ -863,9 +863,9 @@ FROM dim_mijoz WHERE karta = 'K-002';
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
   [{"t":"Внешний ключ NULL","task":"<p>В таблице фактов 12 строк, в 2 из них <code>mijoz_key</code> равно NULL (покупка без карты).</p><pre class=\"code\">SELECT SUM(f.summa) FROM fakt_savdo f\nJOIN dim_mijoz m ON m.mijoz_key = f.mijoz_key;</pre>","predict":{"q":"Равен ли результат общей выручке?","o":["Ha","Нет — 2 строки выпадают","Возникнет ошибка","Вернёт NULL"],"a":1},"result":"Выручка уменьшается","why":"NULL ничему не равен — INNER JOIN отбрасывает покупки без карты.","more":"Поэтому создают строку «Неизвестно» (mijoz_key = 0) и в фактах вместо NULL записывают 0."},
-   {"t":"Grain aralashuvi","task":"<p>В fakt_savdo, кроме строк чеков, каждый день записывалась ещё строка «итог за день» (mahsulot_key = NULL).</p><pre class=\"code\">SELECT SUM(summa) FROM fakt_savdo;</pre>","predict":{"q":"Natija qanday?","o":["Правильную выручку","Примерно в 2 раза больше","Примерно половина","NULL"],"a":1},"result":"≈ 2 × реальная выручка","why":"Каждый сум посчитан дважды: в строке чека и в дневном итоге. Одна таблица фактов — одна гранулярность!","more":"Если нужны дневные агрегаты — отдельная таблица агрегатов (следующее практическое занятие: OLAP-куб)."},
-   {"t":"SCD 1 и история","task":"<p>Покупка Малики 3 апреля была в Андижане. 5 апреля выполнили <code>UPDATE dim_mijoz SET shahar = 'Toshkent' WHERE karta = 'K-002'</code>.</p>","predict":{"q":"Где в отчёте «продажи по городу клиента» окажется покупка 3 апреля?","o":["Andijon","Ташкент","В обоих","Не отображается"],"a":1},"result":"<b>Toshkent</b>","why":"SCD 1 стирает историю: все старые факты «переезжают» на новое значение.","more":"Если для анализа важна история — SCD 2."},
-   {"t":"Rekursiv CTE","task":"<pre class=\"code\">WITH RECURSIVE k(d) AS (\n  SELECT date('2026-02-26')\n  UNION ALL\n  SELECT date(d, '+1 day') FROM k WHERE d &lt; '2026-03-02'\n)\nSELECT COUNT(*) FROM k;</pre>","predict":{"q":"Сколько дат?","o":["4","5","6","7"],"a":1},"result":"<code>5</code>","why":"26, 27, 28 февраля (2026 — не високосный), 1 и 2 марта. Функция date() сама вычисляет конец месяца.","more":"Таким способом одним запросом можно сгенерировать измерение дат на целый год (задание 1)."}]
+   {"t":"Смешение уровней гранулярности","task":"<p>В fakt_savdo, кроме строк чеков, каждый день записывалась ещё строка «итог за день» (mahsulot_key = NULL).</p><pre class=\"code\">SELECT SUM(summa) FROM fakt_savdo;</pre>","predict":{"q":"Каков результат?","o":["Правильную выручку","Примерно в 2 раза больше","Примерно половина","NULL"],"a":1},"result":"≈ 2 × реальная выручка","why":"Каждый сум посчитан дважды: в строке чека и в дневном итоге. Одна таблица фактов — одна гранулярность!","more":"Если нужны дневные агрегаты — отдельная таблица агрегатов (следующее практическое занятие: OLAP-куб)."},
+   {"t":"SCD 1 и история","task":"<p>Покупка Малики 3 апреля была в Андижане. 5 апреля выполнили <code>UPDATE dim_mijoz SET shahar = 'Toshkent' WHERE karta = 'K-002'</code>.</p>","predict":{"q":"Где в отчёте «продажи по городу клиента» окажется покупка 3 апреля?","o":["Андижан","Ташкент","В обоих","Не отображается"],"a":1},"result":"<b>Toshkent</b>","why":"SCD 1 стирает историю: все старые факты «переезжают» на новое значение.","more":"Если для анализа важна история — SCD 2."},
+   {"t":"Рекурсивный CTE","task":"<pre class=\"code\">WITH RECURSIVE k(d) AS (\n  SELECT date('2026-02-26')\n  UNION ALL\n  SELECT date(d, '+1 day') FROM k WHERE d &lt; '2026-03-02'\n)\nSELECT COUNT(*) FROM k;</pre>","predict":{"q":"Сколько дат?","o":["4","5","6","7"],"a":1},"result":"<code>5</code>","why":"26, 27, 28 февраля (2026 — не високосный), 1 и 2 марта. Функция date() сама вычисляет конец месяца.","more":"Таким способом одним запросом можно сгенерировать измерение дат на целый год (задание 1)."}]
   </script></div>
 </section>
 
@@ -1064,7 +1064,7 @@ KUNLAR = ["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba", "
 a = date.fromisoformat(input())
 b = date.fromisoformat(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"2026-04-03\n2026-04-06","out":"20260403;2026-04-03;Juma;2;0\n20260404;2026-04-04;Shanba;2;1\n20260405;2026-04-05;Yakshanba;2;1\n20260406;2026-04-06;Dushanba;2;0\nKunlar: 4, dam olish: 2"},{"in":"2026-03-31\n2026-04-01","out":"20260331;2026-03-31;Seshanba;1;0\n20260401;2026-04-01;Chorshanba;2;0\nKunlar: 2, dam olish: 0","nom":"chorak chegarasi"},{"in":"2026-12-31\n2027-01-01","out":"20261231;2026-12-31;Payshanba;4;0\n20270101;2027-01-01;Juma;1;0\nKunlar: 2, dam olish: 0","nom":"yil chegarasi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"2026-04-03\n2026-04-06","out":"20260403;2026-04-03;Juma;2;0\n20260404;2026-04-04;Shanba;2;1\n20260405;2026-04-05;Yakshanba;2;1\n20260406;2026-04-06;Dushanba;2;0\nKunlar: 4, dam olish: 2"},{"in":"2026-03-31\n2026-04-01","out":"20260331;2026-03-31;Seshanba;1;0\n20260401;2026-04-01;Chorshanba;2;0\nKunlar: 2, dam olish: 0","nom":"граница квартала"},{"in":"2026-12-31\n2027-01-01","out":"20261231;2026-12-31;Payshanba;4;0\n20270101;2027-01-01;Juma;1;0\nKunlar: 2, dam olish: 0","nom":"граница года"}]</script>
   <script type="text/plain" class="yechim">
 from datetime import date, timedelta
 KUNLAR = ["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba", "Yakshanba"]
@@ -1193,10 +1193,10 @@ ORDER BY s.oy, d.viloyat, k.nom;
     <div><span class="e">:ik-grafik:</span><b>Power BI / Tableau</b>BI-инструменты «понимают» звёздную модель автоматически: измерения — это фильтры, факты — графики.</div>
   </div>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"Какая гранулярность самая подходящая для продаж Korzinka?","o":["Одна товарная позиция в чеке","Дневной итог магазина","Месячный отчёт","Mahsulot kategoriyasi"],"a":0,"e":"Самый низкий (атомарный) уровень — из него получают любой агрегат, а обратное невозможно."},
-   {"q":"Какой показатель «остаток на складе»?","o":["Полуаддитивный (по времени не складывается)","Полностью аддитивный","Noadditiv","Атрибут измерения"],"a":0,"e":"По магазинам складывать можно, но складывать остатки за понедельник и вторник бессмысленно."},
-   {"q":"Какую роль играет chek_id в таблице фактов?","o":["Вырожденное измерение","Аддитивный факт","Surrogat kalit","SCD atributi"],"a":0,"e":"Идентификатор без собственной таблицы измерения; остаётся в фактах для группировки по чекам."},
-   {"q":"Когда город клиента меняется, старые покупки должны остаться в старом городе. Какой тип SCD?","o":["2-tur","Тип 1","0-tur","Ни один"],"a":0,"e":"Тип 2: строка новой версии, старые факты связаны со старой версией."},
+  [{"q":"Какая гранулярность самая подходящая для продаж Korzinka?","o":["Одна товарная позиция в чеке","Дневной итог магазина","Месячный отчёт","Категория товара"],"a":0,"e":"Самый низкий (атомарный) уровень — из него получают любой агрегат, а обратное невозможно."},
+   {"q":"Какой показатель «остаток на складе»?","o":["Полуаддитивный (по времени не складывается)","Полностью аддитивный","Неаддитивная","Атрибут измерения"],"a":0,"e":"По магазинам складывать можно, но складывать остатки за понедельник и вторник бессмысленно."},
+   {"q":"Какую роль играет chek_id в таблице фактов?","o":["Вырожденное измерение","Аддитивный факт","Суррогатный ключ","Атрибут SCD"],"a":0,"e":"Идентификатор без собственной таблицы измерения; остаётся в фактах для группировки по чекам."},
+   {"q":"Когда город клиента меняется, старые покупки должны остаться в старом городе. Какой тип SCD?","o":["2-й тип","Тип 1","0-й тип","Ни один"],"a":0,"e":"Тип 2: строка новой версии, старые факты связаны со старой версией."},
    {"q":"Главное отличие схемы «снежинка» от «звезды»?","o":["Измерения нормализованы (разнесены по доп. таблицам)","Нет таблицы фактов","Есть несколько таблиц фактов","Суррогатные ключи не используются"],"a":0,"e":"Товар → категория → отдел в отдельных таблицах: меньше повторов, но больше JOIN. Несколько фактов с общими измерениями — galaxy."}]
   </script></div>
 </section>
@@ -1450,7 +1450,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

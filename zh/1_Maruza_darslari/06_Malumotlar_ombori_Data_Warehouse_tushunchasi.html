@@ -717,7 +717,7 @@ code{color:var(--accent)}
       <button type="button" class="btn sm" data-a="2">OLTP + 单独的仓库（DWH）</button>
     </div>
     <div class="row"><label>分析查询：每分钟 <b class="m06-q">0</b> 次</label><input type="range" min="0" max="30" value="0" class="m06-sl" aria-label="分析查询的数量">
-      <button type="button" class="btn sm primary m06-go">▶ Simulyatsiya</button></div>
+      <button type="button" class="btn sm primary m06-go">▶ 模拟</button></div>
     <canvas width="720" height="220"></canvas>
     <div class="kpi">
       <div><small>付款延迟（平均）</small><b class="m06-lat">—</b></div>
@@ -759,13 +759,13 @@ code{color:var(--accent)}
       w.querySelector('.m06-tps').textContent=Math.round(s.tps);
       w.querySelector('.m06-rep').textContent=s.rep;
       var st=w.querySelector('.m06-st');
-      if(avg>300){ st.textContent='SLA buzildi'; st.style.color='#FB7185'; }
-      else if(avg>150){ st.textContent='Sekinlashdi'; st.style.color='#FBBF24'; }
+      if(avg>300){ st.textContent='违反了 SLA'; st.style.color='#FB7185'; }
+      else if(avg>150){ st.textContent='变慢了'; st.style.color='#FBBF24'; }
       else { st.textContent='Normal'; st.style.color='#34D399'; }
       draw();
-      if(t>=150){ clearInterval(tm); tm=null; w.querySelector('.m06-go').textContent='▶ Simulyatsiya'; }
+      if(t>=150){ clearInterval(tm); tm=null; w.querySelector('.m06-go').textContent='▶ 模拟'; }
     }
-    function start(){ if(tm){ clearInterval(tm); tm=null; w.querySelector('.m06-go').textContent='▶ Simulyatsiya'; return; } t=0; data=[]; tm=setInterval(tick,100); w.querySelector('.m06-go').textContent='■ 停止'; }
+    function start(){ if(tm){ clearInterval(tm); tm=null; w.querySelector('.m06-go').textContent='▶ 模拟'; return; } t=0; data=[]; tm=setInterval(tick,100); w.querySelector('.m06-go').textContent='■ 停止'; }
     w.querySelector('.m06-go').addEventListener('click',start);
     sl.addEventListener('input',function(){ w.querySelector('.m06-q').textContent=q(); });
     [].forEach.call(w.querySelectorAll('.seg button'),function(b){ b.addEventListener('click',function(){
@@ -1100,7 +1100,7 @@ ORDER BY savdo DESC;
   </script></div>
   <div class="w-tf" data-title="对还是错？"><script type="application/json">
   [{"s":"Data mart 总是在 EDW 之后建立。","a":false,"e":"独立型 data mart 直接从数据源建立（在 Kimball 方法中，集市也是先建的）。"},
-   {"s":"ODS 是为多年保存历史数据而设计的。","a":false,"e":"ODS joriy holatni saqlaydi; tarix — EDW vazifasi."},
+   {"s":"ODS 是为多年保存历史数据而设计的。","a":false,"e":"ODS 保存当前状态；历史数据由 EDW 负责。"},
    {"s":"虚拟仓库是建立在操作型数据库之上的一组视图（view）。","a":true,"e":"容易搭建，但查询会给操作型服务器增加负载。"},
    {"s":"列式存储最适合完整读取单条记录。","a":false,"e":"要拼出一条记录，需要访问所有列文件——这是行式存储的强项。"},
    {"s":"元数据回答“这一列来自哪个数据源、依据什么规则得到”这个问题。","a":true,"e":"这就是数据血缘（data lineage），是技术元数据的重要组成部分。"}]
@@ -1117,7 +1117,7 @@ ORDER BY savdo DESC;
    {"q":"Kimball 方法中的“conformed dimension”是什么？","o":["在多个 data mart 中以相同含义使用的共享维度","只属于某一张事实表的维度","规范化的 ER 表","临时的 staging 表"],"a":0,"e":"例如所有集市中统一的 dim_sana 和 dim_mijoz。"},
    {"q":"独立型（independent）data mart 的主要风险是什么？","o":["同一指标在不同部门的算法不一致","建立得太慢","它需要 EDW","它只能在 MOLAP 中工作"],"a":0,"e":"没有统一规则，就会出现“多个版本的真相”。"},
    {"q":"为什么分析型仓库常用列式存储？","o":["查询只读取所需的列，而且它们压缩得很好","写入单行更快","更容易保证 ACID","不需要索引"],"a":0,"e":"聚合查询要在数百万行上读取少数几列。"},
-   {"q":"三层架构的中层是什么？","o":["OLAP 服务器（ROLAP/MOLAP）","Ombor MBBT serveri","BI dashboard","Manba tizimlari"],"a":0,"e":"底层是仓库服务器，中层是 OLAP 服务器，顶层是客户端工具。"},
+   {"q":"三层架构的中层是什么？","o":["OLAP 服务器（ROLAP/MOLAP）","数据仓库 DBMS 服务器","BI dashboard","源系统"],"a":0,"e":"底层是仓库服务器，中层是 OLAP 服务器，顶层是客户端工具。"},
    {"q":"在仓库中，建议如何纠正上个月的一条错误记录？","o":["追加冲正记录或做版本化","用 DELETE 删除","用 UPDATE 覆盖","重建整个仓库"],"a":0,"e":"不可更改和保留历史的原则。"},
    {"q":"ELT 与 ETL 的区别是什么？","o":["数据先加载到仓库，再在仓库内部转换","数据永远不转换","只在实时模式下工作","仅适用于 NoSQL 数据库"],"a":0,"e":"云仓库的计算能力使转换可以在内部完成。"}]
   </script></div>
@@ -1371,7 +1371,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

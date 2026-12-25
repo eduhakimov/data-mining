@@ -649,12 +649,12 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"Tranzaksiya","d":"Одна «корзина» — набор товаров, купленных вместе (чек, заказ, сессия)."},
+   {"t":"Транзакция","d":"Одна «корзина» — набор товаров, купленных вместе (чек, заказ, сессия)."},
    {"t":"Набор (itemset)","d":"Набор товаров. Набор из k элементов — k-набор (k-itemset): {хлеб, молоко} — 2-набор."},
-   {"t":"Support","d":"Доля транзакций, в которых встречается набор: sup(X) = |{T : X ⊆ T}| / N. Иногда задаётся абсолютным числом (support count)."},
-   {"t":"Confidence","d":"Достоверность правила X → Y: conf = sup(X ∪ Y) / sup(X). Вероятность того, что при покупке X купят и Y."},
-   {"t":"Lift","d":"lift = conf(X → Y) / sup(Y). Больше 1 — положительная связь, 1 — независимость, меньше 1 — отрицательная связь."},
-   {"t":"Apriori xossasi","d":"Всякое подмножество частого набора тоже частое; всякое надмножество редкого тоже редкое."},
+   {"t":"Поддержка (Support)","d":"Доля транзакций, в которых встречается набор: sup(X) = |{T : X ⊆ T}| / N. Иногда задаётся абсолютным числом (support count)."},
+   {"t":"Достоверность (Confidence)","d":"Достоверность правила X → Y: conf = sup(X ∪ Y) / sup(X). Вероятность того, что при покупке X купят и Y."},
+   {"t":"Лифт (Lift)","d":"lift = conf(X → Y) / sup(Y). Больше 1 — положительная связь, 1 — независимость, меньше 1 — отрицательная связь."},
+   {"t":"Свойство Apriori","d":"Всякое подмножество частого набора тоже частое; всякое надмножество редкого тоже редкое."},
    {"t":"Join и prune","d":"Генерация кандидатов в Apriori: объединить пары из Lₖ₋₁ с общими k−2 элементами (join), затем удалить кандидатов с редким подмножеством (prune)."},
    {"t":"Замкнутый / максимальный набор","d":"Замкнутый — нет надмножества с такой же поддержкой. Максимальный — нет ни одного частого надмножества. Максимальные ⊆ замкнутые ⊆ частые."}
   ]
@@ -690,7 +690,7 @@ javob = L1 ∪ L2 ∪ ...</pre>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
   [{"s":"sup({хлеб, молоко}) никогда не больше sup({хлеб}).","a":true,"e":"Каждый чек, содержащий {хлеб, молоко}, содержит и {хлеб}: sup(X ∪ Y) ≤ sup(X)."},
    {"s":"conf(non → sut) = conf(sut → non).","a":false,"e":"Знаменатели разные: sup(хлеб) и sup(молоко). А lift симметричен."},
-   {"s":"Если lift = 1, X и Y статистически независимы.","a":true,"e":"sup(X ∪ Y) = sup(X)·sup(Y) holati."},
+   {"s":"Если lift = 1, X и Y статистически независимы.","a":true,"e":"Случай, когда sup(X ∪ Y) = sup(X)·sup(Y)."},
    {"s":"Apriori для каждого k один раз полностью читает базу.","a":true,"e":"Это его главный недостаток; FP-growth читает базу всего 2 раза."}]
   </script></div>
 </section>
@@ -752,12 +752,12 @@ javob = L1 ∪ L2 ∪ ...</pre>
         prev.forEach(function(a){prev.forEach(function(b){ if(a<b){ var u=a|b; if(bits(u).length===k){ var ba=bits(a), bb=bits(b); if(ba.slice(0,k-2).join()===bb.slice(0,k-2).join()) joined[u]=1; } } });});
         var pr=0;
         Object.keys(joined).map(Number).forEach(function(c){ var ok=bits(c).every(function(i){return L[c&~(1<<i)];}); if(ok) C.push(c); else { st[c]='prune'; pr++; } });
-        lg.innerHTML+='<br>k='+k+': join → '+Object.keys(joined).length+' nomzod, prune → '+pr+' отсечено, на подсчёт осталось: '+C.length+' шт.';
+        lg.innerHTML+='<br>k='+k+': join → '+Object.keys(joined).length+' канд., prune → '+pr+' отсечено, на подсчёт осталось: '+C.length+' шт.';
         if(!C.length){ k=6; lg.innerHTML+='<br>Кандидатов для подсчёта не осталось — алгоритм завершён.'; draw(); rules(); return false; }
       }
       scans++; var f=0;
       C.forEach(function(c){ counted++; var n=cnt(c); if(n>=ms){ st[c]='ok'; L[c]=n; f++; } else st[c]='bad'; });
-      lg.innerHTML+='<br>Baza '+scans+'-й проход по базе: '+C.length+' nomzod sanaldi, L'+k+' = '+f+' ta.';
+      lg.innerHTML+='<br>База '+scans+'-й проход по базе: '+C.length+' канд. подсчитано, L'+k+' = '+f+' ta.';
       lg.scrollTop=lg.scrollHeight; k++; draw(); rules(); return true;
     }
     function lab(m){return bits(m).map(function(i){return Q[i];}).join(',');}
@@ -884,9 +884,9 @@ print("\nLift:\n", lift.round(2))
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
-  [{"t":"Обманчивое правило","task":"<p>sup(choy) = 0.6, sup(sut) = 0.8, sup({choy, sut}) = 0.5. Qoida: choy → sut.</p>","predict":{"q":"Полезно ли это правило?","o":["conf ≈ 0.83 высокая, но lift ≈ 1.04 — почти независимы","conf 0.5 — бесполезно","lift 2 — очень сильная","Вычислить нельзя"],"a":0},"result":"conf = 0.5/0.6 ≈ 0.83, lift = 0.83/0.8 ≈ <b>1.04</b>","why":"Молоко есть почти в каждом чеке; взяли чай или нет, вероятность молока 0.8. Чай почти не повышает её.","more":"Если lift &lt; 1, правило, наоборот, показывает «отрицательную» связь."},
+  [{"t":"Обманчивое правило","task":"<p>sup(choy) = 0.6, sup(sut) = 0.8, sup({choy, sut}) = 0.5. Правило: choy → sut.</p>","predict":{"q":"Полезно ли это правило?","o":["conf ≈ 0.83 высокая, но lift ≈ 1.04 — почти независимы","conf 0.5 — бесполезно","lift 2 — очень сильная","Вычислить нельзя"],"a":0},"result":"conf = 0.5/0.6 ≈ 0.83, lift = 0.83/0.8 ≈ <b>1.04</b>","why":"Молоко есть почти в каждом чеке; взяли чай или нет, вероятность молока 0.8. Чай почти не повышает её.","more":"Если lift &lt; 1, правило, наоборот, показывает «отрицательную» связь."},
    {"t":"Prune","task":"<p>L2 = {чай,молоко}, {чай,яйца}, {хлеб,молоко}, {хлеб,яйца} (элементы в алфавитном порядке). Join даёт двух кандидатов: {чай,молоко,яйца} и {хлеб,молоко,яйца}.</p>","predict":{"q":"Сколько кандидатов останется в C3 после prune?","o":["0 ta","1 ta","2 ta","4 ta"],"a":0},"result":"<b>0</b> — оба удаляются без подсчёта","why":"Подмножества {молоко,яйца} обоих кандидатов нет в L2, значит, по свойству Apriori они редкие.","more":"Базу даже читать не нужно — алгоритм на этом останавливается."},
-   {"t":"Confidence assimetriyasi","task":"<p>cnt(non) = 7, cnt(tuxum) = 5, cnt({non, tuxum}) = 4.</p>","predict":{"q":"conf(яйца → хлеб) и conf(хлеб → яйца)?","o":["0.8 и 0.57","0.57 и 0.8","0.4 и 0.4","0.8 и 0.8"],"a":0},"result":"tuxum → non: 4/5 = <b>0.8</b>; non → tuxum: 4/7 ≈ <b>0.57</b>","why":"В знаменателе стоит число антецедента (левой части).","more":"А lift одинаков в обе стороны: 0.4 / (0.7 · 0.5) ≈ 1.14."},
+   {"t":"Асимметрия confidence","task":"<p>cnt(non) = 7, cnt(tuxum) = 5, cnt({non, tuxum}) = 4.</p>","predict":{"q":"conf(яйца → хлеб) и conf(хлеб → яйца)?","o":["0.8 и 0.57","0.57 и 0.8","0.4 и 0.4","0.8 и 0.8"],"a":0},"result":"tuxum → non: 4/5 = <b>0.8</b>; non → tuxum: 4/7 ≈ <b>0.57</b>","why":"В знаменателе стоит число антецедента (левой части).","more":"А lift одинаков в обе стороны: 0.4 / (0.7 · 0.5) ≈ 1.14."},
    {"t":"Число кандидатов","task":"<p>В L1 100 товаров. Сколько кандидатов будет в C2 до prune?</p>","predict":{"q":"Ответ?","o":["4950","100","10000","9900"],"a":0},"result":"C(100, 2) = <b>4950</b>","why":"Каждая пара частых товаров — кандидат; в C2 prune ничего не отсекает (все 1-подмножества есть в L1).","more":"Поэтому самый тяжёлый этап Apriori часто k = 2."}]
   </script></div>
 </section>
@@ -902,7 +902,7 @@ D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut"
      {"non","sut","choy"}, {"non","sut","tuxum","choy","shakar"}]
 X = set(input().split())
   </script>
-  <script type="application/json" class="testlar">[{"in":"non sut","out":"Soni: 6\nSupport: 0.6"},{"in":"choy","out":"Soni: 6\nSupport: 0.6"},{"in":"non sut tuxum choy shakar","out":"Soni: 1\nSupport: 0.1"},{"in":"tuxum shakar","out":"Soni: 2\nSupport: 0.2"},{"in":"non kofe","out":"Soni: 0\nSupport: 0.0","nom":"bazada yo‘q mahsulot"}]</script>
+  <script type="application/json" class="testlar">[{"in":"non sut","out":"Soni: 6\nSupport: 0.6"},{"in":"choy","out":"Soni: 6\nSupport: 0.6"},{"in":"non sut tuxum choy shakar","out":"Soni: 1\nSupport: 0.1"},{"in":"tuxum shakar","out":"Soni: 2\nSupport: 0.2"},{"in":"non kofe","out":"Soni: 0\nSupport: 0.0","nom":"товара нет в базе"}]</script>
   <script type="text/plain" class="yechim">
 D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut","choy","shakar"},
      {"non","tuxum"}, {"sut","tuxum","choy"}, {"non","sut","tuxum","shakar"}, {"choy","shakar"},
@@ -969,7 +969,7 @@ for m in L1:
   <script type="text/plain" class="kod">
 L = [tuple(s.split(",")) for s in input().split()]
   </script>
-  <script type="application/json" class="testlar">[{"in": "a,b a,c b,c b,d", "out": "a,b,c", "nom": "{b,c,d} prune bo‘ladi"}, {"in": "non,sut non,tuxum sut,tuxum choy,sut choy,shakar", "out": "non,sut,tuxum"}, {"in": "a,b,c a,b,d a,c,d b,c,d a,c,e", "out": "a,b,c,d", "nom": "k = 4"}, {"in": "a,b c,d", "out": "C bo‘sh"}, {"in": "a b c", "out": "a,b\na,c\nb,c", "nom": "L1 → C2"}]</script>
+  <script type="application/json" class="testlar">[{"in": "a,b a,c b,c b,d", "out": "a,b,c", "nom": "{b,c,d} отсекается (prune)"}, {"in": "non,sut non,tuxum sut,tuxum choy,sut choy,shakar", "out": "non,sut,tuxum"}, {"in": "a,b,c a,b,d a,c,d b,c,d a,c,e", "out": "a,b,c,d", "nom": "k = 4"}, {"in": "a,b c,d", "out": "C bo‘sh"}, {"in": "a b c", "out": "a,b\na,c\nb,c", "nom": "L1 → C2"}]</script>
   <script type="text/plain" class="yechim">
 from itertools import combinations
 L = [tuple(s.split(",")) for s in input().split()]
@@ -1179,7 +1179,7 @@ D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut"
      {"non","sut","choy"}, {"non","sut","tuxum","choy","shakar"}]
 min_sup = int(input())
     </script>
-    <script type="application/json" class="testlar">[{"in": "3", "out": "Tez-tez: 17\nYopiq: 15\nMaksimal: 4\nchoy,non,sut: 3\nchoy,shakar,sut: 3\nnon,shakar,sut: 3\nnon,sut,tuxum: 3"}, {"in": "4", "out": "Tez-tez: 11\nYopiq: 11\nMaksimal: 6\nchoy,shakar: 4\nchoy,sut: 5\nnon,sut: 6\nnon,tuxum: 4\nshakar,sut: 4\nsut,tuxum: 4"}, {"in": "2", "out": "Tez-tez: 25\nYopiq: 18\nMaksimal: 3\nchoy,non,shakar,sut: 2\nnon,shakar,sut,tuxum: 2\nchoy,sut,tuxum: 2"}, {"in": "1", "out": "Tez-tez: 31\nYopiq: 19\nMaksimal: 1\nchoy,non,shakar,sut,tuxum: 1", "nom": "barcha to‘plamlar"}]</script>
+    <script type="application/json" class="testlar">[{"in": "3", "out": "Tez-tez: 17\nYopiq: 15\nMaksimal: 4\nchoy,non,sut: 3\nchoy,shakar,sut: 3\nnon,shakar,sut: 3\nnon,sut,tuxum: 3"}, {"in": "4", "out": "Tez-tez: 11\nYopiq: 11\nMaksimal: 6\nchoy,shakar: 4\nchoy,sut: 5\nnon,sut: 6\nnon,tuxum: 4\nshakar,sut: 4\nsut,tuxum: 4"}, {"in": "2", "out": "Tez-tez: 25\nYopiq: 18\nMaksimal: 3\nchoy,non,shakar,sut: 2\nnon,shakar,sut,tuxum: 2\nchoy,sut,tuxum: 2"}, {"in": "1", "out": "Tez-tez: 31\nYopiq: 19\nMaksimal: 1\nchoy,non,shakar,sut,tuxum: 1", "nom": "все наборы"}]</script>
     <script type="text/plain" class="yechim">
 from itertools import combinations
 D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut","choy","shakar"},
@@ -1209,10 +1209,10 @@ for x in sorted(maks, key=lambda x: (-len(x), sorted(x))):
   <h2>Закрепление</h2>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
   [{"q":"Из 1000 чеков в 200 есть «хлеб», в 150 — «хлеб и молоко». conf(хлеб → молоко) = ?","o":["0.75","0.15","0.2","1.33"],"a":0,"e":"150 / 200 = 0.75."},
-   {"q":"Что означает lift(X → Y) = 0.6?","o":["При покупке X реже берут Y (отрицательная связь)","Сильная положительная связь","Mustaqillik","Правило вычислено неверно"],"a":0,"e":"lift &lt; 1: sup(X ∪ Y) &lt; sup(X)·sup(Y)."},
+   {"q":"Что означает lift(X → Y) = 0.6?","o":["При покупке X реже берут Y (отрицательная связь)","Сильная положительная связь","Независимость","Правило вычислено неверно"],"a":0,"e":"lift &lt; 1: sup(X ∪ Y) &lt; sup(X)·sup(Y)."},
    {"q":"На каком этапе используется свойство Apriori?","o":["Prune — отсечение кандидатов до их подсчёта","Только при генерации правил","При чтении базы","При сортировке результата"],"a":0,"e":"Кандидат с редким подмножеством не подсчитывается."},
-   {"q":"Чем FP-growth в основном превосходит Apriori?","o":["Не создаёт кандидатов и читает базу 2 раза","Lift hisoblamaydi","Работает только с 2-наборами","Работает без SQL"],"a":0,"e":"Строится FP-дерево (префиксное дерево), из которого наборы извлекаются рекурсивно."},
-   {"q":"Какое семейство наборов самое компактное?","o":["Maksimal","Yopiq","Все частые","Кандидаты C₂"],"a":0,"e":"Максимальные ⊆ замкнутые ⊆ частые; но максимальные не сохраняют поддержки."}]
+   {"q":"Чем FP-growth в основном превосходит Apriori?","o":["Не создаёт кандидатов и читает базу 2 раза","Не вычисляет lift","Работает только с 2-наборами","Работает без SQL"],"a":0,"e":"Строится FP-дерево (префиксное дерево), из которого наборы извлекаются рекурсивно."},
+   {"q":"Какое семейство наборов самое компактное?","o":["Максимальный","Закрытый","Все частые","Кандидаты C₂"],"a":0,"e":"Максимальные ⊆ замкнутые ⊆ частые; но максимальные не сохраняют поддержки."}]
   </script></div>
 </section>
 
@@ -1465,7 +1465,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

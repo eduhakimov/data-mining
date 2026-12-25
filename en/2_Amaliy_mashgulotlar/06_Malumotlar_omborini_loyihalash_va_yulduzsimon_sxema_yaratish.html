@@ -653,7 +653,7 @@ code{color:var(--accent)}
    {"t":"Fact table","d":"Measurable events of a business process: quantity, amount, discount. Its columns are foreign keys to the dimensions and numeric measures. The largest table."},
    {"t":"Dimension table","d":"Descriptive attributes that give context to the facts: date (month, quarter, weekday), store (city, format), product (category, brand). Filtering and grouping happen here."},
    {"t":"Grain","d":"What one row of the fact table means: “one product line on a receipt”. The lowest (atomic) grain is recommended — any aggregate can be obtained from it."},
-   {"t":"Surrogat kalit","d":"A meaningless integer key (1, 2, 3…) created inside the warehouse. It is independent of the source system’s natural key (card number, SKU) — it works even if the source changes and when history is kept."},
+   {"t":"Surrogate key","d":"A meaningless integer key (1, 2, 3…) created inside the warehouse. It is independent of the source system’s natural key (card number, SKU) — it works even if the source changes and when history is kept."},
    {"t":"Additive, semi-additive, non-additive","d":"Additive (amount, quantity) — summed over any dimension; semi-additive (stock level, account balance) — not summed over time; non-additive (price, percentage) — not summed at all."},
    {"t":"SCD (Slowly Changing Dimension)","d":"A slowly changing dimension. Type 1 — the old value is overwritten (no history). Type 2 — a new version row is added (valid_from, valid_to, current flag) — history is kept."},
    {"t":"Snowflake schema","d":"Dimensions are normalized: product → category → department are in separate tables. Space is saved, but there are more JOINs. Galaxy — several fact tables share common dimensions."}
@@ -678,10 +678,10 @@ code{color:var(--accent)}
         <rect x="250" y="88" width="180" height="128" rx="10" fill="#241d10" stroke="#F5B83D" stroke-width="2"/>
         <text x="340" y="106" fill="#F5B83D" text-anchor="middle" font-weight="700">fakt_savdo</text>
         <text x="262" y="126" fill="#C8BEA8">sana_key  (FK)</text><text x="262" y="141" fill="#C8BEA8">dokon_key (FK)</text><text x="262" y="156" fill="#C8BEA8">mahsulot_key (FK)</text><text x="262" y="171" fill="#C8BEA8">mijoz_key (FK)</text>
-        <text x="262" y="187" fill="#8C836F">chek_id (degen.)</text><text x="262" y="204" fill="#4FD1C5">soni, summa</text>
+        <text x="262" y="187" fill="#8C836F">chek_id (degen.)</text><text x="262" y="204" fill="#4FD1C5">count, sum</text>
         <rect x="20" y="20" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="120" y="38" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_sana</text><text x="32" y="56" fill="#C8BEA8">sana_key (PK) 20260403</text><text x="32" y="72" fill="#C8BEA8">oy, chorak, yil</text><text x="32" y="88" fill="#C8BEA8">hafta_kuni, dam_olish</text>
         <rect x="460" y="20" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="560" y="38" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_dokon</text><text x="472" y="56" fill="#C8BEA8">dokon_key (PK)</text><text x="472" y="72" fill="#C8BEA8">nom, shahar</text><text x="472" y="88" fill="#C8BEA8">format</text>
-        <rect x="20" y="205" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="120" y="223" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_mahsulot</text><text x="32" y="241" fill="#C8BEA8">mahsulot_key (PK)</text><text x="32" y="257" fill="#C8BEA8">nom, kategoriya</text><text x="32" y="273" fill="#C8BEA8">brend</text>
+        <rect x="20" y="205" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="120" y="223" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_mahsulot</text><text x="32" y="241" fill="#C8BEA8">mahsulot_key (PK)</text><text x="32" y="257" fill="#C8BEA8">nom, kategoriya</text><text x="32" y="273" fill="#C8BEA8">brand</text>
         <rect x="460" y="205" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="560" y="223" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_mijoz (SCD2)</text><text x="472" y="241" fill="#C8BEA8">mijoz_key (PK), karta</text><text x="472" y="257" fill="#C8BEA8">name, city</text><text x="472" y="273" fill="#C8BEA8">valid_from/to, joriy</text>
       </g>
     </svg>
@@ -724,10 +724,10 @@ code{color:var(--accent)}
     var w=document.getElementById('a06-sx'); if(!w) return;
     var T=['Fakt','dim_sana','dim_dokon','dim_mahsulot','dim_mijoz'];
     var A=[['soni','Fakt','A measure of the event, additive'],['summa','Fakt','Additive measure'],['chegirma_summa','Fakt','Additive measure'],['chek_id','Fakt','Degenerate dimension: no table of its own, stays in the fact'],
-      ['sana','dim_sana',''],['oy_nomi','dim_sana','Sana atributi'],['hafta_kuni','dim_sana','Sana atributi'],['bayram_belgisi','dim_sana','It cannot be calculated from the date — it is stored in the dimension'],
+      ['sana','dim_sana',''],['oy_nomi','dim_sana','Date attribute'],['hafta_kuni','dim_sana','Date attribute'],['bayram_belgisi','dim_sana','It cannot be calculated from the date — it is stored in the dimension'],
       ['dokon_nomi','dim_dokon',''],['shahar','dim_dokon','The store’s location (not the customer’s city!)'],['dokon_maydoni_m2','dim_dokon','A number, but a property of the store — it is not summed'],
-      ['mahsulot_nomi','dim_mahsulot',''],['kategoriya','dim_mahsulot','Denormalized: in the product table'],['birlik_narxi','dim_mahsulot','Noadditiv; joriy narx — mahsulot atributi (sotuv narxi faktda summa orqali)'],
-      ['mijoz_yosh_guruhi','dim_mijoz','Mijoz atributi']];
+      ['mahsulot_nomi','dim_mahsulot',''],['kategoriya','dim_mahsulot','Denormalized: in the product table'],['birlik_narxi','dim_mahsulot','Non-additive; the current price is a product attribute (the sale price is in the fact table via the amount)'],
+      ['mijoz_yosh_guruhi','dim_mijoz','Customer attribute']];
     var g=w.querySelector('.a06-g');
     A.forEach(function(a,i){ var d=document.createElement('div'); d.className='a06-a'; d.innerHTML='<span>'+a[0]+'</span><select aria-label="'+a[0]+'"><option value="">—</option>'+T.map(function(t){return '<option>'+t+'</option>';}).join('')+'</select>'; g.appendChild(d); });
     var svg=w.querySelector('svg');
@@ -863,9 +863,9 @@ FROM dim_mijoz WHERE karta = 'K-002';
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
   [{"t":"NULL foreign key","task":"<p>The fact table has 12 rows, in 2 of which <code>mijoz_key</code> is NULL (a purchase without a card).</p><pre class=\"code\">SELECT SUM(f.summa) FROM fakt_savdo f\nJOIN dim_mijoz m ON m.mijoz_key = f.mijoz_key;</pre>","predict":{"q":"Is the result equal to the total revenue?","o":["Ha","No — 2 rows drop out","An error occurs","It returns NULL"],"a":1},"result":"The revenue decreases","why":"NULL equals nothing — INNER JOIN drops the purchases without a card.","more":"That is why an “Unknown” row (mijoz_key = 0) is created and 0 is written in the fact instead of NULL."},
-   {"t":"Grain aralashuvi","task":"<p>Besides the receipt lines, a “daily total” row (mahsulot_key = NULL) was also written into fakt_savdo every day.</p><pre class=\"code\">SELECT SUM(summa) FROM fakt_savdo;</pre>","predict":{"q":"Natija qanday?","o":["The correct revenue","About 2 times more","About half","NULL"],"a":1},"result":"≈ 2 × actual revenue","why":"Every soum was counted twice: in the receipt line and in the daily total. One fact table — one grain!","more":"If daily aggregates are needed — a separate aggregate table (next practical class: the OLAP cube)."},
-   {"t":"SCD 1 and history","task":"<p>Malika’s purchase on 3 April was in Andijan. On 5 April <code>UPDATE dim_mijoz SET shahar = 'Toshkent' WHERE karta = 'K-002'</code> was executed.</p>","predict":{"q":"Where does the 3 April purchase appear in the “sales by customer city” report?","o":["Andijon","Tashkent","In both","It does not appear"],"a":1},"result":"<b>Toshkent</b>","why":"SCD 1 erases history: all old facts “move” to the new value.","more":"If history matters for the analysis — SCD 2."},
-   {"t":"Rekursiv CTE","task":"<pre class=\"code\">WITH RECURSIVE k(d) AS (\n  SELECT date('2026-02-26')\n  UNION ALL\n  SELECT date(d, '+1 day') FROM k WHERE d &lt; '2026-03-02'\n)\nSELECT COUNT(*) FROM k;</pre>","predict":{"q":"How many dates?","o":["4","5","6","7"],"a":1},"result":"<code>5</code>","why":"26, 27, 28 February (2026 is not a leap year), 1 and 2 March. The date() function works out the end of the month by itself.","more":"This way a whole year’s date dimension can be generated with a single query (task 1)."}]
+   {"t":"Mixed grain levels","task":"<p>Besides the receipt lines, a “daily total” row (mahsulot_key = NULL) was also written into fakt_savdo every day.</p><pre class=\"code\">SELECT SUM(summa) FROM fakt_savdo;</pre>","predict":{"q":"What is the result?","o":["The correct revenue","About 2 times more","About half","NULL"],"a":1},"result":"≈ 2 × actual revenue","why":"Every soum was counted twice: in the receipt line and in the daily total. One fact table — one grain!","more":"If daily aggregates are needed — a separate aggregate table (next practical class: the OLAP cube)."},
+   {"t":"SCD 1 and history","task":"<p>Malika’s purchase on 3 April was in Andijan. On 5 April <code>UPDATE dim_mijoz SET shahar = 'Toshkent' WHERE karta = 'K-002'</code> was executed.</p>","predict":{"q":"Where does the 3 April purchase appear in the “sales by customer city” report?","o":["Andijan","Tashkent","In both","It does not appear"],"a":1},"result":"<b>Toshkent</b>","why":"SCD 1 erases history: all old facts “move” to the new value.","more":"If history matters for the analysis — SCD 2."},
+   {"t":"Recursive CTE","task":"<pre class=\"code\">WITH RECURSIVE k(d) AS (\n  SELECT date('2026-02-26')\n  UNION ALL\n  SELECT date(d, '+1 day') FROM k WHERE d &lt; '2026-03-02'\n)\nSELECT COUNT(*) FROM k;</pre>","predict":{"q":"How many dates?","o":["4","5","6","7"],"a":1},"result":"<code>5</code>","why":"26, 27, 28 February (2026 is not a leap year), 1 and 2 March. The date() function works out the end of the month by itself.","more":"This way a whole year’s date dimension can be generated with a single query (task 1)."}]
   </script></div>
 </section>
 
@@ -1064,7 +1064,7 @@ KUNLAR = ["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba", "
 a = date.fromisoformat(input())
 b = date.fromisoformat(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"2026-04-03\n2026-04-06","out":"20260403;2026-04-03;Juma;2;0\n20260404;2026-04-04;Shanba;2;1\n20260405;2026-04-05;Yakshanba;2;1\n20260406;2026-04-06;Dushanba;2;0\nKunlar: 4, dam olish: 2"},{"in":"2026-03-31\n2026-04-01","out":"20260331;2026-03-31;Seshanba;1;0\n20260401;2026-04-01;Chorshanba;2;0\nKunlar: 2, dam olish: 0","nom":"chorak chegarasi"},{"in":"2026-12-31\n2027-01-01","out":"20261231;2026-12-31;Payshanba;4;0\n20270101;2027-01-01;Juma;1;0\nKunlar: 2, dam olish: 0","nom":"yil chegarasi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"2026-04-03\n2026-04-06","out":"20260403;2026-04-03;Juma;2;0\n20260404;2026-04-04;Shanba;2;1\n20260405;2026-04-05;Yakshanba;2;1\n20260406;2026-04-06;Dushanba;2;0\nKunlar: 4, dam olish: 2"},{"in":"2026-03-31\n2026-04-01","out":"20260331;2026-03-31;Seshanba;1;0\n20260401;2026-04-01;Chorshanba;2;0\nKunlar: 2, dam olish: 0","nom":"quarter boundary"},{"in":"2026-12-31\n2027-01-01","out":"20261231;2026-12-31;Payshanba;4;0\n20270101;2027-01-01;Juma;1;0\nKunlar: 2, dam olish: 0","nom":"year boundary"}]</script>
   <script type="text/plain" class="yechim">
 from datetime import date, timedelta
 KUNLAR = ["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba", "Yakshanba"]
@@ -1193,10 +1193,10 @@ ORDER BY s.oy, d.viloyat, k.nom;
     <div><span class="e">:ik-grafik:</span><b>Power BI / Tableau</b>BI tools “understand” a star model automatically: dimensions are filters, facts are charts.</div>
   </div>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"Which grain is the most appropriate for Korzinka sales?","o":["One product line on a receipt","The store’s daily total","Monthly report","Mahsulot kategoriyasi"],"a":0,"e":"The lowest (atomic) level — any aggregate can be obtained from it, but not the other way round."},
-   {"q":"What kind of measure is “stock level”?","o":["Semi-additive (not summed over time)","Fully additive","Noadditiv","A dimension attribute"],"a":0,"e":"It can be summed across stores, but adding Monday’s and Tuesday’s stock levels is meaningless."},
-   {"q":"What role does chek_id play in the fact table?","o":["A degenerate dimension","Additive fact","Surrogat kalit","SCD atributi"],"a":0,"e":"An identifier with no dimension table of its own; it stays in the fact for grouping by receipt."},
-   {"q":"When a customer’s city changes, old purchases must stay in the old city. Which SCD type?","o":["2-tur","Type 1","0-tur","None of them"],"a":0,"e":"Type 2: a new version row, old facts stay linked to the old version."},
+  [{"q":"Which grain is the most appropriate for Korzinka sales?","o":["One product line on a receipt","The store’s daily total","Monthly report","Product category"],"a":0,"e":"The lowest (atomic) level — any aggregate can be obtained from it, but not the other way round."},
+   {"q":"What kind of measure is “stock level”?","o":["Semi-additive (not summed over time)","Fully additive","Non-additive","A dimension attribute"],"a":0,"e":"It can be summed across stores, but adding Monday’s and Tuesday’s stock levels is meaningless."},
+   {"q":"What role does chek_id play in the fact table?","o":["A degenerate dimension","Additive fact","Surrogate key","An SCD attribute"],"a":0,"e":"An identifier with no dimension table of its own; it stays in the fact for grouping by receipt."},
+   {"q":"When a customer’s city changes, old purchases must stay in the old city. Which SCD type?","o":["Type 2","Type 1","Type 0","None of them"],"a":0,"e":"Type 2: a new version row, old facts stay linked to the old version."},
    {"q":"What is the main difference between a snowflake schema and a star?","o":["Dimensions are normalized (split into additional tables)","There is no fact table","There are several fact tables","Surrogate keys are not used"],"a":0,"e":"Product → category → department in separate tables: less repetition, but more JOINs. Several facts with shared dimensions — a galaxy."}]
   </script></div>
 </section>
@@ -1450,7 +1450,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

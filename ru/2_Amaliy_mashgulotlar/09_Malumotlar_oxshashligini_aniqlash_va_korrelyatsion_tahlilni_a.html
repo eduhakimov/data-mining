@@ -652,11 +652,11 @@ code{color:var(--accent)}
    {"t":"Расстояние (distance)","d":"Число, показывающее, насколько различаются два объекта: d(x,x)=0, d(x,y)=d(y,x), выполняется неравенство треугольника. Малое расстояние — большое сходство."},
    {"t":"Расстояние Минковского","d":"d = (Σ|xᵢ−yᵢ|ᵖ)^(1/p). p=1 — манхэттенское, p=2 — евклидово, p→∞ — Чебышёва (наибольшая разность)."},
    {"t":"Косинусное сходство","d":"cos θ = (x·y)/(|x|·|y|). Учитывает направление векторов, а не их длину — удобно для текстов и рейтингов."},
-   {"t":"Jaccard koeffitsienti","d":"J(A,B) = |A∩B| / |A∪B|. Сходство множеств (корзин, тегов); элементы, отсутствующие в обоих, не учитываются."},
-   {"t":"Pirson korrelyatsiyasi (r)","d":"Сила линейной связи между двумя числовыми переменными: −1 ≤ r ≤ 1. r = cov(X,Y)/(σₓσᵧ)."},
-   {"t":"Spirmen korrelyatsiyasi (ρ)","d":"Пирсон по рангам (порядковым номерам) значений вместо самих значений. Устойчив к выбросам и улавливает монотонную (в том числе нелинейную) связь."},
+   {"t":"Коэффициент Жаккара","d":"J(A,B) = |A∩B| / |A∪B|. Сходство множеств (корзин, тегов); элементы, отсутствующие в обоих, не учитываются."},
+   {"t":"Корреляция Пирсона (r)","d":"Сила линейной связи между двумя числовыми переменными: −1 ≤ r ≤ 1. r = cov(X,Y)/(σₓσᵧ)."},
+   {"t":"Корреляция Спирмена (ρ)","d":"Пирсон по рангам (порядковым номерам) значений вместо самих значений. Устойчив к выбросам и улавливает монотонную (в том числе нелинейную) связь."},
    {"t":"Критерий χ² (хи-квадрат)","d":"Проверяет зависимость номинальных атрибутов: χ² = Σ(O−E)²/E. В таблице 2×2 значение больше 3.841 — зависимость на уровне 0.05."},
-   {"t":"Korrelyatsiya matritsasi","d":"Таблица значений r для всех пар столбцов; часто показывается цветной тепловой картой (heatmap)."}
+   {"t":"Корреляционная матрица","d":"Таблица значений r для всех пар столбцов; часто показывается цветной тепловой картой (heatmap)."}
   ]
   </script></div>
 </section>
@@ -896,7 +896,7 @@ print(juft.abs().sort_values(ascending=False).head(3))
     <tr><td><b>Итого</b></td><td>300</td><td>1200</td><td>1500</td></tr>
   </tbody></table></div>
   <ol class="steps">
-    <li><div class="st-title">Ожидаемая частота</div><p><code>E = (qator jami × ustun jami) / umumiy jami</code>: например, 450 · 300 / 1500 = 90. Это число, ожидаемое, когда признаки <b>не</b> связаны.</p></li>
+    <li><div class="st-title">Ожидаемая частота</div><p><code>E = (сумма по строке × сумма по столбцу) / общая сумма</code>: например, 450 · 300 / 1500 = 90. Это число, ожидаемое, когда признаки <b>не</b> связаны.</p></li>
     <li><div class="st-title">Статистика</div><p><code>χ² = Σ (O − E)² / E</code> = 284.44 + 71.11 + 121.90 + 30.48 ≈ <b>507.94</b>.</p></li>
     <li><div class="st-title">Решение</div><p>Число степеней свободы (2−1)(2−1) = 1; критическое значение на уровне 0.05 равно 3.841. 507.94 ≫ 3.841 → признаки <b>связаны</b>: подписчики Premium чаще выбирают быструю доставку.</p></li>
   </ol>
@@ -914,8 +914,8 @@ print("chi2 =", round(chi2, 2), "| bog‘liq" if chi2 > 3.841 else "| bog‘liq 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
   [{"t":"Косинус и масштаб","task":"<p>a = (1, 2, 3), b = (10, 20, 30). Косинусное сходство и евклидово расстояние?</p>","predict":{"q":"Какая пара верна?","o":["cos = 1, евклидово большое (≈33.7)","cos = 0.1, Evklid = 0","cos = 1, Evklid = 0","cos = 0, Evklid = 1"],"a":0},"result":"cos = 1, d ≈ 33.67","why":"Направление одно (b = 10a), но концы далеко.","more":"Для текстов предпочтителен косинус: если длинный и короткий документ на одну тему, cos получается высоким."},
-   {"t":"Parabola","task":"<p>x = −2, −1, 0, 1, 2; y = x². Pirson r = ?</p>","predict":{"q":"Значение r?","o":["0","1","−1","0.5"],"a":0},"result":"<b>r = 0</b>","why":"Связь полная (y точно зависит от x), но не линейная и симметричная: положительные и отрицательные вклады взаимно уничтожаются.","more":"Всегда смотрите на диаграмму рассеяния (квартет Энскомба)."},
-   {"t":"Jaccard","task":"<p>Savat A = {non, sut, tuxum}, B = {sut, tuxum, choy, shakar}.</p>","predict":{"q":"J(A, B) = ?","o":["2/5 = 0.4","2/3","2/4 = 0.5","2/7"],"a":0},"result":"<b>0.4</b>","why":"Пересечение {молоко, яйца} — 2; объединение {хлеб, молоко, яйца, чай, сахар} — 5.","more":"Это число напрямую связано с ассоциативными правилами следующего занятия."},
+   {"t":"Парабола","task":"<p>x = −2, −1, 0, 1, 2; y = x². r Пирсона = ?</p>","predict":{"q":"Значение r?","o":["0","1","−1","0.5"],"a":0},"result":"<b>r = 0</b>","why":"Связь полная (y точно зависит от x), но не линейная и симметричная: положительные и отрицательные вклады взаимно уничтожаются.","more":"Всегда смотрите на диаграмму рассеяния (квартет Энскомба)."},
+   {"t":"Jaccard","task":"<p>Корзина A = {non, sut, tuxum}, B = {sut, tuxum, choy, shakar}.</p>","predict":{"q":"J(A, B) = ?","o":["2/5 = 0.4","2/3","2/4 = 0.5","2/7"],"a":0},"result":"<b>0.4</b>","why":"Пересечение {молоко, яйца} — 2; объединение {хлеб, молоко, яйца, чай, сахар} — 5.","more":"Это число напрямую связано с ассоциативными правилами следующего занятия."},
    {"t":"Влияние выброса","task":"<p>В данных «температура ↔ мороженое» (r ≈ 0.98) продажи в самый жаркий день по ошибке ввели как <b>98</b> вместо 9.8. Порядок (ранги) не изменился — это всё равно самое большое значение.</p>","predict":{"q":"Что произойдёт?","o":["r заметно падает, ρ совсем не меняется","r и ρ не меняются","ρ резко падает, r не меняется","Оба станут равны 1"],"a":0},"result":"r падает с ≈ 0.98 до ≈ 0.53, а ρ не меняется (1.0)","why":"Пирсон опирается на квадраты — одно огромное отклонение «перетягивает» сумму. Для Спирмена и 98, и 9.8 — просто «самое большое значение» (10-й ранг).","more":"Но если выброс нарушает и порядок («Дальняя точка» в симуляторе — наибольшая по x, наименьшая по y), ρ тоже заметно падает. Проверьте!"}]
   </script></div>
 </section>
@@ -929,7 +929,7 @@ print("chi2 =", round(chi2, 2), "| bog‘liq" if chi2 > 3.841 else "| bog‘liq 
 a = list(map(float, input().split()))
 b = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in": "1 2 3\n4 6 3", "out": "Evklid: 5.0\nManxetten: 7.0\nChebishev: 4.0"}, {"in": "86 72 90 65 78\n84 70 88 70 80", "out": "Evklid: 6.403\nManxetten: 13.0\nChebishev: 5.0"}, {"in": "0 0\n0 0", "out": "Evklid: 0.0\nManxetten: 0.0\nChebishev: 0.0", "nom": "bir xil nuqta"}, {"in": "1.5 -2\n-1 2", "out": "Evklid: 4.717\nManxetten: 6.5\nChebishev: 4.0"}]</script>
+  <script type="application/json" class="testlar">[{"in": "1 2 3\n4 6 3", "out": "Evklid: 5.0\nManxetten: 7.0\nChebishev: 4.0"}, {"in": "86 72 90 65 78\n84 70 88 70 80", "out": "Evklid: 6.403\nManxetten: 13.0\nChebishev: 5.0"}, {"in": "0 0\n0 0", "out": "Evklid: 0.0\nManxetten: 0.0\nChebishev: 0.0", "nom": "одна и та же точка"}, {"in": "1.5 -2\n-1 2", "out": "Evklid: 4.717\nManxetten: 6.5\nChebishev: 4.0"}]</script>
   <script type="text/plain" class="yechim">
 a = list(map(float, input().split()))
 b = list(map(float, input().split()))
@@ -944,7 +944,7 @@ print("Chebishev:", round(max(f), 3))
 A = input().split()
 B = input().split()
   </script>
-  <script type="application/json" class="testlar">[{"in": "non sut tuxum\nsut tuxum choy shakar", "out": "Umumiy: 2\nJaccard: 0.4"}, {"in": "olma olma nok\nnok olma", "out": "Umumiy: 2\nJaccard: 1.0", "nom": "takrorlar"}, {"in": "kitob\nqalam", "out": "Umumiy: 0\nJaccard: 0.0", "nom": "umumiy yo‘q"}, {"in": "a b c d e f\nf g h", "out": "Umumiy: 1\nJaccard: 0.125"}]</script>
+  <script type="application/json" class="testlar">[{"in": "non sut tuxum\nsut tuxum choy shakar", "out": "Umumiy: 2\nJaccard: 0.4"}, {"in": "olma olma nok\nnok olma", "out": "Umumiy: 2\nJaccard: 1.0", "nom": "повторы"}, {"in": "kitob\nqalam", "out": "Umumiy: 0\nJaccard: 0.0", "nom": "общих нет"}, {"in": "a b c d e f\nf g h", "out": "Umumiy: 1\nJaccard: 0.125"}]</script>
   <script type="text/plain" class="yechim">
 A = set(input().split())
 B = set(input().split())
@@ -957,7 +957,7 @@ print("Jaccard:", round(len(A & B) / len(A | B), 3))
 t1 = input().split()
 t2 = input().split()
   </script>
-  <script type="application/json" class="testlar">[{"in": "olma nok olma\nolma uzum", "out": "0.632"}, {"in": "python sql pandas tahlil\npython pandas sklearn tahlil sql", "out": "0.894"}, {"in": "java spring\npython pandas", "out": "0.0", "nom": "umumiy so‘z yo‘q"}, {"in": "sql sql\nsql", "out": "1.0", "nom": "bir xil yo‘nalish"}]</script>
+  <script type="application/json" class="testlar">[{"in": "olma nok olma\nolma uzum", "out": "0.632"}, {"in": "python sql pandas tahlil\npython pandas sklearn tahlil sql", "out": "0.894"}, {"in": "java spring\npython pandas", "out": "0.0", "nom": "общих слов нет"}, {"in": "sql sql\nsql", "out": "1.0", "nom": "одно направление"}]</script>
   <script type="text/plain" class="yechim">
 t1 = input().split()
 t2 = input().split()
@@ -975,7 +975,7 @@ print(round(dot / (na * nb), 3))
 X = list(map(float, input().split()))
 Y = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in": "-2 3 8 14 19 24 29 34 37 31\n1.2 1.5 2.1 3.0 4.2 5.9 7.4 9.1 9.8 8.0", "out": "0.9813", "nom": "harorat ~ muzqaymoq"}, {"in": "1 2 3 4 5\n2 4 6 8 10", "out": "1.0"}, {"in": "1 2 3 4 5\n10 8 6 4 2", "out": "-1.0"}, {"in": "-2 -1 0 1 2\n4 1 0 1 4", "out": "0.0", "nom": "parabola"}]</script>
+  <script type="application/json" class="testlar">[{"in": "-2 3 8 14 19 24 29 34 37 31\n1.2 1.5 2.1 3.0 4.2 5.9 7.4 9.1 9.8 8.0", "out": "0.9813", "nom": "температура ~ мороженое"}, {"in": "1 2 3 4 5\n2 4 6 8 10", "out": "1.0"}, {"in": "1 2 3 4 5\n10 8 6 4 2", "out": "-1.0"}, {"in": "-2 -1 0 1 2\n4 1 0 1 4", "out": "0.0", "nom": "parabola"}]</script>
   <script type="text/plain" class="yechim">
 X = list(map(float, input().split()))
 Y = list(map(float, input().split()))
@@ -992,7 +992,7 @@ print(round(s / (sx * sy), 4))
 X = list(map(float, input().split()))
 Y = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in": "85 60 72 90 55\n40 25 30 45 35", "out": "0.7"}, {"in": "1 2 3 4 5 6\n1 4 9 16 25 36", "out": "1.0", "nom": "monoton (kvadrat)"}, {"in": "1 2 3 4\n40 30 20 10", "out": "-1.0"}, {"in": "10 20 30 40 50\n3 1 4 5 2", "out": "0.2"}]</script>
+  <script type="application/json" class="testlar">[{"in": "85 60 72 90 55\n40 25 30 45 35", "out": "0.7"}, {"in": "1 2 3 4 5 6\n1 4 9 16 25 36", "out": "1.0", "nom": "монотонная (квадрат)"}, {"in": "1 2 3 4\n40 30 20 10", "out": "-1.0"}, {"in": "10 20 30 40 50\n3 1 4 5 2", "out": "0.2"}]</script>
   <script type="text/plain" class="yechim">
 X = list(map(float, input().split()))
 Y = list(map(float, input().split()))
@@ -1033,7 +1033,7 @@ print("Normallangan:", min(nomzod, key=lambda n: d(nr(nomzod[n]), nr(q))))
   <script type="text/plain" class="kod">
 a, b, c, d = map(int, input().split())
   </script>
-  <script type="application/json" class="testlar">[{"in": "250 200 50 1000", "out": "507.94\nBog‘liq", "nom": "Premium ~ tez yetkazish"}, {"in": "30 70 60 140", "out": "0.0\nBog‘liq emas", "nom": "mustaqil"}, {"in": "40 60 55 45", "out": "4.51\nBog‘liq"}, {"in": "12 8 5 15", "out": "5.01\nBog‘liq"}]</script>
+  <script type="application/json" class="testlar">[{"in": "250 200 50 1000", "out": "507.94\nBog‘liq", "nom": "Premium ~ быстрая доставка"}, {"in": "30 70 60 140", "out": "0.0\nBog‘liq emas", "nom": "независимые"}, {"in": "40 60 55 45", "out": "4.51\nBog‘liq"}, {"in": "12 8 5 15", "out": "5.01\nBog‘liq"}]</script>
   <script type="text/plain" class="yechim">
 a, b, c, d = map(int, input().split())
 O = [[a, b], [c, d]]
@@ -1147,9 +1147,9 @@ print("Tavsiya:", ", ".join(M[i] for i in t) if t else "yo‘q")
   <h2>Закрепление</h2>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
   [{"q":"Два документа на одну тему, но один в 10 раз длиннее. Какая мера признает их похожими?","o":["Косинусное сходство","Евклидово расстояние","Манхэттенское расстояние","Расстояние Чебышёва"],"a":0,"e":"Косинус учитывает направление вектора, а не его длину."},
-   {"q":"Какое расстояние даёт p = 1 в расстоянии Минковского?","o":["Manxetten","Evklid","Chebishev","Kosinus"],"a":0,"e":"p=1 — сумма модулей, p=2 — евклидово, p→∞ — Чебышёва."},
+   {"q":"Какое расстояние даёт p = 1 в расстоянии Минковского?","o":["Манхэттенское","Евклидово","Чебышёва","Косинус"],"a":0,"e":"p=1 — сумма модулей, p=2 — евклидово, p→∞ — Чебышёва."},
    {"q":"Какое утверждение верно для зависимости y = eˣ?","o":["ρ = 1, r &lt; 1","r = 1, ρ &lt; 1","r = ρ = 0","r = −1"],"a":0,"e":"Связь строго монотонная (ранги полностью совпадают), но нелинейная."},
-   {"q":"Как проверяют связь двух номинальных признаков (например, область и способ оплаты)?","o":["Критерий χ²","Pirson r","Евклидово расстояние","Kosinus"],"a":0,"e":"Для категориальных данных применяют таблицу сопряжённости и χ²."},
+   {"q":"Как проверяют связь двух номинальных признаков (например, область и способ оплаты)?","o":["Критерий χ²","r Пирсона","Евклидово расстояние","Косинус"],"a":0,"e":"Для категориальных данных применяют таблицу сопряжённости и χ²."},
    {"q":"Чему всегда равна диагональ корреляционной матрицы?","o":["1","0","−1","n"],"a":0,"e":"Каждая переменная полностью коррелирует сама с собой."}]
   </script></div>
 </section>
@@ -1404,7 +1404,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

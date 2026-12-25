@@ -653,12 +653,12 @@ code{color:var(--accent)}
    {"t":"数据立方体（data cube）","d":"按多个维度查看数据的模型。每个单元格是一组维度取值组合对应的度量（例如 Q2 × Andijon × 电子产品 → 3.4亿苏姆）。"},
    {"t":"维度（dimension）","d":"分析的视角：时间、地区、产品、客户。维度表中保存它的属性。"},
    {"t":"度量（measure，fact）","d":"立方体中的数值：销售额、数量、利润。用聚合函数（SUM、COUNT、AVG）汇总。"},
-   {"t":"Ierarxiya (hierarchy)","d":"维度层级链：日 → 月 → 季度 → 年；区 → 州 → 大区 → 国家。"},
-   {"t":"Roll-up (drill-up)","d":"沿层次结构上升或去掉一个维度，把数据汇总到更粗的层级：从月到季度。"},
-   {"t":"Drill-down","d":"roll-up的反操作：下钻到更详细的层级（从季度到月）或增加新的维度。"},
+   {"t":"层次结构（hierarchy）","d":"维度层级链：日 → 月 → 季度 → 年；区 → 州 → 大区 → 国家。"},
+   {"t":"上卷（Roll-up，drill-up）","d":"沿层次结构上升或去掉一个维度，把数据汇总到更粗的层级：从月到季度。"},
+   {"t":"下钻（Drill-down）","d":"roll-up的反操作：下钻到更详细的层级（从季度到月）或增加新的维度。"},
    {"t":"Slice与dice","d":"Slice——在一个维度上选定一个值，从立方体中切出一个“层”。Dice——在多个维度上选定一组值，得到更小的立方体（subcube）。"},
-   {"t":"Pivot (rotate)","d":"不改变数据，只旋转坐标轴：互换行和列上的维度。"},
-   {"t":"Kuboid (cuboid)","d":"按维度子集分组得到的聚合。n 维立方体（无层级）有 2ⁿ 个方体；最顶层是顶点方体（apex，全部汇总）。"},
+   {"t":"旋转（Pivot，rotate）","d":"不改变数据，只旋转坐标轴：互换行和列上的维度。"},
+   {"t":"立方体子集（cuboid）","d":"按维度子集分组得到的聚合。n 维立方体（无层级）有 2ⁿ 个方体；最顶层是顶点方体（apex，全部汇总）。"},
    {"t":"ROLAP / MOLAP / HOLAP","d":"OLAP服务器的类型：基于关系表（ROLAP）、基于多维数组（MOLAP）或混合式（HOLAP）。"}
   ]
   </script></div>
@@ -727,7 +727,7 @@ code{color:var(--accent)}
     function val(m,c,k){ return Math.round(base[c]*kw[k]*(1+sez[k][m])/3+((m*7+c*3+k*5)%9)); }
     var D={
       t:{nom:'时间',lv:['oy','chorak','yil'],cur:1,base:OY.length,up:[function(i){return OY[i];},function(i){return 'Q'+(Math.floor(i/3)+1);},function(){return '2026';}],col:['oy','chorak','yil']},
-      g:{nom:'Hudud',lv:['viloyat','iqtisodiy hudud'],cur:0,base:4,up:[function(i){return VIL[i];},function(i){return HUD[VIL[i]];}],col:['viloyat','hudud']},
+      g:{nom:'地区',lv:['viloyat','经济区'],cur:0,base:4,up:[function(i){return VIL[i];},function(i){return HUD[VIL[i]];}],col:['viloyat','hudud']},
       k:{nom:'Kategoriya',lv:['kategoriya'],cur:0,base:3,up:[function(i){return KAT[i];}],col:['kategoriya']}
     };
     var sel, rows, cols, log=w.querySelector('.m07-log');
@@ -800,7 +800,7 @@ code{color:var(--accent)}
       members(d).list.forEach(function(x){ setMem(d,x,x===m); });
       log.textContent='Slice: '+D[d].nom+' = «'+m+'”。已从立方体中切出一层——该维度现在被固定为一个值。'; render(); w.querySelector('.m07-sd').value=d; fillSlice(); });
     w.querySelector('.m07-pivot').addEventListener('click',function(){ var r=rows; rows=cols; cols=r;
-      log.textContent='Pivot：现在行是 '+D[rows].nom+', ustunlarda '+D[cols].nom+'。数据没有变化——只是视图旋转了。'; render(); });
+      log.textContent='Pivot：现在行是 '+D[rows].nom+'，列中 '+D[cols].nom+'。数据没有变化——只是视图旋转了。'; render(); });
     w.querySelector('.m07-pivot').addEventListener('dblclick',function(){ var t=third(); cols=t; log.textContent='Pivot（第3个维度到列）：现在列是 '+D[cols].nom+'.'; render(); });
     w.querySelector('.m07-reset').addEventListener('click',function(){ reset(); log.textContent='初始状态已恢复。'; render(); });
     reset(); render();
@@ -909,7 +909,7 @@ GROUP BY h.viloyat, k.kategoriya;
   </script></div>
 
   <div class="w-match" data-title="请求与OLAP操作"><script type="application/json">
-  [["“从按月视图切换到按季度视图”","Roll-up (drill-up)"],["“把第2季度展开为各月”","Drill-down"],["“只显示2026年”","Slice"],["“Q1–Q2，Toshkent和Andijon，电子产品和服装”","Dice"],["“把州放到列上，把月放到行上”","Pivot"]]
+  [["“从按月视图切换到按季度视图”","上卷（Roll-up，drill-up）"],["“把第2季度展开为各月”","下钻（Drill-down）"],["“只显示2026年”","Slice"],["“Q1–Q2，Toshkent和Andijon，电子产品和服装”","Dice"],["“把州放到列上，把月放到行上”","Pivot"]]
   </script></div>
 </section>
 
@@ -970,14 +970,14 @@ GROUP BY h.viloyat, k.kategoriya;
       <g font-family="JetBrains Mono, monospace" font-size="11" fill="#F4EEE2" text-anchor="middle">
         <text x="180" y="18" fill="#F5B83D" font-family="Work Sans" font-size="13" font-weight="700">星型（star）</text>
         <g stroke="#F5B83D" stroke-width="1.4"><line x1="180" y1="130" x2="70" y2="60"/><line x1="180" y1="130" x2="290" y2="60"/><line x1="180" y1="130" x2="70" y2="205"/><line x1="180" y1="130" x2="290" y2="205"/></g>
-        <rect x="120" y="105" width="120" height="50" rx="8" fill="#F5B83D" fill-opacity=".3" stroke="#F5B83D" stroke-width="2"/><text x="180" y="126">fact_savdo</text><text x="180" y="143" font-size="10" fill="#C8BEA8">soni, summa</text>
+        <rect x="120" y="105" width="120" height="50" rx="8" fill="#F5B83D" fill-opacity=".3" stroke="#F5B83D" stroke-width="2"/><text x="180" y="126">fact_savdo</text><text x="180" y="143" font-size="10" fill="#C8BEA8">数量、总额</text>
         <rect x="20" y="40" width="100" height="36" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="70" y="62">dim_sana</text>
         <rect x="240" y="40" width="100" height="36" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="290" y="62">dim_dokon</text>
         <rect x="20" y="188" width="100" height="36" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="70" y="210">dim_mahsulot</text>
         <rect x="240" y="188" width="100" height="36" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="290" y="210">dim_mijoz</text>
         <text x="540" y="18" fill="#4FD1C5" font-family="Work Sans" font-size="13" font-weight="700">雪花（snowflake）</text>
         <g stroke="#4FD1C5" stroke-width="1.4"><line x1="540" y1="130" x2="440" y2="60"/><line x1="540" y1="130" x2="640" y2="60"/><line x1="540" y1="130" x2="460" y2="205"/><line x1="640" y1="60" x2="660" y2="120"/><line x1="460" y1="205" x2="590" y2="235"/><line x1="660" y1="120" x2="690" y2="185"/></g>
-        <rect x="480" y="105" width="120" height="50" rx="8" fill="#F5B83D" fill-opacity=".3" stroke="#F5B83D" stroke-width="2"/><text x="540" y="126">fact_savdo</text><text x="540" y="143" font-size="10" fill="#C8BEA8">soni, summa</text>
+        <rect x="480" y="105" width="120" height="50" rx="8" fill="#F5B83D" fill-opacity=".3" stroke="#F5B83D" stroke-width="2"/><text x="540" y="126">fact_savdo</text><text x="540" y="143" font-size="10" fill="#C8BEA8">数量、总额</text>
         <rect x="390" y="40" width="100" height="36" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="440" y="62">dim_sana</text>
         <rect x="590" y="40" width="100" height="36" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="640" y="62">dim_dokon</text>
         <rect x="620" y="110" width="90" height="30" rx="8" fill="#1D1912" stroke="#8C836F"/><text x="665" y="129">dim_shahar</text>
@@ -1172,16 +1172,16 @@ print(df.groupby("chorak")["summa"].agg(["sum", "mean", "count"]))
 <section class="sec" data-toc="总测验" data-sub="考核">
   <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 7 结业测试"><script type="application/json">
-  [{"q":"“把时间维度从月变为季度”是哪种操作？","o":["Roll-up (drill-up)","Drill-down","Slice","Pivot"],"a":0,"e":"沿层次结构上升。"},
+  [{"q":"“把时间维度从月变为季度”是哪种操作？","o":["上卷（Roll-up，drill-up）","下钻（Drill-down）","Slice","Pivot"],"a":0,"e":"沿层次结构上升。"},
    {"q":"Slice操作对应的SQL是哪一个？","o":["在单个维度上执行 WHERE 列 = 值","向GROUP BY中添加一列","互换行和列","ORDER BY"],"a":0,"e":"一个维度被固定为一个值。"},
    {"q":"Dice与slice有什么区别？","o":["在多个维度上选取一组值","Dice只作用于时间维度","Dice会删除聚合","没有区别"],"a":0,"e":"Dice的结果是子立方体（subcube）。"},
    {"q":"如果时间有4个层级、地区有3个层级、产品有2个层级，cuboid有多少个？","o":["5 × 4 × 3 = 60","2³ = 8","4 × 3 × 2 = 24","4 + 3 + 2 = 9"],"a":0,"e":"T = ∏(L_i + 1)."},
    {"q":"哪个聚合函数是整体式的？","o":["MEDIAN","SUM","COUNT","AVG"],"a":0,"e":"中位数无法通过各部分大小有限的中间结果计算出来。"},
-   {"q":"银行卡余额属于哪种度量？","o":["半可加","Additiv","Noadditiv","Golistik"],"a":0,"e":"按账户可以相加，按时间不能相加。"},
+   {"q":"银行卡余额属于哪种度量？","o":["半可加","可加","不可加","整体型"],"a":0,"e":"按账户可以相加，按时间不能相加。"},
    {"q":"Kimball设计的第二步是什么？","o":["声明事实表的粒度","选取事实","安装OLAP服务器","绘制仪表板"],"a":0,"e":"过程 → 粒度 → 维度 → 事实。"},
    {"q":"雪花模式与星型模式的主要区别是什么？","o":["维度表按层次结构规范化","有多张事实表","没有维度表","事实以文本形式存在"],"a":0,"e":"例如 dim_mahsulot → dim_kategoriya。"},
    {"q":"SCD 2型是如何工作的？","o":["新增一行，带有新的代理键和有效期","覆盖旧值","为前一个值增加一列","删除一个维度"],"a":0,"e":"因此完整的历史得以保留。"},
-   {"q":"哪种模型把聚合存放在多维数组中，把明细数据存放在关系型仓库中？","o":["HOLAP","ROLAP","MOLAP","OLTP"],"a":0,"e":"Gibrid OLAP."}]
+   {"q":"哪种模型把聚合存放在多维数组中，把明细数据存放在关系型仓库中？","o":["HOLAP","ROLAP","MOLAP","OLTP"],"a":0,"e":"混合型 OLAP。"}]
   </script></div>
 </section>
 
@@ -1433,7 +1433,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

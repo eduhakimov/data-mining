@@ -650,13 +650,13 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
    {"t":"MAE / RMSE","d":"回归误差：MAE = Σ|y − ŷ|/n（平均绝对误差），RMSE = √(Σ(y − ŷ)²/n)——对大误差惩罚更重。"},
-   {"t":"R² (determinatsiya koeffitsienti)","d":"R² = 1 − Σ(y − ŷ)² / Σ(y − ȳ)²。模型解释了多少方差。1 为理想，0 相当于直接用均值，负值则更差。"},
+   {"t":"R²（决定系数）","d":"R² = 1 − Σ(y − ŷ)² / Σ(y − ȳ)²。模型解释了多少方差。1 为理想，0 相当于直接用均值，负值则更差。"},
    {"t":"混淆矩阵","d":"TP、FP、FN、TN——正确/错误的正、负预测结果表。所有分类指标都由它得出。"},
-   {"t":"Precision / Recall","d":"Precision = TP/(TP+FP)：被判为“欺诈者”的有多少是真的。Recall = TP/(TP+FN)：真正的欺诈者中找出了多少。"},
+   {"t":"精确率 / 召回率（Precision / Recall）","d":"Precision = TP/(TP+FP)：被判为“欺诈者”的有多少是真的。Recall = TP/(TP+FN)：真正的欺诈者中找出了多少。"},
    {"t":"F1","d":"precision 与 recall 的调和平均数：2PR/(P+R)。只要其中一个低，F1 也低。"},
    {"t":"ROC-AUC","d":"ROC 是所有阈值下 (FPR, TPR) 构成的曲线。AUC 是曲线下面积：随机一个正样本的得分高于随机一个负样本的概率。"},
    {"t":"交叉验证（k-fold）","d":"把数据分成 k 份；每份轮流作测试集，其余作训练集。k 个结果的平均值是更稳定的估计。"},
-   {"t":"Overfitting / underfitting","d":"过拟合——训练误差小、测试误差大（模型死记硬背）。欠拟合——两者都大（模型过于简单）。"}
+   {"t":"过拟合 / 欠拟合（Overfitting / underfitting）","d":"过拟合——训练误差小、测试误差大（模型死记硬背）。欠拟合——两者都大（模型过于简单）。"}
   ]
   </script></div>
 </section>
@@ -685,7 +685,7 @@ code{color:var(--accent)}
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
   [{"s":"R² 可以为负。","a":true,"e":"当模型比直接预测均值还差时（通常出现在测试集上）。"},
    {"s":"把阈值从 0.5 降到 0.3，recall 通常会上升。","a":true,"e":"更多对象被标为“正例”：FN 减少，FP 增加（precision 可能下降）。"},
-   {"s":"AUC = 0.5 — ideal tasniflagich.","a":false,"e":"0.5 相当于抛硬币的水平，1.0 为理想值。"},
+   {"s":"AUC = 0.5 是理想的分类器。","a":false,"e":"0.5 相当于抛硬币的水平，1.0 为理想值。"},
    {"s":"提高多项式次数通常会降低训练误差。","a":true,"e":"参数越多，曲线越贴近训练点。但超过一定次数后测试误差会上升。"}]
   </script></div>
 </section>
@@ -892,7 +892,7 @@ print("Tanlangan daraja:", best, "| test RMSE:", round(mean_squared_error(yte, m
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
   [{"t":"类别不平衡","task":"<p>1000 笔交易中有 10 笔欺诈。模型把全部都判为“0”。</p>","predict":{"q":"accuracy 和 recall 分别是多少？","o":["0.99 和 0","0.01 和 1","0.99 和 0.99","0.5 和 0.5"],"a":0},"result":"accuracy = <b>0.99</b>, recall = <b>0</b>","why":"990 个 TN 正确，但 10 个欺诈者一个都没找到。","more":"这类问题应查看 precision/recall、F1、PR-AUC 或 ROC-AUC，并与基线比较。"},
    {"t":"RMSE 与 MAE","task":"<p>误差：1, 1, 1, 1, 6。</p>","predict":{"q":"MAE 和 RMSE 分别是多少？","o":["MAE = 2, RMSE ≈ 2.83","MAE = 2, RMSE = 2","MAE ≈ 2.83, RMSE = 2","两个都是 10"],"a":0},"result":"MAE = 10/5 = <b>2</b>; RMSE = √(40/5) ≈ <b>2.83</b>","why":"由于取平方，RMSE 对单个大误差更“敏感”。","more":"始终有 RMSE ≥ MAE。两者相差很大说明存在少量但很大的误差。"},
-   {"t":"用测试集做选择","task":"<p>一名学生在测试集上试了 20 个模型，把最好的那个以“测试准确率 0.93”写进报告。</p>","predict":{"q":"这个评估结果如何？","o":["过于乐观","准确而诚实","Pessimistik","没有区别"],"a":0},"result":"<b>偏乐观</b>（向上偏）","why":"测试集被用来挑选模型——它已经变成“验证集”了。选中的是碰巧结果好的模型。","more":"用 CV/验证集做选择，测试集只在最后用一次。"},
+   {"t":"用测试集做选择","task":"<p>一名学生在测试集上试了 20 个模型，把最好的那个以“测试准确率 0.93”写进报告。</p>","predict":{"q":"这个评估结果如何？","o":["过于乐观","准确而诚实","悲观","没有区别"],"a":0},"result":"<b>偏乐观</b>（向上偏）","why":"测试集被用来挑选模型——它已经变成“验证集”了。选中的是碰巧结果好的模型。","more":"用 CV/验证集做选择，测试集只在最后用一次。"},
    {"t":"F1","task":"<p>precision = 1.0, recall = 0.1.</p>","predict":{"q":"F1 = ?","o":["≈ 0.18","0.55","1.0","0.1"],"a":0},"result":"F1 = 2·1·0.1/1.1 ≈ <b>0.18</b>","why":"调和平均数靠近较小值——一个好指标无法“掩盖”另一个。","more":"简单平均会是 0.55——具有误导性。"}]
   </script></div>
 </section>
@@ -906,7 +906,7 @@ print("Tanlangan daraja:", best, "| test RMSE:", round(mean_squared_error(yte, m
 y = list(map(float, input().split()))
 p = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in": "3 5 7 9\n2.5 5 8 8", "out": "MAE: 0.625\nRMSE: 0.75\nR2: 0.887"}, {"in": "10 20 30\n10 20 30", "out": "MAE: 0.0\nRMSE: 0.0\nR2: 1.0", "nom": "ideal"}, {"in": "1 2 3 4\n2.5 2.5 2.5 2.5", "out": "MAE: 1.0\nRMSE: 1.118\nR2: 0.0", "nom": "o‘rtacha bashorat: R2 = 0"}, {"in": "1 2 3\n3 2 1", "out": "MAE: 1.333\nRMSE: 1.633\nR2: -3.0", "nom": "manfiy R2"}]</script>
+  <script type="application/json" class="testlar">[{"in": "3 5 7 9\n2.5 5 8 8", "out": "MAE: 0.625\nRMSE: 0.75\nR2: 0.887"}, {"in": "10 20 30\n10 20 30", "out": "MAE: 0.0\nRMSE: 0.0\nR2: 1.0", "nom": "ideal"}, {"in": "1 2 3 4\n2.5 2.5 2.5 2.5", "out": "MAE: 1.0\nRMSE: 1.118\nR2: 0.0", "nom": "用均值预测：R2 = 0"}, {"in": "1 2 3\n3 2 1", "out": "MAE: 1.333\nRMSE: 1.633\nR2: -3.0", "nom": "R2 为负"}]</script>
   <script type="text/plain" class="yechim">
 y = list(map(float, input().split()))
 p = list(map(float, input().split()))
@@ -927,7 +927,7 @@ x = list(map(float, input().split()))
 y = list(map(float, input().split()))
 x0 = float(input())
   </script>
-  <script type="application/json" class="testlar">[{"in": "42 55 60 68 75\n48 60 63 75 79\n70", "out": "a = 6.599\nb = 0.973\ny(x0) = 74.734"}, {"in": "1 2 3 4\n3 5 7 9\n10", "out": "a = 1.0\nb = 2.0\ny(x0) = 21.0", "nom": "aniq chiziq"}, {"in": "0 1 2 3 4\n1 1 2 2 4\n5", "out": "a = 0.6\nb = 0.7\ny(x0) = 4.1"}, {"in": "5 7 9\n10 10 10\n100", "out": "a = 10.0\nb = 0.0\ny(x0) = 10.0", "nom": "gorizontal"}]</script>
+  <script type="application/json" class="testlar">[{"in": "42 55 60 68 75\n48 60 63 75 79\n70", "out": "a = 6.599\nb = 0.973\ny(x0) = 74.734"}, {"in": "1 2 3 4\n3 5 7 9\n10", "out": "a = 1.0\nb = 2.0\ny(x0) = 21.0", "nom": "精确直线"}, {"in": "0 1 2 3 4\n1 1 2 2 4\n5", "out": "a = 0.6\nb = 0.7\ny(x0) = 4.1"}, {"in": "5 7 9\n10 10 10\n100", "out": "a = 10.0\nb = 0.0\ny(x0) = 10.0", "nom": "水平线"}]</script>
   <script type="text/plain" class="yechim">
 x = list(map(float, input().split()))
 y = list(map(float, input().split()))
@@ -946,7 +946,7 @@ print("y(x0) =", round(a + b * x0, 3))
 y = list(map(int, input().split()))
 p = list(map(int, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in": "1 0 1 1 0 0 1 0\n1 0 0 1 1 0 1 0", "out": "TP=3 FP=1 FN=1 TN=3\nAccuracy: 0.75\nPrecision: 0.75\nRecall: 0.75\nF1: 0.75"}, {"in": "0 0 0 0 1\n0 0 0 0 0", "out": "TP=0 FP=0 FN=1 TN=4\nAccuracy: 0.8\nPrecision: 0.0\nRecall: 0.0\nF1: 0.0", "nom": "hammasi 0 bashorat"}, {"in": "1 1 0 0\n1 1 0 0", "out": "TP=2 FP=0 FN=0 TN=2\nAccuracy: 1.0\nPrecision: 1.0\nRecall: 1.0\nF1: 1.0", "nom": "ideal"}, {"in": "1 0 0 1 0 1 0 0 0 1\n1 1 0 0 0 1 1 0 0 1", "out": "TP=3 FP=2 FN=1 TN=4\nAccuracy: 0.7\nPrecision: 0.6\nRecall: 0.75\nF1: 0.667"}]</script>
+  <script type="application/json" class="testlar">[{"in": "1 0 1 1 0 0 1 0\n1 0 0 1 1 0 1 0", "out": "TP=3 FP=1 FN=1 TN=3\nAccuracy: 0.75\nPrecision: 0.75\nRecall: 0.75\nF1: 0.75"}, {"in": "0 0 0 0 1\n0 0 0 0 0", "out": "TP=0 FP=0 FN=1 TN=4\nAccuracy: 0.8\nPrecision: 0.0\nRecall: 0.0\nF1: 0.0", "nom": "全部预测为 0"}, {"in": "1 1 0 0\n1 1 0 0", "out": "TP=2 FP=0 FN=0 TN=2\nAccuracy: 1.0\nPrecision: 1.0\nRecall: 1.0\nF1: 1.0", "nom": "ideal"}, {"in": "1 0 0 1 0 1 0 0 0 1\n1 1 0 0 0 1 1 0 0 1", "out": "TP=3 FP=2 FN=1 TN=4\nAccuracy: 0.7\nPrecision: 0.6\nRecall: 0.75\nF1: 0.667"}]</script>
   <script type="text/plain" class="yechim">
 y = list(map(int, input().split()))
 p = list(map(int, input().split()))
@@ -970,7 +970,7 @@ s = list(map(float, input().split()))
 y = list(map(int, input().split()))
 t = float(input())
   </script>
-  <script type="application/json" class="testlar">[{"in": "0.95 0.91 0.88 0.84 0.80 0.76 0.71 0.66 0.62 0.58\n1 1 0 1 1 0 1 0 0 1\n0.7", "out": "Precision: 0.714\nRecall: 0.833"}, {"in": "0.95 0.91 0.88 0.84 0.80 0.76 0.71 0.66 0.62 0.58\n1 1 0 1 1 0 1 0 0 1\n0.5", "out": "Precision: 0.6\nRecall: 1.0", "nom": "past chegara"}, {"in": "0.95 0.91 0.88 0.84 0.80 0.76 0.71 0.66 0.62 0.58\n1 1 0 1 1 0 1 0 0 1\n0.9", "out": "Precision: 1.0\nRecall: 0.333", "nom": "yuqori chegara"}, {"in": "0.2 0.3\n1 0\n0.99", "out": "Precision: 0.0\nRecall: 0.0", "nom": "hech kim musbat emas"}]</script>
+  <script type="application/json" class="testlar">[{"in": "0.95 0.91 0.88 0.84 0.80 0.76 0.71 0.66 0.62 0.58\n1 1 0 1 1 0 1 0 0 1\n0.7", "out": "Precision: 0.714\nRecall: 0.833"}, {"in": "0.95 0.91 0.88 0.84 0.80 0.76 0.71 0.66 0.62 0.58\n1 1 0 1 1 0 1 0 0 1\n0.5", "out": "Precision: 0.6\nRecall: 1.0", "nom": "低阈值"}, {"in": "0.95 0.91 0.88 0.84 0.80 0.76 0.71 0.66 0.62 0.58\n1 1 0 1 1 0 1 0 0 1\n0.9", "out": "Precision: 1.0\nRecall: 0.333", "nom": "高阈值"}, {"in": "0.2 0.3\n1 0\n0.99", "out": "Precision: 0.0\nRecall: 0.0", "nom": "没有正例预测"}]</script>
   <script type="text/plain" class="yechim">
 s = list(map(float, input().split()))
 y = list(map(int, input().split()))
@@ -988,7 +988,7 @@ print("Recall:", round(TP / (TP + FN), 3) if TP + FN else 0.0)
 s = list(map(float, input().split()))
 y = list(map(int, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in": "0.9 0.8 0.7 0.6 0.55 0.4\n1 1 0 1 0 0", "out": "0.889"}, {"in": "0.9 0.8 0.3 0.1\n1 1 0 0", "out": "1.0", "nom": "ideal"}, {"in": "0.1 0.2 0.8 0.9\n1 1 0 0", "out": "0.0", "nom": "teskari"}, {"in": "0.5 0.5 0.5 0.5\n1 0 1 0", "out": "0.5", "nom": "hammasi teng"}, {"in": "0.95 0.91 0.88 0.84 0.80 0.76 0.71 0.66 0.62 0.58 0.53 0.47 0.42 0.38 0.33 0.27 0.21 0.16 0.12 0.05\n1 1 0 1 1 0 1 0 0 1 0 0 1 0 0 0 0 0 0 0", "out": "0.846", "nom": "simulyator ma’lumotlari"}]</script>
+  <script type="application/json" class="testlar">[{"in": "0.9 0.8 0.7 0.6 0.55 0.4\n1 1 0 1 0 0", "out": "0.889"}, {"in": "0.9 0.8 0.3 0.1\n1 1 0 0", "out": "1.0", "nom": "ideal"}, {"in": "0.1 0.2 0.8 0.9\n1 1 0 0", "out": "0.0", "nom": "逆序"}, {"in": "0.5 0.5 0.5 0.5\n1 0 1 0", "out": "0.5", "nom": "全部相等"}, {"in": "0.95 0.91 0.88 0.84 0.80 0.76 0.71 0.66 0.62 0.58 0.53 0.47 0.42 0.38 0.33 0.27 0.21 0.16 0.12 0.05\n1 1 0 1 1 0 1 0 0 1 0 0 1 0 0 0 0 0 0 0", "out": "0.846", "nom": "模拟器数据"}]</script>
   <script type="text/plain" class="yechim">
 s = list(map(float, input().split()))
 y = list(map(int, input().split()))
@@ -1021,7 +1021,7 @@ from math import log
 y = list(map(int, input().split()))
 p = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in": "1 0 1 0\n0.9 0.1 0.8 0.3", "out": "0.1976"}, {"in": "1 0\n0.5 0.5", "out": "0.6931", "nom": "tanga"}, {"in": "1\n0", "out": "34.5388", "nom": "clip kerak"}, {"in": "0 0 1\n0.2 0.6 0.7", "out": "0.4987"}]</script>
+  <script type="application/json" class="testlar">[{"in": "1 0 1 0\n0.9 0.1 0.8 0.3", "out": "0.1976"}, {"in": "1 0\n0.5 0.5", "out": "0.6931", "nom": "tanga"}, {"in": "1\n0", "out": "34.5388", "nom": "需要 clip"}, {"in": "0 0 1\n0.2 0.6 0.7", "out": "0.4987"}]</script>
   <script type="text/plain" class="yechim">
 from math import log
 y = list(map(int, input().split()))
@@ -1140,7 +1140,7 @@ print("Eng yaxshi k:", min(nat, key=lambda k: (round(nat[k], 12), k)))
   [{"q":"TP = 30，FP = 10，FN = 20。Precision 和 recall 是多少？","o":["0.75 和 0.6","0.6 和 0.75","0.75 和 0.75","0.5 和 0.6"],"a":0,"e":"P = 30/40 = 0.75, R = 30/50 = 0.6."},
    {"q":"在癌症筛查中，哪个指标最重要？","o":["Recall","Precision","Accuracy","R²"],"a":0,"e":"漏诊（FN）是代价最高的错误。"},
    {"q":"在 5-fold CV 中模型要训练多少次？","o":["5","1","4","10"],"a":0,"e":"每一份各当一次测试集——共训练 5 次。"},
-   {"q":"训练 RMSE = 0.01，测试 RMSE = 2.5。如何诊断？","o":["Overfitting","Underfitting","Ideal model","没有数据泄漏"],"a":0,"e":"模型记住了训练点，无法泛化。"},
+   {"q":"训练 RMSE = 0.01，测试 RMSE = 2.5。如何诊断？","o":["过拟合（Overfitting）","欠拟合（Underfitting）","Ideal model","没有数据泄漏"],"a":0,"e":"模型记住了训练点，无法泛化。"},
    {"q":"ROC-AUC = 0.82 是什么意思？","o":["随机正样本得分高于随机负样本的概率为 82%","Accuracy 82%","Precision 82%","82% 的样本分类正确"],"a":0,"e":"AUC 衡量排序质量，与阈值无关。"}]
   </script></div>
 </section>
@@ -1394,7 +1394,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

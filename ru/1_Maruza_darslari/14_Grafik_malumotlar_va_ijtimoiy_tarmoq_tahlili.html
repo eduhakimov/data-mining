@@ -650,15 +650,15 @@ code{color:var(--accent)}
   <p class="lead-p">Сначала попробуйте вспомнить значение термина сами, затем нажмите на карточку и проверьте.</p>
   <div class="w-flip" data-title="10 основных терминов"><script type="application/json">
   [
-   {"t":"Graf G = (V, E)","d":"Множество узлов (vertex, node) V и множество рёбер (edge, link) E между ними. Граф может быть ориентированным (подписка) или неориентированным (дружба), взвешенным или невзвешенным."},
-   {"t":"Subgraf","d":"Подмножество узлов и рёбер графа. Порождённый подграф — выбранные узлы и <b>все</b> рёбра между ними. Эго-сеть — узел, его соседи и рёбра между ними."},
-   {"t":"Daraja markazligi","d":"<code>C<sub>D</sub>(v) = deg(v) / (n − 1)</code> — доля прямых связей узла. Мера «популярности»."},
+   {"t":"Граф G = (V, E)","d":"Множество узлов (vertex, node) V и множество рёбер (edge, link) E между ними. Граф может быть ориентированным (подписка) или неориентированным (дружба), взвешенным или невзвешенным."},
+   {"t":"Подграф","d":"Подмножество узлов и рёбер графа. Порождённый подграф — выбранные узлы и <b>все</b> рёбра между ними. Эго-сеть — узел, его соседи и рёбра между ними."},
+   {"t":"Степенная центральность","d":"<code>C<sub>D</sub>(v) = deg(v) / (n − 1)</code> — доля прямых связей узла. Мера «популярности»."},
    {"t":"Центральность по близости (closeness)","d":"<code>C<sub>C</sub>(v) = (n − 1) / Σ<sub>u</sub> d(v, u)</code> — чем меньше средний кратчайший путь до остальных, тем больше значение. Способность быстро распространять информацию."},
    {"t":"Центральность по посредничеству (betweenness)","d":"<code>C<sub>B</sub>(v) = Σ σ<sub>st</sub>(v) / σ<sub>st</sub></code> — какая часть кратчайших путей между другими парами проходит через v. Мера «мостов» и посредников."},
    {"t":"PageRank","d":"<code>PR(v) = (1 − d)/n + d Σ<sub>u→v</sub> PR(u)/out(u)</code>, d ≈ 0.85. Важен тот узел, на который ссылаются важные узлы, — рекурсивное определение (Брин и Пейдж, 1998)."},
-   {"t":"Klaster koeffitsienti","d":"<code>C<sub>i</sub> = 2T<sub>i</sub> / (k<sub>i</sub>(k<sub>i</sub> − 1))</code> — доля связанных между собой соседей узла (T<sub>i</sub> — число треугольников). «Знакомы ли друзья моего друга друг с другом?»"},
-   {"t":"Gomofiliya (homophily)","d":"Склонность похожих людей связываться друг с другом: одинаковый возраст, город, интересы. Основа прогноза поведения по графу."},
-   {"t":"Modularlik Q","d":"Качество разбиения на сообщества: насколько доля рёбер внутри сообществ превышает ожидаемую в случайном графе. 0.3–0.7 — заметная структура сообществ."},
+   {"t":"Коэффициент кластеризации","d":"<code>C<sub>i</sub> = 2T<sub>i</sub> / (k<sub>i</sub>(k<sub>i</sub> − 1))</code> — доля связанных между собой соседей узла (T<sub>i</sub> — число треугольников). «Знакомы ли друзья моего друга друг с другом?»"},
+   {"t":"Гомофилия (homophily)","d":"Склонность похожих людей связываться друг с другом: одинаковый возраст, город, интересы. Основа прогноза поведения по графу."},
+   {"t":"Модулярность Q","d":"Качество разбиения на сообщества: насколько доля рёбер внутри сообществ превышает ожидаемую в случайном графе. 0.3–0.7 — заметная структура сообществ."},
    {"t":"Независимый каскад (IC)","d":"Модель распространения влияния: только что активированный узел пытается один раз с вероятностью p активировать каждого неактивного соседа (Kempe, Kleinberg, Tardos, 2003)."}
   ]
   </script></div>
@@ -725,7 +725,7 @@ code{color:var(--accent)}
     var XY=[[80,90],[175,55],[160,170],[70,205],[245,240],[120,295],[330,190],[420,120],[490,55],[430,260],[540,165],[535,290],[615,225],[620,330]];
     var E=[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3],[3,4],[3,5],[4,5],[2,4],[4,6],[6,7],[6,9],[7,8],[7,9],[8,9],[8,10],[9,10],[9,11],[10,11],[11,12],[10,12],[12,13],[11,13]];
     var n=N.length,del={},metric='deg',sel=-1,delMode=false;
-    var NOM={deg:'Daraja markazligi',clo:'Центральность по близости',bet:'Центральность по посредничеству',pr:'PageRank',cc:'Klaster koeffitsienti'};
+    var NOM={deg:'Степенная центральность',clo:'Центральность по близости',bet:'Центральность по посредничеству',pr:'PageRank',cc:'Коэффициент кластеризации'};
     function adj(){var A=[];for(var i=0;i<n;i++)A.push([]);E.forEach(function(e){if(del[e[0]]||del[e[1]])return;A[e[0]].push(e[1]);A[e[1]].push(e[0]);});return A;}
     function bfs(A,s){var d=new Array(n).fill(-1),Q=[s];d[s]=0;while(Q.length){var u=Q.shift();A[u].forEach(function(v){if(d[v]<0){d[v]=d[u]+1;Q.push(v);}});}return d;}
     function compute(){
@@ -763,14 +763,14 @@ code{color:var(--accent)}
     function click(i){
       var msg=w.querySelector('.m14-msg');
       if(delMode){del[i]=!del[i];sel=-1;M=compute();draw();
-        msg.textContent=(del[i]?N[i]+' удалён из сети.':N[i]+' qaytarildi.')+' Компоненты: '+M.comp+', глобальная эффективность: '+M.eff.toFixed(3)+' (изначально '+base.toFixed(3)+').'+(M.comp>1&&del[i]?'\nСеть распалась! Этот узел был «мостом» — вспомните его центральность по посредничеству.':'');return;}
+        msg.textContent=(del[i]?N[i]+' удалён из сети.':N[i]+' возвращено.')+' Компоненты: '+M.comp+', глобальная эффективность: '+M.eff.toFixed(3)+' (изначально '+base.toFixed(3)+').'+(M.comp>1&&del[i]?'\nСеть распалась! Этот узел был «мостом» — вспомните его центральность по посредничеству.':'');return;}
       if(del[i])return;sel=i;draw();
       msg.textContent=N[i]+': daraja = '+M.A[i].length+' (C_D = '+M.deg[i].toFixed(3)+'), близость = '+M.clo[i].toFixed(3)+', oraliq = '+M.bet[i].toFixed(3)+', PageRank = '+M.pr[i].toFixed(3)+', klaster koeff. = '+M.cc[i].toFixed(3)+'\nСоседи (эго-сеть): '+M.A[i].map(function(v){return N[v];}).join(', ');
     }
     w.addEventListener('click',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-k'),a=e.target.getAttribute&&e.target.getAttribute('data-a');
       if(k){metric=k;w.querySelectorAll('[data-k]').forEach(function(b){b.classList.toggle('on',b===e.target);});draw();}
       if(a==='del'){delMode=!delMode;e.target.textContent='Режим удаления: '+(delMode?'yoniq':'удалён');e.target.classList.toggle('on',delMode);w.querySelector('.m14-msg').textContent=delMode?'Теперь нажатый узел удаляется из сети (при повторном нажатии — возвращается). Сначала попробуйте Timur, затем Dilnoza.':'Режим просмотра: нажмите на узел.';}
-      if(a==='reset'){del={};sel=-1;M=compute();draw();w.querySelector('.m14-msg').textContent='Tarmoq tiklandi.';}
+      if(a==='reset'){del={};sel=-1;M=compute();draw();w.querySelector('.m14-msg').textContent='Сеть восстановлена.';}
     });
     draw();
   })();
@@ -1052,7 +1052,7 @@ for nom, urug in [("Timur (ko‘prik)", [6]), ("Dilnoza (daraja 5)", [3]),
   <div class="callout info"><span class="ct">Применение на практике</span><p><b>Отток в телекоме:</b> если соседи абонента по графу звонков перешли к другому оператору, вероятность его ухода заметно растёт — «доля оттока среди соседей» становится одним из самых сильных признаков модели. <b>Мошенничество:</b> плотные, недавно созданные подграфы в графе P2P-переводов Payme/Click и общих устройств/IP — кандидаты в «кольца отмывания денег». <b>Рекомендации:</b> «покупатели, похожие на вас» в Uzum тоже получаются из двудольного (bipartite) графа «клиент–товар».</p></div>
 
   <div class="w-match" data-title="Явление и его модель"><script type="application/json">
-  [["Люди с двумя общими друзьями знакомятся","триадное замыкание"],["Люди из одного города чаще дружат","gomofiliya"],["Каждый новый активный друг один раз «заражает» соседей с вероятностью p","независимый каскад"],["Я перейду, когда перейдёт достаточная доля друзей","линейный порог"],["Качество разбиения на сообщества","modularlik Q"],["Общий знакомый с малым числом друзей — более сильный сигнал","Adamic–Adar"]]
+  [["Люди с двумя общими друзьями знакомятся","триадное замыкание"],["Люди из одного города чаще дружат","гомофилия"],["Каждый новый активный друг один раз «заражает» соседей с вероятностью p","независимый каскад"],["Я перейду, когда перейдёт достаточная доля друзей","линейный порог"],["Качество разбиения на сообщества","модулярность Q"],["Общий знакомый с малым числом друзей — более сильный сигнал","Adamic–Adar"]]
   </script></div>
 </section>
 
@@ -1168,7 +1168,7 @@ for nom, urug in [("Timur (ko‘prik)", [6]), ("Dilnoza (daraja 5)", [3]),
       function step(){var nx=[];front.forEach(function(u){A[u].forEach(function(v){if(state[v]===0&&R()<p){state[v]=2;nx.push(v);}});});
         for(var i=0;i<n;i++)if(state[i]===2&&nx.indexOf(i)<0)state[i]=1;round++;total+=nx.length;draw();q('.m14-q').textContent=total+' ('+Math.round(total/n*100)+'%)';
         if(nx.length){front=nx;q('.m14-msg').textContent=round+'-я волна: +'+nx.length+' новых активных. Всего: '+total+' / '+n+'.';timer=setTimeout(step,550);}
-        else{for(var i=0;i<n;i++)if(state[i]===2)state[i]=1;draw();q('.m14-msg').textContent='Kaskad '+round+' волн(ы). Охват: '+total+' / '+n+' ('+Math.round(total/n*100)+'%). Процесс случайный — нажмите ещё раз или воспользуйтесь «Сравнить стратегии».';}}
+        else{for(var i=0;i<n;i++)if(state[i]===2)state[i]=1;draw();q('.m14-msg').textContent='Каскад '+round+' волн(ы). Охват: '+total+' / '+n+' ('+Math.round(total/n*100)+'%). Процесс случайный — нажмите ещё раз или воспользуйтесь «Сравнить стратегии».';}}
       timer=setTimeout(step,550);}
     function mc(){var p=+q('.m14-p').value,R=rng(seed*13+7),res=[];[['deg','топ-3 по степени'],['ks','top-3 k-shell'],['rnd','3 случайных']].forEach(function(s){var tot=0;for(var t=0;t<200;t++){tot+=cascade(seeds(s[0],R),p,R);}res.push(s[1]+': '+(tot/200).toFixed(1)+' ('+Math.round(tot/200/n*100)+'%)');});
       q('.m14-msg').textContent='200 симуляций, p = '+p.toFixed(2)+', средний охват:\n'+res.join('\n')+'\n'+(q('.m14-mod').value==='ba'?'В безмасштабной сети выбор хабов даёт большое преимущество.':'В сети без хабов разница между стратегиями меньше.');}
@@ -1210,7 +1210,7 @@ print("\nBA daraja taqsimoti dumi: k >= 10:", int((k >= 10).sum()),
   </script></div>
 
   <div class="w-quiz" data-title="Тема 14.3: узнаете ли вы сеть?"><script type="application/json">
-  [{"q":"В сети высокий кластерный коэффициент, а средняя длина пути мала (≈ log n). Какое это свойство?","o":["Малый мир (small world)","Только безмасштабность","Случайный граф","Panjara (lattice)"],"a":0,"e":"Именно это свойство объясняет модель Watts–Strogatz."},
+  [{"q":"В сети высокий кластерный коэффициент, а средняя длина пути мала (≈ log n). Какое это свойство?","o":["Малый мир (small world)","Только безмасштабность","Случайный граф","Решётка (lattice)"],"a":0,"e":"Именно это свойство объясняет модель Watts–Strogatz."},
    {"q":"Как строится сеть с распределением степеней P(k) ~ k<sup>−3</sup>?","o":["Рост и предпочтительное присоединение (Barabási–Albert)","Каждая пара независимо с вероятностью p","Кольцо и переподключение","Полный граф"],"a":0,"e":"Предпочтительное присоединение даёт эффект «богатый становится богаче»."},
    {"q":"К какой атаке безмасштабная сеть наиболее уязвима?","o":["Целенаправленная атака на крупнейшие хабы","Выход из строя случайных узлов","Удаление периферийных узлов","Удаление одного ребра"],"a":0,"e":"Если удалить несколько хабов, сеть распадётся."}]
   </script></div>
@@ -1264,7 +1264,7 @@ for _ in range(m):
     u, v = map(int, input().split())
     # davom ettiring
   </script>
-  <script type="application/json" class="testlar">[{"in":"4 4\n1 2\n2 3\n3 4\n2 4","out":"Zichlik: 0.667\nEng katta daraja: 2 (3)"},{"in":"3 3\n1 2\n2 3\n1 3","out":"Zichlik: 1.000\nEng katta daraja: 1 (2)","nom":"to‘liq graf"},{"in":"5 2\n1 2\n4 5","out":"Zichlik: 0.200\nEng katta daraja: 1 (1)","nom":"yakka tugun bor"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4 4\n1 2\n2 3\n3 4\n2 4","out":"Zichlik: 0.667\nEng katta daraja: 2 (3)"},{"in":"3 3\n1 2\n2 3\n1 3","out":"Zichlik: 1.000\nEng katta daraja: 1 (2)","nom":"полный граф"},{"in":"5 2\n1 2\n4 5","out":"Zichlik: 0.200\nEng katta daraja: 1 (1)","nom":"есть изолированная вершина"}]</script>
   <script type="text/plain" class="yechim">
 n, m = map(int, input().split())
 daraja = [0] * (n + 1)
@@ -1287,7 +1287,7 @@ for _ in range(m):
 x = int(input())
 # davom ettiring
   </script>
-  <script type="application/json" class="testlar">[{"in":"4 5\n1 2\n1 3\n1 4\n2 3\n3 4\n1","out":"C(1) = 0.667"},{"in":"4 5\n1 2\n1 3\n1 4\n2 3\n3 4\n2","out":"C(2) = 1.000"},{"in":"3 2\n1 2\n2 3\n1","out":"C(1) = 0.000","nom":"daraja 1"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4 5\n1 2\n1 3\n1 4\n2 3\n3 4\n1","out":"C(1) = 0.667"},{"in":"4 5\n1 2\n1 3\n1 4\n2 3\n3 4\n2","out":"C(2) = 1.000"},{"in":"3 2\n1 2\n2 3\n1","out":"C(1) = 0.000","nom":"степень 1"}]</script>
   <script type="text/plain" class="yechim">
 n, m = map(int, input().split())
 G = {v: set() for v in range(1, n + 1)}
@@ -1318,7 +1318,7 @@ for _ in range(m):
 x = int(input())
 # BFS yozing
     </script>
-    <script type="application/json" class="testlar">[{"in":"4 3\n1 2\n2 3\n3 4\n2","out":"Yaqinlik: 0.750","nom":"yo‘l grafi, ichki tugun"},{"in":"4 3\n1 2\n2 3\n3 4\n1","out":"Yaqinlik: 0.500","nom":"yo‘l grafi, chekka tugun"},{"in":"5 4\n1 2\n1 3\n1 4\n1 5\n1","out":"Yaqinlik: 1.000","nom":"yulduz markazi"}]</script>
+    <script type="application/json" class="testlar">[{"in":"4 3\n1 2\n2 3\n3 4\n2","out":"Yaqinlik: 0.750","nom":"граф-путь, внутренняя вершина"},{"in":"4 3\n1 2\n2 3\n3 4\n1","out":"Yaqinlik: 0.500","nom":"граф-путь, крайняя вершина"},{"in":"5 4\n1 2\n1 3\n1 4\n1 5\n1","out":"Yaqinlik: 1.000","nom":"центр звезды"}]</script>
     <script type="text/plain" class="yechim">
 from collections import deque
 n, m = map(int, input().split())
@@ -1344,15 +1344,15 @@ print(f"Yaqinlik: {(n - 1) / sum(d.values()):.3f}")
   <h2>Итоговый тест</h2>
   <div class="w-quiz" data-title="Итоговый тест по лекции 14"><script type="application/json">
   [{"q":"Чему равна плотность неориентированного графа с n = 10 узлами и m = 9 рёбрами?","o":["0.2","0.1","0.9","1.8"],"a":0,"e":"2·9 / (10·9) = 0.2."},
-   {"q":"Какая центральность отвечает на вопрос «как часто узел встречается в кратчайших путях между другими»?","o":["Посредничество (betweenness)","Степень","Yaqinlik","Klaster koeffitsienti"],"a":0,"e":"C<sub>B</sub>(v) = Σ σ<sub>st</sub>(v)/σ<sub>st</sub>."},
+   {"q":"Какая центральность отвечает на вопрос «как часто узел встречается в кратчайших путях между другими»?","o":["Посредничество (betweenness)","Степень","Близость","Коэффициент кластеризации"],"a":0,"e":"C<sub>B</sub>(v) = Σ σ<sub>st</sub>(v)/σ<sub>st</sub>."},
    {"q":"У узла 4 соседа, и между ними 3 ребра. Чему равен локальный кластерный коэффициент?","o":["0.5","0.75","0.25","1.0"],"a":0,"e":"2·3 / (4·3) = 0.5."},
-   {"q":"Что выражает d ≈ 0.85 в формуле PageRank?","o":["Вероятность того, что случайный блуждающий продолжит движение по ссылке (коэффициент затухания)","Graf zichligini","Число узлов","Число кластеров"],"a":0,"e":"С вероятностью 1 − d блуждающий «перескакивает» на случайную страницу."},
+   {"q":"Что выражает d ≈ 0.85 в формуле PageRank?","o":["Вероятность того, что случайный блуждающий продолжит движение по ссылке (коэффициент затухания)","Плотность графа","Число узлов","Число кластеров"],"a":0,"e":"С вероятностью 1 − d блуждающий «перескакивает» на случайную страницу."},
    {"q":"Что такое эго-сеть?","o":["Подграф из узла, его соседей и рёбер между ними","Наибольшая компонента графа","Клика с наибольшим числом рёбер","Пути, исходящие из одного узла"],"a":0,"e":"Непосредственное социальное окружение человека."},
    {"q":"Каков вклад общего соседа z в балл Adamic–Adar?","o":["1 / log(deg z)","deg z","1 / deg z²","log(deg z)"],"a":0,"e":"Общий знакомый с малым числом друзей — более сильный сигнал."},
-   {"q":"Какую величину оптимизирует алгоритм Louvain?","o":["Modularlik Q","Центральность по посредничеству","Graf diametri","PageRank"],"a":0,"e":"Q повышается жадными перемещениями и свёрткой."},
+   {"q":"Какую величину оптимизирует алгоритм Louvain?","o":["Модулярность Q","Центральность по посредничеству","Диаметр графа","PageRank"],"a":0,"e":"Q повышается жадными перемещениями и свёрткой."},
    {"q":"Какую гарантию даёт жадный алгоритм максимизации влияния в модели независимого каскада?","o":["Не менее (1 − 1/e) ≈ 63% от оптимума","Всегда точный оптимум","50% от оптимума","Никакой гарантии нет"],"a":0,"e":"Kempe, Kleinberg, Tardos (2003): функция охвата субмодулярна."},
    {"q":"Какая модель даёт одновременно высокую кластерность и короткую среднюю длину пути?","o":["Watts–Strogatz","Erdős–Rényi","Чистая кольцевая решётка","Граф-звезда"],"a":0,"e":"Свойство малого мира."},
-   {"q":"Каково распределение степеней в модели Barabási–Albert?","o":["Степенной закон (безмасштабная), P(k) ~ k<sup>−3</sup>","Puasson","Равномерное","Normal"],"a":0,"e":"Предпочтительное присоединение порождает «хабы»."}]
+   {"q":"Каково распределение степеней в модели Barabási–Albert?","o":["Степенной закон (безмасштабная), P(k) ~ k<sup>−3</sup>","Пуассона","Равномерное","Normal"],"a":0,"e":"Предпочтительное присоединение порождает «хабы»."}]
   </script></div>
 </section>
 
@@ -1603,7 +1603,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

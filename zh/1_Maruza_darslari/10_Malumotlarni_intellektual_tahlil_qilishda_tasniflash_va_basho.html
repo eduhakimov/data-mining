@@ -650,15 +650,15 @@ code{color:var(--accent)}
   <p class="lead-p">先自己回忆一下术语的含义，然后点击卡片核对。</p>
   <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
-   {"t":"Tasniflash (classification)","d":"把对象归入事先已知的类别之一：“放贷 / 不放贷”“垃圾邮件 / 非垃圾邮件”。结果是类别。"},
-   {"t":"Bashoratlash (regressiya)","d":"预先给出连续的数值：下个月的销量、房价、送达时间。"},
+   {"t":"分类（classification）","d":"把对象归入事先已知的类别之一：“放贷 / 不放贷”“垃圾邮件 / 非垃圾邮件”。结果是类别。"},
+   {"t":"预测（回归）","d":"预先给出连续的数值：下个月的销量、房价、送达时间。"},
    {"t":"训练集与测试集","d":"模型在训练集（training set）上构建，在从未见过的测试集（test set）上评估。通常为 70–80% / 20–30%。"},
    {"t":"熵（entropy）","d":"衡量集合中类别混杂程度的指标：H = −Σ pᵢ log₂ pᵢ。纯节点为 0，两类数量相等时为 1 比特。"},
    {"t":"信息增益（information gain）","d":"按某属性划分后熵的减少量。ID3 选择增益最大的属性。"},
-   {"t":"Gini indeksi","d":"Gini = 1 − Σ pᵢ²。CART 算法使用的不纯度指标；计算时不需要对数。"},
+   {"t":"基尼指数","d":"Gini = 1 − Σ pᵢ²。CART 算法使用的不纯度指标；计算时不需要对数。"},
    {"t":"K-NN","d":"K 近邻：新对象的类别由离它最近的 k 个训练对象的多数票决定。一种“懒惰”（lazy）学习器。"},
    {"t":"SVM（支持向量机）","d":"找到以最大间隔（margin）分隔各类别的超平面。借助核（kernel）可得到非线性边界。"},
-   {"t":"逻辑回归","d":"Chiziqli kombinatsiyani sigmoid orqali 0…1 ehtimolga aylantiruvchi tasniflash modeli: p = 1 / (1 + e^(−z))."},
+   {"t":"逻辑回归","d":"一种分类模型，通过 sigmoid 把线性组合转换为 0…1 的概率：p = 1 / (1 + e^(−z))。"},
    {"t":"过拟合（overfitting）","d":"模型“死记硬背”训练数据：训练误差小，测试误差大。相反的情况是欠拟合（underfitting）。"}
   ]
   </script></div>
@@ -670,7 +670,7 @@ code{color:var(--accent)}
 
   <div class="grid c2">
     <div class="card"><h4 style="margin-top:0;color:var(--accent)">分类</h4><p>结果是一个<b>类别</b>（离散值）。例如：某笔 Humo 交易是否为欺诈；hh.uz 上的候选人是否会被邀请面试；学生能否通过期末考试；客户是否会流失（churn）。</p><p style="margin:0"><b>模型：</b>决策树、K-NN、SVM、逻辑回归。</p></div>
-    <div class="card"><h4 style="margin-top:0;color:var(--accent-2)">Bashoratlash (regressiya)</h4><p>结果是<b>数值</b>。例如：下个月的 Uzum 订单；塔什干的房价；地铁站每小时的客流量。</p><p style="margin:0"><b>模型：</b>线性回归和多项式回归（以及决策树、K-NN 和 SVM 的回归版本）。</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent-2)">预测（回归）</h4><p>结果是<b>数值</b>。例如：下个月的 Uzum 订单；塔什干的房价；地铁站每小时的客流量。</p><p style="margin:0"><b>模型：</b>线性回归和多项式回归（以及决策树、K-NN 和 SVM 的回归版本）。</p></div>
   </div>
 
   <h3>两阶段流程</h3>
@@ -732,7 +732,7 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('m10-tree'); if(!w) return;
     var A=['Daromad','历史数据','Staj','年龄'];
-    var D=[['Past','差','Kam','年龄','否'],['Past','差','多','大','否'],['Past','好的写法','Kam','中等','否'],['Past','好的写法','多','大','Ha'],['中等','差','Kam','年龄','否'],['中等','差','多','中等','Ha'],['中等','好的写法','Kam','年龄','Ha'],['中等','好的写法','多','大','Ha'],['Yuqori','差','Kam','中等','否'],['Yuqori','差','多','年龄','Ha'],['Yuqori','好的写法','Kam','大','Ha'],['Yuqori','好的写法','多','中等','Ha'],['中等','好的写法','Kam','中等','Ha'],['Past','好的写法','Kam','年龄','否']];
+    var D=[['低','差','Kam','年龄','否'],['低','差','多','大','否'],['低','好的写法','Kam','中等','否'],['低','好的写法','多','大','Ha'],['中等','差','Kam','年龄','否'],['中等','差','多','中等','Ha'],['中等','好的写法','Kam','年龄','Ha'],['中等','好的写法','多','大','Ha'],['高','差','Kam','中等','否'],['高','差','多','年龄','Ha'],['高','好的写法','Kam','大','Ha'],['高','好的写法','多','中等','Ha'],['中等','好的写法','Kam','中等','Ha'],['低','好的写法','Kam','年龄','否']];
     var root, act;
     function H(rows){ var n=rows.length, h=0, c={}; rows.forEach(function(i){ c[D[i][4]]=(c[D[i][4]]||0)+1; }); for(var k in c){ var p=c[k]/n; h-=p*Math.log2(p); } return h; }
     function G(rows){ var n=rows.length, g=1, c={}; rows.forEach(function(i){ c[D[i][4]]=(c[D[i][4]]||0)+1; }); for(var k in c){ var p=c[k]/n; g-=p*p; } return g; }
@@ -740,7 +740,7 @@ code{color:var(--accent)}
     function gain(rows,a){ var m=split(rows,a), n=rows.length, e=0, gi=0; for(var v in m){ e+=m[v].length/n*H(m[v]); gi+=m[v].length/n*G(m[v]); } return {ig:H(rows)-e, gd:G(rows)-gi}; }
     function maj(rows){ var c={}; rows.forEach(function(i){ c[D[i][4]]=(c[D[i][4]]||0)+1; }); return (c['Ha']||0)>=(c['否']||0)?'Ha':'否'; }
     function cnt(rows){ var h=0; rows.forEach(function(i){ if(D[i][4]==='Ha') h++; }); return h+' Ha / '+(rows.length-h)+' 否'; }
-    function reset(){ root={rows:D.map(function(_,i){return i;}),used:[],label:'Ildiz',kids:null,attr:null}; act=root; render(); }
+    function reset(){ root={rows:D.map(function(_,i){return i;}),used:[],label:'根',kids:null,attr:null}; act=root; render(); }
     function pure(n){ return H(n.rows)===0; }
     function doSplit(n,a){ var m=split(n.rows,a); n.attr=a; n.kids=[]; Object.keys(m).sort().forEach(function(v){ n.kids.push({rows:m[v],used:n.used.concat([a]),label:A[a]+' = '+v,kids:null,attr:null}); });
       act=null; (function find(x){ if(act) return; if(!x.kids){ if(!pure(x)&&x.used.length<4) act=x; return; } x.kids.forEach(find); })(root); }
@@ -752,7 +752,7 @@ code{color:var(--accent)}
         var best=-1,bi=-1; A.forEach(function(_,a){ if(act.used.indexOf(a)>=0) return; var x=gain(act.rows,a); if(x.ig>best){best=x.ig;bi=a;} });
         A.forEach(function(nm,a){ if(act.used.indexOf(a)>=0) return; var x=gain(act.rows,a); t+='<tr'+(a===bi?' style="color:var(--accent)"':'')+'><td>'+nm+'</td><td>'+x.ig.toFixed(3)+'</td><td>'+x.gd.toFixed(3)+'</td><td><button type="button" class="btn sm" data-a="'+a+'">划分</button></td></tr>'; });
         g.innerHTML=t+'</tbody></table>';
-        [].forEach.call(g.querySelectorAll('[data-a]'),function(b){ b.addEventListener('click',function(){ var lab=A[+b.dataset.a]; doSplit(act,+b.dataset.a); w.querySelector('.msg').textContent='Tugun «'+lab+'» 进行了划分。'; render(); }); });
+        [].forEach.call(g.querySelectorAll('[data-a]'),function(b){ b.addEventListener('click',function(){ var lab=A[+b.dataset.a]; doSplit(act,+b.dataset.a); w.querySelector('.msg').textContent='节点“'+lab+'» 进行了划分。'; render(); }); });
       } else g.innerHTML='<b>决策树已完成：</b>所有叶子都是纯的，或属性已用完。';
       function li(n){ var cls='nd', txt=n.label+' · '+cnt(n.rows);
         if(n===act) cls+=' act'; else if(!n.kids&&pure(n)){ cls+=maj(n.rows)==='Ha'?' leafH':' leafY'; txt+=' → '+maj(n.rows); } else if(!n.kids){ txt+=' → '+maj(n.rows)+' （多数）'; }
@@ -1112,10 +1112,10 @@ for nom, m in modellar.items():
   </script></div>
 
   <div class="w-trials" data-title="请预测"><script type="application/json">
-  [{"t":"Entropiya","task":"<p>节点中有 4 个“Ha”（是）和 4 个“Yo‘q”（否）。</p>","predict":{"q":"熵等于多少？","o":["0","0,5","1","2"],"a":2},"result":"1 bit","why":"H = −0,5·log₂0,5 − 0,5·log₂0,5 = 1. Ikki sinf teng aralashganda entropiya maksimal."},
-   {"t":"K-NN 与尺度","task":"<p>特征：年龄（18–60）和月收入（2,000,000 – 30,000,000 苏姆）。没有做归一化。</p>","predict":{"q":"什么决定距离？","o":["年龄","几乎只有收入","Ikkalasi teng","Hech biri"],"a":1},"result":"Daromad","why":"收入的差异是百万级，年龄的差异是几十——年龄几乎不影响欧氏距离。需要 StandardScaler 或 min-max。"},
-   {"t":"Sigmoid","task":"<p>Logistik regressiyada z = 0 chiqdi.</p>","predict":{"q":"Ehtimol p = ?","o":["0","0,5","1","e"],"a":1},"result":"0,5","why":"σ(0) = 1 / (1 + e⁰) = 1/2. z = 0 — qaror chegarasi."},
-   {"t":"Overfitting","task":"<p>模型在训练集上的精度为 100%，在测试集上为 61%。</p>","predict":{"q":"这是什么？","o":["欠拟合","过拟合","Ideal model","数据不足"],"a":1},"result":"过拟合","why":"差距很大——模型死记了训练数据。应剪枝、增大 k、减小 C 或加入正则化。"}]
+  [{"t":"熵","task":"<p>节点中有 4 个“Ha”（是）和 4 个“Yo‘q”（否）。</p>","predict":{"q":"熵等于多少？","o":["0","0,5","1","2"],"a":2},"result":"1 bit","why":"H = −0.5·log₂0.5 − 0.5·log₂0.5 = 1。两个类别均匀混合时熵最大。"},
+   {"t":"K-NN 与尺度","task":"<p>特征：年龄（18–60）和月收入（2,000,000 – 30,000,000 苏姆）。没有做归一化。</p>","predict":{"q":"什么决定距离？","o":["年龄","几乎只有收入","两者相等","以上都不是"],"a":1},"result":"收入","why":"收入的差异是百万级，年龄的差异是几十——年龄几乎不影响欧氏距离。需要 StandardScaler 或 min-max。"},
+   {"t":"Sigmoid","task":"<p>逻辑回归中得到 z = 0。</p>","predict":{"q":"概率 p = ？","o":["0","0,5","1","e"],"a":1},"result":"0,5","why":"σ(0) = 1 / (1 + e⁰) = 1/2。z = 0 是决策边界。"},
+   {"t":"过拟合（Overfitting）","task":"<p>模型在训练集上的精度为 100%，在测试集上为 61%。</p>","predict":{"q":"这是什么？","o":["欠拟合","过拟合","Ideal model","数据不足"],"a":1},"result":"过拟合","why":"差距很大——模型死记了训练数据。应剪枝、增大 k、减小 C 或加入正则化。"}]
   </script></div>
   <div class="w-match" data-title="模型及其核心思想"><script type="application/json">
   [["决策树","按信息增益或基尼依次划分"],["K-NN","k 个最近对象的多数票"],["SVM","最大间隔与支持向量"],["逻辑回归","通过 sigmoid 得到类别概率"],["线性回归","按最小二乘法拟合的直线"],["多项式回归","基于特征 x, x², …, xᵈ 的线性模型"]]
@@ -1153,22 +1153,22 @@ for nom, m in modellar.items():
    {"s":"K-NN 在训练阶段几乎什么也不计算。","a":true,"e":"“懒惰学习器”：所有计算都在预测时进行。"},
    {"s":"在 SVM 中，只有支持向量决定边界。","a":true,"e":"即使去掉其余的点，边界也不会改变。"},
    {"s":"多项式回归就系数而言不是线性的。","a":false,"e":"它是以 x、x²……为特征的线性模型，因此用 OLS 求解。"},
-   {"s":"纯节点的基尼指数等于 0。","a":true,"e":"Bitta sinf: 1 − 1² = 0."}]
+   {"s":"纯节点的基尼指数等于 0。","a":true,"e":"只有一个类别：1 − 1² = 0。"}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="总测验" data-sub="考核">
   <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 10 结业测试"><script type="application/json">
-  [{"q":"下列哪个任务属于回归？","o":["预测下个月的订单数","交易是否为欺诈","Xat spammi","学生能否通过考试周"],"a":0,"e":"结果是一个连续数值。"},
+  [{"q":"下列哪个任务属于回归？","o":["预测下个月的订单数","交易是否为欺诈","邮件是垃圾邮件吗？","学生能否通过考试周"],"a":0,"e":"结果是一个连续数值。"},
    {"q":"某节点有 6 个“是”和 2 个“否”。Gini = ?","o":["0,375","0,25","0,811","0,5"],"a":0,"e":"1 − (0,75² + 0,25²) = 1 − 0,625 = 0,375."},
-   {"q":"ID3 算法如何选择划分属性？","o":["信息增益最大的属性","基尼最大的属性","取值最多的属性","Tasodifiy"],"a":0,"e":"C4.5——增益率，CART——Gini。"},
+   {"q":"ID3 算法如何选择划分属性？","o":["信息增益最大的属性","基尼最大的属性","取值最多的属性","随机"],"a":0,"e":"C4.5——增益率，CART——Gini。"},
    {"q":"C4.5 为什么使用增益率（gain ratio）？","o":["以减小对取值很多的属性（例如编号 ID）的偏向","为了加快计算","为了删除数值属性","为了让树更深"],"a":0,"e":"SplitInfo 会对取值很多的划分“罚分”。"},
    {"q":"K-NN 中 k = 1 时通常会出现什么情况？","o":["对噪声敏感，边界过拟合","边界非常平滑","模型不会被训练","预测总是多数类"],"a":0,"e":"每个点都会形成自己的“小岛”。"},
    {"q":"SVM 中的间隔（margin）宽度如何表示？","o":["2 / ‖w‖","‖w‖","1 / C","b / ‖w‖"],"a":0,"e":"所以要最小化 ½‖w‖²。"},
    {"q":"在使用 RBF 核的 SVM 中，如果 γ 非常大会怎样？","o":["边界变得非常弯曲，过拟合风险增大","模型变成线性的","支持向量消失","什么都不会改变"],"a":0,"e":"每个点的影响半径变小。"},
    {"q":"在逻辑回归中，若 w₁ = 0.693，x₁ 增加一个单位时，几率（odds）如何变化？","o":["大约增加到 2 倍","增加 0.693","减半","保持不变"],"a":0,"e":"e^0,693 ≈ 2."},
-   {"q":"R² = 0.85 表示什么？","o":["模型解释了结果方差的 85%","模型在 85% 的情况下找出正确的类别","误差为 15 个单位","Korrelyatsiya 0,15"],"a":0,"e":"R² 是被解释方差的比例。"},
+   {"q":"R² = 0.85 表示什么？","o":["模型解释了结果方差的 85%","模型在 85% 的情况下找出正确的类别","误差为 15 个单位","相关系数 0.15"],"a":0,"e":"R² 是被解释方差的比例。"},
    {"q":"10,000 笔交易中有 20 笔欺诈。一个声称“一切正常”的模型，其（欺诈类的）recall 是多少？","o":["0","99,8%","50%","100%"],"a":0,"e":"TP = 0 → 召回率 = 0，尽管准确率为 99.8%。"}]
   </script></div>
 </section>
@@ -1421,7 +1421,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

@@ -650,12 +650,12 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
    {"t":"CRISP-DM","d":"数据挖掘项目的标准流程：业务理解 → 数据理解 → 数据准备 → 建模 → 评估 → 部署。各阶段是迭代的。"},
-   {"t":"Staging area","d":"临时存放来自各数据源原始数据的中间层。清洗和转换在这里进行，不触及业务系统。"},
-   {"t":"Surrogat kalit","d":"由数据仓库自己分配的人工整数键（mijoz_key）。即使源系统的键发生变化或冲突，仓库仍保持稳定；SCD 必须用到它。"},
-   {"t":"SCD Type 2","d":"缓慢变化维：属性变化时关闭旧记录（amal_oxiri、joriy = 0）并添加新版本——历史得以保留。"},
+   {"t":"暂存区（Staging area）","d":"临时存放来自各数据源原始数据的中间层。清洗和转换在这里进行，不触及业务系统。"},
+   {"t":"代理键","d":"由数据仓库自己分配的人工整数键（mijoz_key）。即使源系统的键发生变化或冲突，仓库仍保持稳定；SCD 必须用到它。"},
+   {"t":"缓慢变化维类型 2（SCD Type 2）","d":"缓慢变化维：属性变化时关闭旧记录（amal_oxiri、joriy = 0）并添加新版本——历史得以保留。"},
    {"t":"ROLLUP","d":"按分组层次给出小计和总计：州 × 月 → 州合计 → 总计。SQLite 中用 UNION ALL 模拟。"},
    {"t":"RFM 分析","d":"按 Recency（距上次购买天数）、Frequency（购买次数）、Monetary（金额）给客户评分并细分。"},
-   {"t":"Lift","d":"<code>lift(A→B) = confidence(A→B) / support(B)</code>。大于 1 表示 A 和 B 同时出现的频率高于随机情况。"},
+   {"t":"提升度（Lift）","d":"<code>lift(A→B) = confidence(A→B) / support(B)</code>。大于 1 表示 A 和 B 同时出现的频率高于随机情况。"},
    {"t":"数据质量（data quality）","d":"完整性、唯一性（无重复）、准确性（在合理范围内）、一致性（格式）、及时性。在 ETL 中按规则检查。"}
   ]
   </script></div>
@@ -675,7 +675,7 @@ code{color:var(--accent)}
         <rect x="310" y="60" width="140" height="110" rx="10" fill="rgba(245,184,61,.2)" stroke="#F5B83D" stroke-width="2"/><text x="380" y="88" fill="#F5B83D">数据仓库（DWH）</text><text x="380" y="108" fill="#C8BEA8" font-size="10">fakt_savdo</text><text x="380" y="124" fill="#C8BEA8" font-size="10">dim_mijoz (SCD2)</text><text x="380" y="140" fill="#C8BEA8" font-size="10">dim_mahsulot, dim_sana</text>
         <rect x="490" y="20" width="120" height="50" rx="10" fill="rgba(167,139,250,.14)" stroke="#A78BFA"/><text x="550" y="42" fill="#A78BFA">数据集市</text><text x="550" y="58" fill="#C8BEA8" font-size="10">OLAP、ROLLUP</text>
         <rect x="490" y="155" width="120" height="50" rx="10" fill="rgba(52,211,153,.12)" stroke="#34D399"/><text x="550" y="177" fill="#34D399">数据挖掘</text><text x="550" y="193" fill="#C8BEA8" font-size="10">RFM、规则</text>
-        <rect x="650" y="85" width="102" height="60" rx="10" fill="rgba(251,113,133,.12)" stroke="#FB7185"/><text x="701" y="112" fill="#FB7185">Dashboard</text><text x="701" y="128" fill="#C8BEA8" font-size="10">qarorlar</text>
+        <rect x="650" y="85" width="102" height="60" rx="10" fill="rgba(251,113,133,.12)" stroke="#FB7185"/><text x="701" y="112" fill="#FB7185">Dashboard</text><text x="701" y="128" fill="#C8BEA8" font-size="10">决策</text>
         <path d="M118 40L158 100M118 115H158M118 190L158 130M270 115H306M450 95L486 50M450 140L486 175M610 45L646 100M610 180L646 130" stroke="#F5B83D" stroke-width="1.8" fill="none" marker-end="url(#a21ar)"/>
         <text x="288" y="106" fill="#C8BEA8" font-size="9">ETL</text>
       </g>
@@ -842,7 +842,7 @@ SELECT (SELECT COUNT(*) FROM stg_savdo) AS stagingda,
       var tot=0, mj={}; keep.forEach(function(r){tot+=r.s; mj[r.m===null?'（空）':r.m]=1;});
       var nrej=rej.dub+rej.nul+rej.neg+rej.out, cnt=[rows.length,rows.length,nrej,keep.length,Object.keys(mj).length,fmt(tot)];
       log.push('来自源系统： '+rows.length+' 行（干净数据：60）。');
-      log.push('已拒绝——重复项： '+rej.dub+'，客户为空： '+rej.nul+', narx ≤ 0: '+rej.neg+'，巨额金额： '+rej.out+'.');
+      log.push('已拒绝——重复项： '+rej.dub+'，客户为空： '+rej.nul+'，价格 ≤ 0： '+rej.neg+'，巨额金额： '+rej.out+'.');
       var leak=[]; ['dub','nul','neg','out'].forEach(function(k){ if(on[k]&&!rule[k]) leak.push({dub:'重复记录使营收被计算两次',nul:'“(bo‘sh)”客户进入了细分群体',neg:'负价格使营收减少',out:'录入错误的巨额数字使营收大幅虚高'}[k]); });
       log.push(leak.length?'渗入数据仓库的问题： '+leak.join('; ')+'.':'所有已启用的问题都在 ETL 中被拦截。');
       var st=0; draw(cnt,-1);
@@ -910,10 +910,10 @@ for k in range(3):
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"普通 UPDATE 与历史记录","task":"<p>没有使用 SCD 2，而是执行了 <code>UPDATE dim_mijoz SET viloyat='Toshkent' WHERE mijoz_id=101</code>。Aziz 在 2025 年的购买记录在仪表板上会显示在哪个州？</p>","predict":{"q":"答案是？","o":["塔什干","Andijon","ikkalasida","任何地方都没有"],"a":0},"result":"塔什干","why":"事实表通过 mijoz_key 关联维度；键没有变，而属性被覆盖了。","more":"这是 SCD Type 1——适用于无需保留历史的属性（例如更正姓名拼写错误）。"},
+  [{"t":"普通 UPDATE 与历史记录","task":"<p>没有使用 SCD 2，而是执行了 <code>UPDATE dim_mijoz SET viloyat='Toshkent' WHERE mijoz_id=101</code>。Aziz 在 2025 年的购买记录在仪表板上会显示在哪个州？</p>","predict":{"q":"答案是？","o":["塔什干","安集延","两者中都","任何地方都没有"],"a":0},"result":"塔什干","why":"事实表通过 mijoz_key 关联维度；键没有变，而属性被覆盖了。","more":"这是 SCD Type 1——适用于无需保留历史的属性（例如更正姓名拼写错误）。"},
    {"t":"ROLLUP 行","task":"<p>有 3 个州和 3 个月，每种组合都有销售。州×月 + 州合计 + 总计一共有多少行？</p>","predict":{"q":"答案是？","o":["13","9","12","16"],"a":0},"result":"9 + 3 + 1 = 13","why":"层次结构的每一级都会增加自己的行。","more":"而 CUBE 还会加上按月的合计：9 + 3 + 3 + 1 = 16。"},
    {"t":"NTILE","task":"<p>对 7 位客户应用了 <code>NTILE(3) OVER (ORDER BY m)</code>。各组有多少客户？</p>","predict":{"q":"答案是？","o":["3, 2, 2","2, 2, 3","3, 3, 1","2, 3, 2"],"a":0},"result":"3, 2, 2","why":"余数逐个分给前面的组：7 = 3·2 + 1。","more":"如果有相同的值，请在 ORDER BY 中增加一个排序键（mijoz），以保证结果确定。"},
-   {"t":"Lift","task":"<p>support(non, sut) = 0.3, support(non) = 0.6, support(sut) = 0.5. lift(non → sut) = ?</p>","predict":{"q":"答案是？","o":["1.0","0.5","2.0","0.6"],"a":0},"result":"confidence = 0.3/0.6 = 0.5; lift = 0.5/0.5 = 1.0","why":"lift = 1——面包和牛奶彼此无关（相互独立）。","more":"这样的规则即使 support 很高，对交叉销售也没有用。"}]
+   {"t":"提升度（Lift）","task":"<p>support(non, sut) = 0.3，support(non) = 0.6，support(sut) = 0.5。lift(non → sut) = ？</p>","predict":{"q":"答案是？","o":["1.0","0.5","2.0","0.6"],"a":0},"result":"confidence = 0.3/0.6 = 0.5; lift = 0.5/0.5 = 1.0","why":"lift = 1——面包和牛奶彼此无关（相互独立）。","more":"这样的规则即使 support 很高，对交叉销售也没有用。"}]
   </script></div>
 </section>
 
@@ -1062,7 +1062,7 @@ n = int(input())
 ustunlar = input().split(",")
 qatorlar = [input().split(",") for _ in range(n)]
   </script>
-  <script type="application/json" class="testlar">[{"in":"5\nid,mijoz,summa\n1,Aziz,3200\n2,,250\n3,Bek,NULL\n1,Aziz,3200\n4,Malika,300","out":"id: bo‘sh=0\nmijoz: bo‘sh=1\nsumma: bo‘sh=1\nDublikat qatorlar: 1\nToza noyob qatorlar: 2"},{"in":"2\na,b\n1,2\n3,4","out":"a: bo‘sh=0\nb: bo‘sh=0\nDublikat qatorlar: 0\nToza noyob qatorlar: 2","nom":"toza ma’lumot"},{"in":"3\nx\nNULL\nNULL\n5","out":"x: bo‘sh=2\nDublikat qatorlar: 1\nToza noyob qatorlar: 1","nom":"NULL dublikati"}]</script>
+  <script type="application/json" class="testlar">[{"in":"5\nid,mijoz,summa\n1,Aziz,3200\n2,,250\n3,Bek,NULL\n1,Aziz,3200\n4,Malika,300","out":"id: bo‘sh=0\nmijoz: bo‘sh=1\nsumma: bo‘sh=1\nDublikat qatorlar: 1\nToza noyob qatorlar: 2"},{"in":"2\na,b\n1,2\n3,4","out":"a: bo‘sh=0\nb: bo‘sh=0\nDublikat qatorlar: 0\nToza noyob qatorlar: 2","nom":"干净数据"},{"in":"3\nx\nNULL\nNULL\n5","out":"x: bo‘sh=2\nDublikat qatorlar: 1\nToza noyob qatorlar: 1","nom":"NULL dublikati"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 ustunlar = input().split(",")
@@ -1088,7 +1088,7 @@ min_sup, min_conf = map(float, input().split())
 n = int(input())
 savatlar = [set(input().split()) for _ in range(n)]
   </script>
-  <script type="application/json" class="testlar">[{"in":"0.3 0.6\n5\nnon sut tuxum\nnon sut\nnon choy\nsut tuxum\nnon sut tuxum","out":"tuxum -> sut: support=0.60 confidence=1.00 lift=1.25\nsut -> tuxum: support=0.60 confidence=0.75 lift=1.25\nnon -> sut: support=0.60 confidence=0.75 lift=0.94\nsut -> non: support=0.60 confidence=0.75 lift=0.94\ntuxum -> non: support=0.40 confidence=0.67 lift=0.83","nom":"Korzinka savatlari"},{"in":"0.5 0.9\n4\na b\nc d\na c\nb d","out":"Qoida topilmadi"},{"in":"0.2 0.5\n4\nnon sut\nnon sut\nchoy shakar\nnon","out":"choy -> shakar: support=0.25 confidence=1.00 lift=4.00\nshakar -> choy: support=0.25 confidence=1.00 lift=4.00\nsut -> non: support=0.50 confidence=1.00 lift=1.33\nnon -> sut: support=0.50 confidence=0.67 lift=1.33","nom":"yuqori lift"}]</script>
+  <script type="application/json" class="testlar">[{"in":"0.3 0.6\n5\nnon sut tuxum\nnon sut\nnon choy\nsut tuxum\nnon sut tuxum","out":"tuxum -> sut: support=0.60 confidence=1.00 lift=1.25\nsut -> tuxum: support=0.60 confidence=0.75 lift=1.25\nnon -> sut: support=0.60 confidence=0.75 lift=0.94\nsut -> non: support=0.60 confidence=0.75 lift=0.94\ntuxum -> non: support=0.40 confidence=0.67 lift=0.83","nom":"Korzinka 购物篮"},{"in":"0.5 0.9\n4\na b\nc d\na c\nb d","out":"Qoida topilmadi"},{"in":"0.2 0.5\n4\nnon sut\nnon sut\nchoy shakar\nnon","out":"choy -> shakar: support=0.25 confidence=1.00 lift=4.00\nshakar -> choy: support=0.25 confidence=1.00 lift=4.00\nsut -> non: support=0.50 confidence=1.00 lift=1.33\nnon -> sut: support=0.50 confidence=0.67 lift=1.33","nom":"高 lift"}]</script>
   <script type="text/plain" class="yechim">
 from itertools import combinations
 min_sup, min_conf = map(float, input().split())
@@ -1225,10 +1225,10 @@ WHERE o_rin = 1;
     <div><span class="e">:ik-bino:</span><b>公共部门</b>办事申请数据仓库和仪表板——监控服务办理时限。</div>
   </div>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"CRISP-DM 的第一个阶段是什么？","o":["理解业务","Modellashtirish","清洗数据","部署"],"a":0,"e":"首先要明确问题和成功标准。"},
+  [{"q":"CRISP-DM 的第一个阶段是什么？","o":["理解业务","建模","清洗数据","部署"],"a":0,"e":"首先要明确问题和成功标准。"},
    {"q":"写入事实表时，用什么代替源系统中的名称？","o":["维度的代理键","源系统的主键","文本名称","什么都没有"],"a":0,"e":"代理键是保证仓库稳定和实现 SCD 所必需的。"},
    {"q":"在 SCD Type 2 中，属性变化时怎么处理？","o":["关闭旧记录，添加新版本","删除旧记录","直接覆盖属性","重新创建事实表"],"a":0,"e":"历史得以保留——过去的事实仍关联旧版本。"},
-   {"q":"RFM 中的 R 表示什么？","o":["距上次购买经过的时间","购买次数","Daromad","排名"],"a":0,"e":"R 是 Recency（新近度），F 是频率，M 是金额。"},
+   {"q":"RFM 中的 R 表示什么？","o":["距上次购买经过的时间","购买次数","收入","排名"],"a":0,"e":"R 是 Recency（新近度），F 是频率，M 是金额。"},
    {"q":"对 ETL 中被拒绝的行，正确的处理方式是什么？","o":["写入错误日志并在质量报告中展示","悄悄删除","照样写入数据仓库","写回源系统"],"a":0,"e":"透明性：数据所有者可以看到问题并在源头修正。"}]
   </script></div>
 </section>
@@ -1492,7 +1492,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

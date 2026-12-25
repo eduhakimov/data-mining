@@ -717,7 +717,7 @@ code{color:var(--accent)}
       <button type="button" class="btn sm" data-a="2">OLTP + отдельное хранилище (DWH)</button>
     </div>
     <div class="row"><label>Аналитические запросы: <b class="m06-q">0</b> в минуту</label><input type="range" min="0" max="30" value="0" class="m06-sl" aria-label="Число аналитических запросов">
-      <button type="button" class="btn sm primary m06-go">▶ Simulyatsiya</button></div>
+      <button type="button" class="btn sm primary m06-go">▶ Симуляция</button></div>
     <canvas width="720" height="220"></canvas>
     <div class="kpi">
       <div><small>Задержка платежа (средняя)</small><b class="m06-lat">—</b></div>
@@ -759,13 +759,13 @@ code{color:var(--accent)}
       w.querySelector('.m06-tps').textContent=Math.round(s.tps);
       w.querySelector('.m06-rep').textContent=s.rep;
       var st=w.querySelector('.m06-st');
-      if(avg>300){ st.textContent='SLA buzildi'; st.style.color='#FB7185'; }
-      else if(avg>150){ st.textContent='Sekinlashdi'; st.style.color='#FBBF24'; }
+      if(avg>300){ st.textContent='SLA нарушен'; st.style.color='#FB7185'; }
+      else if(avg>150){ st.textContent='Замедлилось'; st.style.color='#FBBF24'; }
       else { st.textContent='Normal'; st.style.color='#34D399'; }
       draw();
-      if(t>=150){ clearInterval(tm); tm=null; w.querySelector('.m06-go').textContent='▶ Simulyatsiya'; }
+      if(t>=150){ clearInterval(tm); tm=null; w.querySelector('.m06-go').textContent='▶ Симуляция'; }
     }
-    function start(){ if(tm){ clearInterval(tm); tm=null; w.querySelector('.m06-go').textContent='▶ Simulyatsiya'; return; } t=0; data=[]; tm=setInterval(tick,100); w.querySelector('.m06-go').textContent='■ Остановить'; }
+    function start(){ if(tm){ clearInterval(tm); tm=null; w.querySelector('.m06-go').textContent='▶ Симуляция'; return; } t=0; data=[]; tm=setInterval(tick,100); w.querySelector('.m06-go').textContent='■ Остановить'; }
     w.querySelector('.m06-go').addEventListener('click',start);
     sl.addEventListener('input',function(){ w.querySelector('.m06-q').textContent=q(); });
     [].forEach.call(w.querySelectorAll('.seg button'),function(b){ b.addEventListener('click',function(){
@@ -1100,7 +1100,7 @@ ORDER BY savdo DESC;
   </script></div>
   <div class="w-tf" data-title="Верно или неверно?"><script type="application/json">
   [{"s":"Data mart всегда строится после EDW.","a":false,"e":"Независимая data mart строится напрямую из источников (в подходе Кимбалла витрины тоже идут первыми)."},
-   {"s":"ODS предназначен для хранения исторических данных годами.","a":false,"e":"ODS joriy holatni saqlaydi; tarix — EDW vazifasi."},
+   {"s":"ODS предназначен для хранения исторических данных годами.","a":false,"e":"ODS хранит текущее состояние; история — задача EDW."},
    {"s":"Виртуальное хранилище — это набор представлений (view) поверх операционных баз.","a":true,"e":"Строить легко, но запросы нагружают операционные серверы."},
    {"s":"Колоночное хранение удобнее всего для чтения одной записи целиком.","a":false,"e":"Чтобы собрать одну запись, нужно обратиться ко всем файлам столбцов — это сильная сторона строчного хранения."},
    {"s":"Метаданные отвечают на вопрос «из какого источника и по какому правилу получен этот столбец?».","a":true,"e":"Это происхождение данных (data lineage), важная часть технических метаданных."}]
@@ -1117,7 +1117,7 @@ ORDER BY savdo DESC;
    {"q":"Что такое «conformed dimension» в подходе Кимбалла?","o":["Общее измерение, используемое в нескольких data mart с одним и тем же смыслом","Измерение, относящееся только к одной таблице фактов","Нормализованная ER-таблица","Временная staging-таблица"],"a":0,"e":"Например, единые dim_sana и dim_mijoz во всех витринах."},
    {"q":"Каков главный риск независимой (independent) data mart?","o":["Один и тот же показатель в разных отделах считается по-разному","Она строится слишком медленно","Она требует EDW","Она работает только в MOLAP"],"a":0,"e":"Без единых правил появляется «несколько версий правды»."},
    {"q":"Почему аналитические хранилища часто используют колоночное хранение?","o":["Запрос читает только нужные столбцы, и они хорошо сжимаются","Запись одной строки быстрее","Проще обеспечить ACID","Индексы не нужны"],"a":0,"e":"Агрегирующие запросы читают несколько столбцов по миллионам строк."},
-   {"q":"Что такое средний уровень трёхуровневой архитектуры?","o":["Сервер OLAP (ROLAP/MOLAP)","Ombor MBBT serveri","BI dashboard","Manba tizimlari"],"a":0,"e":"Нижний — сервер хранилища, средний — сервер OLAP, верхний — клиентские инструменты."},
+   {"q":"Что такое средний уровень трёхуровневой архитектуры?","o":["Сервер OLAP (ROLAP/MOLAP)","Сервер СУБД хранилища","BI dashboard","Системы-источники"],"a":0,"e":"Нижний — сервер хранилища, средний — сервер OLAP, верхний — клиентские инструменты."},
    {"q":"Как рекомендуется исправить в хранилище неверную запись прошлого месяца?","o":["Добавить корректирующую запись или применить версионирование","Удалить с помощью DELETE","Перезаписать с помощью UPDATE","Пересоздать всё хранилище"],"a":0,"e":"Принцип неизменяемости и сохранения истории."},
    {"q":"Чем ELT отличается от ETL?","o":["Данные сначала загружаются в хранилище, а затем преобразуются внутри хранилища","Данные никогда не преобразуются","Работает только в режиме реального времени","Только для баз NoSQL"],"a":0,"e":"Вычислительная мощность облачных хранилищ позволяет выполнять преобразование внутри."}]
   </script></div>
@@ -1371,7 +1371,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

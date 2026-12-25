@@ -649,12 +649,12 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"Prognoz gorizonti (h)","d":"How many steps ahead we forecast: tomorrow (h = 1) or the next 14 days (h = 14). The error usually grows as the horizon gets longer."},
+   {"t":"Forecast horizon (h)","d":"How many steps ahead we forecast: tomorrow (h = 1) or the next 14 days (h = 14). The error usually grows as the horizon gets longer."},
    {"t":"Seasonal naive","d":"The forecast is the same phase of the previous season: <code>ŷ<sub>t+h</sub> = y<sub>t+h−s</sub></code>. The most important baseline model for seasonal series."},
    {"t":"Drift method","d":"Continuing along the line that joins the first and last points: <code>ŷ = y<sub>n</sub> + h·(y<sub>n</sub> − y<sub>1</sub>)/(n − 1)</code>."},
    {"t":"SES (simple exponential smoothing)","d":"Level <code>l<sub>t</sub> = αy<sub>t</sub> + (1−α)l<sub>t−1</sub></code>; the forecast for every h is l<sub>n</sub> — a flat line."},
-   {"t":"Holt and Holt–Winters","d":"Holt — daraja + trend; Holt–Winters — daraja + trend + mavsumiy komponent (α, β, γ parametrlari)."},
-   {"t":"AR (avtoregressiya)","d":"Expressing a value through its own previous values: <code>y<sub>t</sub> = c + φ<sub>1</sub>y<sub>t−1</sub> + … + φ<sub>p</sub>y<sub>t−p</sub> + ε</code>. The “AR” part of ARIMA."},
+   {"t":"Holt and Holt–Winters","d":"Holt: level + trend; Holt–Winters: level + trend + seasonal component (parameters α, β, γ)."},
+   {"t":"AR (autoregression)","d":"Expressing a value through its own previous values: <code>y<sub>t</sub> = c + φ<sub>1</sub>y<sub>t−1</sub> + … + φ<sub>p</sub>y<sub>t−p</sub> + ε</code>. The “AR” part of ARIMA."},
    {"t":"MAE, RMSE, MAPE","d":"Mean absolute error; root mean squared error (penalises large errors); mean absolute percentage error (scale-free but unstable when y≈0)."},
    {"t":"Walk-forward validation","d":"Walking through the test period step by step: at each step forecast using only the past, then add the actual value to the history. It is “cross-validation” for time series."}
   ]
@@ -750,7 +750,7 @@ for nom, p in prog.items():
       <div><label>Method</label><select class="a17-me" aria-label="Method">
         <option value="naive">Naive</option><option value="snaive" selected>Seasonal naive (s = 7)</option><option value="mean">Moderately often</option><option value="drift">Drift</option>
         <option value="ma">Moving average MA(k)</option><option value="ses">SES (α)</option><option value="holt">Holt (α, β)</option><option value="hw">Holt–Winters (α, β, γ)</option></select></div>
-      <div class="a17-pk"><label>where k = <b class="a17-kv">7</b></label><input type="range" class="a17-k" min="2" max="28" value="7" aria-label="k"></div>
+      <div class="a17-pk"><label>k = <b class="a17-kv">7</b></label><input type="range" class="a17-k" min="2" max="28" value="7" aria-label="k"></div>
       <div class="a17-pa"><label>α = <b class="a17-av">0.30</b></label><input type="range" class="a17-a" min="1" max="100" value="30" aria-label="alfa"></div>
       <div class="a17-pb"><label>β = <b class="a17-bv">0.10</b></label><input type="range" class="a17-b" min="0" max="100" value="10" aria-label="beta"></div>
       <div class="a17-pg"><label>γ = <b class="a17-gv">0.30</b></label><input type="range" class="a17-g" min="0" max="100" value="30" aria-label="gamma"></div>
@@ -913,7 +913,7 @@ for nom, f in [("snaive", snaive), ("ses", ses)]:
 y = list(map(float, input().split()))
 p = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"100 200 300\n110 190 330","out":"MAE=16.67 RMSE=19.15 MAPE=8.33%"},{"in":"10 10 10 10\n10 10 10 30","out":"MAE=5.00 RMSE=10.00 MAPE=50.00%","nom":"bitta katta xato"},{"in":"50\n50","out":"MAE=0.00 RMSE=0.00 MAPE=0.00%","nom":"ideal prognoz"}]</script>
+  <script type="application/json" class="testlar">[{"in":"100 200 300\n110 190 330","out":"MAE=16.67 RMSE=19.15 MAPE=8.33%"},{"in":"10 10 10 10\n10 10 10 30","out":"MAE=5.00 RMSE=10.00 MAPE=50.00%","nom":"one large error"},{"in":"50\n50","out":"MAE=0.00 RMSE=0.00 MAPE=0.00%","nom":"perfect forecast"}]</script>
   <script type="text/plain" class="yechim">
 y = list(map(float, input().split()))
 p = list(map(float, input().split()))
@@ -930,7 +930,7 @@ s = int(input())
 train = list(map(float, input().split()))
 test = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"7\n50 52 55 53 70 90 85 51 53 56 54 72 92 86\n52 54 57 55 73 93 88","out":"Naive MAE: 21.14\nSeasonal naive MAE: 1.14\nG‘olib: seasonal naive","nom":"haftalik savdo"},{"in":"3\n10 20 30 11 21 31\n12 22 32 13","out":"Naive MAE: 11.75\nSeasonal naive MAE: 1.25\nG‘olib: seasonal naive","nom":"h > s"},{"in":"2\n5 6 7 8 9 10\n11 12","out":"Naive MAE: 1.50\nSeasonal naive MAE: 2.00\nG‘olib: naive","nom":"mavsumsiz trend"}]</script>
+  <script type="application/json" class="testlar">[{"in":"7\n50 52 55 53 70 90 85 51 53 56 54 72 92 86\n52 54 57 55 73 93 88","out":"Naive MAE: 21.14\nSeasonal naive MAE: 1.14\nG‘olib: seasonal naive","nom":"weekly sales"},{"in":"3\n10 20 30 11 21 31\n12 22 32 13","out":"Naive MAE: 11.75\nSeasonal naive MAE: 1.25\nG‘olib: seasonal naive","nom":"h > s"},{"in":"2\n5 6 7 8 9 10\n11 12","out":"Naive MAE: 1.50\nSeasonal naive MAE: 2.00\nG‘olib: naive","nom":"trend without seasonality"}]</script>
   <script type="text/plain" class="yechim">
 s = int(input())
 train = list(map(float, input().split()))
@@ -969,7 +969,7 @@ alfa, beta = map(float, input().split())
 h = int(input())
 xs = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"0.5 0.5\n3\n10 12 14 16","out":"18.00 20.00 22.00","nom":"ideal chiziq"},{"in":"0.8 0.2\n2\n100 110 125 130 150","out":"159.67 171.14"},{"in":"0.3 0.1\n2\n50 48 47 45 44 41","out":"39.16 37.25","nom":"pasayuvchi trend"}]</script>
+  <script type="application/json" class="testlar">[{"in":"0.5 0.5\n3\n10 12 14 16","out":"18.00 20.00 22.00","nom":"perfect line"},{"in":"0.8 0.2\n2\n100 110 125 130 150","out":"159.67 171.14"},{"in":"0.3 0.1\n2\n50 48 47 45 44 41","out":"39.16 37.25","nom":"pasayuvchi trend"}]</script>
   <script type="text/plain" class="yechim">
 alfa, beta = map(float, input().split())
 h = int(input())
@@ -988,7 +988,7 @@ xs = list(map(float, input().split()))
 X = xs[:-1]
 Y = xs[1:]
   </script>
-  <script type="application/json" class="testlar">[{"in":"10 12 14 16 18","out":"a=2.000 b=1.000\nPrognoz: 20.00","nom":"chiziqli o‘sish"},{"in":"100 80 90 85 88 86","out":"a=130.828 b=-0.508\nPrognoz: 87.12","nom":"tebranib so‘nuvchi"},{"in":"5 7 6 8 7 9 8","out":"a=6.800 b=0.100\nPrognoz: 7.60"}]</script>
+  <script type="application/json" class="testlar">[{"in":"10 12 14 16 18","out":"a=2.000 b=1.000\nPrognoz: 20.00","nom":"linear growth"},{"in":"100 80 90 85 88 86","out":"a=130.828 b=-0.508\nPrognoz: 87.12","nom":"damped oscillation"},{"in":"5 7 6 8 7 9 8","out":"a=6.800 b=0.100\nPrognoz: 7.60"}]</script>
   <script type="text/plain" class="yechim">
 xs = list(map(float, input().split()))
 X = xs[:-1]
@@ -1118,7 +1118,7 @@ xs = list(map(float, input().split()))
 train, test = xs[:-h], xs[-h:]
 prog = {}
     </script>
-    <script type="application/json" class="testlar">[{"in":"7\n7\n50 52 55 53 70 90 85 51 53 56 54 72 92 86 52 54 57 55 73 93 88","out":"naive: 21.14\nsnaive: 1.14\ndrift: 29.65\nses: 19.42\nEng yaxshi model: snaive","nom":"haftalik savdo"},{"in":"4\n3\n10 11 12 13 14 15 16 17 18 19 20","out":"naive: 2.00\nsnaive: 4.00\ndrift: 0.00\nses: 2.99\nEng yaxshi model: drift","nom":"toza trend"},{"in":"3\n2\n30 10 20 30 10 20 30 10","out":"naive: 10.00\nsnaive: 0.00\ndrift: 9.00\nses: 10.00\nEng yaxshi model: snaive","nom":"toza mavsum"}]</script>
+    <script type="application/json" class="testlar">[{"in":"7\n7\n50 52 55 53 70 90 85 51 53 56 54 72 92 86 52 54 57 55 73 93 88","out":"naive: 21.14\nsnaive: 1.14\ndrift: 29.65\nses: 19.42\nEng yaxshi model: snaive","nom":"weekly sales"},{"in":"4\n3\n10 11 12 13 14 15 16 17 18 19 20","out":"naive: 2.00\nsnaive: 4.00\ndrift: 0.00\nses: 2.99\nEng yaxshi model: drift","nom":"pure trend"},{"in":"3\n2\n30 10 20 30 10 20 30 10","out":"naive: 10.00\nsnaive: 0.00\ndrift: 9.00\nses: 10.00\nEng yaxshi model: snaive","nom":"pure seasonality"}]</script>
     <script type="text/plain" class="yechim">
 s = int(input())
 h = int(input())
@@ -1161,7 +1161,7 @@ print("Eng yaxshi model:", min(natija, key=natija.get))
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
   [{"q":"Which baseline model suits a daily series with strong weekly seasonality best?","o":["Seasonal naive (s = 7)","Naive","Moderately often","Drift"],"a":0,"e":"The same day of the previous week — it keeps the seasonal pattern automatically."},
    {"q":"In SES, α = 0.4, l = 50, new y = 60. What is the new level?","o":["54","56","55","60"],"a":0,"e":"0.4·60 + 0.6·50 = 24 + 30 = 54."},
-   {"q":"What does the γ parameter in Holt–Winters control?","o":["How fast the seasonal component is updated","Trendni","The level","Gorizontni"],"a":0,"e":"α is the level, β the trend, γ the season."},
+   {"q":"What does the γ parameter in Holt–Winters control?","o":["How fast the seasonal component is updated","The trend","The level","Gorizontni"],"a":0,"e":"α is the level, β the trend, γ the season."},
    {"q":"Errors: 2, −2, 2, −2. MAE and RMSE?","o":["2 and 2","0 and 2","2 and 4","0 and 0"],"a":0,"e":"When the absolute errors are all the same, MAE = RMSE."},
    {"q":"What is the essence of walk-forward validation?","o":["At each step forecast from the past only, then add the actual value to history","Splitting the data randomly into 5 parts","Training on the test set","Making only one single forecast"],"a":0,"e":"This imitates real-world operation."}]
   </script></div>
@@ -1417,7 +1417,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

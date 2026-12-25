@@ -650,15 +650,15 @@ code{color:var(--accent)}
   <p class="lead-p">先自己回想一下术语的含义，再点击卡片核对。</p>
   <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
-   {"t":"Graf G = (V, E)","d":"节点（vertex, node）集合 V，以及节点之间的边（edge, link）集合 E。可以是有向的（关注）或无向的（好友），有权的或无权的。"},
-   {"t":"Subgraf","d":"图的节点和边的子集。导出子图 — 选定的节点以及它们之间的<b>所有</b>边。自我网络（ego 网络）— 一个节点、它的邻居以及邻居之间的边。"},
-   {"t":"Daraja markazligi","d":"<code>C<sub>D</sub>(v) = deg(v) / (n − 1)</code>——节点直接连接所占的比例。衡量“受欢迎程度”。"},
+   {"t":"图 G = (V, E)","d":"节点（vertex, node）集合 V，以及节点之间的边（edge, link）集合 E。可以是有向的（关注）或无向的（好友），有权的或无权的。"},
+   {"t":"子图","d":"图的节点和边的子集。导出子图 — 选定的节点以及它们之间的<b>所有</b>边。自我网络（ego 网络）— 一个节点、它的邻居以及邻居之间的边。"},
+   {"t":"度中心性","d":"<code>C<sub>D</sub>(v) = deg(v) / (n − 1)</code>——节点直接连接所占的比例。衡量“受欢迎程度”。"},
    {"t":"接近中心性（closeness）","d":"<code>C<sub>C</sub>(v) = (n − 1) / Σ<sub>u</sub> d(v, u)</code>——到其他节点的平均最短路径越小，该值越大。反映快速传播信息的能力。"},
    {"t":"介数中心性（betweenness）","d":"<code>C<sub>B</sub>(v) = Σ σ<sub>st</sub>(v) / σ<sub>st</sub></code>——其他节点对之间的最短路径有多少比例经过 v。衡量“桥梁”和中介作用。"},
    {"t":"PageRank","d":"<code>PR(v) = (1 − d)/n + d Σ<sub>u→v</sub> PR(u)/out(u)</code>，d ≈ 0.85。被重要节点链接的节点也重要——这是一个递归定义（Brin 和 Page，1998）。"},
-   {"t":"Klaster koeffitsienti","d":"<code>C<sub>i</sub> = 2T<sub>i</sub> / (k<sub>i</sub>(k<sub>i</sub> − 1))</code>——节点的邻居之间相互连接的比例（T<sub>i</sub> 为三角形个数）。“我朋友的朋友们彼此认识吗？”"},
-   {"t":"Gomofiliya (homophily)","d":"相似的人倾向于彼此连接：年龄、城市、兴趣相同。这是基于图预测行为的基础。"},
-   {"t":"Modularlik Q","d":"社区划分质量：社区内部边的比例超出随机图期望值的程度。0.3–0.7 表示存在明显的社区结构。"},
+   {"t":"聚类系数","d":"<code>C<sub>i</sub> = 2T<sub>i</sub> / (k<sub>i</sub>(k<sub>i</sub> − 1))</code>——节点的邻居之间相互连接的比例（T<sub>i</sub> 为三角形个数）。“我朋友的朋友们彼此认识吗？”"},
+   {"t":"同质性（homophily）","d":"相似的人倾向于彼此连接：年龄、城市、兴趣相同。这是基于图预测行为的基础。"},
+   {"t":"模块度 Q","d":"社区划分质量：社区内部边的比例超出随机图期望值的程度。0.3–0.7 表示存在明显的社区结构。"},
    {"t":"独立级联（IC）","d":"影响传播模型：新被激活的节点以概率 p 对每个未激活的邻居尝试激活一次（Kempe、Kleinberg、Tardos，2003）。"}
   ]
   </script></div>
@@ -725,7 +725,7 @@ code{color:var(--accent)}
     var XY=[[80,90],[175,55],[160,170],[70,205],[245,240],[120,295],[330,190],[420,120],[490,55],[430,260],[540,165],[535,290],[615,225],[620,330]];
     var E=[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3],[3,4],[3,5],[4,5],[2,4],[4,6],[6,7],[6,9],[7,8],[7,9],[8,9],[8,10],[9,10],[9,11],[10,11],[11,12],[10,12],[12,13],[11,13]];
     var n=N.length,del={},metric='deg',sel=-1,delMode=false;
-    var NOM={deg:'Daraja markazligi',clo:'接近中心性',bet:'中介中心性',pr:'PageRank',cc:'Klaster koeffitsienti'};
+    var NOM={deg:'度中心性',clo:'接近中心性',bet:'中介中心性',pr:'PageRank',cc:'聚类系数'};
     function adj(){var A=[];for(var i=0;i<n;i++)A.push([]);E.forEach(function(e){if(del[e[0]]||del[e[1]])return;A[e[0]].push(e[1]);A[e[1]].push(e[0]);});return A;}
     function bfs(A,s){var d=new Array(n).fill(-1),Q=[s];d[s]=0;while(Q.length){var u=Q.shift();A[u].forEach(function(v){if(d[v]<0){d[v]=d[u]+1;Q.push(v);}});}return d;}
     function compute(){
@@ -763,14 +763,14 @@ code{color:var(--accent)}
     function click(i){
       var msg=w.querySelector('.m14-msg');
       if(delMode){del[i]=!del[i];sel=-1;M=compute();draw();
-        msg.textContent=(del[i]?N[i]+' 已从网络中移除。':N[i]+' qaytarildi.')+' 连通分量： '+M.comp+'，全局效率： '+M.eff.toFixed(3)+' （初始值 '+base.toFixed(3)+').'+(M.comp>1&&del[i]?'\n网络分裂了！这个节点是“桥梁”——请回想它的中介中心性。':'');return;}
+        msg.textContent=(del[i]?N[i]+' 已从网络中移除。':N[i]+' 已恢复。')+' 连通分量： '+M.comp+'，全局效率： '+M.eff.toFixed(3)+' （初始值 '+base.toFixed(3)+').'+(M.comp>1&&del[i]?'\n网络分裂了！这个节点是“桥梁”——请回想它的中介中心性。':'');return;}
       if(del[i])return;sel=i;draw();
       msg.textContent=N[i]+': daraja = '+M.A[i].length+' (C_D = '+M.deg[i].toFixed(3)+'），接近度 = '+M.clo[i].toFixed(3)+', oraliq = '+M.bet[i].toFixed(3)+', PageRank = '+M.pr[i].toFixed(3)+', klaster koeff. = '+M.cc[i].toFixed(3)+'\n邻居（自我中心网络）： '+M.A[i].map(function(v){return N[v];}).join(', ');
     }
     w.addEventListener('click',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-k'),a=e.target.getAttribute&&e.target.getAttribute('data-a');
       if(k){metric=k;w.querySelectorAll('[data-k]').forEach(function(b){b.classList.toggle('on',b===e.target);});draw();}
       if(a==='del'){delMode=!delMode;e.target.textContent='移除模式：'+(delMode?'yoniq':'已删除');e.target.classList.toggle('on',delMode);w.querySelector('.m14-msg').textContent=delMode?'现在点击的节点会从网络中移除（再点一次则恢复）。先试试 Timur，再试试 Dilnoza。':'查看模式：请点击一个节点。';}
-      if(a==='reset'){del={};sel=-1;M=compute();draw();w.querySelector('.m14-msg').textContent='Tarmoq tiklandi.';}
+      if(a==='reset'){del={};sel=-1;M=compute();draw();w.querySelector('.m14-msg').textContent='网络已恢复。';}
     });
     draw();
   })();
@@ -1052,7 +1052,7 @@ for nom, urug in [("Timur (ko‘prik)", [6]), ("Dilnoza (daraja 5)", [3]),
   <div class="callout info"><span class="ct">实际应用</span><p><b>电信客户流失：</b>如果用户在通话图上的邻居转到了其他运营商，他离开的概率会显著上升——“邻居中的流失比例”成为模型中最强的特征之一。<b>欺诈：</b>在 Payme/Click 的 P2P 转账以及共用设备/IP 的图中，密集且新建的子图是“洗钱团伙”的候选。<b>推荐：</b>Uzum 的“与你相似的买家”同样来自客户–商品二部图（bipartite）。</p></div>
 
   <div class="w-match" data-title="现象及其模型"><script type="application/json">
-  [["有两个共同好友的人会认识","三元闭包"],["同城的人更容易成为朋友","gomofiliya"],["每个新激活的朋友以概率 p 一次性“感染”其邻居","独立级联"],["当足够比例的朋友换了以后，我也跟着换","线性阈值"],["社区划分质量","modularlik Q"],["好友少的共同熟人是更强的信号","Adamic–Adar"]]
+  [["有两个共同好友的人会认识","三元闭包"],["同城的人更容易成为朋友","同质性"],["每个新激活的朋友以概率 p 一次性“感染”其邻居","独立级联"],["当足够比例的朋友换了以后，我也跟着换","线性阈值"],["社区划分质量","模块度 Q"],["好友少的共同熟人是更强的信号","Adamic–Adar"]]
   </script></div>
 </section>
 
@@ -1168,7 +1168,7 @@ for nom, urug in [("Timur (ko‘prik)", [6]), ("Dilnoza (daraja 5)", [3]),
       function step(){var nx=[];front.forEach(function(u){A[u].forEach(function(v){if(state[v]===0&&R()<p){state[v]=2;nx.push(v);}});});
         for(var i=0;i<n;i++)if(state[i]===2&&nx.indexOf(i)<0)state[i]=1;round++;total+=nx.length;draw();q('.m14-q').textContent=total+' ('+Math.round(total/n*100)+'%)';
         if(nx.length){front=nx;q('.m14-msg').textContent=round+'波扩散：+'+nx.length+' 个新激活节点。总计：'+total+' / '+n+'.';timer=setTimeout(step,550);}
-        else{for(var i=0;i<n;i++)if(state[i]===2)state[i]=1;draw();q('.m14-msg').textContent='Kaskad '+round+' 波停止。覆盖范围：'+total+' / '+n+' ('+Math.round(total/n*100)+'%)。这是随机过程——再点一次，或使用“比较策略”。';}}
+        else{for(var i=0;i<n;i++)if(state[i]===2)state[i]=1;draw();q('.m14-msg').textContent='级联 '+round+' 波停止。覆盖范围：'+total+' / '+n+' ('+Math.round(total/n*100)+'%)。这是随机过程——再点一次，或使用“比较策略”。';}}
       timer=setTimeout(step,550);}
     function mc(){var p=+q('.m14-p').value,R=rng(seed*13+7),res=[];[['deg','度最高的前 3 个'],['ks','top-3 k-shell'],['rnd','随机 3 个']].forEach(function(s){var tot=0;for(var t=0;t<200;t++){tot+=cascade(seeds(s[0],R),p,R);}res.push(s[1]+': '+(tot/200).toFixed(1)+' ('+Math.round(tot/200/n*100)+'%)');});
       q('.m14-msg').textContent='200 次模拟，p = '+p.toFixed(2)+'，平均覆盖范围：\n'+res.join('\n')+'\n'+(q('.m14-mod').value==='ba'?'在无标度网络中，选择枢纽会带来很大的优势。':'在没有枢纽的网络中，各策略之间的差别较小。');}
@@ -1210,7 +1210,7 @@ print("\nBA daraja taqsimoti dumi: k >= 10:", int((k >= 10).sum()),
   </script></div>
 
   <div class="w-quiz" data-title="第14.3节：你能认出这个网络吗？"><script type="application/json">
-  [{"q":"网络的聚类系数高，而平均路径长度很小（≈ log n）。这是哪种性质？","o":["小世界（small world）","仅无标度性","随机图","Panjara (lattice)"],"a":0,"e":"Watts–Strogatz 模型解释的正是这一性质。"},
+  [{"q":"网络的聚类系数高，而平均路径长度很小（≈ log n）。这是哪种性质？","o":["小世界（small world）","仅无标度性","随机图","格（lattice）"],"a":0,"e":"Watts–Strogatz 模型解释的正是这一性质。"},
    {"q":"度分布为 P(k) ~ k<sup>−3</sup> 的网络是如何构建的？","o":["增长与优先连接（Barabási–Albert）","每一对节点以概率 p 独立相连","环形与重连","完全图"],"a":0,"e":"优先连接产生“富者愈富”的效应。"},
    {"q":"无标度网络最容易受到哪种攻击？","o":["针对最大枢纽的定向攻击","随机节点失效","删除边缘节点","删除一条边"],"a":0,"e":"移除几个枢纽，网络就会分裂。"}]
   </script></div>
@@ -1264,7 +1264,7 @@ for _ in range(m):
     u, v = map(int, input().split())
     # davom ettiring
   </script>
-  <script type="application/json" class="testlar">[{"in":"4 4\n1 2\n2 3\n3 4\n2 4","out":"Zichlik: 0.667\nEng katta daraja: 2 (3)"},{"in":"3 3\n1 2\n2 3\n1 3","out":"Zichlik: 1.000\nEng katta daraja: 1 (2)","nom":"to‘liq graf"},{"in":"5 2\n1 2\n4 5","out":"Zichlik: 0.200\nEng katta daraja: 1 (1)","nom":"yakka tugun bor"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4 4\n1 2\n2 3\n3 4\n2 4","out":"Zichlik: 0.667\nEng katta daraja: 2 (3)"},{"in":"3 3\n1 2\n2 3\n1 3","out":"Zichlik: 1.000\nEng katta daraja: 1 (2)","nom":"完全图"},{"in":"5 2\n1 2\n4 5","out":"Zichlik: 0.200\nEng katta daraja: 1 (1)","nom":"存在孤立节点"}]</script>
   <script type="text/plain" class="yechim">
 n, m = map(int, input().split())
 daraja = [0] * (n + 1)
@@ -1287,7 +1287,7 @@ for _ in range(m):
 x = int(input())
 # davom ettiring
   </script>
-  <script type="application/json" class="testlar">[{"in":"4 5\n1 2\n1 3\n1 4\n2 3\n3 4\n1","out":"C(1) = 0.667"},{"in":"4 5\n1 2\n1 3\n1 4\n2 3\n3 4\n2","out":"C(2) = 1.000"},{"in":"3 2\n1 2\n2 3\n1","out":"C(1) = 0.000","nom":"daraja 1"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4 5\n1 2\n1 3\n1 4\n2 3\n3 4\n1","out":"C(1) = 0.667"},{"in":"4 5\n1 2\n1 3\n1 4\n2 3\n3 4\n2","out":"C(2) = 1.000"},{"in":"3 2\n1 2\n2 3\n1","out":"C(1) = 0.000","nom":"度为 1"}]</script>
   <script type="text/plain" class="yechim">
 n, m = map(int, input().split())
 G = {v: set() for v in range(1, n + 1)}
@@ -1318,7 +1318,7 @@ for _ in range(m):
 x = int(input())
 # BFS yozing
     </script>
-    <script type="application/json" class="testlar">[{"in":"4 3\n1 2\n2 3\n3 4\n2","out":"Yaqinlik: 0.750","nom":"yo‘l grafi, ichki tugun"},{"in":"4 3\n1 2\n2 3\n3 4\n1","out":"Yaqinlik: 0.500","nom":"yo‘l grafi, chekka tugun"},{"in":"5 4\n1 2\n1 3\n1 4\n1 5\n1","out":"Yaqinlik: 1.000","nom":"yulduz markazi"}]</script>
+    <script type="application/json" class="testlar">[{"in":"4 3\n1 2\n2 3\n3 4\n2","out":"Yaqinlik: 0.750","nom":"路径图，内部节点"},{"in":"4 3\n1 2\n2 3\n3 4\n1","out":"Yaqinlik: 0.500","nom":"路径图，端点"},{"in":"5 4\n1 2\n1 3\n1 4\n1 5\n1","out":"Yaqinlik: 1.000","nom":"星形图中心"}]</script>
     <script type="text/plain" class="yechim">
 from collections import deque
 n, m = map(int, input().split())
@@ -1344,15 +1344,15 @@ print(f"Yaqinlik: {(n - 1) / sum(d.values()):.3f}")
   <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 14 结业测试"><script type="application/json">
   [{"q":"一个有 n = 10 个节点、m = 9 条边的无向图，密度是多少？","o":["0.2","0.1","0.9","1.8"],"a":0,"e":"2·9 / (10·9) = 0.2."},
-   {"q":"哪种中心性回答的是“节点在其他节点之间的最短路径上出现得有多频繁”这个问题？","o":["中介中心性（betweenness）","度","Yaqinlik","Klaster koeffitsienti"],"a":0,"e":"C<sub>B</sub>(v) = Σ σ<sub>st</sub>(v)/σ<sub>st</sub>."},
+   {"q":"哪种中心性回答的是“节点在其他节点之间的最短路径上出现得有多频繁”这个问题？","o":["中介中心性（betweenness）","度","亲密性","聚类系数"],"a":0,"e":"C<sub>B</sub>(v) = Σ σ<sub>st</sub>(v)/σ<sub>st</sub>."},
    {"q":"某节点有 4 个邻居，它们之间有 3 条边。局部聚类系数是多少？","o":["0.5","0.75","0.25","1.0"],"a":0,"e":"2·3 / (4·3) = 0.5."},
-   {"q":"PageRank 公式中的 d ≈ 0.85 表示什么？","o":["随机游走者沿链接继续前进的概率（阻尼系数）","Graf zichligini","节点数量","簇的数量"],"a":0,"e":"游走者以 1 − d 的概率随机“跳转”到某个页面。"},
+   {"q":"PageRank 公式中的 d ≈ 0.85 表示什么？","o":["随机游走者沿链接继续前进的概率（阻尼系数）","图密度","节点数量","簇的数量"],"a":0,"e":"游走者以 1 − d 的概率随机“跳转”到某个页面。"},
    {"q":"什么是自我中心网络？","o":["由一个节点、它的邻居以及邻居之间的边构成的子图","图中最大的连通分量","边数最多的团","从一个节点出发的路径"],"a":0,"e":"一个人直接的社交环境。"},
    {"q":"在 Adamic–Adar 分数中，共同邻居 z 的贡献是多少？","o":["1 / log(deg z)","deg z","1 / deg z²","log(deg z)"],"a":0,"e":"好友少的共同熟人信号更强。"},
-   {"q":"Louvain 算法优化的是哪个量？","o":["Modularlik Q","中介中心性","Graf diametri","PageRank"],"a":0,"e":"通过贪心移动和聚合来提高 Q。"},
+   {"q":"Louvain 算法优化的是哪个量？","o":["模块度 Q","中介中心性","图直径","PageRank"],"a":0,"e":"通过贪心移动和聚合来提高 Q。"},
    {"q":"在独立级联模型中，影响最大化的贪心算法提供什么保证？","o":["至少达到最优解的 (1 − 1/e) ≈ 63%","总是恰好达到最优","最优值的 50%","没有任何保证"],"a":0,"e":"Kempe、Kleinberg、Tardos（2003）：覆盖函数是次模的。"},
    {"q":"哪种模型能同时给出高聚类性和较短的平均路径长度？","o":["Watts–Strogatz","Erdős–Rényi","纯环形格点","星形图"],"a":0,"e":"小世界性质。"},
-   {"q":"Barabási–Albert 模型中的度分布是怎样的？","o":["幂律（无标度），P(k) ~ k<sup>−3</sup>","Puasson","均匀分布","Normal"],"a":0,"e":"优先连接会形成“枢纽”。"}]
+   {"q":"Barabási–Albert 模型中的度分布是怎样的？","o":["幂律（无标度），P(k) ~ k<sup>−3</sup>","泊松","均匀分布","Normal"],"a":0,"e":"优先连接会形成“枢纽”。"}]
   </script></div>
 </section>
 
@@ -1603,7 +1603,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

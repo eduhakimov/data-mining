@@ -650,14 +650,14 @@ code{color:var(--accent)}
   <p class="lead-p">先试着自己回忆术语的含义，然后点击卡片核对。</p>
   <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
-   {"t":"Tranzaksiya (transaction)","d":"一次购买事件中的项目集合：小票、购物篮、订单。例如 T1 = {面包, 牛奶, 鸡蛋}。"},
+   {"t":"事务（transaction）","d":"一次购买事件中的项目集合：小票、购物篮、订单。例如 T1 = {面包, 牛奶, 鸡蛋}。"},
    {"t":"项集（itemset）","d":"任意的项目集合。由 k 个项目组成的称为 k-项集：{面包, 牛奶} 是 2-项集。"},
    {"t":"支持度（Support）","d":"包含该项集的事务数量（支持度计数）或占比：sup(X) = |{T : X ⊆ T}| / N。"},
    {"t":"频繁项集（frequent itemset）","d":"support 不低于 min_sup 阈值的项集。"},
    {"t":"关联规则","d":"形如 X → Y 的蕴涵式（X ∩ Y = ∅）：“买了 X，也会买 Y”。例如 {智能手机} → {手机壳}。"},
    {"t":"置信度（Confidence）","d":"conf(X → Y) = sup(X ∪ Y) / sup(X)——在含有 X 的事务中同时出现 Y 的概率 P(Y | X)。"},
-   {"t":"Lift","d":"lift(X → Y) = conf(X → Y) / sup(Y)。大于 1 表示正相关，等于 1 表示独立，小于 1 表示负相关。"},
-   {"t":"Apriori xossasi","d":"频繁项集的每个子集也是频繁的。反过来：只要某个子集是非频繁的，该项集本身也是非频繁的。"},
+   {"t":"提升度（Lift）","d":"lift(X → Y) = conf(X → Y) / sup(Y)。大于 1 表示正相关，等于 1 表示独立，小于 1 表示负相关。"},
+   {"t":"Apriori 性质","d":"频繁项集的每个子集也是频繁的。反过来：只要某个子集是非频繁的，该项集本身也是非频繁的。"},
    {"t":"闭项集与极大项集","d":"闭项集：没有任何超集与它的 support 相同。极大项集：没有任何超集是频繁的。极大 ⊆ 闭 ⊆ 频繁。"},
    {"t":"相关系数（Pearson r）","d":"衡量两个数值变量之间线性关系的度量：取值从 −1 到 +1。接近 0——没有线性关系。"}
   ]
@@ -674,7 +674,7 @@ code{color:var(--accent)}
     <tr><td>T2</td><td>面包、茶、糖</td></tr>
     <tr><td>T3</td><td>面包、牛奶、茶、糖</td></tr>
     <tr><td>T4</td><td>Sut, Tuxum</td></tr>
-    <tr><td>T5</td><td>Non, Sut, Shakar</td></tr>
+    <tr><td>T5</td><td>面包、牛奶、糖</td></tr>
     <tr><td>T6</td><td>茶、糖</td></tr>
     <tr><td>T7</td><td>面包、牛奶、茶、糖</td></tr>
     <tr><td>T8</td><td>Non, Sut, Tuxum</td></tr>
@@ -881,10 +881,10 @@ for l, s in barcha.items():
   </tbody></table></div>
 
   <div class="w-trials" data-title="计算并预测"><script type="application/json">
-  [{"t":"Confidence","task":"<p>根据表9.1计算规则 {茶} → {糖} 的置信度。</p>","predict":{"q":"conf = ?","o":["50%","80%","100%","4/8"],"a":2},"result":"100%","why":"sup({茶, 糖}) = 4，sup({茶}) = 4 → 4/4 = 1。每位买茶的顾客也买了糖。"},
-   {"t":"Lift","task":"<p>计算该规则的提升度（lift）。sup({糖}) = 5，N = 8。</p>","predict":{"q":"lift = ?","o":["0,63","1,0","1,6","5"],"a":2},"result":"1,6","why":"lift = 1 / (5/8) = 1.6 > 1——正相关：买茶时买糖的概率是平均水平的 1.6 倍。"},
-   {"t":"反向规则","task":"<p>{Shakar} → {Choy} qoidasi-chi?</p>","predict":{"q":"conf 和 lift 分别是多少？","o":["conf = 80%, lift = 1,6","conf = 100%, lift = 1,6","conf = 80%, lift = 1,25","conf = 50%, lift = 0,8"],"a":0},"result":"conf = 4/5 = 80%, lift = 1,6","why":"置信度与方向有关（不对称），而提升度是对称的：lift(X → Y) = lift(Y → X)。"},
-   {"t":"Prune","task":"<p>min_sup = 3. L₂ = {NS, NC, NSh, SSh, STx, CSh} (N — Non, S — Sut, C — Choy, Sh — Shakar, Tx — Tuxum). Nomzod {Sut, Choy, Shakar}.</p>","predict":{"q":"Apriori 会对它计数吗？","o":["Ha","否——{牛奶, 茶} 不在 L₂ 中","否——它有 3 个项","是，但只有一次"],"a":1},"result":"Kesiladi","why":"{牛奶, 茶} 的支持度为 2 < 3，因此是非频繁项集。根据 Apriori 性质，其超集也是非频繁的——无需读取数据即可丢弃。"}]
+  [{"t":"置信度（Confidence）","task":"<p>根据表9.1计算规则 {茶} → {糖} 的置信度。</p>","predict":{"q":"conf = ?","o":["50%","80%","100%","4/8"],"a":2},"result":"100%","why":"sup({茶, 糖}) = 4，sup({茶}) = 4 → 4/4 = 1。每位买茶的顾客也买了糖。"},
+   {"t":"提升度（Lift）","task":"<p>计算该规则的提升度（lift）。sup({糖}) = 5，N = 8。</p>","predict":{"q":"lift = ?","o":["0,63","1,0","1,6","5"],"a":2},"result":"1,6","why":"lift = 1 / (5/8) = 1.6 > 1——正相关：买茶时买糖的概率是平均水平的 1.6 倍。"},
+   {"t":"反向规则","task":"<p>那么规则 {Shakar} → {Choy} 呢？</p>","predict":{"q":"conf 和 lift 分别是多少？","o":["conf = 80%, lift = 1,6","conf = 100%, lift = 1,6","conf = 80%, lift = 1,25","conf = 50%, lift = 0,8"],"a":0},"result":"conf = 4/5 = 80%, lift = 1,6","why":"置信度与方向有关（不对称），而提升度是对称的：lift(X → Y) = lift(Y → X)。"},
+   {"t":"Prune","task":"<p>min_sup = 3。L₂ = {NS, NC, NSh, SSh, STx, CSh}（N — Non，S — Sut，C — Choy，Sh — Shakar，Tx — Tuxum）。候选项集 {Sut, Choy, Shakar}。</p>","predict":{"q":"Apriori 会对它计数吗？","o":["Ha","否——{牛奶, 茶} 不在 L₂ 中","否——它有 3 个项","是，但只有一次"],"a":1},"result":"被剪枝","why":"{牛奶, 茶} 的支持度为 2 < 3，因此是非频繁项集。根据 Apriori 性质，其超集也是非频繁的——无需读取数据即可丢弃。"}]
   </script></div>
   <div class="w-order" data-title="请把 Apriori 的步骤排好顺序"><script type="application/json">
   ["统计每个项目的 support，得到 L₁","通过连接 L₁ ⋈ L₁ 生成候选 C₂","剪掉含非频繁子集的候选（prune）","读取数据，统计候选的 support，得到 L₂","逐层重复，直到 L_k 为空","按 min_conf 从频繁项集生成规则"]
@@ -973,7 +973,7 @@ print(f"IR (nomutanosiblik) = {abs(sa - sb) / (sa + sb - ab):.3f}")
     var w=document.getElementById('m09-heat'); if(!w) return;
     var seed=42; function rnd(){ seed=(seed*1103515245+12345)%2147483648; return seed/2147483648; }
     function gauss(){ var u=rnd()||1e-9, v=rnd(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
-    var V=['年龄','应用，分钟','Buyurtma','平均客单价','折扣 %','退货'];
+    var V=['年龄','应用，分钟','订单','平均客单价','折扣 %','退货'];
     var base=[], n=80;
     for(var i=0;i<n;i++){ var age=18+Math.round(rnd()*42); var app=Math.max(3,60-0.8*age+gauss()*9); var ord=Math.max(0,Math.round(1+app*0.12+gauss()*1.6));
       var chk=Math.max(40,90+age*4.2+gauss()*45); var disc=Math.max(0,Math.min(95,70-chk*0.18+gauss()*10)); var ret=Math.max(0,Math.round(ord*0.12+gauss()*0.8));
@@ -1063,7 +1063,7 @@ print("\nE’tibor bering: Aziz-Dilnoza kosinusi =", round(kos[0, 3], 3),
   </div>
 
   <div class="w-match" data-title="度量及其性质"><script type="application/json">
-  [["lift = 1","X 与 Y 在统计上独立"],["Kulczynski","零不变，与 IR 一起使用"],["Confidence","与方向有关：P(Y | X)"],["Spearman","基于秩，单调关系"],["Jaccard","两个集合的交集 / 并集"],["χ²","观测频数与期望频数之差"]]
+  [["lift = 1","X 与 Y 在统计上独立"],["Kulczynski","零不变，与 IR 一起使用"],["置信度（Confidence）","与方向有关：P(Y | X)"],["Spearman","基于秩，单调关系"],["Jaccard","两个集合的交集 / 并集"],["χ²","观测频数与期望频数之差"]]
   </script></div>
 </section>
 
@@ -1095,7 +1095,7 @@ print("\nE’tibor bering: Aziz-Dilnoza kosinusi =", round(kos[0, 3], 3),
   </div>
   <div class="w-tf" data-title="对还是错？"><script type="application/json">
   [{"s":"如果 {A, B, C} 是频繁项集，那么 {A, C} 也一定是频繁项集。","a":true,"e":"Apriori 性质：子集的 support 不小于其超集的 support。"},
-   {"s":"lift(X → Y) 与 lift(Y → X) 总是相等。","a":true,"e":"lift = P(X∪Y) / (P(X)P(Y)) — simmetrik."},
+   {"s":"lift(X → Y) 与 lift(Y → X) 总是相等。","a":true,"e":"lift = P(X∪Y) / (P(X)P(Y))——是对称的。"},
    {"s":"confidence 为 90% 的规则一定表示正相关。","a":false,"e":"如果 P(Y) = 95%，则 lift = 0.9/0.95 < 1——负相关。"},
    {"s":"FP-Growth 无需生成候选项集。","a":true,"e":"它递归地「生长」FP 树。"},
    {"s":"如果皮尔逊 r = 0，两个变量就毫无关系。","a":false,"e":"只是不存在线性关系；例如在对称区间上 y = x² 的 r ≈ 0。"}]
@@ -1114,7 +1114,7 @@ print("\nE’tibor bering: Aziz-Dilnoza kosinusi =", round(kos[0, 3], 3),
    {"q":"哪个度量是零不变的？","o":["Kulczynski","lift","χ²","support"],"a":0,"e":"Kulczynski = ½(P(A|B) + P(B|A))——不受两者都不包含的事务影响。"},
    {"q":"lift < 1 表示什么？","o":["X 与 Y 负相关","规则计算错误","Confidence 超过了 100%","X 与 Y 相互独立"],"a":0,"e":"出现 X 时，Y 的概率低于平均水平。"},
    {"q":"一个极端异常点对哪个系数的影响更大？","o":["Pearson","Spearman","对两者影响相同","都不是"],"a":0,"e":"Spearman 基于秩——更稳健。"},
-   {"q":"Ikki savat: A = {non, sut, choy}, B = {non, choy, shakar, qahva}. Jaccard = ?","o":["2/5 = 0,4","2/3","2/4","3/7"],"a":0,"e":"交集 {面包, 茶} = 2，并集有 5 个元素。"}]
+   {"q":"两个购物篮：A = {non, sut, choy}，B = {non, choy, shakar, qahva}。Jaccard = ？","o":["2/5 = 0,4","2/3","2/4","3/7"],"a":0,"e":"交集 {面包, 茶} = 2，并集有 5 个元素。"}]
   </script></div>
 </section>
 
@@ -1366,7 +1366,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

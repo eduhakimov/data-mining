@@ -658,7 +658,7 @@ code{color:var(--accent)}
    {"t":"Incremental loading","d":"Each time, taking only the records that are new or changed since the last load (a watermark: updated_at, id)."},
    {"t":"SCD (Slowly Changing Dimension)","d":"A slowly changing dimension: what to do when a customer's city changes. Type 1 — overwrite, type 2 — a new version row (history is kept)."},
    {"t":"Data pipeline","d":"A chain of stages that automatically carries data from the source to the consumer (often as a DAG), with scheduling and monitoring."},
-   {"t":"Idempotentlik","d":"Executing an operation several times gives the same result as executing it once. No duplicates appear when an ETL is rerun."},
+   {"t":"Idempotence","d":"Executing an operation several times gives the same result as executing it once. No duplicates appear when an ETL is rerun."},
    {"t":"Compression ratio","d":"The ratio of the original size to the compressed size: if 10 MB → 2 MB, the ratio is 5:1."}
   ]
   </script></div>
@@ -1094,7 +1094,7 @@ while navbat:
       var bits=Math.ceil(Math.log2(dict.length)), packed=dictBytes+Math.ceil(a.length*bits/8);
       var r=rle(a), rleRaw=r.reduce(function(s,p){return s+p[0].length+1;},0);  // qiymat + 1 bayt soni
       var rleDict=dictBytes+r.length*2;                 // (kod, soni) = 2 bayt
-      var rows=[['Uncompressed text',raw],['Dictionary (1-byte code)',dictEnc],['Dictionary + bit-packing ('+bits+' bit)',packed],['RLE (matn)',rleRaw],['Dictionary + RLE',rleDict]];
+      var rows=[['Uncompressed text',raw],['Dictionary (1-byte code)',dictEnc],['Dictionary + bit-packing ('+bits+' bit)',packed],['RLE (text)',rleRaw],['Dictionary + RLE',rleDict]];
       var mx=raw;
       w.querySelector('.m05-bars').innerHTML=rows.map(function(x){return '<span>'+x[0]+'</span><div class="m05-tr"><div class="m05-b" style="width:'+Math.max(2,x[1]/mx*100)+'%"></div></div><b>'+x[1]+' B ('+(raw/x[1]).toFixed(1)+':1)</b>';}).join('');
       w.querySelector('.m05-enc').textContent='Dictionary: '+dict.map(function(x,i){return i+'='+x;}).join(', ')+'\nRLE yugurishlari soni: '+r.length+' → '+r.slice(0,8).map(function(p){return '('+dict.indexOf(p[0])+','+p[1]+')';}).join('')+(r.length>8?'…':'');
@@ -1275,7 +1275,7 @@ UPDATE etl_jurnal SET oxirgi_vaqt = (SELECT MAX(updated_at) FROM ombor);
   <script type="text/plain" class="kod">
 a = input().split()
   </script>
-  <script type="application/json" class="testlar">[{"in":"ok ok ok xato ok ok","out":"ok×3 xato×1 ok×2\nYugurishlar: 3","nom":"holatlar"},{"in":"A A A A","out":"A×4\nYugurishlar: 1","nom":"bitta yugurish"},{"in":"T A T A","out":"T×1 A×1 T×1 A×1\nYugurishlar: 4","nom":"takrorsiz"}]</script>
+  <script type="application/json" class="testlar">[{"in":"ok ok ok xato ok ok","out":"ok×3 xato×1 ok×2\nYugurishlar: 3","nom":"statuses"},{"in":"A A A A","out":"A×4\nYugurishlar: 1","nom":"one run"},{"in":"T A T A","out":"T×1 A×1 T×1 A×1\nYugurishlar: 4","nom":"no duplicates"}]</script>
   <script type="text/plain" class="yechim">
 a = input().split()
 r = []
@@ -1293,7 +1293,7 @@ print("Yugurishlar:", len(r))
 a = input()
 b = input()
   </script>
-  <script type="application/json" class="testlar">[{"in":"Aziz Karimov\nkarimov aziz","out":"J = 1.00\nMOS","nom":"tartib farqi"},{"in":"Aziz Karimov\nAziz Rahimov","out":"J = 0.33\nMOS EMAS","nom":"familiya farqi"},{"in":"Malika Tosheva Anvarovna\nMalika Tosheva","out":"J = 0.67\nMOS","nom":"otasining ismi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"Aziz Karimov\nkarimov aziz","out":"J = 1.00\nMOS","nom":"order difference"},{"in":"Aziz Karimov\nAziz Rahimov","out":"J = 0.33\nMOS EMAS","nom":"surname difference"},{"in":"Malika Tosheva Anvarovna\nMalika Tosheva","out":"J = 0.67\nMOS","nom":"patronymic"}]</script>
   <script type="text/plain" class="yechim">
 a = set(input().lower().split())
 b = set(input().lower().split())
@@ -1316,7 +1316,7 @@ kassa = [input() for _ in range(n)]
 m = int(input())
 onlayn = [input() for _ in range(m)]
   </script>
-    <script type="application/json" class="testlar">[{"in":"3\nAziz Karimov\nMalika Tosheva\nSardor Rahimov\n3\nkarimav aziz\nDilshod Yusupov\nTosheva Malika","out":"Aziz Karimov -> karimav aziz (1)\nMalika Tosheva -> Tosheva Malika (0)\nSardor Rahimov -> yo‘q","nom":"asosiy"},{"in":"1\nBobur Aliyev\n2\nBobur Aliev\nBobur Aliyeva","out":"Bobur Aliyev -> Bobur Aliev (1)","nom":"teng masofa — birinchisi"},{"in":"2\nLaylo\nJasur Ergashev\n1\nlaylo","out":"Laylo -> laylo (0)\nJasur Ergashev -> yo‘q","nom":"bitta so‘z"}]</script>
+    <script type="application/json" class="testlar">[{"in":"3\nAziz Karimov\nMalika Tosheva\nSardor Rahimov\n3\nkarimav aziz\nDilshod Yusupov\nTosheva Malika","out":"Aziz Karimov -> karimav aziz (1)\nMalika Tosheva -> Tosheva Malika (0)\nSardor Rahimov -> yo‘q","nom":"main"},{"in":"1\nBobur Aliyev\n2\nBobur Aliev\nBobur Aliyeva","out":"Bobur Aliyev -> Bobur Aliev (1)","nom":"equal distance — the first one"},{"in":"2\nLaylo\nJasur Ergashev\n1\nlaylo","out":"Laylo -> laylo (0)\nJasur Ergashev -> yo‘q","nom":"one and the same word"}]</script>
     <script type="text/plain" class="yechim">
 def lev(a, b):
     oldingi = list(range(len(b) + 1))
@@ -1348,13 +1348,13 @@ for k in kassa:
 <section class="sec" data-toc="Final test" data-sub="Assessment">
   <h2>Final test</h2>
   <div class="w-quiz" data-title="Final test on Lecture 5"><script type="application/json">
-  [{"q":"Which integration approach goes to the sources at query time and combines the results?","o":["Federativ (virtual)","Data store","ETL","Data mart"],"a":0,"e":"No copy is made, the query is routed to the sources."},
-   {"q":"Matching the columns customer_id and mijoz_raqami is which problem?","o":["Schema integration","Value conflict","Ortiqchalik","Siqish"],"a":0,"e":"The same meaning — different names (entity identification)."},
+  [{"q":"Which integration approach goes to the sources at query time and combines the results?","o":["Federated (virtual)","Data store","ETL","Data mart"],"a":0,"e":"No copy is made, the query is routed to the sources."},
+   {"q":"Matching the columns customer_id and mijoz_raqami is which problem?","o":["Schema integration","Value conflict","Redundancy","Compression"],"a":0,"e":"The same meaning — different names (entity identification)."},
    {"q":"Which test is used to check the dependence (redundancy) between two categorical attributes?","o":["χ² (chi-square)","Pearson correlation","Levenshtein","RLE"],"a":0,"e":"For numeric — correlation, for categorical — χ²."},
    {"q":"What is the Levenshtein distance between \"Karimov\" and \"Karimav\"?","o":["1","0","2","7"],"a":0,"e":"One letter is substituted."},
-   {"q":"Where is the \"T\" stage performed in ETL?","o":["Before loading into the warehouse, in a separate layer","Inside the warehouse, after loading","Manba tizimida","Dashboardda"],"a":0,"e":"In ELT — inside the warehouse."},
+   {"q":"Where is the \"T\" stage performed in ETL?","o":["Before loading into the warehouse, in a separate layer","Inside the warehouse, after loading","In the source system","On the dashboard"],"a":0,"e":"In ELT — inside the warehouse."},
    {"q":"What is a \"watermark\" in incremental loading?","o":["The boundary of the time/ID of the last successfully loaded record","An encrypted mark of the data","Compression ratio","The number of duplicate records"],"a":0,"e":"Next time only the records after it are taken."},
-   {"q":"Which SCD type is used to preserve history when a customer's city changes?","o":["Type 2 (a new version row)","Type 1 (overwrite)","0-tur","None of them"],"a":0,"e":"The old version is closed, a new version is added."},
+   {"q":"Which SCD type is used to preserve history when a customer's city changes?","o":["Type 2 (a new version row)","Type 1 (overwrite)","Type 0","None of them"],"a":0,"e":"The old version is closed, a new version is added."},
    {"q":"What does idempotence of ETL mean?","o":["A rerun creates no duplicates","It gives a different result every time","It runs only once","It cannot run in parallel"],"a":0,"e":"NOT EXISTS, UPSERT, rewriting the partition."},
    {"q":"Which encoding is the most efficient for a sorted column with few distinct values?","o":["RLE","Delta","Lossy quantization","One-hot"],"a":0,"e":"Long runs of repeats."},
    {"q":"A 10 MB file was compressed to 2 MB. What is the compression ratio?","o":["5:1","1:5","8:1","20%"],"a":0,"e":"Original / compressed = 10 / 2."}]
@@ -1608,7 +1608,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

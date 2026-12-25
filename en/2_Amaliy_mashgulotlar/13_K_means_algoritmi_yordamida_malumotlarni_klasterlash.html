@@ -649,10 +649,10 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"Klasterlash","d":"Splitting unlabeled objects into groups by similarity: similar within a group, different between groups. Unsupervised learning."},
+   {"t":"Clustering","d":"Splitting unlabeled objects into groups by similarity: similar within a group, different between groups. Unsupervised learning."},
    {"t":"Centroid","d":"The average point of the points in a cluster: the mean value of each coordinate."},
    {"t":"Inertia (SSE / WCSS)","d":"The sum of squared distances from each point to its center. This is exactly what K-means minimizes."},
-   {"t":"Lloyd algoritmi","d":"Classic K-means: 1) assign each point to the nearest center; 2) move the centers to the mean of their points; repeat until nothing changes."},
+   {"t":"Lloyd’s algorithm","d":"Classic K-means: 1) assign each point to the nearest center; 2) move the centers to the mean of their points; repeat until nothing changes."},
    {"t":"k-means++","d":"A smart initial choice: the first center is random, the next ones are chosen with probability proportional to the squared distance (D²) from the existing centers."},
    {"t":"n_init","d":"Running K-means several times from different initial states and taking the result with the smallest inertia. Protection against local minima."},
    {"t":"Elbow method","d":"On the graph of inertia for k = 1, 2, 3, …, the point of a sharp “bend” is a natural candidate for k."},
@@ -703,7 +703,7 @@ Maqsad funksiyasi: J = Σᵢ ‖xᵢ − μ_{cᵢ}‖²  (inertsiya) — har qad
     </style>
     <h4 style="margin-top:0">:ik-maqsad: K-means: assign → update → repeat</h4>
     <div class="a13-top">
-      <span>where k =</span><span class="a13-kv">3</span><input type="range" min="1" max="7" value="3" aria-label="k">
+      <span>k =</span><span class="a13-kv">3</span><input type="range" min="1" max="7" value="3" aria-label="k">
       <select class="a13-ds" aria-label="Dataset"><option value="b">3 groups</option><option value="u">Different sizes</option><option value="m">Moons</option><option value="o">With outliers</option><option value="r">Random (no clusters)</option></select>
       <select class="a13-in" aria-label="Initial method"><option value="pp">k-means++</option><option value="rn">random</option><option value="cl">manual (click)</option></select>
     </div>
@@ -744,7 +744,7 @@ Maqsad funksiyasi: J = Σᵢ ‖xᵢ − μ_{cᵢ}‖²  (inertsiya) — har qad
     function sse(){ var s=0; P.forEach(function(p,i){ if(L[i]>=0) s+=d2(p,C[L[i]]); }); return s; }
     function assign(){ if(C.length<+w.querySelector('input').value){ msg('Place all the centroids first.'); return false; } var ch=0;
       P.forEach(function(p,i){ var b=0; for(var j=1;j<C.length;j++) if(d2(p,C[j])<d2(p,C[b])) b=j; if(b!==L[i]) ch++; L[i]=b; });
-      hist.push(sse()); phase='up'; msg('Tayinlandi: '+ch+' pts changed cluster. SSE = '+sse().toFixed(2)); draw(); return ch; }
+      hist.push(sse()); phase='up'; msg('Assigned: '+ch+' pts changed cluster. SSE = '+sse().toFixed(2)); draw(); return ch; }
     function update(){ if(L[0]<0){ msg('“Assign” first.'); return; } var mv=0;
       C=C.map(function(c,j){ var s=[0,0],n=0; P.forEach(function(p,i){ if(L[i]===j){ s[0]+=p[0]; s[1]+=p[1]; n++; } }); if(!n) return c; var nc=[s[0]/n,s[1]/n]; mv=Math.max(mv,Math.sqrt(d2(nc,c))); return nc; });
       it++; hist.push(sse()); phase='as'; msg(it+'iter.: centroids moved (largest shift '+mv.toFixed(3)+'). SSE = '+sse().toFixed(2)); draw(); return mv; }
@@ -766,7 +766,7 @@ Maqsad funksiyasi: J = Σᵢ ‖xᵢ − μ_{cᵢ}‖²  (inertsiya) — har qad
       msg(C.length<k?'Another '+(k-C.length)+' more centers.':'Centroids are ready. Press “Assign”.'); draw(); });
     w.querySelector('.a13-as').addEventListener('click',assign);
     w.querySelector('.a13-up').addEventListener('click',update);
-    w.querySelector('.a13-run').addEventListener('click',function(){ var g2=0; if(L[0]<0||phase==='as'){ if(assign()===false) return; } while(g2++<50){ update(); if(!assign()){ msg('Yaqinlashdi: '+it+' iteratsiya, SSE = '+sse().toFixed(2)+'. Does the result change with a different initialisation? Press “Start over”.'); break; } } });
+    w.querySelector('.a13-run').addEventListener('click',function(){ var g2=0; if(L[0]<0||phase==='as'){ if(assign()===false) return; } while(g2++<50){ update(); if(!assign()){ msg('Converged: '+it+' iteratsiya, SSE = '+sse().toFixed(2)+'. Does the result change with a different initialisation? Press “Start over”.'); break; } } });
     w.querySelector('.a13-rs').addEventListener('click',init);
     w.querySelector('input').addEventListener('input',function(){ w.querySelector('.a13-kv').textContent=this.value; init(); });
     w.querySelector('.a13-ds').addEventListener('change',function(){ data(); init(); });
@@ -850,10 +850,10 @@ for nom, m in [("KMeans", KMeans(5, n_init=1, random_state=0)),
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"Computing the centre","task":"<p>Points in the cluster: (2, 4), (4, 6), (6, 2).</p>","predict":{"q":"Sentroid?","o":["(4, 4)","(4, 6)","(6, 6)","(2, 2)"],"a":0},"result":"<b>(4, 4)</b>","why":"x: (2+4+6)/3 = 4; y: (4+6+2)/3 = 4.","more":"Note: (4, 4) is not one of the points in the data."},
-   {"t":"k = n","task":"<p>10 points, k = 10.</p>","predict":{"q":"Final inertia?","o":["0","10","It cannot be determined","Maksimal"],"a":0},"result":"<b>0</b>","why":"Each point is its own centroid, so the distances are zero.","more":"So “the smallest inertia” cannot be a criterion for choosing k; you need the elbow or the silhouette."},
+  [{"t":"Computing the centre","task":"<p>Points in the cluster: (2, 4), (4, 6), (6, 2).</p>","predict":{"q":"Centroid?","o":["(4, 4)","(4, 6)","(6, 6)","(2, 2)"],"a":0},"result":"<b>(4, 4)</b>","why":"x: (2+4+6)/3 = 4; y: (4+6+2)/3 = 4.","more":"Note: (4, 4) is not one of the points in the data."},
+   {"t":"k = n","task":"<p>10 points, k = 10.</p>","predict":{"q":"Final inertia?","o":["0","10","It cannot be determined","Maximum"],"a":0},"result":"<b>0</b>","why":"Each point is its own centroid, so the distances are zero.","more":"So “the smallest inertia” cannot be a criterion for choosing k; you need the elbow or the silhouette."},
    {"t":"Empty cluster","task":"<p>One of the random initial centroids landed very far from all the points.</p>","predict":{"q":"What happens after the assignment step?","o":["No point is assigned to it, so the cluster is empty","It turns into the largest of all the clusters","No error is raised and nothing at all changes","The algorithm reduces the value of k by itself"],"a":0},"result":"Empty cluster — risk of dividing by 0 when computing the mean","why":"No point has it as its nearest centroid.","more":"sklearn moves the centre of an empty cluster to the farthest point; in your own code, check this case separately."},
-   {"t":"Masshtab","task":"<p>Features: age (18–70) and annual income (10–300 million soum), not scaled.</p>","predict":{"q":"What mainly determines how the clusters are split?","o":["Daromadga","Yoshga","Equal to both","Tasodifiy"],"a":0},"result":"Almost entirely by <b>income</b>","why":"In Euclidean distance, income differences in millions overwhelm age differences in tens.","more":"After StandardScaler both features get an equal say."}]
+   {"t":"Scale","task":"<p>Features: age (18–70) and annual income (10–300 million soum), not scaled.</p>","predict":{"q":"What mainly determines how the clusters are split?","o":["To income","To age","Equal to both","Random"],"a":0},"result":"Almost entirely by <b>income</b>","why":"In Euclidean distance, income differences in millions overwhelm age differences in tens.","more":"After StandardScaler both features get an equal say."}]
   </script></div>
 </section>
 
@@ -866,7 +866,7 @@ for nom, m in [("KMeans", KMeans(5, n_init=1, random_state=0)),
 P = [tuple(map(float, t.split(","))) for t in input().split()]
 M = [tuple(map(float, t.split(","))) for t in input().split()]
   </script>
-  <script type="application/json" class="testlar">[{"in":"1,1 1.5,2 3,4 5,7 3.5,5 4.5,5\n1,1 5,7","out":"0 0 0 1 1 1","nom":"C teng masofada"},{"in":"0,0 10,10 0,10 10,0\n0,0 10,10","out":"0 1 0 0","nom":"teng masofalar"},{"in":"2,2 8,8 5,1\n1,1 9,9 5,0","out":"0 1 2"},{"in":"3,3\n0,0 6,6 3,4","out":"2"}]</script>
+  <script type="application/json" class="testlar">[{"in":"1,1 1.5,2 3,4 5,7 3.5,5 4.5,5\n1,1 5,7","out":"0 0 0 1 1 1","nom":"C at an equal distance"},{"in":"0,0 10,10 0,10 10,0\n0,0 10,10","out":"0 1 0 0","nom":"equal distances"},{"in":"2,2 8,8 5,1\n1,1 9,9 5,0","out":"0 1 2"},{"in":"3,3\n0,0 6,6 3,4","out":"2"}]</script>
   <script type="text/plain" class="yechim">
 P = [tuple(map(float, t.split(","))) for t in input().split()]
 M = [tuple(map(float, t.split(","))) for t in input().split()]
@@ -882,7 +882,7 @@ P = [tuple(map(float, t.split(","))) for t in input().split()]
 L = list(map(int, input().split()))
 k = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"1,1 1.5,2 3,4 5,7 3.5,5 4.5,5\n0 0 0 1 1 1\n2","out":"0: (1.83, 2.33)\n1: (4.33, 5.67)"},{"in":"2,4 4,6 6,2\n0 0 0\n1","out":"0: (4.0, 4.0)"},{"in":"0,0 2,2 9,9\n0 0 2\n3","out":"0: (1.0, 1.0)\n1: bo‘sh\n2: (9.0, 9.0)","nom":"bo‘sh klaster"}]</script>
+  <script type="application/json" class="testlar">[{"in":"1,1 1.5,2 3,4 5,7 3.5,5 4.5,5\n0 0 0 1 1 1\n2","out":"0: (1.83, 2.33)\n1: (4.33, 5.67)"},{"in":"2,4 4,6 6,2\n0 0 0\n1","out":"0: (4.0, 4.0)"},{"in":"0,0 2,2 9,9\n0 0 2\n3","out":"0: (1.0, 1.0)\n1: bo‘sh\n2: (9.0, 9.0)","nom":"empty cluster"}]</script>
   <script type="text/plain" class="yechim">
 P = [tuple(map(float, t.split(","))) for t in input().split()]
 L = list(map(int, input().split()))
@@ -900,7 +900,7 @@ for j in range(k):
 P = [tuple(map(float, t.split(","))) for t in input().split()]
 M = [tuple(map(float, t.split(","))) for t in input().split()]
   </script>
-  <script type="application/json" class="testlar">[{"in": "1,1 1.5,2 3,4 5,7 3.5,5 4.5,5\n1.83,2.33 4.33,5.67", "out": "10.667"}, {"in": "1,1 2,2 3,3\n2,2", "out": "4.0"}, {"in": "0,0 0,4\n0,0 0,4", "out": "0.0"}, {"in": "1,1 1.5,2 3,4 5,7 3.5,5 4.5,5\n1,1 5,7", "out": "24.75", "nom": "boshlang‘ich markazlar bilan"}]</script>
+  <script type="application/json" class="testlar">[{"in": "1,1 1.5,2 3,4 5,7 3.5,5 4.5,5\n1.83,2.33 4.33,5.67", "out": "10.667"}, {"in": "1,1 2,2 3,3\n2,2", "out": "4.0"}, {"in": "0,0 0,4\n0,0 0,4", "out": "0.0"}, {"in": "1,1 1.5,2 3,4 5,7 3.5,5 4.5,5\n1,1 5,7", "out": "24.75", "nom": "with initial centroids"}]</script>
   <script type="text/plain" class="yechim">
 P = [tuple(map(float, t.split(","))) for t in input().split()]
 M = [tuple(map(float, t.split(","))) for t in input().split()]
@@ -914,7 +914,7 @@ print(round(sum(min(d2(p, m) for m in M) for p in P), 3))
 P = [tuple(map(float, t.split(","))) for t in input().split()]
 M = [tuple(map(float, t.split(","))) for t in input().split()]
   </script>
-  <script type="application/json" class="testlar">[{"in": "1,1 1.5,2 3,4 5,7 3.5,5 4.5,5\n1,1 5,7", "out": "Iteratsiyalar: 1\n(1.83, 2.33)\n(4.33, 5.67)\nSSE: 10.667"}, {"in": "1,1 1.5,2 2,1.2 1.2,1.8 5,5 5.5,4.8 6,5.5 5.2,6 9,1 8.5,1.8 9.2,2.2 8.8,0.8\n1,1 1.5,2 2,1.2", "out": "Iteratsiyalar: 2\n(1.43, 1.5)\n(5.42, 5.33)\n(8.88, 1.45)\nSSE: 4.26", "nom": "yomon boshlanish"}, {"in": "1,1 1.5,2 2,1.2 1.2,1.8 5,5 5.5,4.8 6,5.5 5.2,6 9,1 8.5,1.8 9.2,2.2 8.8,0.8\n1,1 5,5 9,1", "out": "Iteratsiyalar: 1\n(1.43, 1.5)\n(5.42, 5.33)\n(8.88, 1.45)\nSSE: 4.26", "nom": "yaxshi boshlanish"}, {"in": "0,0 1,0 10,0\n0,0", "out": "Iteratsiyalar: 1\n(3.67, 0.0)\nSSE: 60.667", "nom": "k = 1"}]</script>
+  <script type="application/json" class="testlar">[{"in": "1,1 1.5,2 3,4 5,7 3.5,5 4.5,5\n1,1 5,7", "out": "Iteratsiyalar: 1\n(1.83, 2.33)\n(4.33, 5.67)\nSSE: 10.667"}, {"in": "1,1 1.5,2 2,1.2 1.2,1.8 5,5 5.5,4.8 6,5.5 5.2,6 9,1 8.5,1.8 9.2,2.2 8.8,0.8\n1,1 1.5,2 2,1.2", "out": "Iteratsiyalar: 2\n(1.43, 1.5)\n(5.42, 5.33)\n(8.88, 1.45)\nSSE: 4.26", "nom": "bad start"}, {"in": "1,1 1.5,2 2,1.2 1.2,1.8 5,5 5.5,4.8 6,5.5 5.2,6 9,1 8.5,1.8 9.2,2.2 8.8,0.8\n1,1 5,5 9,1", "out": "Iteratsiyalar: 1\n(1.43, 1.5)\n(5.42, 5.33)\n(8.88, 1.45)\nSSE: 4.26", "nom": "good start"}, {"in": "0,0 1,0 10,0\n0,0", "out": "Iteratsiyalar: 1\n(3.67, 0.0)\nSSE: 60.667", "nom": "k = 1"}]</script>
   <script type="text/plain" class="yechim">
 P = [tuple(map(float, t.split(","))) for t in input().split()]
 M = [tuple(map(float, t.split(","))) for t in input().split()]
@@ -962,7 +962,7 @@ print(" ".join(map(str, tanlov)))
 X = list(map(float, input().split()))
 Kmax = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in": "1 2 2 3 10 11 12 25 26 27 28\n4", "out": "k=1: 1232.55\nk=2: 147.86\nk=3: 9.0\nk=4: 7.5"}, {"in": "5 5 5 5\n2", "out": "k=1: 0.0\nk=2: 0.0", "nom": "bir xil qiymatlar"}, {"in": "1 2 3 4 5 6 7 8 9 10\n3", "out": "k=1: 82.5\nk=2: 20.0\nk=3: 9.0"}]</script>
+  <script type="application/json" class="testlar">[{"in": "1 2 2 3 10 11 12 25 26 27 28\n4", "out": "k=1: 1232.55\nk=2: 147.86\nk=3: 9.0\nk=4: 7.5"}, {"in": "5 5 5 5\n2", "out": "k=1: 0.0\nk=2: 0.0", "nom": "identical values"}, {"in": "1 2 3 4 5 6 7 8 9 10\n3", "out": "k=1: 82.5\nk=2: 20.0\nk=3: 9.0"}]</script>
   <script type="text/plain" class="yechim">
 X = list(map(float, input().split()))
 Kmax = int(input())
@@ -992,7 +992,7 @@ markaz = {"Doimiy mayda xaridor": (0.65, 0.04),
 xarid = float(input())
 chek = float(input())
   </script>
-  <script type="application/json" class="testlar">[{"in": "38\n150000", "out": "Segment: Doimiy mayda xaridor"}, {"in": "5\n1500000", "out": "Segment: Kam, lekin yirik xaridor"}, {"in": "20\n450000", "out": "Segment: O‘rta xaridor"}, {"in": "60\n2000000", "out": "Segment: Kam, lekin yirik xaridor", "nom": "chegaraviy mijoz"}]</script>
+  <script type="application/json" class="testlar">[{"in": "38\n150000", "out": "Segment: Doimiy mayda xaridor"}, {"in": "5\n1500000", "out": "Segment: Kam, lekin yirik xaridor"}, {"in": "20\n450000", "out": "Segment: O‘rta xaridor"}, {"in": "60\n2000000", "out": "Segment: Kam, lekin yirik xaridor", "nom": "borderline customer"}]</script>
   <script type="text/plain" class="yechim">
 markaz = {"Doimiy mayda xaridor": (0.65, 0.04),
           "Kam, lekin yirik xaridor": (0.10, 0.70),
@@ -1055,7 +1055,7 @@ for _ in range(100):
 for m in M:
     print(f"({round(m[0], 2)}, {round(m[1], 2)})")
   </script>
-  <script type="application/json" class="testlar">[{"in": "1,1 1.5,2 3,4 5,7 3.5,5 4.5,5\n1,1 5,7", "out": "(1.83, 2.33)\n(4.33, 5.67)"}, {"in": "1,1 1.5,2 2,1.2 1.2,1.8 5,5 5.5,4.8 6,5.5 5.2,6 9,1 8.5,1.8 9.2,2.2 8.8,0.8\n1,1 1.5,2 2,1.2", "out": "(1.43, 1.5)\n(5.42, 5.33)\n(8.88, 1.45)"}, {"in": "0,0 0,2 10,0 10,2\n0,0 0,2", "out": "(5.0, 0.0)\n(5.0, 2.0)", "nom": "qayta tayinlash zarur"}]</script>
+  <script type="application/json" class="testlar">[{"in": "1,1 1.5,2 3,4 5,7 3.5,5 4.5,5\n1,1 5,7", "out": "(1.83, 2.33)\n(4.33, 5.67)"}, {"in": "1,1 1.5,2 2,1.2 1.2,1.8 5,5 5.5,4.8 6,5.5 5.2,6 9,1 8.5,1.8 9.2,2.2 8.8,0.8\n1,1 1.5,2 2,1.2", "out": "(1.43, 1.5)\n(5.42, 5.33)\n(8.88, 1.45)"}, {"in": "0,0 0,2 10,0 10,2\n0,0 0,2", "out": "(5.0, 0.0)\n(5.0, 2.0)", "nom": "reassignment is needed"}]</script>
   <script type="text/plain" class="yechim">
 P = [tuple(map(float, t.split(","))) for t in input().split()]
 M = [tuple(map(float, t.split(","))) for t in input().split()]
@@ -1120,8 +1120,8 @@ print(f"Eng yaxshi: {best[1]}-urinish")
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"Which function does K-means minimise?","o":["The within-cluster sum of squared distances (SSE)","Number of clusters","The distance measured between the clusters","Siluet koeffitsienti"],"a":0,"e":"J = Σ‖xᵢ − μ_{cᵢ}‖² — inertsiya."},
-   {"q":"What is k-means++ needed for?","o":["To pick initial centroids far apart and lower the chance of bad local minima","To determine the value of k automatically","To remove outliers","Masshtablash"],"a":0,"e":"Sampling in proportion to D² spreads the centroids out."},
+  [{"q":"Which function does K-means minimise?","o":["The within-cluster sum of squared distances (SSE)","Number of clusters","The distance measured between the clusters","Silhouette coefficient"],"a":0,"e":"J = Σ‖xᵢ − μ_{cᵢ}‖² — inertsiya."},
+   {"q":"What is k-means++ needed for?","o":["To pick initial centroids far apart and lower the chance of bad local minima","To determine the value of k automatically","To remove outliers","Scaling"],"a":0,"e":"Sampling in proportion to D² spreads the centroids out."},
    {"q":"What will K-means produce for two moon-shaped clusters?","o":["It cuts the clusters wrongly, along a straight line","It separates them perfectly","It returns a single cluster","It raises an error"],"a":0,"e":"K-means boundaries are Voronoi cells — convex polygons."},
    {"q":"What is the main advantage of MiniBatchKMeans?","o":["Speed on large data","Always lower inertia","It chooses k itself","Non-convex clusters"],"a":0,"e":"Each step uses a small random batch; inertia may be slightly worse."},
    {"q":"What is the complexity of one K-means iteration?","o":["O(n·k·d)","O(n²)","O(k²)","O(2ⁿ)"],"a":0,"e":"For each of n points, a d-dimensional distance to k centroids."}]
@@ -1377,7 +1377,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

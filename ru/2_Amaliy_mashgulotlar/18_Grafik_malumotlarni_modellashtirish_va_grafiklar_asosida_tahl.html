@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"Graf G = (V, E)","d":"Множество вершин (vertex, node) V и множество рёбер (edge) E между ними. Бывает ориентированным (подписка) или неориентированным (дружба), взвешенным (время, сумма) или невзвешенным."},
+   {"t":"Граф G = (V, E)","d":"Множество вершин (vertex, node) V и множество рёбер (edge) E между ними. Бывает ориентированным (подписка) или неориентированным (дружба), взвешенным (время, сумма) или невзвешенным."},
    {"t":"Список смежности","d":"Для каждой вершины — список соседей: <code>{\"Chorsu\": [\"Tinchlik\", \"G‘afur G‘ulom\"]}</code>. Экономно для разреженных графов — память O(V + E)."},
    {"t":"Матрица смежности","d":"Матрица A размера n×n, A[i][j] = 1, если есть ребро i–j. Память O(n²), зато доступна линейная алгебра: A² — число путей длины 2."},
    {"t":"Степень (degree)","d":"Число рёбер, инцидентных вершине. В ориентированном графе различают входящую (in-degree) и исходящую (out-degree) степени."},
-   {"t":"BFS / Dijkstra","d":"BFS — путь с минимальным числом шагов в невзвешенном графе; Dijkstra — кратчайший (самый дешёвый) путь в графе с неотрицательными весами, с очередью с приоритетом (heap)."},
+   {"t":"Поиск в ширину / алгоритм Дейкстры (BFS / Dijkstra)","d":"BFS — путь с минимальным числом шагов в невзвешенном графе; Dijkstra — кратчайший (самый дешёвый) путь в графе с неотрицательными весами, с очередью с приоритетом (heap)."},
    {"t":"Центральность по близости (closeness)","d":"<code>C(v) = (n−1) / Σ d(v, u)</code> — насколько вершина в среднем близка к остальным. Большое значение — расположена в центре."},
    {"t":"Центральность по посредничеству (betweenness)","d":"<code>B(v) = Σ σ<sub>st</sub>(v)/σ<sub>st</sub></code> — сумма долей кратчайших путей, проходящих через v. Находит вершины-«мосты» (алгоритм Брандеса)."},
-   {"t":"Klaster koeffitsienti","d":"Доля существующих рёбер между соседями вершины: <code>C(v) = 2L / (k(k−1))</code>. «Дружат ли друзья моих друзей?»"}
+   {"t":"Коэффициент кластеризации","d":"Доля существующих рёбер между соседями вершины: <code>C(v) = 2L / (k(k−1))</code>. «Дружат ли друзья моих друзей?»"}
   ]
   </script></div>
 </section>
@@ -677,8 +677,8 @@ code{color:var(--accent)}
       <g font-family="JetBrains Mono, monospace" font-size="12">
         <g stroke="#C8BEA8" stroke-width="2"><line x1="40" y1="60" x2="120" y2="40"/><line x1="40" y1="60" x2="90" y2="130"/><line x1="120" y1="40" x2="90" y2="130"/><line x1="90" y1="130" x2="160" y2="150"/></g>
         <g fill="#F5B83D"><circle cx="40" cy="60" r="13"/><circle cx="120" cy="40" r="13"/><circle cx="90" cy="130" r="13"/><circle cx="160" cy="150" r="13"/></g>
-        <g fill="#14110C" text-anchor="middle" font-weight="700"><text x="40" y="64">А . В</text><text x="120" y="44">Б . В</text><text x="90" y="134">С . В</text><text x="160" y="154">Г . Денисов</text></g>
-        <text x="100" y="182" fill="#C8BEA8" text-anchor="middle">graf</text>
+        <g fill="#14110C" text-anchor="middle" font-weight="700"><text x="40" y="64">A</text><text x="120" y="44">B</text><text x="90" y="134">C</text><text x="160" y="154">D</text></g>
+        <text x="100" y="182" fill="#C8BEA8" text-anchor="middle">граф</text>
         <text x="230" y="40" fill="#4FD1C5">список смежности</text>
         <text x="230" y="64" fill="#F4EEE2">A: [B, C]</text><text x="230" y="84" fill="#F4EEE2">B: [A, C]</text><text x="230" y="104" fill="#F4EEE2">C: [A, B, D]</text><text x="230" y="124" fill="#F4EEE2">D: [C]</text>
         <text x="430" y="40" fill="#4FD1C5">матрица A</text>
@@ -873,12 +873,12 @@ for i, c in enumerate(komponentlar(graf(yollar, yopiq)), 1):
     }
     function msg(s){w.querySelector('.a18-msg').textContent=s;}
     function click(i){
-      if(mode==='yop'){ closed[i]=!closed[i]; path=[]; sel=[]; var A=adj(); msg(N[i].n+(closed[i]?' yopildi.':' ochildi.')+' Komponentlar: '+comps(A)+'.'); draw(); return; }
+      if(mode==='yop'){ closed[i]=!closed[i]; path=[]; sel=[]; var A=adj(); msg(N[i].n+(closed[i]?' закрыт.':' расшифрован.')+' Komponentlar: '+comps(A)+'.'); draw(); return; }
       if(mode==='yol'){ if(closed[i]) return; sel.push(i); if(sel.length>2) sel=[i]; path=[];
         if(sel.length===2){ var r=bfs(adj(),sel[0]); if(r[0][sel[1]]<0){msg('Пути нет: станции находятся в разных компонентах.');} else { var x=sel[1]; while(x>=0){path.unshift(x); x=r[1][x];} msg('Путь с наименьшим числом станций ('+(path.length-1)+' интервал): '+path.map(function(j){return N[j].n;}).join(' → ')); } }
         else msg('Выберите вторую станцию. Начало: '+N[i].n);
         draw(); return; }
-      var M=metrics(adj()); msg(N[i].n+': daraja '+M.deg[i]+', близость '+M.clo[i].toFixed(3)+', интервал '+M.bet[i].toFixed(1));
+      var M=metrics(adj()); msg(N[i].n+': степень '+M.deg[i]+', близость '+M.clo[i].toFixed(3)+', интервал '+M.bet[i].toFixed(1));
     }
     w.querySelectorAll('[data-m]').forEach(function(b){b.addEventListener('click',function(){w.querySelectorAll('[data-m]').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); metric=b.getAttribute('data-m'); draw();});});
     w.querySelectorAll('[data-r]').forEach(function(b){b.addEventListener('click',function(){w.querySelectorAll('[data-r]').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); mode=b.getAttribute('data-r'); sel=[]; path=[]; msg({info:'Нажмите на станцию — появятся её показатели.',yol:'Нажмите на начальную станцию.',yop:'Нажмите на станцию, которую хотите закрыть.'}[mode]); draw();});});
@@ -921,8 +921,8 @@ for ism, c in zip(ismlar, lokal):
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
   [{"t":"Сумма степеней","task":"<p>В неориентированном графе 14 рёбер. Чему равна сумма всех степеней?</p>","predict":{"q":"Ответ?","o":["28","14","7","196"],"a":0},"result":"<code>28</code>","why":"Каждое ребро добавляет по 1 к степени двух вершин: Σdeg = 2|E|.","more":"Поэтому и число строк после UNION ALL в SQL равно 2|E|."},
    {"t":"Диагональ A²","task":"<p>Чему равно (A²)<sub>ii</sub> для матрицы A неориентированного графа?</p>","predict":{"q":"Ответ?","o":["Степени вершины i","0 ga","Числу треугольников","1 ga"],"a":0},"result":"daraja(i)","why":"Число путей из 2 шагов: из i к соседу и обратно в i — то есть число соседей.","more":"А (A³)<sub>ii</sub> — удвоенное число треугольников, в которых участвует i."},
-   {"t":"Середина цепочки","task":"<p>Граф-цепочка A – B – C – D – E. У какой вершины центральность по посредничеству наибольшая и чему она равна?</p>","predict":{"q":"Ответ?","o":["C, 4","B, 3","C, 6","все равны"],"a":0},"result":"C: 4 (A–D, A–E, B–D, B–E juftliklari)","why":"Пары, проходящие через C: левые {A, B} × правые {D, E} = 4.","more":"Для B и D: по 3 (например, B: A–C, A–D, A–E)."},
-   {"t":"Dijkstra и отрицательный вес","task":"<p>В графе есть ребро с отрицательным весом (например, кешбэк −5). Каков результат Dijkstra?</p>","predict":{"q":"Ответ?","o":["Может быть неверным","Всегда верный","Выдаст ошибку","Бесконечный цикл"],"a":0},"result":"Kafolatlanmaydi","why":"Dijkstra предполагает, что к закрытой вершине более дешёвый путь уже не найдётся.","more":"Для отрицательных весов используют алгоритм Беллмана — Форда."}]
+   {"t":"Середина цепочки","task":"<p>Граф-цепочка A – B – C – D – E. У какой вершины центральность по посредничеству наибольшая и чему она равна?</p>","predict":{"q":"Ответ?","o":["C, 4","B, 3","C, 6","все равны"],"a":0},"result":"C: 4 (пары A–D, A–E, B–D, B–E)","why":"Пары, проходящие через C: левые {A, B} × правые {D, E} = 4.","more":"Для B и D: по 3 (например, B: A–C, A–D, A–E)."},
+   {"t":"Dijkstra и отрицательный вес","task":"<p>В графе есть ребро с отрицательным весом (например, кешбэк −5). Каков результат Dijkstra?</p>","predict":{"q":"Ответ?","o":["Может быть неверным","Всегда верный","Выдаст ошибку","Бесконечный цикл"],"a":0},"result":"Не гарантируется","why":"Dijkstra предполагает, что к закрытой вершине более дешёвый путь уже не найдётся.","more":"Для отрицательных весов используют алгоритм Беллмана — Форда."}]
   </script></div>
 </section>
 
@@ -935,7 +935,7 @@ for ism, c in zip(ismlar, lokal):
 m = int(input())
 qoshni = {}
   </script>
-  <script type="application/json" class="testlar">[{"in":"4\nA B\nA C\nA D\nC D","out":"A 3\nC 2\nD 2\nB 1"},{"in":"3\nChorsu Paxtakor\nPaxtakor Novza\nChorsu Paxtakor","out":"Paxtakor 2\nChorsu 1\nNovza 1","nom":"takroriy qirra"},{"in":"1\nX Y","out":"X 1\nY 1"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4\nA B\nA C\nA D\nC D","out":"A 3\nC 2\nD 2\nB 1"},{"in":"3\nChorsu Paxtakor\nPaxtakor Novza\nChorsu Paxtakor","out":"Paxtakor 2\nChorsu 1\nNovza 1","nom":"повторяющееся ребро"},{"in":"1\nX Y","out":"X 1\nY 1"}]</script>
   <script type="text/plain" class="yechim">
 m = int(input())
 qoshni = {}
@@ -953,7 +953,7 @@ from collections import deque
 m = int(input())
 qoshni = {}
   </script>
-  <script type="application/json" class="testlar">[{"in":"5\nA B\nB C\nC D\nA E\nE D\nA D","out":"Masofa: 2\nA -> E -> D"},{"in":"3\nA B\nC D\nD E\nA E","out":"Yo‘l yo‘q","nom":"turli komponentlar"},{"in":"2\nX Y\nY Z\nX X","out":"Masofa: 0\nX","nom":"manba = manzil"}]</script>
+  <script type="application/json" class="testlar">[{"in":"5\nA B\nB C\nC D\nA E\nE D\nA D","out":"Masofa: 2\nA -> E -> D"},{"in":"3\nA B\nC D\nD E\nA E","out":"Yo‘l yo‘q","nom":"разные компоненты"},{"in":"2\nX Y\nY Z\nX X","out":"Masofa: 0\nX","nom":"manba = manzil"}]</script>
   <script type="text/plain" class="yechim">
 from collections import deque
 m = int(input())
@@ -991,7 +991,7 @@ n = int(input())
 m = int(input())
 qoshni = {i: [] for i in range(1, n + 1)}
   </script>
-  <script type="application/json" class="testlar">[{"in":"6\n3\n1 2\n2 3\n4 5","out":"Komponentlar: 3\nO‘lchamlar: 3 2 1"},{"in":"4\n0","out":"Komponentlar: 4\nO‘lchamlar: 1 1 1 1","nom":"qirrasiz graf"},{"in":"5\n4\n1 2\n2 3\n3 4\n4 5","out":"Komponentlar: 1\nO‘lchamlar: 5","nom":"zanjir"}]</script>
+  <script type="application/json" class="testlar">[{"in":"6\n3\n1 2\n2 3\n4 5","out":"Komponentlar: 3\nO‘lchamlar: 3 2 1"},{"in":"4\n0","out":"Komponentlar: 4\nO‘lchamlar: 1 1 1 1","nom":"граф без рёбер"},{"in":"5\n4\n1 2\n2 3\n3 4\n4 5","out":"Komponentlar: 1\nO‘lchamlar: 5","nom":"цепочка"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 m = int(input())
@@ -1026,7 +1026,7 @@ from collections import deque
 m = int(input())
 qoshni = {}
   </script>
-  <script type="application/json" class="testlar">[{"in":"4\nA B\nB C\nC D\nB E","out":"A: 0.500\nB: 0.800\nC: 0.667\nD: 0.444\nE: 0.500"},{"in":"3\nA B\nA C\nA D","out":"A: 1.000\nB: 0.600\nC: 0.600\nD: 0.600","nom":"yulduz"},{"in":"3\nA B\nB C\nC A","out":"A: 1.000\nB: 1.000\nC: 1.000","nom":"uchburchak"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4\nA B\nB C\nC D\nB E","out":"A: 0.500\nB: 0.800\nC: 0.667\nD: 0.444\nE: 0.500"},{"in":"3\nA B\nA C\nA D","out":"A: 1.000\nB: 0.600\nC: 0.600\nD: 0.600","nom":"звезда"},{"in":"3\nA B\nB C\nC A","out":"A: 1.000\nB: 1.000\nC: 1.000","nom":"треугольник"}]</script>
   <script type="text/plain" class="yechim">
 from collections import deque
 m = int(input())
@@ -1057,7 +1057,7 @@ for v in sorted(qoshni):
 m = int(input())
 qoshni = {}
   </script>
-  <script type="application/json" class="testlar">[{"in":"5\nA B\nA C\nB C\nC D\nA D","out":"A: 0.667\nB: 1.000\nC: 0.667\nD: 1.000\nO‘rtacha: 0.833"},{"in":"3\nA B\nB C\nC A","out":"A: 1.000\nB: 1.000\nC: 1.000\nO‘rtacha: 1.000","nom":"klika"},{"in":"3\nA B\nA C\nA D","out":"A: 0.000\nB: 0.000\nC: 0.000\nD: 0.000\nO‘rtacha: 0.000","nom":"yulduz — uchburchaksiz"}]</script>
+  <script type="application/json" class="testlar">[{"in":"5\nA B\nA C\nB C\nC D\nA D","out":"A: 0.667\nB: 1.000\nC: 0.667\nD: 1.000\nO‘rtacha: 0.833"},{"in":"3\nA B\nB C\nC A","out":"A: 1.000\nB: 1.000\nC: 1.000\nO‘rtacha: 1.000","nom":"клика"},{"in":"3\nA B\nA C\nA D","out":"A: 0.000\nB: 0.000\nC: 0.000\nD: 0.000\nO‘rtacha: 0.000","nom":"звезда — без треугольников"}]</script>
   <script type="text/plain" class="yechim">
 m = int(input())
 qoshni = {}
@@ -1085,7 +1085,7 @@ import heapq
 m = int(input())
 qoshni = {}
   </script>
-  <script type="application/json" class="testlar">[{"in":"5\nChorsu Paxtakor 6\nPaxtakor Mustaqillik 2\nChorsu Navoiy 4\nNavoiy Mustaqillik 7\nMustaqillik AmirTemur 2\nChorsu AmirTemur","out":"Vaqt: 10 daqiqa\nChorsu -> Paxtakor -> Mustaqillik -> AmirTemur"},{"in":"3\nA B 5\nB C 5\nA C 12\nA C","out":"Vaqt: 10 daqiqa\nA -> B -> C","nom":"to‘g‘ri yo‘l uzunroq"},{"in":"1\nA B 3\nA Z","out":"Yo‘l yo‘q","nom":"manzil yo‘q"}]</script>
+  <script type="application/json" class="testlar">[{"in":"5\nChorsu Paxtakor 6\nPaxtakor Mustaqillik 2\nChorsu Navoiy 4\nNavoiy Mustaqillik 7\nMustaqillik AmirTemur 2\nChorsu AmirTemur","out":"Vaqt: 10 daqiqa\nChorsu -> Paxtakor -> Mustaqillik -> AmirTemur"},{"in":"3\nA B 5\nB C 5\nA C 12\nA C","out":"Vaqt: 10 daqiqa\nA -> B -> C","nom":"прямой путь длиннее"},{"in":"1\nA B 3\nA Z","out":"Yo‘l yo‘q","nom":"пункта назначения нет"}]</script>
   <script type="text/plain" class="yechim">
 import heapq
 m = int(input())
@@ -1205,7 +1205,7 @@ while nav:
 for v in range(1, n + 1):
     print(f"{v}: {d[v]}")
   </script>
-  <script type="application/json" class="testlar">[{"in":"5 4\n1 2\n2 3\n1 4\n4 3","out":"1: 0\n2: 1\n3: 2\n4: 1\n5: -1"},{"in":"4 3\n2 1\n3 2\n4 3","out":"1: 0\n2: 1\n3: 2\n4: 3","nom":"teskari yozilgan qirralar"},{"in":"6 6\n1 2\n2 3\n3 4\n4 5\n5 6\n1 6","out":"1: 0\n2: 1\n3: 2\n4: 3\n5: 2\n6: 1","nom":"sikl"}]</script>
+  <script type="application/json" class="testlar">[{"in":"5 4\n1 2\n2 3\n1 4\n4 3","out":"1: 0\n2: 1\n3: 2\n4: 1\n5: -1"},{"in":"4 3\n2 1\n3 2\n4 3","out":"1: 0\n2: 1\n3: 2\n4: 3","nom":"рёбра записаны наоборот"},{"in":"6 6\n1 2\n2 3\n3 4\n4 5\n5 6\n1 6","out":"1: 0\n2: 1\n3: 2\n4: 3\n5: 2\n6: 1","nom":"цикл"}]</script>
   <script type="text/plain" class="yechim">
 from collections import deque
 n, m = map(int, input().split())
@@ -1245,7 +1245,7 @@ for _ in range(m):
 CB = {v: 0.0 for v in qoshni}
 # Brandes algoritmini yozing
     </script>
-    <script type="application/json" class="testlar">[{"in":"6\nA B\nA C\nB C\nC D\nD E\nD F","out":"D: 7.00\nC: 6.00\nA: 0.00","nom":"ikki klaster va ko‘prik"},{"in":"4\nA B\nB C\nC D\nB E","out":"B: 5.00\nC: 3.00\nA: 0.00","nom":"daraxt"},{"in":"4\nA B\nB D\nA C\nC D","out":"A: 0.50\nB: 0.50\nC: 0.50","nom":"to‘rtburchak — teng yo‘llar"}]</script>
+    <script type="application/json" class="testlar">[{"in":"6\nA B\nA C\nB C\nC D\nD E\nD F","out":"D: 7.00\nC: 6.00\nA: 0.00","nom":"два кластера и мост"},{"in":"4\nA B\nB C\nC D\nB E","out":"B: 5.00\nC: 3.00\nA: 0.00","nom":"дерево"},{"in":"4\nA B\nB D\nA C\nC D","out":"A: 0.50\nB: 0.50\nC: 0.50","nom":"четырёхугольник — равные пути"}]</script>
     <script type="text/plain" class="yechim">
 from collections import deque
 m = int(input())
@@ -1562,7 +1562,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

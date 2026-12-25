@@ -650,16 +650,16 @@ code{color:var(--accent)}
   <p class="lead-p">先自己回想一下术语的含义，再点击卡片核对。</p>
   <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
-   {"t":"Klasterlash (clustering)","d":"在没有预先给定标签的情况下，把对象分成若干组，使组内对象彼此相似、不同组的对象彼此不同。"},
+   {"t":"聚类（clustering）","d":"在没有预先给定标签的情况下，把对象分成若干组，使组内对象彼此相似、不同组的对象彼此不同。"},
    {"t":"无监督学习（unsupervised learning）","d":"从没有给出正确答案（target、标签）的数据中发现结构：聚类、降维、异常检测。"},
    {"t":"质心（centroid）","d":"簇内各点的均值：<code>μ = (1/|C|)·Σ x</code>。K-means 用中心代表每个簇。"},
-   {"t":"Inertia (WCSS)","d":"簇内偏差平方和：<code>J = Σ Σ ‖x − μ<sub>j</sub>‖²</code>。K-means 最小化的正是它。"},
+   {"t":"簇内平方和（Inertia，WCSS）","d":"簇内偏差平方和：<code>J = Σ Σ ‖x − μ<sub>j</sub>‖²</code>。K-means 最小化的正是它。"},
    {"t":"欧几里得距离","d":"<code>d(x,y) = √Σ(x<sub>i</sub> − y<sub>i</sub>)²</code>——“直线”距离。对尺度非常敏感。"},
-   {"t":"Dendrogramma","d":"表示层次聚类结果的树：高度表示合并距离。水平切开它，就能选出簇的数量。"},
+   {"t":"树状图","d":"表示层次聚类结果的树：高度表示合并距离。水平切开它，就能选出簇的数量。"},
    {"t":"连接方式（linkage）","d":"度量两个簇之间距离的规则：single（最近）、complete（最远）、average（平均）、Ward（方差增量）。"},
    {"t":"eps 和 minPts","d":"DBSCAN 的参数：<code>eps</code>——邻域半径，<code>minPts</code>——一个点成为“核心点”所需的半径内最少点数。"},
    {"t":"噪声（noise）","d":"DBSCAN 没有归入任何簇的低密度点。它们往往是异常的候选对象。"},
-   {"t":"Silhouette koeffitsienti","d":"<code>s = (b − a) / max(a, b)</code>，取值范围 [−1; 1]。接近 1 表示点很适合所在簇，0 附近表示位于边界，负值表示分错了簇。"}
+   {"t":"轮廓系数（Silhouette）","d":"<code>s = (b − a) / max(a, b)</code>，取值范围 [−1; 1]。接近 1 表示点很适合所在簇，0 附近表示位于边界，负值表示分错了簇。"}
   ]
   </script></div>
 </section>
@@ -812,7 +812,7 @@ ORDER BY mijoz_id;
       <button class="btn sm primary" type="button" data-a="seed">放置中心</button>
       <button class="btn sm" type="button" data-a="as">1) 分配</button>
       <button class="btn sm" type="button" data-a="up">2) 更新中心</button>
-      <button class="btn sm" type="button" data-a="auto">Avto</button>
+      <button class="btn sm" type="button" data-a="auto">自动</button>
     </div>
     <div class="m11-hud"><span>迭代 <b class="m11-it">0</b></span><span>Inertia（WCSS） <b class="m11-in">—</b></span><span>变化的点 <b class="m11-ch">—</b></span><span>下一步 <b class="m11-hl">放置中心</b></span></div>
     <div class="m11-msg">数据已就绪。请点击“放置中心”。</div>
@@ -863,7 +863,7 @@ ORDER BY mijoz_id;
       q('.m11-hl').textContent={bosh:'放置质心',assign:'1）分配',update:'2) 更新质心',done:'已结束（收敛）'}[phase];
     }
     function msg(t){q('.m11-msg').textContent=t;}
-    function stop(){if(timer){clearInterval(timer);timer=null;q('[data-a=auto]').textContent='Avto';}}
+    function stop(){if(timer){clearInterval(timer);timer=null;q('[data-a=auto]').textContent='自动';}}
     function reset(t){stop();L=P.map(function(){return -1;});C=[];prevC=null;it=0;phase='bosh';q('.m11-ch').textContent='—';draw();msg(t||'数据已就绪。请点击“放置中心”。');}
     function doSeed(){if(!P.length)return;stop();L=P.map(function(){return -1;});seedC();prevC=null;it=0;phase='assign';q('.m11-ch').textContent='—';draw();
       msg(C.length+'个中心已放置（'+(q('.m11-init').value==='pp'?'k-means++：每个后续中心从离已有中心较远的点中选取，概率与 D² 成正比':'随机点：两个中心可能落在同一个簇里')+').\n现在请点“1）分配”。');}
@@ -1125,8 +1125,8 @@ for usul in ["single", "complete", "average", "ward"]:
       var ye=Hk-18-Math.min(eps,mx)/mx*(Hk-30);kx.strokeStyle='#F5B83D';kx.setLineDash([6,4]);kx.beginPath();kx.moveTo(40,ye);kx.lineTo(632,ye);kx.stroke();kx.setLineDash([]);
       kx.fillStyle='#C8BEA8';kx.font='12px JetBrains Mono, monospace';kx.fillText((mp-1)+'近邻距离（已排序）',44,14);kx.fillStyle='#F5B83D';kx.fillText('eps',8,ye+4);
     }
-    function msgFor(i){var mp=+q('.m11-m').value,t=core[i]?'YADRO':(lab[i]===-1?'SHOVQIN':'CHEGARA');
-      q('.m11-msg').textContent='所选点： '+t+'. eps-doirada '+nb[i].length+' 个点（含自身），minPts = '+mp+'.\n'+(core[i]?'邻居数 ≥ minPts——它会让簇“生长”。':(lab[i]===-1?'邻居很少，且不靠近任何核心点——不属于任何簇。':'自己不是核心点，但属于某个核心点的邻居——位于簇的边缘。'));}
+    function msgFor(i){var mp=+q('.m11-m').value,t=core[i]?'YADRO':(lab[i]===-1?'SHOVQIN':'边界');
+      q('.m11-msg').textContent='所选点： '+t+'。eps 邻域内 '+nb[i].length+' 个点（含自身），minPts = '+mp+'.\n'+(core[i]?'邻居数 ≥ minPts——它会让簇“生长”。':(lab[i]===-1?'邻居很少，且不靠近任何核心点——不属于任何簇。':'自己不是核心点，但属于某个核心点的邻居——位于簇的边缘。'));}
     q('.m11-e').addEventListener('input',function(){q('.m11-ev').textContent=(+this.value).toFixed(3);run();if(sel>=0)msgFor(sel);});
     q('.m11-m').addEventListener('input',function(){q('.m11-mv').textContent=this.value;run();if(sel>=0)msgFor(sel);});
     q('.m11-ds').addEventListener('change',function(){make(this.value);sel=-1;run();q('.m11-msg').textContent=this.value==='dens'?'两个簇的密度不同：同一个 eps 无法同时适合两者。这是 DBSCAN 的主要弱点（解决办法：OPTICS、HDBSCAN）。':'请点击任意一个点。';});
@@ -1162,7 +1162,7 @@ print("Shovqin nuqtalar soni:", int((db == -1).sum()))
     <tr><td>噪声 / 离群值</td><td>所有点都归入某个簇</td><td>成为单独的小分支</td><td>有明确的“噪声”标记</td></tr>
     <tr><td>复杂度</td><td><code>O(nkdt)</code>——非常快</td><td><code>O(n²)</code> 内存，<code>O(n² log n)</code>…<code>O(n³)</code> 时间</td><td>借助索引约为 <code>O(n log n)</code></td></tr>
     <tr><td>密度不同</td><td>差</td><td>中等</td><td>差（只有一个 eps）→ HDBSCAN</td></tr>
-    <tr><td>结果的稳定性</td><td>取决于初始化</td><td>deterministik</td><td>基本上是确定性的（边界点取决于顺序）</td></tr>
+    <tr><td>结果的稳定性</td><td>取决于初始化</td><td>确定性</td><td>基本上是确定性的（边界点取决于顺序）</td></tr>
     <tr><td>典型应用</td><td>RFM 细分、图像颜色量化</td><td>文档/基因分类体系、小规模数据</td><td>GPS 点、异常检测、空间数据</td></tr>
   </tbody></table></div>
 
@@ -1170,7 +1170,7 @@ print("Shovqin nuqtalar soni:", int((db == -1).sum()))
   [{"q":"需要从 Yandex Go 订单的 GPS 点中找出城市里任意形状的“热点”，并剔除随机订单。哪种算法最合适？","o":["DBSCAN","K-means","使用 Ward linkage 的层次聚类","都不行——只能用分类"],"a":0,"e":"能识别任意形状并分离噪声——这正是基于密度的方法的强项。"},
    {"q":"在 K-means 的迭代中，inertia 如何变化？","o":["永远不会增大","每次至少下降 10%","随机变化","第一次迭代时增大，之后下降"],"a":0,"e":"分配和更新都不会使 J 增大——所以算法会在有限步内（在局部最小值处）停止。"},
    {"q":"Single linkage 的著名“毛病”是什么？","o":["链式效应：两个簇通过一条细细的点链被合并在一起","只能找出球形的簇","需要事先指定 k","单独标记噪声"],"a":0,"e":"最近点对的距离可能通过一个“桥梁”点把两个大群体连在一起。"},
-   {"q":"在 DBSCAN 中，一个点不是核心点，但属于某个核心点的 eps 邻域。它是什么点？","o":["Chegara (border)","噪声","中心","Medoid"],"a":0,"e":"边界点属于该簇，但不会让簇再向外“生长”。"}]
+   {"q":"在 DBSCAN 中，一个点不是核心点，但属于某个核心点的 eps 邻域。它是什么点？","o":["边界点（border）","噪声","中心","Medoid"],"a":0,"e":"边界点属于该簇，但不会让簇再向外“生长”。"}]
   </script></div>
 </section>
 
@@ -1320,7 +1320,7 @@ print("+" + "-" * W + "+")
   <div class="callout info"><span class="ct">聚类与数据仓库</span><p>找到的细分群体作为新属性 <code>segment</code> 写入数据仓库的<b>客户维度表</b>（dim_mijoz）。细分会随时间变化，因此适合作为缓慢变化维（SCD 类型 2）保存：“该客户 3 月是 VIP，8 月处于沉睡状态”。此后任何 OLAP 报表都可以按细分群体来构建。</p></div>
 
   <div class="w-match" data-title="指标及其解读"><script type="application/json">
-  [["Inertia (WCSS)","随着 k 增大总是下降——仅凭它自己无法选出 k"],["Silhouette = 0.71","簇分得清楚且紧凑"],["Silhouette ≈ 0","该点位于两个簇的边界上"],["Davies–Bouldin","越小越好"],["Calinski–Harabasz","簇间方差与簇内方差之比，越大越好"],["t-SNE proyeksiyasi","仅用于目视检查；不要按字面解读其中的距离"]]
+  [["簇内平方和（Inertia，WCSS）","随着 k 增大总是下降——仅凭它自己无法选出 k"],["Silhouette = 0.71","簇分得清楚且紧凑"],["Silhouette ≈ 0","该点位于两个簇的边界上"],["Davies–Bouldin","越小越好"],["Calinski–Harabasz","簇间方差与簇内方差之比，越大越好"],["t-SNE 投影","仅用于目视检查；不要按字面解读其中的距离"]]
   </script></div>
 </section>
 
@@ -1370,7 +1370,7 @@ x, y = map(float, input().split())
 k = int(input())
 # davom ettiring
   </script>
-  <script type="application/json" class="testlar">[{"in":"1 1\n3\n0 0\n5 5\n1 2","out":"Klaster: 2\nMasofa: 1.00","nom":"3 markaz"},{"in":"10 2\n2\n0 0\n9 9","out":"Klaster: 1\nMasofa: 7.07","nom":"2 markaz"},{"in":"4 4\n2\n2 4\n6 4","out":"Klaster: 0\nMasofa: 2.00","nom":"teng masofa — kichik indeks"}]</script>
+  <script type="application/json" class="testlar">[{"in":"1 1\n3\n0 0\n5 5\n1 2","out":"Klaster: 2\nMasofa: 1.00","nom":"3 个中心"},{"in":"10 2\n2\n0 0\n9 9","out":"Klaster: 1\nMasofa: 7.07","nom":"2 个中心"},{"in":"4 4\n2\n2 4\n6 4","out":"Klaster: 0\nMasofa: 2.00","nom":"距离相等取较小下标"}]</script>
   <script type="text/plain" class="yechim">
 x, y = map(float, input().split())
 k = int(input())
@@ -1390,7 +1390,7 @@ n = int(input())
 pts = [tuple(map(float, input().split())) for _ in range(n)]
 # Markaz: (mx, my)  va  WCSS: ...
   </script>
-  <script type="application/json" class="testlar">[{"in":"3\n1 2\n3 4\n5 6","out":"Markaz: (3.00, 4.00)\nWCSS: 16.00"},{"in":"4\n0 0\n2 0\n0 2\n2 2","out":"Markaz: (1.00, 1.00)\nWCSS: 8.00"},{"in":"1\n7 -3","out":"Markaz: (7.00, -3.00)\nWCSS: 0.00","nom":"bitta nuqta"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3\n1 2\n3 4\n5 6","out":"Markaz: (3.00, 4.00)\nWCSS: 16.00"},{"in":"4\n0 0\n2 0\n0 2\n2 2","out":"Markaz: (1.00, 1.00)\nWCSS: 8.00"},{"in":"1\n7 -3","out":"Markaz: (7.00, -3.00)\nWCSS: 0.00","nom":"一个点"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 pts = [tuple(map(float, input().split())) for _ in range(n)]
@@ -1414,7 +1414,7 @@ A = nuqtalar(input())
 B = nuqtalar(input())
 # a, b, s ni hisoblang
     </script>
-    <script type="application/json" class="testlar">[{"in":"0 0\n0 1;1 0\n4 0;0 4","out":"a = 1.000\nb = 4.000\ns = 0.750","nom":"yaxshi biriktirilgan"},{"in":"2 0\n0 0\n3 0","out":"a = 2.000\nb = 1.000\ns = -0.500","nom":"noto‘g‘ri klasterda"},{"in":"1 1\n1 2;2 1;2 2\n5 5","out":"a = 1.138\nb = 5.657\ns = 0.799"}]</script>
+    <script type="application/json" class="testlar">[{"in":"0 0\n0 1;1 0\n4 0;0 4","out":"a = 1.000\nb = 4.000\ns = 0.750","nom":"归类良好"},{"in":"2 0\n0 0\n3 0","out":"a = 2.000\nb = 1.000\ns = -0.500","nom":"分在错误的簇中"},{"in":"1 1\n1 2;2 1;2 2\n5 5","out":"a = 1.138\nb = 5.657\ns = 0.799"}]</script>
     <script type="text/plain" class="yechim">
 def nuqtalar(satr):
     return [tuple(map(float, p.split())) for p in satr.split(";")]
@@ -1437,10 +1437,10 @@ print(f"s = {s:.3f}")
   <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 11 结业测试"><script type="application/json">
   [{"q":"为什么聚类属于无监督学习？","o":["训练时不使用正确答案（标签）","模型没有任何参数","只处理文本","结果无需人来检查"],"a":0,"e":"在无监督学习中只给出 x，没有 y（标签）。"},
-   {"q":"K-means 最小化的目标函数是哪个？","o":["Σ Σ ‖x − μ<sub>j</sub>‖²（簇内平方偏差之和）","簇之间的最小距离","Silhouette koeffitsienti","簇的数量"],"a":0,"e":"即 inertia 或 WCSS。"},
+   {"q":"K-means 最小化的目标函数是哪个？","o":["Σ Σ ‖x − μ<sub>j</sub>‖²（簇内平方偏差之和）","簇之间的最小距离","轮廓系数（Silhouette）","簇的数量"],"a":0,"e":"即 inertia 或 WCSS。"},
    {"q":"一个特征以 soum 计量（几十万），另一个以件数计量（1–20）。运行 K-means 之前该怎么做？","o":["缩放（z-score 或 min-max）","什么都不用做——算法会自己适应","交换列的顺序","把 k 增大一倍"],"a":0,"e":"否则欧氏距离会完全被以 soum 计量的特征主导。"},
    {"q":"k-means++ 的核心思想是什么？","o":["每个后续的初始质心，以 D² 为概率，从离已有质心较远的点中选取","质心总是从坐标原点开始","每次迭代 k 加 1","把 medoid 作为中心"],"a":0,"e":"这能提高初始化质量，并提供 O(log k) 的近似保证。"},
-   {"q":"在高度 h 处水平切开树状图，会得到什么？","o":["由合并距离小于 h 的那些组构成的簇集合","最佳的 linkage 类型","每个点的 silhouette 值","Klaster markazlarini"],"a":0,"e":"切割线所穿过的竖线数量——就是簇的数量。"},
+   {"q":"在高度 h 处水平切开树状图，会得到什么？","o":["由合并距离小于 h 的那些组构成的簇集合","最佳的 linkage 类型","每个点的 silhouette 值","聚类中心"],"a":0,"e":"切割线所穿过的竖线数量——就是簇的数量。"},
    {"q":"哪种 linkage 最容易出现“链式效应”？","o":["Single","Complete","Ward","Average"],"a":0,"e":"Single linkage 会通过一个最近点对把两个群体连接起来。"},
    {"q":"在 DBSCAN 中，如果 eps 选得太小，通常会怎样？","o":["很多点被标记为噪声，并出现许多小簇","所有点合并为一个簇","算法会询问 k","结果不变"],"a":0,"e":"eps 太大则相反——所有点会合并成一个簇。"},
    {"q":"轮廓系数中 a(i) = 2，b(i) = 5。s(i) = ?","o":["0.6","0.4","−0.6","2.5"],"a":0,"e":"(5 − 2) / max(2, 5) = 3/5 = 0.6."},
@@ -1696,7 +1696,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

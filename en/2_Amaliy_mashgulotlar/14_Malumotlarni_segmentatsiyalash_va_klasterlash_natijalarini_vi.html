@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"Segmentatsiya","d":"Splitting a customer (or object) base into groups to which the same action can be applied. It can be rule-based (RFM) or clustering-based."},
+   {"t":"Segmentation","d":"Splitting a customer (or object) base into groups to which the same action can be applied. It can be rule-based (RFM) or clustering-based."},
    {"t":"RFM","d":"Recency — days since the last purchase, Frequency — number of purchases, Monetary — total amount. Each is converted into a score of 1–3 (or 1–5)."},
    {"t":"Quantile score (NTILE)","d":"Sorting the values, splitting them into groups of equal size and using the group number as the score. In SQL: NTILE(n) OVER (ORDER BY …)."},
-   {"t":"Siluet koeffitsienti","d":"s(i) = (b − a)/max(a, b): a is the mean distance within the point's own cluster, b is the mean distance to the nearest other cluster. From −1 to 1; close to 1 is good."},
+   {"t":"Silhouette coefficient","d":"s(i) = (b − a)/max(a, b): a is the mean distance within the point's own cluster, b is the mean distance to the nearest other cluster. From −1 to 1; close to 1 is good."},
    {"t":"Davies–Bouldin index","d":"For each cluster take the maximum of (sᵢ + sⱼ)/d(cᵢ, cⱼ), then average. Lower is better (compact clusters far from each other)."},
    {"t":"Profile (snake plot)","d":"The mean (usually standardised) values of the features for each segment — a way to compare the “character” of segments."},
-   {"t":"PCA proyeksiyasi","d":"A way of reducing high-dimensional data to 2 principal components and plotting the clusters on a plane."},
-   {"t":"Pivot jadval","d":"A summary table with rows grouped by one dimension (region) and columns by another (segment) — the basic “building block” of a dashboard."}
+   {"t":"PCA projection","d":"A way of reducing high-dimensional data to 2 principal components and plotting the clusters on a plane."},
+   {"t":"Pivot table","d":"A summary table with rows grouped by one dimension (region) and columns by another (segment) — the basic “building block” of a dashboard."}
   ]
   </script></div>
 </section>
@@ -681,7 +681,7 @@ code{color:var(--accent)}
   </tbody></table></div>
   <div class="callout tip"><span class="ct">Tip</span><p>M (money) is often used for <b>priority</b> within a segment: “At risk + M = 3” are the customers to call first. In today’s tasks, if M = 3, <code>(VIP)</code> is added to the segment name.</p></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"The silhouette coefficient can be greater than 1.","a":false,"e":"s(i) ∈ [−1, 1], chunki |b − a| ≤ max(a, b)."},
+  [{"s":"The silhouette coefficient can be greater than 1.","a":false,"e":"s(i) ∈ [−1, 1], because |b − a| ≤ max(a, b)."},
    {"s":"The lower the Davies–Bouldin index, the better the clustering.","a":true,"e":"Compact clusters (small sᵢ) and distant centroids (large d) lower the index."},
    {"s":"In Recency, a small value (few days) means a good customer.","a":true,"e":"Someone who bought recently is active. That is why the R score is assigned in reverse order."},
    {"s":"The k that maximises the mean silhouette is always the same as the k from the elbow method.","a":false,"e":"They are often close, but not always; look at both criteria and the business logic together."}]
@@ -812,7 +812,7 @@ ORDER BY mijoz;
       #a14-sil .a14-st{margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--surface-2);font-family:var(--f-mono);font-size:.9rem}
     </style>
     <h4 style="margin-top:0">:ik-grafik: Silhouette and elbow</h4>
-    <div class="a14-top"><span>where k =</span><span class="a14-kv">3</span><input type="range" min="2" max="7" value="3" aria-label="k">
+    <div class="a14-top"><span>k =</span><span class="a14-kv">3</span><input type="range" min="2" max="7" value="3" aria-label="k">
       <select aria-label="Data"><option value="4">4 groups</option><option value="3">3 groups</option><option value="0">No clusters</option></select></div>
     <div class="a14-g"><canvas class="a14-c1" width="320" height="260" aria-label="Clusters"></canvas><canvas class="a14-c2" width="320" height="260" aria-label="Silhouette plot"></canvas></div>
     <canvas class="a14-c3" width="640" height="120" aria-label="Elbow and silhouette by k" style="margin-top:10px"></canvas>
@@ -858,7 +858,7 @@ ORDER BY mijoz;
         c3.fillStyle='#C8BEA8'; c3.font='11px JetBrains Mono, monospace'; c3.fillText('k='+(i+2),x-14,116); c3.fillText(a[1].toFixed(2),x+8,96-Math.max(0,a[1])*90); });
       c3.fillStyle='#8C836F'; c3.fillText('bar — inertia, dot — mean silhouette',300,12);
       var best=A.reduce(function(b,a,i){return a[1]>A[b][1]?i:b;},0)+2, neg=r.S.filter(function(s){return s<0;}).length;
-      w.querySelector('.a14-st').textContent='k = '+k+': mean silhouette = '+r.avg.toFixed(3)+', inertsiya = '+r.ine.toFixed(1)+', manfiy s(i): '+neg+' in total. Best k by silhouette = '+best+'.';
+      w.querySelector('.a14-st').textContent='k = '+k+': mean silhouette = '+r.avg.toFixed(3)+', inertsiya = '+r.ine.toFixed(1)+', negative s(i): '+neg+' in total. Best k by silhouette = '+best+'.';
     }
     w.querySelector('input').addEventListener('input',draw); w.querySelector('select').addEventListener('change',function(){ data(); draw(); });
     data(); draw();
@@ -956,7 +956,7 @@ else:
 P = [(1, 1), (1.5, 2), (2, 1.2), (5, 5), (5.5, 4.8), (6, 5.5), (9, 1), (8.5, 1.8)]
 L = list(map(int, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in": "0 0 0 1 1 1 2 2", "out": "0.817", "nom": "to‘g‘ri bo‘linish"}, {"in": "0 0 0 1 1 1 1 1", "out": "0.603", "nom": "k = 2"}, {"in": "0 1 0 1 0 1 0 1", "out": "-0.1", "nom": "tasodifiy yorliqlar"}, {"in": "0 0 0 1 1 1 2 3", "out": "0.609", "nom": "yolg‘iz nuqtalar"}]</script>
+  <script type="application/json" class="testlar">[{"in": "0 0 0 1 1 1 2 2", "out": "0.817", "nom": "correct partition"}, {"in": "0 0 0 1 1 1 1 1", "out": "0.603", "nom": "k = 2"}, {"in": "0 1 0 1 0 1 0 1", "out": "-0.1", "nom": "random labels"}, {"in": "0 0 0 1 1 1 2 3", "out": "0.609", "nom": "isolated points"}]</script>
   <script type="text/plain" class="yechim">
 P = [(1, 1), (1.5, 2), (2, 1.2), (5, 5), (5.5, 4.8), (6, 5.5), (9, 1), (8.5, 1.8)]
 L = list(map(int, input().split()))
@@ -978,7 +978,7 @@ print(round(sum(S) / len(S), 3))
   <script type="text/plain" class="kod">
 r, f, m = map(int, input().split())
   </script>
-  <script type="application/json" class="testlar">[{"in":"12 14 6500000","out":"RFM: 333\nChempion (VIP)"},{"in":"5 1 200000","out":"RFM: 311\nYangi mijoz"},{"in":"150 12 7000000","out":"RFM: 133\nXavf ostida (VIP)"},{"in":"60 5 1500000","out":"RFM: 222\nSodiq"},{"in":"400 1 90000","out":"RFM: 111\nYo‘qotilgan"},{"in":"30 4 999999","out":"RFM: 321\nIstiqbolli","nom":"chegaralar"},{"in":"91 2 5000000","out":"RFM: 113\nYo‘qotilgan (VIP)"},{"in":"45 3 100","out":"RFM: 211\nUxlab qolgan"}]</script>
+  <script type="application/json" class="testlar">[{"in":"12 14 6500000","out":"RFM: 333\nChempion (VIP)"},{"in":"5 1 200000","out":"RFM: 311\nYangi mijoz"},{"in":"150 12 7000000","out":"RFM: 133\nXavf ostida (VIP)"},{"in":"60 5 1500000","out":"RFM: 222\nSodiq"},{"in":"400 1 90000","out":"RFM: 111\nYo‘qotilgan"},{"in":"30 4 999999","out":"RFM: 321\nIstiqbolli","nom":"boundaries"},{"in":"91 2 5000000","out":"RFM: 113\nYo‘qotilgan (VIP)"},{"in":"45 3 100","out":"RFM: 211\nUxlab qolgan"}]</script>
   <script type="text/plain" class="yechim">
 r, f, m = map(int, input().split())
 R = 3 if r <= 30 else 2 if r <= 90 else 1
@@ -1007,7 +1007,7 @@ print(s + (" (VIP)" if M == 3 else ""))
 X = list(map(float, input().split()))
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in": "5 1 4 2 3 9 7 8 6 10\n3", "out": "2 1 1 1 1 3 2 3 2 3"}, {"in": "10 20 30 40\n4", "out": "1 2 3 4"}, {"in": "7 7 7 1 1\n2", "out": "1 2 2 1 1", "nom": "teng qiymatlar"}, {"in": "3 1 2\n5", "out": "3 1 2", "nom": "n > soni"}]</script>
+  <script type="application/json" class="testlar">[{"in": "5 1 4 2 3 9 7 8 6 10\n3", "out": "2 1 1 1 1 3 2 3 2 3"}, {"in": "10 20 30 40\n4", "out": "1 2 3 4"}, {"in": "7 7 7 1 1\n2", "out": "1 2 2 1 1", "nom": "equal values"}, {"in": "3 1 2\n5", "out": "3 1 2", "nom": "n > count"}]</script>
   <script type="text/plain" class="yechim">
 X = list(map(float, input().split()))
 n = int(input())
@@ -1028,7 +1028,7 @@ print(" ".join(map(str, ball)))
 P = [(1, 1), (1.5, 2), (2, 1.2), (5, 5), (5.5, 4.8), (6, 5.5), (9, 1), (8.5, 1.8)]
 L = list(map(int, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in": "0 0 0 1 1 1 2 2", "out": "0.196"}, {"in": "0 0 0 1 1 1 1 1", "out": "0.52"}, {"in": "0 1 0 1 0 1 0 1", "out": "3.477", "nom": "yomon bo‘linish"}]</script>
+  <script type="application/json" class="testlar">[{"in": "0 0 0 1 1 1 2 2", "out": "0.196"}, {"in": "0 0 0 1 1 1 1 1", "out": "0.52"}, {"in": "0 1 0 1 0 1 0 1", "out": "3.477", "nom": "bad partition"}]</script>
   <script type="text/plain" class="yechim">
 P = [(1, 1), (1.5, 2), (2, 1.2), (5, 5), (5.5, 4.8), (6, 5.5), (9, 1), (8.5, 1.8)]
 L = list(map(int, input().split()))
@@ -1243,9 +1243,9 @@ print("Tanlangan k:", best[1])
   <h2>Reinforcement</h2>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
   [{"q":"a(i) = 3, b(i) = 2. s(i) = ?","o":["−0.333","0.333","−1","0.5"],"a":0,"e":"(2 − 3)/max(3, 2) = −1/3: the point is closer to the neighbouring cluster."},
-   {"q":"What does “R” mean in RFM?","o":["Time elapsed since the last purchase","Number of purchases","Umumiy summa","Ranking"],"a":0,"e":"Recency is how recent; a small value indicates an active customer."},
+   {"q":"What does “R” mean in RFM?","o":["Time elapsed since the last purchase","Number of purchases","Total sum","Ranking"],"a":0,"e":"Recency is how recent; a small value indicates an active customer."},
    {"q":"What is the standard way to show clusters from a 10-dimensional space on a plane?","o":["Projection onto 2 principal components with PCA","Plotting only the first 2 features","Listing cluster numbers in a table","Picking 2 features at random"],"a":0,"e":"PCA finds the 2 directions that preserve the most variance."},
-   {"q":"For which index is “higher is better” NOT true?","o":["Davies–Bouldin","Siluet","Calinski–Harabasz","It holds for all of them"],"a":0,"e":"For DB, lower is better."},
+   {"q":"For which index is “higher is better” NOT true?","o":["Davies–Bouldin","Silhouette","Calinski–Harabasz","It holds for all of them"],"a":0,"e":"For DB, lower is better."},
    {"q":"If we split 10 rows with NTILE(4) in SQL, what are the group sizes?","o":["3, 3, 2, 2","2, 2, 3, 3","3, 2, 3, 2","2, 2, 2, 4"],"a":0,"e":"10 = 4·2 + 2: the first 2 groups get one extra."}]
   </script></div>
 </section>
@@ -1499,7 +1499,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

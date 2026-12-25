@@ -650,9 +650,9 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
    {"t":"数据立方体（data cube）","d":"度量（金额、数量）在多个维度所有组合上的聚合集合。3 个维度时叫“立方体”，一般情形是超立方体。"},
-   {"t":"Kuboid","d":"立方体中按维度子集分组的一“层”：（城市，类别）、（城市）、（）——总合计。n 个维度有 2ⁿ 个方体。"},
-   {"t":"Slice (kesim)","d":"把某一维度固定为一个值：月份 = 3月。结果是少一个维度的“切片”。"},
-   {"t":"Dice (kubik)","d":"在多个维度上选取一组值：城市 ∈ {安集延, 纳曼干}，季度 = Q2。结果是一个更小的立方体。"},
+   {"t":"方体","d":"立方体中按维度子集分组的一“层”：（城市，类别）、（城市）、（）——总合计。n 个维度有 2ⁿ 个方体。"},
+   {"t":"切片（slice）","d":"把某一维度固定为一个值：月份 = 3月。结果是少一个维度的“切片”。"},
+   {"t":"切块（Dice）","d":"在多个维度上选取一组值：城市 ∈ {安集延, 纳曼干}，季度 = Q2。结果是一个更小的立方体。"},
    {"t":"上卷（Roll-up）","d":"沿层级向上聚合：月 → 季度 → 年；城市 → 大区。或者干脆去掉一个维度。"},
    {"t":"下钻（Drill-down）","d":"上卷的逆操作：从季度下到月份，从大区下到城市。在需要明细数据时使用。"},
    {"t":"旋转（Pivot）","d":"在报表中交换坐标轴：类别放行、城市放列，或反过来。数据不变——改变的只是视图。"},
@@ -739,8 +739,8 @@ code{color:var(--accent)}
     </div>
     <div class="a07-dims"></div>
     <div class="a07-ax">
-      <label>行： <select class="a07-r"><option value="h">地区</option><option value="k">kategoriya</option><option value="v">时间</option></select></label>
-      <label>列： <select class="a07-cl"><option value="h">地区</option><option value="k" selected>kategoriya</option><option value="v">时间</option></select></label>
+      <label>行： <select class="a07-r"><option value="h">地区</option><option value="k">类别</option><option value="v">时间</option></select></label>
+      <label>列： <select class="a07-cl"><option value="h">地区</option><option value="k" selected>类别</option><option value="v">时间</option></select></label>
       <span>时间层级：<b class="a07-lv" style="color:var(--accent)">月</b></span>
     </div>
     <div class="a07-g">
@@ -752,7 +752,7 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('a07-kub'); if(!w) return;
     var J=[385,195,150,287,106,97,207,87,75,365,183,137,271,109,81,195,79,62,443,255,182,330,149,119,228,122,81,418,276,147,311,152,95,224,124,73,467,356,161,338,208,95,242,170,72,497,440,159,370,255,104,256,206,69];
-    var S=['塔什干','Andijon','Namangan'], MIN=['Poytaxt','Vodiy','Vodiy'], K=['Oziq-ovqat','Ichimliklar','Maishiy kimyo'], O=['Yan','Fev','Mar','Apr','May','Iyun'], OK=['2026-01','2026-02','2026-03','2026-04','2026-05','2026-06'];
+    var S=['塔什干','安集延','Namangan'], MIN=['Poytaxt','Vodiy','Vodiy'], K=['Oziq-ovqat','Ichimliklar','日用化学品'], O=['Yan','Fev','Mar','Apr','May','Iyun'], OK=['2026-01','2026-02','2026-03','2026-04','2026-05','2026-06'];
     var st, LV=['oy','chorak','yil'];
     function v(m,d,k){ return J[(m*3+d)*3+k]; }
     function reset(){ st={s:[1,1,1],k:[1,1,1],o:[1,1,1,1,1,1],lv:0,geo:0,r:'h',c:'k'}; }
@@ -811,8 +811,8 @@ code{color:var(--accent)}
       var op=b.dataset.op, msg='';
       if(op==='slice'){ st.o=[0,0,1,0,0,0]; if(st.r==='v'||st.c==='v'){ st.r='h'; st.c='k'; } msg='切片（Slice）：时间维度固定为 3月——立方体只剩一个水平“切片”。'; }
       else if(op==='dice'){ st.s=[0,1,1]; st.k=[1,1,0]; st.o=[0,0,0,1,1,1]; msg='切块（Dice）：在三个维度上各选了一组值——小立方体（2 × 2 × 3）。'; }
-      else if(op==='up'){ if(st.lv<2){ st.lv++; msg='Roll-up: vaqt '+LV[st.lv-1]+' → '+LV[st.lv]+'。合计不变，只是明细程度降低了。'; } else msg='时间已处于最高层级（年）。'; if(st.r!=='v'&&st.c!=='v') st.c='v'; }
-      else if(op==='down'){ if(st.lv>0){ st.lv--; msg='Drill-down: vaqt '+LV[st.lv+1]+' → '+LV[st.lv]+'.'; } else msg='时间处于最低层级（月）。'; if(st.r!=='v'&&st.c!=='v') st.c='v'; }
+      else if(op==='up'){ if(st.lv<2){ st.lv++; msg='上卷（Roll-up）：时间 '+LV[st.lv-1]+' → '+LV[st.lv]+'。合计不变，只是明细程度降低了。'; } else msg='时间已处于最高层级（年）。'; if(st.r!=='v'&&st.c!=='v') st.c='v'; }
+      else if(op==='down'){ if(st.lv>0){ st.lv--; msg='下钻（Drill-down）：时间 '+LV[st.lv+1]+' → '+LV[st.lv]+'.'; } else msg='时间处于最低层级（月）。'; if(st.r!=='v'&&st.c!=='v') st.c='v'; }
       else if(op==='geo'){ st.geo=1-st.geo; msg=st.geo?'上卷：城市 → 大区（安集延和纳曼干合并为“盆地”）。':'下钻：大区 → 城市。'; }
       else if(op==='pivot'){ var t=st.r; st.r=st.c; st.c=t; msg='Pivot：行和列互换——数字保持原样。'; }
       else { reset(); msg='立方体已恢复到完整状态。'; }
@@ -939,7 +939,7 @@ print(kub[(kub.chorak == "Q2") & (kub.kategoriya != "Maishiy kimyo")]
   [{"t":"cuboid 的数量","task":"<p>立方体有 4 个维度（无层级）：地区、商品、时间、渠道。</p>","predict":{"q":"有多少个方体 (cuboid)？","o":["4","8","16","24"],"a":2},"result":"<b>16</b>","why":"每个维度要么参与分组，要么不参与：2⁴ = 16（包括顶点方体 ()）。","more":"有层级时为 Π(Lᵢ + 1)。"},
    {"t":"上卷与合计","task":"<p>月度方体中所有值之和为 11,265。现在沿时间做了上卷（月 → 季度）。</p>","predict":{"q":"季度方体的总和是多少？","o":["11 265","≈ 5 630","≈ 1 880","会变化，视情况而定"],"a":0},"result":"<code>11 265</code>","why":"收入是可加的——上卷只是重新分组。","more":"不可加度量（平均价格、独立顾客数）则不然：把每月的独立顾客数相加，会大于季度的数值。"},
    {"t":"UNION 中的列数","task":"<pre class=\"code\">SELECT shahar, chorak, SUM(summa) FROM kub_v GROUP BY shahar, chorak\nUNION ALL\nSELECT shahar, SUM(summa) FROM kub_v GROUP BY shahar;</pre>","predict":{"q":"会发生什么？","o":["会添加小计","错误：列数不一致","只有第一部分执行","用 NULL 填充"],"a":1},"result":"<b>错误</b>：SELECTs to the left and right of UNION ALL do not have the same number of result columns","why":"UNION 的各部分必须有相同数量的列。","more":"在小计行中，用 <code>'JAMI'</code>（或 NULL）代替季度。"},
-   {"t":"窗口函数与 GROUP BY","task":"<pre class=\"code\">SELECT shahar, SUM(summa) AS t,\n       SUM(SUM(summa)) OVER () AS hammasi\nFROM kub_v GROUP BY shahar;</pre>","predict":{"q":"hammasi 列会显示什么？","o":["每一行都是总合计（11,265）","每一行是该城市的合计","错误","NULL"],"a":0},"result":"每一行都是 <code>11265</code>","why":"窗口函数在 GROUP BY 之后执行：外层的 SUM … OVER () 作用于分组后的行。","more":"Ulush: <code>100.0 * SUM(summa) / SUM(SUM(summa)) OVER ()</code>."}]
+   {"t":"窗口函数与 GROUP BY","task":"<pre class=\"code\">SELECT shahar, SUM(summa) AS t,\n       SUM(SUM(summa)) OVER () AS hammasi\nFROM kub_v GROUP BY shahar;</pre>","predict":{"q":"hammasi 列会显示什么？","o":["每一行都是总合计（11,265）","每一行是该城市的合计","错误","NULL"],"a":0},"result":"每一行都是 <code>11265</code>","why":"窗口函数在 GROUP BY 之后执行：外层的 SUM … OVER () 作用于分组后的行。","more":"占比：<code>100.0 * SUM(summa) / SUM(SUM(summa)) OVER ()</code>."}]
   </script></div>
 </section>
 
@@ -1302,7 +1302,7 @@ ORDER BY gid, mintaqa, bolim, chorak;
   </div>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
   [{"q":"“仅 2026 年 3 月”这一过滤对应哪种 OLAP 操作？","o":["Slice","Dice","Roll-up","Pivot"],"a":0,"e":"一个维度（时间）被固定为单个值。"},
-   {"q":"从月度报表转到季度报表是什么操作？","o":["Roll-up","Drill-down","Slice","Dice"],"a":0,"e":"沿时间层级向上。"},
+   {"q":"从月度报表转到季度报表是什么操作？","o":["Roll-up","下钻（Drill-down）","Slice","Dice"],"a":0,"e":"沿时间层级向上。"},
    {"q":"ROLLUP(mintaqa, shahar) 会产生几个分组层级？","o":["3 个：(mintaqa, shahar)、(mintaqa)、()","4 个：所有组合","2","1"],"a":0,"e":"ROLLUP 是层级式的：从右向左逐个去掉。CUBE 则给出 4 种组合。"},
    {"q":"哪个表达式计算各城市在该季度内的占比？","o":["<code>SUM(summa) / SUM(SUM(summa)) OVER (PARTITION BY chorak)</code>","<code>SUM(summa) / COUNT(*)</code>","<code>RANK() OVER (ORDER BY summa)</code>","<code>LAG(summa) OVER (ORDER BY chorak)</code>"],"a":0,"e":"分母是用窗口函数求出的该季度合计。"},
    {"q":"聚合（物化）方体的主要缺点是什么？","o":["事实数据更新时它也要更新，而且占用空间","使查询变慢","给出错误结果","只能是一维的"],"a":0,"e":"以存储和刷新开销换取速度。"}]
@@ -1558,7 +1558,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

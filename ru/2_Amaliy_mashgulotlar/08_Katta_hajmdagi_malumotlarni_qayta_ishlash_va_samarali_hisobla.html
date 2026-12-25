@@ -649,12 +649,12 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"Kuboid (cuboid)","d":"Один «уровень группировки» куба: GROUP BY по одному подмножеству набора измерений. При 3 измерениях 2³ = 8 кубоидов."},
-   {"t":"Apex kuboid","d":"Самый верхний, вообще не сгруппированный кубоид — вся таблица сворачивается в одну ячейку (ALL, ALL, ALL). В SQL: SELECT SUM(...) без GROUP BY."},
+   {"t":"Кубоид (cuboid)","d":"Один «уровень группировки» куба: GROUP BY по одному подмножеству набора измерений. При 3 измерениях 2³ = 8 кубоидов."},
+   {"t":"Вершинный кубоид (apex)","d":"Самый верхний, вообще не сгруппированный кубоид — вся таблица сворачивается в одну ячейку (ALL, ALL, ALL). В SQL: SELECT SUM(...) без GROUP BY."},
    {"t":"Базовый кубоид (base cuboid)","d":"Самый нижний кубоид, сгруппированный по всем измерениям: GROUP BY filial, toifa, oy."},
-   {"t":"Iceberg kub","d":"Частичный куб, хранящий только ячейки, выполняющие условие (например, COUNT(*) ≥ min_sup). «Надводная часть айсберга»."},
+   {"t":"Айсберг-куб (Iceberg)","d":"Частичный куб, хранящий только ячейки, выполняющие условие (например, COUNT(*) ≥ min_sup). «Надводная часть айсберга»."},
    {"t":"BUC (Bottom-Up Computation)","d":"Алгоритм вычисления iceberg-куба: разбивает данные по измерению и сразу отбрасывает часть меньше min_sup — все её «потомки» тоже не вычисляются."},
-   {"t":"Materializatsiya","d":"Заранее вычислить агрегат и сохранить в отдельной таблице (сводная таблица, materialized view). Варианты: full / partial / none."},
+   {"t":"Материализация","d":"Заранее вычислить агрегат и сохранить в отдельной таблице (сводная таблица, materialized view). Варианты: full / partial / none."},
    {"t":"Порция (chunk)","d":"Часть больших данных, помещающаяся в память. По порциям вычисляют частичный результат (сумма, количество), затем объединяют."},
    {"t":"MapReduce","d":"Схема больших вычислений: Map — из каждой записи пара (ключ, значение); Shuffle — группировка по ключу; Reduce — агрегация каждой группы."}
   ]
@@ -780,7 +780,7 @@ ORDER BY 1, 2;
   <script>
   (function(){
     var w=document.getElementById('a08-buc'); if(!w) return;
-    var R=[['Chilonzor','Sut',1,120],['Chilonzor','Non',1,80],['Chilonzor','Meva',2,150],['Chilonzor','Sut',2,110],['Chilonzor','Non',3,90],['Yunusobod','Sut',1,200],['Yunusobod','Meva',1,170],['Yunusobod','Meva',2,160],['Yunusobod','Non',3,70],['Yunusobod','Sut',3,210],['Andijon','Sut',1,60],['Andijon','Non',2,50],['Andijon','Meva',3,40],['Andijon','Sut',2,65],['Chilonzor','Meva',3,140],['Yunusobod','Non',2,75],['Yunusobod','Sut',2,190]];
+    var R=[['Chilonzor','Sut',1,120],['Chilonzor','Non',1,80],['Chilonzor','Meva',2,150],['Chilonzor','Sut',2,110],['Chilonzor','Non',3,90],['Yunusobod','Sut',1,200],['Yunusobod','Meva',1,170],['Yunusobod','Meva',2,160],['Yunusobod','Non',3,70],['Yunusobod','Sut',3,210],['Андижан','Sut',1,60],['Андижан','Non',2,50],['Андижан','Meva',3,40],['Андижан','Sut',2,65],['Chilonzor','Meva',3,140],['Yunusobod','Non',2,75],['Yunusobod','Sut',2,190]];
     var D=['filial','toifa','oy'], sl=w.querySelector('input[type=range]'), cb=w.querySelector('.a08-sum'), svg=w.querySelector('svg');
     var cub=[[],[0],[1],[2],[0,1],[0,2],[1,2],[0,1,2]];
     var pos=[[320,30],[150,110],[320,110],[490,110],[150,190],[320,190],[490,190],[320,270]];
@@ -799,7 +799,7 @@ ORDER BY 1, 2;
           Object.keys(g).sort().forEach(function(v){
             visited++; var p=pref.concat([[d,v]]), good=ok(g[v],ms);
             var lab=p.map(function(x){return D[x[0]]+'='+x[1];}).join(', ');
-            if(log.length<60) log.push('<span class="'+(good?'y':'n')+'">'+(good?'✓ ':'✕ ')+lab+' ('+g[v].length+' ta)'+(good?'':' → avlodlari kesildi')+'</span>');
+            if(log.length<60) log.push('<span class="'+(good?'y':'n')+'">'+(good?'✓ ':'✕ ')+lab+' ('+g[v].length+' ta)'+(good?'':' → потомки отсечены')+'</span>');
             if(good){ ice++; buc(g[v], d+1, p); }
           });
         }
@@ -835,7 +835,7 @@ ORDER BY 1, 2;
   <script>
   (function(){
     var w=document.getElementById('a08-calc'); if(!w) return;
-    var dims=[['Viloyat',14,1],['Категория',9,2],['Дата',365,3]], box=w.querySelector('.a08-dims'), out=w.querySelector('.a08-out');
+    var dims=[['Область',14,1],['Категория',9,2],['Дата',365,3]], box=w.querySelector('.a08-dims'), out=w.querySelector('.a08-out');
     function fmt(x){ return x>=1e15? x.toExponential(2) : Math.round(x).toLocaleString('ru-RU'); }
     function draw(){
       box.innerHTML=dims.map(function(d,i){ return '<div class="a08-row"><b style="min-width:90px">'+d[0]+'</b> кардинальность <input type="number" min="1" value="'+d[1]+'" data-i="'+i+'" data-k="1"> уровни <input type="number" min="1" max="6" value="'+d[2]+'" data-i="'+i+'" data-k="2"></div>'; }).join('');
@@ -1071,7 +1071,7 @@ ORDER BY ulush DESC;
 sonlar = list(map(int, input().split()))
 k = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"10 20 30 40 50\n2","out":"Bo‘laklar: 3\nO‘rtacha: 30.0"},{"in":"5 7 9 1\n3","out":"Bo‘laklar: 2\nO‘rtacha: 5.5"},{"in":"100 1 1 1\n3","out":"Bo‘laklar: 2\nO‘rtacha: 25.75","nom":"teng bo‘lmagan bo‘laklar"},{"in":"1 2 3 4 5 6 7\n7","out":"Bo‘laklar: 1\nO‘rtacha: 4.0"}]</script>
+  <script type="application/json" class="testlar">[{"in":"10 20 30 40 50\n2","out":"Bo‘laklar: 3\nO‘rtacha: 30.0"},{"in":"5 7 9 1\n3","out":"Bo‘laklar: 2\nO‘rtacha: 5.5"},{"in":"100 1 1 1\n3","out":"Bo‘laklar: 2\nO‘rtacha: 25.75","nom":"неравные части"},{"in":"1 2 3 4 5 6 7\n7","out":"Bo‘laklar: 1\nO‘rtacha: 4.0"}]</script>
   <script type="text/plain" class="yechim">
 sonlar = list(map(int, input().split()))
 k = int(input())
@@ -1089,7 +1089,7 @@ print("O‘rtacha:", round(S / N, 2))
   <script type="text/plain" class="kod">
 sozlar = input().split()
   </script>
-  <script type="application/json" class="testlar">[{"in":"non sut non meva sut non choy","out":"non: 3\nsut: 2\nchoy: 1"},{"in":"iphone samsung iphone xiaomi samsung iphone","out":"iphone: 3\nsamsung: 2\nxiaomi: 1"},{"in":"d c b a","out":"a: 1\nb: 1\nc: 1","nom":"hammasi teng"},{"in":"pasport pasport","out":"pasport: 2","nom":"faqat 1 ta so‘z"}]</script>
+  <script type="application/json" class="testlar">[{"in":"non sut non meva sut non choy","out":"non: 3\nsut: 2\nchoy: 1"},{"in":"iphone samsung iphone xiaomi samsung iphone","out":"iphone: 3\nsamsung: 2\nxiaomi: 1"},{"in":"d c b a","out":"a: 1\nb: 1\nc: 1","nom":"все равны"},{"in":"pasport pasport","out":"pasport: 2","nom":"всего 1 слово"}]</script>
   <script type="text/plain" class="yechim">
 sozlar = input().split()
 juftlar = [(s, 1) for s in sozlar]             # Map
@@ -1137,7 +1137,7 @@ for i in range(0, len(sonlar) - 1, k):
     ortachalar.append(sum(bolak) / len(bolak))
 print(round(sum(ortachalar) / len(ortachalar), 2))
   </script>
-  <script type="application/json" class="testlar">[{"in":"10 20 30\n2","out":"20.0"},{"in":"1 2 3 4 5\n2","out":"3.0"},{"in":"100 1 1 1\n3","out":"25.75"},{"in":"7\n1","out":"7.0","nom":"bitta element"}]</script>
+  <script type="application/json" class="testlar">[{"in":"10 20 30\n2","out":"20.0"},{"in":"1 2 3 4 5\n2","out":"3.0"},{"in":"100 1 1 1\n3","out":"25.75"},{"in":"7\n1","out":"7.0","nom":"один элемент"}]</script>
   <script type="text/plain" class="yechim">
 sonlar = list(map(int, input().split()))
 k = int(input())
@@ -1168,7 +1168,7 @@ D = ["filial", "toifa", "oy"]
 min_sup = int(input())
 # kubni hisoblang
     </script>
-    <script type="application/json" class="testlar">[{"in":"3","out":"ALL: 1\nfilial: 3\ntoifa: 3\noy: 3\nfilial,toifa: 1\nfilial,oy: 1\ntoifa,oy: 2\nfilial,toifa,oy: 0\nJami: 14"},{"in":"1","out":"ALL: 1\nfilial: 3\ntoifa: 3\noy: 3\nfilial,toifa: 9\nfilial,oy: 9\ntoifa,oy: 9\nfilial,toifa,oy: 17\nJami: 54","nom":"to‘liq kub"},{"in":"2","out":"ALL: 1\nfilial: 3\ntoifa: 3\noy: 3\nfilial,toifa: 7\nfilial,oy: 7\ntoifa,oy: 6\nfilial,toifa,oy: 0\nJami: 30"},{"in":"6","out":"ALL: 1\nfilial: 2\ntoifa: 1\noy: 1\nfilial,toifa: 0\nfilial,oy: 0\ntoifa,oy: 0\nfilial,toifa,oy: 0\nJami: 5"},{"in":"18","out":"ALL: 0\nfilial: 0\ntoifa: 0\noy: 0\nfilial,toifa: 0\nfilial,oy: 0\ntoifa,oy: 0\nfilial,toifa,oy: 0\nJami: 0","nom":"min_sup jadvaldan katta"}]</script>
+    <script type="application/json" class="testlar">[{"in":"3","out":"ALL: 1\nfilial: 3\ntoifa: 3\noy: 3\nfilial,toifa: 1\nfilial,oy: 1\ntoifa,oy: 2\nfilial,toifa,oy: 0\nJami: 14"},{"in":"1","out":"ALL: 1\nfilial: 3\ntoifa: 3\noy: 3\nfilial,toifa: 9\nfilial,oy: 9\ntoifa,oy: 9\nfilial,toifa,oy: 17\nJami: 54","nom":"полный куб"},{"in":"2","out":"ALL: 1\nfilial: 3\ntoifa: 3\noy: 3\nfilial,toifa: 7\nfilial,oy: 7\ntoifa,oy: 6\nfilial,toifa,oy: 0\nJami: 30"},{"in":"6","out":"ALL: 1\nfilial: 2\ntoifa: 1\noy: 1\nfilial,toifa: 0\nfilial,oy: 0\ntoifa,oy: 0\nfilial,toifa,oy: 0\nJami: 5"},{"in":"18","out":"ALL: 0\nfilial: 0\ntoifa: 0\noy: 0\nfilial,toifa: 0\nfilial,oy: 0\ntoifa,oy: 0\nfilial,toifa,oy: 0\nJami: 0","nom":"min_sup больше таблицы"}]</script>
     <script type="text/plain" class="yechim">
 from itertools import combinations
 R = [("Chilonzor","Sut",1),("Chilonzor","Non",1),("Chilonzor","Meva",2),("Chilonzor","Sut",2),
@@ -1223,7 +1223,7 @@ print("Jami:", jami)
   <h2>Самостоятельная работа</h2>
   <p>Тема самостоятельной работы по программе дисциплины: <b>«Big Data и Data mining: проблемы и возможности. Реализация интеграции data warehouse и cloud computing.»</b> (5 часов). По своему варианту: (1) сгенерируйте в SQLite искусственную таблицу не менее чем на 100 000 строк; (2) материализуйте 2–3 сводные таблицы и покажите их пользу с помощью <code>EXPLAIN QUERY PLAN</code>; (3) вычислите iceberg-куб на SQL или Python; (4) опишите на 1 странице, как решение разместится в облачном хранилище (BigQuery, Snowflake, Yandex ClickHouse и т. п.): хранение, вычисления, цена.</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Uzum Market buyurtmalari: viloyat × toifa × oy; iceberg sharti COUNT ≥ 50.",
+  ["Заказы Uzum Market: область × категория × месяц; условие iceberg COUNT ≥ 50.",
    "Позиции чеков Korzinka: филиал × группа товаров × день недели; SUM(summa) ≥ 1 млн сум.",
    "Транзакции Payme: тип услуги × час × день; сводная таблица по каждому часу.",
    "Платежи Click: провайдер × область × месяц; ROLLUP(viloyat, oy) через UNION ALL.",
@@ -1454,7 +1454,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

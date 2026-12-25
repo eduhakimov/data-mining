@@ -649,12 +649,12 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"Tranzaksiya","d":"一个“购物篮”是一起购买的一组商品（小票、订单、会话）。"},
+   {"t":"事务","d":"一个“购物篮”是一起购买的一组商品（小票、订单、会话）。"},
    {"t":"项集（itemset）","d":"商品的集合。含 k 个项的集合称为 k-项集：{面包, 牛奶} 是 2-项集。"},
-   {"t":"Support","d":"出现该项集的事务占比：sup(X) = |{T : X ⊆ T}| / N。有时用绝对数量（支持度计数）表示。"},
-   {"t":"Confidence","d":"规则 X → Y 的置信度：conf = sup(X ∪ Y) / sup(X)。即买了 X 时也买 Y 的概率。"},
-   {"t":"Lift","d":"lift = conf(X → Y) / sup(Y)。大于 1 表示正相关，等于 1 表示独立，小于 1 表示负相关。"},
-   {"t":"Apriori xossasi","d":"频繁项集的每个子集也是频繁的；非频繁项集的每个超集也是非频繁的。"},
+   {"t":"支持度（Support）","d":"出现该项集的事务占比：sup(X) = |{T : X ⊆ T}| / N。有时用绝对数量（支持度计数）表示。"},
+   {"t":"置信度（Confidence）","d":"规则 X → Y 的置信度：conf = sup(X ∪ Y) / sup(X)。即买了 X 时也买 Y 的概率。"},
+   {"t":"提升度（Lift）","d":"lift = conf(X → Y) / sup(Y)。大于 1 表示正相关，等于 1 表示独立，小于 1 表示负相关。"},
+   {"t":"Apriori 性质","d":"频繁项集的每个子集也是频繁的；非频繁项集的每个超集也是非频繁的。"},
    {"t":"连接（join）与剪枝（prune）","d":"Apriori 生成候选项：把 Lₖ₋₁ 中有 k−2 个公共项的成对项集连接起来（join），再删除含非频繁子集的候选项（prune）。"},
    {"t":"闭项集 / 极大项集","d":"闭项集——不存在支持度相同的超集。极大项集——不存在任何频繁超集。极大 ⊆ 闭 ⊆ 频繁。"}
   ]
@@ -689,8 +689,8 @@ javob = L1 ∪ L2 ∪ ...</pre>
   <div class="callout warn"><span class="ct">注意</span><p>置信度高并不总意味着规则有用。如果 Y 非常热门（80% 的小票里都有牛奶），几乎任何规则 X → 牛奶都会有很高的置信度。因此还要用 <b>lift</b>（或 leverage、conviction）来检验规则。</p></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
   [{"s":"sup({面包, 牛奶}) 永远不会大于 sup({面包})。","a":true,"e":"凡是含 {面包, 牛奶} 的小票都含 {面包}：sup(X ∪ Y) ≤ sup(X)。"},
-   {"s":"conf(non → sut) = conf(sut → non).","a":false,"e":"分母不同：sup(面包) 和 sup(牛奶)。而提升度是对称的。"},
-   {"s":"如果 lift = 1，则 X 与 Y 统计独立。","a":true,"e":"sup(X ∪ Y) = sup(X)·sup(Y) holati."},
+   {"s":"conf(non → sut) = conf(sut → non)。","a":false,"e":"分母不同：sup(面包) 和 sup(牛奶)。而提升度是对称的。"},
+   {"s":"如果 lift = 1，则 X 与 Y 统计独立。","a":true,"e":"即 sup(X ∪ Y) = sup(X)·sup(Y) 的情形。"},
    {"s":"Apriori 对每个 k 都要完整扫描一次数据库。","a":true,"e":"这是它的主要缺点；FP-growth 只需扫描数据库 2 次。"}]
   </script></div>
 </section>
@@ -752,12 +752,12 @@ javob = L1 ∪ L2 ∪ ...</pre>
         prev.forEach(function(a){prev.forEach(function(b){ if(a<b){ var u=a|b; if(bits(u).length===k){ var ba=bits(a), bb=bits(b); if(ba.slice(0,k-2).join()===bb.slice(0,k-2).join()) joined[u]=1; } } });});
         var pr=0;
         Object.keys(joined).map(Number).forEach(function(c){ var ok=bits(c).every(function(i){return L[c&~(1<<i)];}); if(ok) C.push(c); else { st[c]='prune'; pr++; } });
-        lg.innerHTML+='<br>k='+k+': join → '+Object.keys(joined).length+' nomzod, prune → '+pr+' 个被剪掉，待计数剩 '+C.length+' 个。';
+        lg.innerHTML+='<br>k='+k+': join → '+Object.keys(joined).length+' 个候选项，剪枝 → '+pr+' 个被剪掉，待计数剩 '+C.length+' 个。';
         if(!C.length){ k=6; lg.innerHTML+='<br>已没有要计数的候选项——算法结束。'; draw(); rules(); return false; }
       }
       scans++; var f=0;
       C.forEach(function(c){ counted++; var n=cnt(c); if(n>=ms){ st[c]='ok'; L[c]=n; f++; } else st[c]='bad'; });
-      lg.innerHTML+='<br>Baza '+scans+'次扫描： '+C.length+' nomzod sanaldi, L'+k+' = '+f+' ta.';
+      lg.innerHTML+='<br>数据库 '+scans+'次扫描： '+C.length+' 个候选项已计数，L'+k+' = '+f+' ta.';
       lg.scrollTop=lg.scrollHeight; k++; draw(); rules(); return true;
     }
     function lab(m){return bits(m).map(function(i){return Q[i];}).join(',');}
@@ -884,9 +884,9 @@ print("\nLift:\n", lift.round(2))
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"误导性规则","task":"<p>sup(choy) = 0.6, sup(sut) = 0.8, sup({choy, sut}) = 0.5. Qoida: choy → sut.</p>","predict":{"q":"这条规则有用吗？","o":["conf ≈ 0.83 很高，但 lift ≈ 1.04——几乎独立","conf 0.5——没有用处","lift 2——非常强","无法计算"],"a":0},"result":"conf = 0.5/0.6 ≈ 0.83, lift = 0.83/0.8 ≈ <b>1.04</b>","why":"几乎每张小票上都有牛奶；不管买没买茶，买牛奶的概率都是 0.8。茶几乎没有提高它。","more":"如果 lift &lt; 1，则规则反而表示“负”相关。"},
+  [{"t":"误导性规则","task":"<p>sup(choy) = 0.6，sup(sut) = 0.8，sup({choy, sut}) = 0.5。规则：choy → sut。</p>","predict":{"q":"这条规则有用吗？","o":["conf ≈ 0.83 很高，但 lift ≈ 1.04——几乎独立","conf 0.5——没有用处","lift 2——非常强","无法计算"],"a":0},"result":"conf = 0.5/0.6 ≈ 0.83, lift = 0.83/0.8 ≈ <b>1.04</b>","why":"几乎每张小票上都有牛奶；不管买没买茶，买牛奶的概率都是 0.8。茶几乎没有提高它。","more":"如果 lift &lt; 1，则规则反而表示“负”相关。"},
    {"t":"Prune","task":"<p>L2 = {茶,牛奶}、{茶,鸡蛋}、{面包,牛奶}、{面包,鸡蛋}（各项按字母顺序排列）。Join 得到两个候选项：{茶,牛奶,鸡蛋} 和 {面包,牛奶,鸡蛋}。</p>","predict":{"q":"剪枝后 C3 中还剩几个候选项？","o":["0 ta","1 ta","2 ta","4 ta"],"a":0},"result":"<b>0 个</b>——两个都未经计数就被删除","why":"两个候选项的子集 {牛奶,鸡蛋} 都不在 L2 中，因此根据 Apriori 性质它们是非频繁的。","more":"甚至无需扫描数据库——算法到此停止。"},
-   {"t":"Confidence assimetriyasi","task":"<p>cnt(non) = 7, cnt(tuxum) = 5, cnt({non, tuxum}) = 4.</p>","predict":{"q":"conf(鸡蛋 → 面包) 和 conf(面包 → 鸡蛋) 分别是多少？","o":["0.8 和 0.57","0.57 和 0.8","0.4 和 0.4","0.8 和 0.8"],"a":0},"result":"tuxum → non: 4/5 = <b>0.8</b>; non → tuxum: 4/7 ≈ <b>0.57</b>","why":"分母是前件（左侧）的计数。","more":"而提升度在两个方向上相同：0.4 / (0.7 · 0.5) ≈ 1.14。"},
+   {"t":"置信度的不对称性","task":"<p>cnt(non) = 7，cnt(tuxum) = 5，cnt({non, tuxum}) = 4。</p>","predict":{"q":"conf(鸡蛋 → 面包) 和 conf(面包 → 鸡蛋) 分别是多少？","o":["0.8 和 0.57","0.57 和 0.8","0.4 和 0.4","0.8 和 0.8"],"a":0},"result":"tuxum → non：4/5 = <b>0.8</b>；non → tuxum：4/7 ≈ <b>0.57</b>","why":"分母是前件（左侧）的计数。","more":"而提升度在两个方向上相同：0.4 / (0.7 · 0.5) ≈ 1.14。"},
    {"t":"候选项数量","task":"<p>L1 中有 100 个商品。剪枝前 C2 有多少个候选项？</p>","predict":{"q":"答案是？","o":["4950","100","10000","9900"],"a":0},"result":"C(100, 2) = <b>4950</b>","why":"每一对频繁商品都是候选项；在 C2 上剪枝剪不掉任何东西（所有 1-子集都在 L1 中）。","more":"因此 Apriori 最耗时的阶段常常是 k = 2。"}]
   </script></div>
 </section>
@@ -902,7 +902,7 @@ D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut"
      {"non","sut","choy"}, {"non","sut","tuxum","choy","shakar"}]
 X = set(input().split())
   </script>
-  <script type="application/json" class="testlar">[{"in":"non sut","out":"Soni: 6\nSupport: 0.6"},{"in":"choy","out":"Soni: 6\nSupport: 0.6"},{"in":"non sut tuxum choy shakar","out":"Soni: 1\nSupport: 0.1"},{"in":"tuxum shakar","out":"Soni: 2\nSupport: 0.2"},{"in":"non kofe","out":"Soni: 0\nSupport: 0.0","nom":"bazada yo‘q mahsulot"}]</script>
+  <script type="application/json" class="testlar">[{"in":"non sut","out":"Soni: 6\nSupport: 0.6"},{"in":"choy","out":"Soni: 6\nSupport: 0.6"},{"in":"non sut tuxum choy shakar","out":"Soni: 1\nSupport: 0.1"},{"in":"tuxum shakar","out":"Soni: 2\nSupport: 0.2"},{"in":"non kofe","out":"Soni: 0\nSupport: 0.0","nom":"数据库中没有的商品"}]</script>
   <script type="text/plain" class="yechim">
 D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut","choy","shakar"},
      {"non","tuxum"}, {"sut","tuxum","choy"}, {"non","sut","tuxum","shakar"}, {"choy","shakar"},
@@ -969,7 +969,7 @@ for m in L1:
   <script type="text/plain" class="kod">
 L = [tuple(s.split(",")) for s in input().split()]
   </script>
-  <script type="application/json" class="testlar">[{"in": "a,b a,c b,c b,d", "out": "a,b,c", "nom": "{b,c,d} prune bo‘ladi"}, {"in": "non,sut non,tuxum sut,tuxum choy,sut choy,shakar", "out": "non,sut,tuxum"}, {"in": "a,b,c a,b,d a,c,d b,c,d a,c,e", "out": "a,b,c,d", "nom": "k = 4"}, {"in": "a,b c,d", "out": "C bo‘sh"}, {"in": "a b c", "out": "a,b\na,c\nb,c", "nom": "L1 → C2"}]</script>
+  <script type="application/json" class="testlar">[{"in": "a,b a,c b,c b,d", "out": "a,b,c", "nom": "{b,c,d} 被剪枝"}, {"in": "non,sut non,tuxum sut,tuxum choy,sut choy,shakar", "out": "non,sut,tuxum"}, {"in": "a,b,c a,b,d a,c,d b,c,d a,c,e", "out": "a,b,c,d", "nom": "k = 4"}, {"in": "a,b c,d", "out": "C bo‘sh"}, {"in": "a b c", "out": "a,b\na,c\nb,c", "nom": "L1 → C2"}]</script>
   <script type="text/plain" class="yechim">
 from itertools import combinations
 L = [tuple(s.split(",")) for s in input().split()]
@@ -1179,7 +1179,7 @@ D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut"
      {"non","sut","choy"}, {"non","sut","tuxum","choy","shakar"}]
 min_sup = int(input())
     </script>
-    <script type="application/json" class="testlar">[{"in": "3", "out": "Tez-tez: 17\nYopiq: 15\nMaksimal: 4\nchoy,non,sut: 3\nchoy,shakar,sut: 3\nnon,shakar,sut: 3\nnon,sut,tuxum: 3"}, {"in": "4", "out": "Tez-tez: 11\nYopiq: 11\nMaksimal: 6\nchoy,shakar: 4\nchoy,sut: 5\nnon,sut: 6\nnon,tuxum: 4\nshakar,sut: 4\nsut,tuxum: 4"}, {"in": "2", "out": "Tez-tez: 25\nYopiq: 18\nMaksimal: 3\nchoy,non,shakar,sut: 2\nnon,shakar,sut,tuxum: 2\nchoy,sut,tuxum: 2"}, {"in": "1", "out": "Tez-tez: 31\nYopiq: 19\nMaksimal: 1\nchoy,non,shakar,sut,tuxum: 1", "nom": "barcha to‘plamlar"}]</script>
+    <script type="application/json" class="testlar">[{"in": "3", "out": "Tez-tez: 17\nYopiq: 15\nMaksimal: 4\nchoy,non,sut: 3\nchoy,shakar,sut: 3\nnon,shakar,sut: 3\nnon,sut,tuxum: 3"}, {"in": "4", "out": "Tez-tez: 11\nYopiq: 11\nMaksimal: 6\nchoy,shakar: 4\nchoy,sut: 5\nnon,sut: 6\nnon,tuxum: 4\nshakar,sut: 4\nsut,tuxum: 4"}, {"in": "2", "out": "Tez-tez: 25\nYopiq: 18\nMaksimal: 3\nchoy,non,shakar,sut: 2\nnon,shakar,sut,tuxum: 2\nchoy,sut,tuxum: 2"}, {"in": "1", "out": "Tez-tez: 31\nYopiq: 19\nMaksimal: 1\nchoy,non,shakar,sut,tuxum: 1", "nom": "所有项集"}]</script>
     <script type="text/plain" class="yechim">
 from itertools import combinations
 D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut","choy","shakar"},
@@ -1209,10 +1209,10 @@ for x in sorted(maks, key=lambda x: (-len(x), sorted(x))):
   <h2>巩固</h2>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
   [{"q":"1000 张小票中，200 张含“面包”，150 张含“面包和牛奶”。conf(面包 → 牛奶) = ?","o":["0.75","0.15","0.2","1.33"],"a":0,"e":"150 / 200 = 0.75."},
-   {"q":"lift(X → Y) = 0.6 表示什么？","o":["买了 X 时，Y 买得更少（负相关）","很强的正相关","Mustaqillik","规则计算有误"],"a":0,"e":"lift &lt; 1：sup(X ∪ Y) &lt; sup(X)·sup(Y)。"},
+   {"q":"lift(X → Y) = 0.6 表示什么？","o":["买了 X 时，Y 买得更少（负相关）","很强的正相关","独立性","规则计算有误"],"a":0,"e":"lift &lt; 1：sup(X ∪ Y) &lt; sup(X)·sup(Y)。"},
    {"q":"Apriori 性质用在哪个阶段？","o":["Prune——在计数之前剪掉候选项","仅在生成规则时","扫描数据库时","对结果排序时"],"a":0,"e":"含非频繁子集的候选项不参与计数。"},
-   {"q":"FP-growth 相比 Apriori 的主要优势是什么？","o":["不生成候选项，只扫描数据库 2 次","Lift hisoblamaydi","只处理 2-项集","不用 SQL 就能运行"],"a":0,"e":"先构建 FP 树（前缀树），再从中递归提取项集。"},
-   {"q":"哪一类项集最精简？","o":["Maksimal","Yopiq","所有频繁项","候选项 C₂"],"a":0,"e":"极大 ⊆ 闭 ⊆ 频繁；但极大项集不保留支持度。"}]
+   {"q":"FP-growth 相比 Apriori 的主要优势是什么？","o":["不生成候选项，只扫描数据库 2 次","不计算提升度","只处理 2-项集","不用 SQL 就能运行"],"a":0,"e":"先构建 FP 树（前缀树），再从中递归提取项集。"},
+   {"q":"哪一类项集最精简？","o":["最高","闭源","所有频繁项","候选项 C₂"],"a":0,"e":"极大 ⊆ 闭 ⊆ 频繁；但极大项集不保留支持度。"}]
   </script></div>
 </section>
 
@@ -1465,7 +1465,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

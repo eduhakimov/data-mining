@@ -654,11 +654,11 @@ code{color:var(--accent)}
    {"t":"Сопоставление объектов (entity resolution)","d":"Определение того, что записи из разных источников относятся к одному реальному объекту (клиенту, товару). Также называется record linkage, deduplication."},
    {"t":"ETL","d":"Extract (извлечение) → Transform (преобразование) → Load (загрузка). Классический процесс наполнения хранилища: преобразование выполняется до загрузки в хранилище."},
    {"t":"ELT","d":"Extract → Load → Transform: сырые данные сначала загружаются в хранилище (облачное DW или lake), преобразование выполняется внутри хранилища средствами SQL."},
-   {"t":"Staging area","d":"Промежуточный слой, где временно хранятся сырые данные, полученные из источников. Здесь выполняются очистка и проверка."},
+   {"t":"Промежуточная область (Staging area)","d":"Промежуточный слой, где временно хранятся сырые данные, полученные из источников. Здесь выполняются очистка и проверка."},
    {"t":"Инкрементная загрузка","d":"Каждый раз брать только записи, новые или изменённые после последней загрузки (водяной знак — watermark: updated_at, id)."},
    {"t":"SCD (Slowly Changing Dimension)","d":"Медленно меняющееся измерение: что делать, если у клиента изменился город. Тип 1 — перезапись, тип 2 — новая строка-версия (история сохраняется)."},
-   {"t":"Data pipeline","d":"Цепочка этапов, автоматически доставляющая данные от источника к потребителю (часто в виде DAG), с планированием и мониторингом."},
-   {"t":"Idempotentlik","d":"Многократное выполнение операции даёт тот же результат, что и однократное. При перезапуске ETL дубликаты не возникают."},
+   {"t":"Конвейер данных (Data pipeline)","d":"Цепочка этапов, автоматически доставляющая данные от источника к потребителю (часто в виде DAG), с планированием и мониторингом."},
+   {"t":"Идемпотентность","d":"Многократное выполнение операции даёт тот же результат, что и однократное. При перезапуске ETL дубликаты не возникают."},
    {"t":"Коэффициент сжатия","d":"Отношение исходного объёма к сжатому: если 10 МБ → 2 МБ, коэффициент равен 5:1."}
   ]
   </script></div>
@@ -1094,7 +1094,7 @@ while navbat:
       var bits=Math.ceil(Math.log2(dict.length)), packed=dictBytes+Math.ceil(a.length*bits/8);
       var r=rle(a), rleRaw=r.reduce(function(s,p){return s+p[0].length+1;},0);  // qiymat + 1 bayt soni
       var rleDict=dictBytes+r.length*2;                 // (kod, soni) = 2 bayt
-      var rows=[['Несжатый текст',raw],['Словарь (код 1 байт)',dictEnc],['Словарь + bit-packing ('+bits+' bit)',packed],['RLE (matn)',rleRaw],['Словарь + RLE',rleDict]];
+      var rows=[['Несжатый текст',raw],['Словарь (код 1 байт)',dictEnc],['Словарь + bit-packing ('+bits+' bit)',packed],['RLE (текст)',rleRaw],['Словарь + RLE',rleDict]];
       var mx=raw;
       w.querySelector('.m05-bars').innerHTML=rows.map(function(x){return '<span>'+x[0]+'</span><div class="m05-tr"><div class="m05-b" style="width:'+Math.max(2,x[1]/mx*100)+'%"></div></div><b>'+x[1]+' B ('+(raw/x[1]).toFixed(1)+':1)</b>';}).join('');
       w.querySelector('.m05-enc').textContent='Словарь: '+dict.map(function(x,i){return i+'='+x;}).join(', ')+'\nRLE yugurishlari soni: '+r.length+' → '+r.slice(0,8).map(function(p){return '('+dict.indexOf(p[0])+','+p[1]+')';}).join('')+(r.length>8?'…':'');
@@ -1275,7 +1275,7 @@ UPDATE etl_jurnal SET oxirgi_vaqt = (SELECT MAX(updated_at) FROM ombor);
   <script type="text/plain" class="kod">
 a = input().split()
   </script>
-  <script type="application/json" class="testlar">[{"in":"ok ok ok xato ok ok","out":"ok×3 xato×1 ok×2\nYugurishlar: 3","nom":"holatlar"},{"in":"A A A A","out":"A×4\nYugurishlar: 1","nom":"bitta yugurish"},{"in":"T A T A","out":"T×1 A×1 T×1 A×1\nYugurishlar: 4","nom":"takrorsiz"}]</script>
+  <script type="application/json" class="testlar">[{"in":"ok ok ok xato ok ok","out":"ok×3 xato×1 ok×2\nYugurishlar: 3","nom":"состояния"},{"in":"A A A A","out":"A×4\nYugurishlar: 1","nom":"один пробег"},{"in":"T A T A","out":"T×1 A×1 T×1 A×1\nYugurishlar: 4","nom":"без повторов"}]</script>
   <script type="text/plain" class="yechim">
 a = input().split()
 r = []
@@ -1293,7 +1293,7 @@ print("Yugurishlar:", len(r))
 a = input()
 b = input()
   </script>
-  <script type="application/json" class="testlar">[{"in":"Aziz Karimov\nkarimov aziz","out":"J = 1.00\nMOS","nom":"tartib farqi"},{"in":"Aziz Karimov\nAziz Rahimov","out":"J = 0.33\nMOS EMAS","nom":"familiya farqi"},{"in":"Malika Tosheva Anvarovna\nMalika Tosheva","out":"J = 0.67\nMOS","nom":"otasining ismi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"Aziz Karimov\nkarimov aziz","out":"J = 1.00\nMOS","nom":"различие порядка"},{"in":"Aziz Karimov\nAziz Rahimov","out":"J = 0.33\nMOS EMAS","nom":"различие фамилии"},{"in":"Malika Tosheva Anvarovna\nMalika Tosheva","out":"J = 0.67\nMOS","nom":"отчество"}]</script>
   <script type="text/plain" class="yechim">
 a = set(input().lower().split())
 b = set(input().lower().split())
@@ -1316,7 +1316,7 @@ kassa = [input() for _ in range(n)]
 m = int(input())
 onlayn = [input() for _ in range(m)]
   </script>
-    <script type="application/json" class="testlar">[{"in":"3\nAziz Karimov\nMalika Tosheva\nSardor Rahimov\n3\nkarimav aziz\nDilshod Yusupov\nTosheva Malika","out":"Aziz Karimov -> karimav aziz (1)\nMalika Tosheva -> Tosheva Malika (0)\nSardor Rahimov -> yo‘q","nom":"asosiy"},{"in":"1\nBobur Aliyev\n2\nBobur Aliev\nBobur Aliyeva","out":"Bobur Aliyev -> Bobur Aliev (1)","nom":"teng masofa — birinchisi"},{"in":"2\nLaylo\nJasur Ergashev\n1\nlaylo","out":"Laylo -> laylo (0)\nJasur Ergashev -> yo‘q","nom":"bitta so‘z"}]</script>
+    <script type="application/json" class="testlar">[{"in":"3\nAziz Karimov\nMalika Tosheva\nSardor Rahimov\n3\nkarimav aziz\nDilshod Yusupov\nTosheva Malika","out":"Aziz Karimov -> karimav aziz (1)\nMalika Tosheva -> Tosheva Malika (0)\nSardor Rahimov -> yo‘q","nom":"основной"},{"in":"1\nBobur Aliyev\n2\nBobur Aliev\nBobur Aliyeva","out":"Bobur Aliyev -> Bobur Aliev (1)","nom":"равное расстояние — первый"},{"in":"2\nLaylo\nJasur Ergashev\n1\nlaylo","out":"Laylo -> laylo (0)\nJasur Ergashev -> yo‘q","nom":"одно и то же слово"}]</script>
     <script type="text/plain" class="yechim">
 def lev(a, b):
     oldingi = list(range(len(b) + 1))
@@ -1348,13 +1348,13 @@ for k in kassa:
 <section class="sec" data-toc="Итоговый тест" data-sub="Контроль">
   <h2>Итоговый тест</h2>
   <div class="w-quiz" data-title="Итоговый тест по лекции 5"><script type="application/json">
-  [{"q":"Какой подход к интеграции обращается к источникам в момент запроса и объединяет результаты?","o":["Federativ (virtual)","Хранилище данных","ETL","Data mart"],"a":0,"e":"Копия не делается, запрос направляется к источникам."},
-   {"q":"Сопоставление столбцов customer_id и mijoz_raqami — какая это проблема?","o":["Интеграция схем","Конфликт значений","Ortiqchalik","Siqish"],"a":0,"e":"Один смысл — разные названия (entity identification)."},
-   {"q":"Каким критерием проверяется связь (избыточность) между двумя категориальными атрибутами?","o":["χ² (хи-квадрат)","Корреляция Пирсона","Levenshtein","RLE"],"a":0,"e":"Для числовых — корреляция, для категориальных — χ²."},
+  [{"q":"Какой подход к интеграции обращается к источникам в момент запроса и объединяет результаты?","o":["Федеративная (виртуальная)","Хранилище данных","ETL","Data mart"],"a":0,"e":"Копия не делается, запрос направляется к источникам."},
+   {"q":"Сопоставление столбцов customer_id и mijoz_raqami — какая это проблема?","o":["Интеграция схем","Конфликт значений","Избыточность","Сжатие"],"a":0,"e":"Один смысл — разные названия (entity identification)."},
+   {"q":"Каким критерием проверяется связь (избыточность) между двумя категориальными атрибутами?","o":["χ² (хи-квадрат)","Корреляция Пирсона","Левенштейн","RLE"],"a":0,"e":"Для числовых — корреляция, для категориальных — χ²."},
    {"q":"Чему равно расстояние Левенштейна между «Karimov» и «Karimav»?","o":["1","0","2","7"],"a":0,"e":"Заменяется одна буква."},
-   {"q":"Где в ETL выполняется этап «T»?","o":["До загрузки в хранилище, в отдельном слое","Внутри хранилища, после загрузки","Manba tizimida","Dashboardda"],"a":0,"e":"А в ELT — внутри хранилища."},
+   {"q":"Где в ETL выполняется этап «T»?","o":["До загрузки в хранилище, в отдельном слое","Внутри хранилища, после загрузки","В системе-источнике","На дашборде"],"a":0,"e":"А в ELT — внутри хранилища."},
    {"q":"Что такое «watermark» при инкрементальной загрузке?","o":["Граница времени/ID последней успешно загруженной записи","Зашифрованная метка данных","Коэффициент сжатия","Число дублирующихся записей"],"a":0,"e":"В следующий раз берутся только записи после неё."},
-   {"q":"Какой тип SCD используется для сохранения истории при смене города клиента?","o":["Тип 2 (строка-версия)","Тип 1 (перезапись)","0-tur","Ни один"],"a":0,"e":"Старая версия закрывается, новая добавляется."},
+   {"q":"Какой тип SCD используется для сохранения истории при смене города клиента?","o":["Тип 2 (строка-версия)","Тип 1 (перезапись)","0-й тип","Ни один"],"a":0,"e":"Старая версия закрывается, новая добавляется."},
    {"q":"Что означает идемпотентность ETL?","o":["Перезапуск не создаёт дубликатов","Каждый раз даёт другой результат","Работает только один раз","Не может работать параллельно"],"a":0,"e":"NOT EXISTS, UPSERT, перезапись партиции."},
    {"q":"Какое кодирование наиболее эффективно для отсортированного столбца с малым числом уникальных значений?","o":["RLE","Delta","Квантование с потерями","One-hot"],"a":0,"e":"Длинные серии повторов."},
    {"q":"Файл 10 МБ сжали до 2 МБ. Каков коэффициент сжатия?","o":["5:1","1:5","8:1","20%"],"a":0,"e":"Исходный / сжатый = 10 / 2."}]
@@ -1608,7 +1608,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

@@ -651,12 +651,12 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="10 основных терминов"><script type="application/json">
   [
    {"t":"Очистка данных (data cleaning)","d":"Процесс выявления и исправления ошибочных, повторяющихся, противоречивых и неполных записей."},
-   {"t":"Anomaliya (outlier)","d":"Значение, резко отличающееся от остальных наблюдений. Это может быть и ошибка (возраст = 218), и реальное редкое событие (мошенничество)."},
+   {"t":"Аномалия (outlier)","d":"Значение, резко отличающееся от остальных наблюдений. Это может быть и ошибка (возраст = 218), и реальное редкое событие (мошенничество)."},
    {"t":"Z-score","d":"z = (x − x̄) / s. На сколько стандартных отклонений значение удалено от среднего. Обычно |z| &gt; 3 — аномалия."},
    {"t":"Правило IQR","d":"IQR = Q3 − Q1. Значения вне интервала [Q1 − 1,5·IQR; Q3 + 1,5·IQR] подозрительны (правило Тьюки)."},
-   {"t":"Imputatsiya (imputation)","d":"Заполнение пустых (пропущенных) значений оценённым значением: среднее, медиана, мода, предыдущее значение, модель."},
+   {"t":"Импутация (imputation)","d":"Заполнение пустых (пропущенных) значений оценённым значением: среднее, медиана, мода, предыдущее значение, модель."},
    {"t":"One-hot кодирование","d":"Создание отдельного столбца 0/1 для каждого значения категориального признака: город=Андижан → [1,0,0]."},
-   {"t":"Min-max normalizatsiya","d":"x′ = (x − min) / (max − min) — приводит значения к интервалу [0; 1]."},
+   {"t":"Min-max нормализация","d":"x′ = (x − min) / (max − min) — приводит значения к интервалу [0; 1]."},
    {"t":"Стандартизация (z-score scaling)","d":"x′ = (x − x̄) / s — шкала со средним 0 и стандартным отклонением 1."},
    {"t":"Дискретизация (binning)","d":"Разбиение непрерывного значения на интервалы: возраст → «18–24», «25–34»… По равной ширине или по равной частоте."},
    {"t":"Отбор признаков (feature selection)","d":"Оставить наиболее полезные для модели признаки и убрать ненужные и повторяющиеся: методы filter, wrapper, embedded."}
@@ -906,7 +906,7 @@ print(df.to_string(index=False))
   <table><thead><tr><th>Метод</th><th>Формула</th><th>Диапазон результата</th><th>Примечание</th></tr></thead><tbody>
     <tr><td>Min-max</td><td><code>x′ = (x − min) / (max − min)</code></td><td>[0; 1]</td><td>Чувствителен к выбросам: одно большое значение «сжимает» остальные к 0</td></tr>
     <tr><td>Z-score (стандартизация)</td><td><code>x′ = (x − x̄) / s</code></td><td>среднее 0, s = 1</td><td>Используется чаще всего</td></tr>
-    <tr><td>Robust</td><td><code>x′ = (x − med) / IQR</code></td><td>chegarasiz</td><td>Устойчив к выбросам</td></tr>
+    <tr><td>Robust</td><td><code>x′ = (x − med) / IQR</code></td><td>без границ</td><td>Устойчив к выбросам</td></tr>
     <tr><td>Десятичное масштабирование (decimal scaling)</td><td><code>x′ = x / 10ʲ</code>, j — наименьшее целое число, при котором max|x′| &lt; 1</td><td>(−1; 1)</td><td>Прост, понятен</td></tr>
   </tbody></table></div>
 
@@ -1063,7 +1063,7 @@ mn, mx = max(a), min(a)
 natija = [(x - mn) / mx - mn for x in a]
 print(" ".join(f"{v:.2f}" for v in natija))
   </script>
-  <script type="application/json" class="testlar">[{"in":"10 20 30 50","out":"0.00 0.25 0.50 1.00","nom":"4 ta son"},{"in":"5 15","out":"0.00 1.00","nom":"2 ta son"},{"in":"-10 0 10","out":"0.00 0.50 1.00","nom":"manfiy"}]</script>
+  <script type="application/json" class="testlar">[{"in":"10 20 30 50","out":"0.00 0.25 0.50 1.00","nom":"4 числа"},{"in":"5 15","out":"0.00 1.00","nom":"2 числа"},{"in":"-10 0 10","out":"0.00 0.50 1.00","nom":"отрицательное"}]</script>
   <script type="text/plain" class="yechim">
 a = list(map(int, input().split()))
 mn, mx = min(a), max(a)
@@ -1136,7 +1136,7 @@ WHERE ball IS NULL;
   <script type="text/plain" class="kod">
 a = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"85 120 64 150 98 110 75 560 90 105","out":"560","nom":"bitta katta"},{"in":"10 11 9 10 12 10","out":"yo‘q","nom":"anomaliyasiz"},{"in":"1 50 52 49 51 50 48 53 50 100","out":"1 100","nom":"ikki tomonlama"}]</script>
+  <script type="application/json" class="testlar">[{"in":"85 120 64 150 98 110 75 560 90 105","out":"560","nom":"одно большое"},{"in":"10 11 9 10 12 10","out":"yo‘q","nom":"без аномалий"},{"in":"1 50 52 49 51 50 48 53 50 100","out":"1 100","nom":"двунаправленный"}]</script>
   <script type="text/plain" class="yechim">
 a = list(map(float, input().split()))
 n = len(a)
@@ -1150,7 +1150,7 @@ print(" ".join(f"{x:g}" for x in anom) if anom else "yo‘q")
   <script type="text/plain" class="kod">
 qiymatlar = input().split()
   </script>
-  <script type="application/json" class="testlar">[{"in":"78 NA 62 91 NA 70","out":"78 74 62 91 74 70","nom":"juft sonli mediana"},{"in":"NA 5 1 3","out":"3 5 1 3","nom":"toq sonli mediana"},{"in":"10 20","out":"10 20","nom":"NA yo‘q"}]</script>
+  <script type="application/json" class="testlar">[{"in":"78 NA 62 91 NA 70","out":"78 74 62 91 74 70","nom":"медиана чётного набора"},{"in":"NA 5 1 3","out":"3 5 1 3","nom":"медиана нечётного набора"},{"in":"10 20","out":"10 20","nom":"нет NA"}]</script>
   <script type="text/plain" class="yechim">
 qiymatlar = input().split()
 bor = sorted(float(x) for x in qiymatlar if x != "NA")
@@ -1168,7 +1168,7 @@ print(" ".join(f"{v:g}" for v in natija))
 a = list(map(float, input().split()))
 # davom ettiring
   </script>
-    <script type="application/json" class="testlar">[{"in":"85 120 64 150 98 110 75 560 90 105 3","out":"Q1=80, Q3=115, IQR=35\nChegaralar: [27.5; 167.5]\nAnomaliyalar: 560 3","nom":"ikki tomonlama"},{"in":"1 2 3 4 5 6 7 8","out":"Q1=2.75, Q3=6.25, IQR=3.5\nChegaralar: [-2.5; 11.5]\nAnomaliyalar: yo‘q","nom":"anomaliyasiz"},{"in":"10 12 11 13 12 40","out":"Q1=11.25, Q3=12.75, IQR=1.5\nChegaralar: [9; 15]\nAnomaliyalar: 40","nom":"bitta yuqori"}]</script>
+    <script type="application/json" class="testlar">[{"in":"85 120 64 150 98 110 75 560 90 105 3","out":"Q1=80, Q3=115, IQR=35\nChegaralar: [27.5; 167.5]\nAnomaliyalar: 560 3","nom":"двунаправленный"},{"in":"1 2 3 4 5 6 7 8","out":"Q1=2.75, Q3=6.25, IQR=3.5\nChegaralar: [-2.5; 11.5]\nAnomaliyalar: yo‘q","nom":"без аномалий"},{"in":"10 12 11 13 12 40","out":"Q1=11.25, Q3=12.75, IQR=1.5\nChegaralar: [9; 15]\nAnomaliyalar: 40","nom":"один высокий"}]</script>
     <script type="text/plain" class="yechim">
 a = list(map(float, input().split()))
 b = sorted(a)
@@ -1195,7 +1195,7 @@ print("Anomaliyalar:", " ".join(f"{x:g}" for x in anom) if anom else "yo‘q")
 <section class="sec" data-toc="Итоговый тест" data-sub="Контроль">
   <h2>Итоговый тест</h2>
   <div class="w-quiz" data-title="Итоговый тест по лекции 4"><script type="application/json">
-  [{"q":"К какому показателю качества относится проблема записей «Andijon», «Andijan» и «Андижан»?","o":["Согласованность (consistency)","Yagonalik","Полнота","Актуальность"],"a":0,"e":"Одно и то же записано по-разному — согласованность."},
+  [{"q":"К какому показателю качества относится проблема записей «Andijon», «Andijan» и «Андижан»?","o":["Согласованность (consistency)","Уникальность","Полнота","Актуальность"],"a":0,"e":"Одно и то же записано по-разному — согласованность."},
    {"q":"В чём главная слабость метода z-score?","o":["Среднее и std портятся самими аномалиями (masking)","Работает только с категориальными данными","Требует медиану","Слишком дорогие вычисления"],"a":0,"e":"Большая аномалия увеличивает s и скрывает остальные."},
    {"q":"Как вычисляется верхний порог в правиле IQR?","o":["Q3 + 1,5·IQR","Q1 + 1,5·IQR","x̄ + 3s","med + MAD"],"a":0,"e":"Правило Тьюки."},
    {"q":"Клиенты с большими долгами не указывают сумму долга. Какой это механизм?","o":["MNAR","MCAR","MAR","Нет пропусков"],"a":0,"e":"Пропуск зависит от самого значения — неслучайный."},
@@ -1203,7 +1203,7 @@ print("Anomaliyalar:", " ".join(f"{x:g}" for x in anom) if anom else "yo‘q")
    {"q":"В каком интервале лежит результат min-max нормализации (на обучающих данных)?","o":["[0; 1]","[−1; 1]","среднее 0, std 1","[0; 100]"],"a":0,"e":"(x − min)/(max − min)."},
    {"q":"По каким данным нужно вычислять параметры нормализации?","o":["Только по обучающей части","По всем данным","Только по тестовой части","Отдельно для каждой части"],"a":0,"e":"Иначе — data leakage."},
    {"q":"Какое преобразование применяют, чтобы сгладить скошенное вправо распределение сумм платежей?","o":["log(1 + x)","x²","1 − x","sign(x)"],"a":0,"e":"Log сжимает большие значения."},
-   {"q":"Какой это подход — выбор набора признаков по оценке качества модели?","o":["Wrapper","Filter","Embedded","Binning"],"a":0,"e":"Например, RFE или прямой отбор."},
+   {"q":"Какой это подход — выбор набора признаков по оценке качества модели?","o":["Wrapper","Фильтр (Filter)","Embedded","Binning"],"a":0,"e":"Например, RFE или прямой отбор."},
    {"q":"Что делают с признаком с нулевой дисперсией (одинаковое значение у всех)?","o":["Удаляют — он не несёт никакой информации","Нормализуется","Кодируется one-hot","Придают двойной вес"],"a":0,"e":"VarianceThreshold его отбрасывает."}]
   </script></div>
 </section>
@@ -1455,7 +1455,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"CSV (Comma-Separated Values)","d":"一种文本格式，每一行是一条记录，值之间用分隔符（逗号、分号、制表符）隔开。简单，但在类型、编码和引号方面问题很多。"},
+   {"t":"CSV（Comma-Separated Values）","d":"一种文本格式，每一行是一条记录，值之间用分隔符（逗号、分号、制表符）隔开。简单，但在类型、编码和引号方面问题很多。"},
    {"t":"JSON","d":"由键值对和数组构成的半结构化格式。是API响应和NoSQL数据库中的标准格式。可以有嵌套（nested）结构。"},
-   {"t":"Log fayl","d":"按时间顺序记录系统事件的文本：Web服务器请求、应用程序错误、闸机通行。通常用正则表达式解析。"},
+   {"t":"日志文件","d":"按时间顺序记录系统事件的文本：Web服务器请求、应用程序错误、闸机通行。通常用正则表达式解析。"},
    {"t":"UNION ALL","d":"依次追加结构相同的查询结果（不删除重复）。而UNION会删除重复，因此更慢。"},
    {"t":"JOIN 键","d":"连接两张表的列：订单号、卡 ID、个人识别号（JShShIR）。键的质量决定合并的质量。"},
-   {"t":"Anti-join","d":"查找一张表中有、另一张表中无匹配的行：LEFT JOIN … WHERE 右表.键 IS NULL 或 NOT EXISTS。"},
+   {"t":"反连接（Anti-join）","d":"查找一张表中有、另一张表中无匹配的行：LEFT JOIN … WHERE 右表.键 IS NULL 或 NOT EXISTS。"},
    {"t":"Lineage（来源）","d":"表明每条记录来自哪个来源、何时到达的标记（例如来源、加载时间两列）。可以把错误追溯到源头。"},
-   {"t":"Kodirovka (encoding)","d":"把字符转换为字节的规则：UTF-8、Windows-1251 等。编码错误会产生像“Ð¢Ð¾ÑˆÐºÐµÐ½Ñ‚”这样的乱码。"}
+   {"t":"编码（encoding）","d":"把字符转换为字节的规则：UTF-8、Windows-1251 等。编码错误会产生像“Ð¢Ð¾ÑˆÐºÐµÐ½Ñ‚”这样的乱码。"}
   ]
   </script></div>
 </section>
@@ -840,7 +840,7 @@ print("\nSumma farqi bor:", m.loc[(m["_merge"] == "both") & (m["summa_uzum"] != 
       w.querySelector('.a03-sql').textContent=SQL[cur];
       var on={inner:['zb'],left:['zl','zb'],right:['zb','zr'],full:['zl','zb','zr'],anti:['zl']}[cur];
       ['zl','zb','zr'].forEach(function(z){ w.querySelector('.'+z).setAttribute('fill-opacity', on.indexOf(z)>=0?'.85':'.08'); });
-      w.querySelector('.a03-note').innerHTML='结果：<b>'+out.length+'</b> qator. '+NOTE[cur]+(dup&&cur!=='anti'?' <b>注意：</b>订单1003现在占两行——它的金额（440 000）被计算了两次！先把支付按订单GROUP BY，再JOIN。':'');
+      w.querySelector('.a03-note').innerHTML='结果：<b>'+out.length+'</b> 行。 '+NOTE[cur]+(dup&&cur!=='anti'?' <b>注意：</b>订单1003现在占两行——它的金额（440 000）被计算了两次！先把支付按订单GROUP BY，再JOIN。':'');
     }
     w.querySelectorAll('.a03-btns button[data-j]').forEach(function(b){ b.addEventListener('click',function(){ cur=b.dataset.j; run(); }); });
     w.querySelector('.a03-dup').addEventListener('click',function(){ dup=!dup; this.textContent='重复的键： '+(dup?'yoqiq':'已删除'); run(); });
@@ -876,10 +876,10 @@ ORDER BY buyurtma;
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"UNION 或 UNION ALL","task":"<pre class=\"code\">SELECT 'Non', 4000\nUNION\nSELECT 'Non', 4000;</pre>","predict":{"q":"会输出几行？","o":["1","2","0","错误"],"a":0},"result":"<b>1</b> qator","why":"UNION会删除重复。如果两家店以相同价格卖了同样的馕，就会有一笔销售“消失”。","more":"收集数据时几乎总是需要<code>UNION ALL</code>。"},
-   {"t":"JOIN与重复键","task":"<p>buyurtma: 3 qator (id 1, 2, 3). tolov: 4 qator, buyurtma ustunida 1, 1, 2, 9.</p><pre class=\"code\">SELECT COUNT(*) FROM buyurtma b JOIN tolov t ON t.buyurtma = b.id;</pre>","predict":{"q":"Natija?","o":["2","3","4","6"],"a":1},"result":"<code>3</code>","why":"订单 1 有两笔付款（2 行），订单 2 有一笔（1 行）；3 和 9 无匹配。","more":"如果是LEFT JOIN则为4（订单3以NULL加入）。"},
+  [{"t":"UNION 或 UNION ALL","task":"<pre class=\"code\">SELECT 'Non', 4000\nUNION\nSELECT 'Non', 4000;</pre>","predict":{"q":"会输出几行？","o":["1","2","0","错误"],"a":0},"result":"<b>1</b> 行","why":"UNION会删除重复。如果两家店以相同价格卖了同样的馕，就会有一笔销售“消失”。","more":"收集数据时几乎总是需要<code>UNION ALL</code>。"},
+   {"t":"JOIN与重复键","task":"<p>buyurtma：3 行（id 1、2、3）。tolov：4 行，buyurtma 列的值为 1、1、2、9。</p><pre class=\"code\">SELECT COUNT(*) FROM buyurtma b JOIN tolov t ON t.buyurtma = b.id;</pre>","predict":{"q":"结果是什么？","o":["2","3","4","6"],"a":1},"result":"<code>3</code>","why":"订单 1 有两笔付款（2 行），订单 2 有一笔（1 行）；3 和 9 无匹配。","more":"如果是LEFT JOIN则为4（订单3以NULL加入）。"},
    {"t":"WHERE会“破坏”LEFT JOIN","task":"<pre class=\"code\">SELECT b.id FROM buyurtma b\nLEFT JOIN tolov t ON t.buyurtma = b.id\nWHERE t.karta = 'Humo';</pre>","predict":{"q":"未付款订单还会留在结果中吗？","o":["是，以 NULL 填充","不会——WHERE会把它们去掉","仅第一个","错误"],"a":1},"result":"未付款的订单会<b>消失</b>","why":"它们的 <code>t.karta</code> 为 NULL，而 <code>NULL = 'Humo'</code> 并不为真。LEFT JOIN 实际上变成了 INNER JOIN。","more":"把条件移到 <code>ON t.buyurtma = b.id AND t.karta = 'Humo'</code> 中。"},
-   {"t":"键的类型","task":"<pre class=\"code\">import pandas as pd\na = pd.DataFrame({\"id\": [1, 2]})\nb = pd.DataFrame({\"id\": [\"1\", \"2\"], \"x\": [10, 20]})\na.merge(b, on=\"id\")</pre>","predict":{"q":"会发生什么？","o":["2 qator","0 qator","ValueError：无法合并int和object列","1 qator"],"a":2},"result":"<b>ValueError</b>: You are trying to merge on int64 and object columns…","why":"pandas不允许合并不同类型的键（而SQLite可能会悄悄地找到0个匹配）。","more":"<code>b[\"id\"] = b[\"id\"].astype(int)</code>——请事先统一键的类型。"}]
+   {"t":"键的类型","task":"<pre class=\"code\">import pandas as pd\na = pd.DataFrame({\"id\": [1, 2]})\nb = pd.DataFrame({\"id\": [\"1\", \"2\"], \"x\": [10, 20]})\na.merge(b, on=\"id\")</pre>","predict":{"q":"会发生什么？","o":["2 行","0 行","ValueError：无法合并int和object列","1 行"],"a":2},"result":"<b>ValueError</b>: You are trying to merge on int64 and object columns…","why":"pandas不允许合并不同类型的键（而SQLite可能会悄悄地找到0个匹配）。","more":"<code>b[\"id\"] = b[\"id\"].astype(int)</code>——请事先统一键的类型。"}]
   </script></div>
 </section>
 
@@ -988,7 +988,7 @@ for _ in range(n):
     satr = input()
     # IP — birinchi so‘z; status — oxiridan ikkinchi so‘z
   </script>
-  <script type="application/json" class="testlar">[{"in":"5\n10.0.0.5 - - [12/Mar/2026:10:00:01] \"GET /katalog HTTP/1.1\" 200 5120\n10.0.0.7 - - [12/Mar/2026:10:00:03] \"GET /savat HTTP/1.1\" 200 830\n10.0.0.5 - - [12/Mar/2026:10:00:04] \"POST /tolov HTTP/1.1\" 500 112\n10.0.0.9 - - [12/Mar/2026:10:00:09] \"GET /eski HTTP/1.1\" 404 0\n10.0.0.5 - - [12/Mar/2026:10:00:11] \"GET /katalog HTTP/1.1\" 200 5120","out":"So‘rovlar: 5\nXatolar (4xx/5xx): 2\n200: 3\n404: 1\n500: 1\nFaol IP: 10.0.0.5"},{"in":"3\n1.1.1.1 - - [x] \"GET / HTTP/1.1\" 301 0\n2.2.2.2 - - [x] \"GET / HTTP/1.1\" 200 10\n1.1.1.1 - - [x] \"GET /a HTTP/1.1\" 200 10","out":"So‘rovlar: 3\nXatolar (4xx/5xx): 0\n200: 2\n301: 1\nFaol IP: 1.1.1.1"},{"in":"2\n9.9.9.9 - - [x] \"GET / HTTP/1.1\" 503 0\n8.8.8.8 - - [x] \"GET / HTTP/1.1\" 403 0","out":"So‘rovlar: 2\nXatolar (4xx/5xx): 2\n403: 1\n503: 1\nFaol IP: 9.9.9.9","nom":"teng — birinchisi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"5\n10.0.0.5 - - [12/Mar/2026:10:00:01] \"GET /katalog HTTP/1.1\" 200 5120\n10.0.0.7 - - [12/Mar/2026:10:00:03] \"GET /savat HTTP/1.1\" 200 830\n10.0.0.5 - - [12/Mar/2026:10:00:04] \"POST /tolov HTTP/1.1\" 500 112\n10.0.0.9 - - [12/Mar/2026:10:00:09] \"GET /eski HTTP/1.1\" 404 0\n10.0.0.5 - - [12/Mar/2026:10:00:11] \"GET /katalog HTTP/1.1\" 200 5120","out":"So‘rovlar: 5\nXatolar (4xx/5xx): 2\n200: 3\n404: 1\n500: 1\nFaol IP: 10.0.0.5"},{"in":"3\n1.1.1.1 - - [x] \"GET / HTTP/1.1\" 301 0\n2.2.2.2 - - [x] \"GET / HTTP/1.1\" 200 10\n1.1.1.1 - - [x] \"GET /a HTTP/1.1\" 200 10","out":"So‘rovlar: 3\nXatolar (4xx/5xx): 0\n200: 2\n301: 1\nFaol IP: 1.1.1.1"},{"in":"2\n9.9.9.9 - - [x] \"GET / HTTP/1.1\" 503 0\n8.8.8.8 - - [x] \"GET / HTTP/1.1\" 403 0","out":"So‘rovlar: 2\nXatolar (4xx/5xx): 2\n403: 1\n503: 1\nFaol IP: 9.9.9.9","nom":"相等时取第一个"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 kodlar, iplar = {}, {}
@@ -1035,7 +1035,7 @@ for _ in range(n):
 m = int(input())
 baho = {}
   </script>
-  <script type="application/json" class="testlar">[{"in":"3\n11,Aliyev A.,MKT-25\n12,Karimova M.,MKT-25\n13,Tursunov S.,MKT-26\n3\n11,86\n13,72\n15,90","out":"Aliyev A. (MKT-25): 86\nKarimova M. (MKT-25): baho yo‘q\nTursunov S. (MKT-26): 72\nRo‘yxatda yo‘q id: 15"},{"in":"1\n5,Olimova D.,KI-24\n0","out":"Olimova D. (KI-24): baho yo‘q\nRo‘yxatda yo‘q id: yo‘q","nom":"baholar bo‘sh"},{"in":"2\n1,A,G1\n2,B,G1\n3\n9,50\n2,61\n7,40","out":"A (G1): baho yo‘q\nB (G1): 61\nRo‘yxatda yo‘q id: 7, 9","nom":"bir nechta juftsiz"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3\n11,Aliyev A.,MKT-25\n12,Karimova M.,MKT-25\n13,Tursunov S.,MKT-26\n3\n11,86\n13,72\n15,90","out":"Aliyev A. (MKT-25): 86\nKarimova M. (MKT-25): baho yo‘q\nTursunov S. (MKT-26): 72\nRo‘yxatda yo‘q id: 15"},{"in":"1\n5,Olimova D.,KI-24\n0","out":"Olimova D. (KI-24): baho yo‘q\nRo‘yxatda yo‘q id: yo‘q","nom":"成绩为空"},{"in":"2\n1,A,G1\n2,B,G1\n3\n9,50\n2,61\n7,40","out":"A (G1): baho yo‘q\nB (G1): 61\nRo‘yxatda yo‘q id: 7, 9","nom":"多个无匹配项"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 talabalar = []
@@ -1125,7 +1125,7 @@ for _ in range(n):
     s = input()
     # formatni aniqlang va yozuvlar ro‘yxatiga qo‘shing
     </script>
-    <script type="application/json" class="testlar">[{"in":"6\ncsv;Chorsu;08:15;12\n{\"bekat\": \"Bodomzor\", \"vaqt\": \"08:40\", \"kirdi\": 7}\nkv bekat=Chorsu|soat=8|kirdi=30\ncsv;Chorsu;09:05;4\nxato yozuv\nkv bekat=Bodomzor|soat=9|kirdi=15","out":"Bodomzor 08:00 — 7\nBodomzor 09:00 — 15\nChorsu 08:00 — 42\nChorsu 09:00 — 4\nEng band: Chorsu 08:00 (42)\nYaroqsiz: 1","nom":"namuna"},{"in":"3\nkv bekat=Mustaqillik maydoni|soat=18|kirdi=50\n{\"bekat\": \"Mustaqillik maydoni\", \"vaqt\": \"18:59\", \"kirdi\": 25}\ncsv;Mustaqillik maydoni;17:30;80","out":"Mustaqillik maydoni 17:00 — 80\nMustaqillik maydoni 18:00 — 75\nEng band: Mustaqillik maydoni 17:00 (80)\nYaroqsiz: 0","nom":"bo‘sh joyli nom"},{"in":"2\ncsv;A;07:00;5\nkv bekat=B|soat=7|kirdi=5","out":"A 07:00 — 5\nB 07:00 — 5\nEng band: A 07:00 (5)\nYaroqsiz: 0","nom":"tenglik — birinchisi"}]</script>
+    <script type="application/json" class="testlar">[{"in":"6\ncsv;Chorsu;08:15;12\n{\"bekat\": \"Bodomzor\", \"vaqt\": \"08:40\", \"kirdi\": 7}\nkv bekat=Chorsu|soat=8|kirdi=30\ncsv;Chorsu;09:05;4\nxato yozuv\nkv bekat=Bodomzor|soat=9|kirdi=15","out":"Bodomzor 08:00 — 7\nBodomzor 09:00 — 15\nChorsu 08:00 — 42\nChorsu 09:00 — 4\nEng band: Chorsu 08:00 (42)\nYaroqsiz: 1","nom":"示例"},{"in":"3\nkv bekat=Mustaqillik maydoni|soat=18|kirdi=50\n{\"bekat\": \"Mustaqillik maydoni\", \"vaqt\": \"18:59\", \"kirdi\": 25}\ncsv;Mustaqillik maydoni;17:30;80","out":"Mustaqillik maydoni 17:00 — 80\nMustaqillik maydoni 18:00 — 75\nEng band: Mustaqillik maydoni 17:00 (80)\nYaroqsiz: 0","nom":"含空格的名称"},{"in":"2\ncsv;A;07:00;5\nkv bekat=B|soat=7|kirdi=5","out":"A 07:00 — 5\nB 07:00 — 5\nEng band: A 07:00 (5)\nYaroqsiz: 0","nom":"相等时取第一个"}]</script>
     <script type="text/plain" class="yechim">
 import json
 n = int(input())
@@ -1430,7 +1430,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

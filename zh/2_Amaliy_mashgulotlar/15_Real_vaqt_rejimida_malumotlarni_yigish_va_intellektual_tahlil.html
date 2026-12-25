@@ -931,10 +931,10 @@ for i, km, y in oqim(400):
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"滚动窗口的键","task":"<p>W = 60 秒。事件在第 119 秒到达。<code>t // W</code> 等于多少，该事件落入哪个区间？</p>","predict":{"q":"答案是？","o":["窗口 1：60–119","窗口 2：120–179","窗口 1：119–178","0-oyna"],"a":0},"result":"<code>119 // 60 = 1</code> → oraliq [60, 120)","why":"滚动窗口编号是整除的结果；区间右端为开区间。","more":"第 120 秒的事件已经落入第 2 个窗口。"},
-   {"t":"EWMA xotirasi","task":"<p>α = 0.5，数值：10、10、10、50。最后的平滑值是多少？</p>","predict":{"q":"s₄ = ?","o":["30","50","20","22.5"],"a":0},"result":"<code>30</code>","why":"s₁=s₂=s₃=10; s₄ = 0.5·50 + 0.5·10 = 30.","more":"滑动平均（W=4）则得到 20——EWMA 给新值更大的权重。"},
-   {"t":"把异常值计入它自身的统计量","task":"<p>如果<b>先</b>把 x 计入均值，再计算 z，对于一个很大的异常值，|z| 会怎样变化？</p>","predict":{"q":"Natija?","o":["变小——异常值部分地掩盖了自己","变大","保持不变","总是等于 0"],"a":0},"result":"|z| 变小","why":"x 把均值拉向自己并使 σ 增大，因此 (x − μ)/σ 减小。","more":"因此检测器总是遵循“先评估、后更新”的顺序。"},
-   {"t":"LAG 函数","task":"<pre class=\"code\">SELECT vaqt, LAG(vaqt) OVER (ORDER BY vaqt) FROM tolov;</pre><p>Birinchi qatordagi LAG qiymati qanday?</p>","predict":{"q":"答案是？","o":["NULL","第一个时间值本身","0","报错"],"a":0},"result":"<code>NULL</code>","why":"第一行之前没有行。可以用 LAG(vaqt, 1, standart) 的形式给出默认值。","more":"这就是间隔列的第一行也是 NULL 的原因。"}]
+  [{"t":"滚动窗口的键","task":"<p>W = 60 秒。事件在第 119 秒到达。<code>t // W</code> 等于多少，该事件落入哪个区间？</p>","predict":{"q":"答案是？","o":["窗口 1：60–119","窗口 2：120–179","窗口 1：119–178","第 0 个窗口"],"a":0},"result":"<code>119 // 60 = 1</code> → 区间 [60, 120)","why":"滚动窗口编号是整除的结果；区间右端为开区间。","more":"第 120 秒的事件已经落入第 2 个窗口。"},
+   {"t":"EWMA 的内存","task":"<p>α = 0.5，数值：10、10、10、50。最后的平滑值是多少？</p>","predict":{"q":"s₄ = ?","o":["30","50","20","22.5"],"a":0},"result":"<code>30</code>","why":"s₁=s₂=s₃=10; s₄ = 0.5·50 + 0.5·10 = 30.","more":"滑动平均（W=4）则得到 20——EWMA 给新值更大的权重。"},
+   {"t":"把异常值计入它自身的统计量","task":"<p>如果<b>先</b>把 x 计入均值，再计算 z，对于一个很大的异常值，|z| 会怎样变化？</p>","predict":{"q":"结果是什么？","o":["变小——异常值部分地掩盖了自己","变大","保持不变","总是等于 0"],"a":0},"result":"|z| 变小","why":"x 把均值拉向自己并使 σ 增大，因此 (x − μ)/σ 减小。","more":"因此检测器总是遵循“先评估、后更新”的顺序。"},
+   {"t":"LAG 函数","task":"<pre class=\"code\">SELECT vaqt, LAG(vaqt) OVER (ORDER BY vaqt) FROM tolov;</pre><p>第一行的 LAG 值是什么？</p>","predict":{"q":"答案是？","o":["NULL","第一个时间值本身","0","报错"],"a":0},"result":"<code>NULL</code>","why":"第一行之前没有行。可以用 LAG(vaqt, 1, standart) 的形式给出默认值。","more":"这就是间隔列的第一行也是 NULL 的原因。"}]
   </script></div>
 </section>
 
@@ -948,7 +948,7 @@ W = int(input())
 vaqtlar = list(map(int, input().split()))
 # oyna raqami: t // W
   </script>
-  <script type="application/json" class="testlar">[{"in":"60\n3 15 59 60 61 130","out":"0-60: 3\n60-120: 2\n120-180: 1","nom":"misol"},{"in":"10\n0 9 10 10 35","out":"0-10: 2\n10-20: 2\n30-40: 1","nom":"bo‘sh oyna tashlab ketiladi"},{"in":"100\n5 6 7","out":"0-100: 3","nom":"bitta oyna"}]</script>
+  <script type="application/json" class="testlar">[{"in":"60\n3 15 59 60 61 130","out":"0-60: 3\n60-120: 2\n120-180: 1","nom":"示例"},{"in":"10\n0 9 10 10 35","out":"0-10: 2\n10-20: 2\n30-40: 1","nom":"跳过空窗口"},{"in":"100\n5 6 7","out":"0-100: 3","nom":"一个窗口"}]</script>
   <script type="text/plain" class="yechim">
 W = int(input())
 vaqtlar = list(map(int, input().split()))
@@ -966,7 +966,7 @@ from collections import deque
 k = int(input())
 xs = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"3\n10 20 30 40","out":"20.0 30.0"},{"in":"2\n5 7 9 11 13","out":"6.0 8.0 10.0 12.0"},{"in":"4\n1 2 3","out":"Oyna to‘lmadi","nom":"oyna to‘lmaydi"},{"in":"1\n4 8","out":"4.0 8.0","nom":"k = 1"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3\n10 20 30 40","out":"20.0 30.0"},{"in":"2\n5 7 9 11 13","out":"6.0 8.0 10.0 12.0"},{"in":"4\n1 2 3","out":"Oyna to‘lmadi","nom":"窗口未填满"},{"in":"1\n4 8","out":"4.0 8.0","nom":"k = 1"}]</script>
   <script type="text/plain" class="yechim">
 from collections import deque
 k = int(input())
@@ -985,7 +985,7 @@ print(" ".join(natija) if natija else "Oyna to‘lmadi")
 alfa = float(input())
 xs = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"0.5\n10 20 30","out":"10.00 15.00 22.50"},{"in":"0.2\n100 100 200","out":"100.00 100.00 120.00"},{"in":"1\n3 7 2","out":"3.00 7.00 2.00","nom":"α = 1"},{"in":"0.1\n50","out":"50.00","nom":"bitta qiymat"}]</script>
+  <script type="application/json" class="testlar">[{"in":"0.5\n10 20 30","out":"10.00 15.00 22.50"},{"in":"0.2\n100 100 200","out":"100.00 100.00 120.00"},{"in":"1\n3 7 2","out":"3.00 7.00 2.00","nom":"α = 1"},{"in":"0.1\n50","out":"50.00","nom":"单个值"}]</script>
   <script type="text/plain" class="yechim">
 alfa = float(input())
 xs = list(map(float, input().split()))
@@ -1003,7 +1003,7 @@ k = float(input())
 xs = list(map(float, input().split()))
 n, mu, m2 = 0, 0.0, 0.0
   </script>
-  <script type="application/json" class="testlar">[{"in":"3\n100 102 98 101 99 100 400 101 97","out":"Anomaliya #7: 400"},{"in":"2\n10 12 11 13 12 30 11 12 2","out":"Anomaliya #6: 30"},{"in":"3\n5 5 5 5 5 5","out":"Anomaliya yo‘q","nom":"σ = 0"},{"in":"3\n1 900 2 3","out":"Anomaliya yo‘q","nom":"isinish davri"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3\n100 102 98 101 99 100 400 101 97","out":"Anomaliya #7: 400"},{"in":"2\n10 12 11 13 12 30 11 12 2","out":"Anomaliya #6: 30"},{"in":"3\n5 5 5 5 5 5","out":"Anomaliya yo‘q","nom":"σ = 0"},{"in":"3\n1 900 2 3","out":"Anomaliya yo‘q","nom":"预热期"}]</script>
   <script type="text/plain" class="yechim">
 k = float(input())
 xs = list(map(float, input().split()))
@@ -1071,7 +1071,7 @@ ORDER BY karta;
 G = int(input())
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"30\n6\naziz 0\nmalika 5\naziz 20\naziz 60\nmalika 200\naziz 91","out":"aziz: 3\nmalika: 2"},{"in":"10\n3\nbek 50\nbek 10\nbek 30","out":"bek: 3","nom":"tartibsiz vaqtlar"},{"in":"60\n4\nzarina 0\nzarina 60\nzarina 120\nanvar 7","out":"anvar: 1\nzarina: 1","nom":"farq = G (yangi sessiya emas)"}]</script>
+  <script type="application/json" class="testlar">[{"in":"30\n6\naziz 0\nmalika 5\naziz 20\naziz 60\nmalika 200\naziz 91","out":"aziz: 3\nmalika: 2"},{"in":"10\n3\nbek 50\nbek 10\nbek 30","out":"bek: 3","nom":"时间乱序"},{"in":"60\n4\nzarina 0\nzarina 60\nzarina 120\nanvar 7","out":"anvar: 1\nzarina: 1","nom":"差值 = G（不是新会话）"}]</script>
   <script type="text/plain" class="yechim">
 G = int(input())
 n = int(input())
@@ -1148,7 +1148,7 @@ for i in range(1, n + 1):
     summa = float(summa); sek = int(sek)
     # qoidalarni shu yerda tekshiring
     </script>
-    <script type="application/json" class="testlar">[{"in":"7\nA 50 0 Andijon\nA 60 100 Andijon\nA 55 200 Andijon\nA 400 230 Andijon\nB 20 0 Toshkent\nA 50 250 Andijon\nB 25 300 Samarqand","out":"#4 A: SUMMA\n#6 A: TEZLIK\n#7 B: GEO","nom":"aralash oqim"},{"in":"3\nC 10 0 Namangan\nC 12 1000 Namangan\nD 5 5 Buxoro","out":"Shubhali tranzaksiya yo‘q","nom":"toza oqim"},{"in":"4\nE 10 0 Andijon\nE 10 10 Andijon\nE 10 20 Andijon\nE 10 30 Toshkent","out":"#3 E: TEZLIK\n#4 E: TEZLIK,GEO","nom":"bir nechta bayroq"}]</script>
+    <script type="application/json" class="testlar">[{"in":"7\nA 50 0 Andijon\nA 60 100 Andijon\nA 55 200 Andijon\nA 400 230 Andijon\nB 20 0 Toshkent\nA 50 250 Andijon\nB 25 300 Samarqand","out":"#4 A: SUMMA\n#6 A: TEZLIK\n#7 B: GEO","nom":"混合消息流"},{"in":"3\nC 10 0 Namangan\nC 12 1000 Namangan\nD 5 5 Buxoro","out":"Shubhali tranzaksiya yo‘q","nom":"干净的数据流"},{"in":"4\nE 10 0 Andijon\nE 10 10 Andijon\nE 10 20 Andijon\nE 10 30 Toshkent","out":"#3 E: TEZLIK\n#4 E: TEZLIK,GEO","nom":"多个标记"}]</script>
     <script type="text/plain" class="yechim">
 n = int(input())
 tarix = {}
@@ -1193,7 +1193,7 @@ if not bor:
   [{"q":"哪种窗口类型让每个事件恰好落入一个窗口？","o":["Tumbling","Sliding","Session","Hopping"],"a":0,"e":"滚动窗口不重叠；滑动窗口和跳跃（hopping）窗口会重叠。"},
    {"q":"在 α = 0.3 的 EWMA 中，s = 20，新值 x = 30。新的 s = ？","o":["23","27","25","30"],"a":0,"e":"0.3·30 + 0.7·20 = 9 + 14 = 23."},
    {"q":"Welford 算法的主要优势是什么？","o":["单遍计算方差且数值稳定","能精确求出中位数","对数据排序","只能处理整数"],"a":0,"e":"它无需保存全部历史，并避免了 Σx²/n − μ² 中的舍入误差。"},
-   {"q":"处理迟到事件时使用哪个概念？","o":["水位线 (Watermark)","Primary key","Normalizatsiya","索引"],"a":0,"e":"水位线（watermark）是表示“此时刻之前的事件基本已到达”的标记。"},
+   {"q":"处理迟到事件时使用哪个概念？","o":["水位线 (Watermark)","Primary key","规范化","索引"],"a":0,"e":"水位线（watermark）是表示“此时刻之前的事件基本已到达”的标记。"},
    {"q":"漂移之后，静态模型的误差上升，而在线模型的误差下降。原因是什么？","o":["在线模型在每个事件之后更新参数","在线模型使用了数量更多的各种特征","静态模型根本就不计算任何误差","在线模型会对输入数据进行排序"],"a":0,"e":"先预测后更新（predict-then-update）：模型逐步适应新分布。"}]
   </script></div>
 </section>
@@ -1450,7 +1450,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

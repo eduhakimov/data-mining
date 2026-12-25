@@ -651,12 +651,12 @@ code{color:var(--accent)}
   [
    {"t":"CSV (Comma-Separated Values)","d":"Текстовый формат, где каждая строка — запись, а значения разделены разделителем (запятая, точка с запятой, табуляция). Простой, но с множеством проблем с типами, кодировкой и кавычками."},
    {"t":"JSON","d":"Полуструктурированный формат из пар «ключ — значение» и массивов. Стандарт в ответах API и в базах NoSQL. Может иметь вложенную (nested) структуру."},
-   {"t":"Log fayl","d":"Текст, в который события системы записываются в хронологическом порядке: запросы к веб-серверу, ошибки приложения, проходы через турникет. Обычно разбирается с помощью регулярных выражений."},
+   {"t":"Лог-файл","d":"Текст, в который события системы записываются в хронологическом порядке: запросы к веб-серверу, ошибки приложения, проходы через турникет. Обычно разбирается с помощью регулярных выражений."},
    {"t":"UNION ALL","d":"Последовательно добавляет результаты запросов одинаковой структуры (дубликаты не удаляет). UNION же удаляет дубликаты и поэтому медленнее."},
    {"t":"Ключ JOIN","d":"Столбец(цы), связывающие две таблицы: номер заказа, ID карты, ПИНФЛ (JShShIR). Качество ключа — это качество объединения."},
-   {"t":"Anti-join","d":"Поиск строк, которые есть в одной таблице, но не имеют пары в другой: LEFT JOIN … WHERE правый.ключ IS NULL или NOT EXISTS."},
+   {"t":"Антисоединение (Anti-join)","d":"Поиск строк, которые есть в одной таблице, но не имеют пары в другой: LEFT JOIN … WHERE правый.ключ IS NULL или NOT EXISTS."},
    {"t":"Lineage (происхождение)","d":"Метка, показывающая, из какого источника и когда пришла каждая запись (например, столбцы источник, время_загрузки). Позволяет проследить ошибки до источника."},
-   {"t":"Kodirovka (encoding)","d":"Правило преобразования символов в байты: UTF-8, Windows-1251 и т. д. Неверная кодировка даёт «кракозябры» вроде «Ð¢Ð¾ÑˆÐºÐµÐ½Ñ‚»."}
+   {"t":"Кодировка (encoding)","d":"Правило преобразования символов в байты: UTF-8, Windows-1251 и т. д. Неверная кодировка даёт «кракозябры» вроде «Ð¢Ð¾ÑˆÐºÐµÐ½Ñ‚»."}
   ]
   </script></div>
 </section>
@@ -840,7 +840,7 @@ print("\nSumma farqi bor:", m.loc[(m["_merge"] == "both") & (m["summa_uzum"] != 
       w.querySelector('.a03-sql').textContent=SQL[cur];
       var on={inner:['zb'],left:['zl','zb'],right:['zb','zr'],full:['zl','zb','zr'],anti:['zl']}[cur];
       ['zl','zb','zr'].forEach(function(z){ w.querySelector('.'+z).setAttribute('fill-opacity', on.indexOf(z)>=0?'.85':'.08'); });
-      w.querySelector('.a03-note').innerHTML='Результат: <b>'+out.length+'</b> qator. '+NOTE[cur]+(dup&&cur!=='anti'?' <b>Внимание:</b> заказ 1003 теперь в двух строках — его сумма (440 000) считается дважды! Сначала сделайте GROUP BY платежей по заказу, потом JOIN.':'');
+      w.querySelector('.a03-note').innerHTML='Результат: <b>'+out.length+'</b> стр. '+NOTE[cur]+(dup&&cur!=='anti'?' <b>Внимание:</b> заказ 1003 теперь в двух строках — его сумма (440 000) считается дважды! Сначала сделайте GROUP BY платежей по заказу, потом JOIN.':'');
     }
     w.querySelectorAll('.a03-btns button[data-j]').forEach(function(b){ b.addEventListener('click',function(){ cur=b.dataset.j; run(); }); });
     w.querySelector('.a03-dup').addEventListener('click',function(){ dup=!dup; this.textContent='Повторный ключ: '+(dup?'yoqiq':'удалён'); run(); });
@@ -876,10 +876,10 @@ ORDER BY buyurtma;
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
-  [{"t":"UNION или UNION ALL","task":"<pre class=\"code\">SELECT 'Non', 4000\nUNION\nSELECT 'Non', 4000;</pre>","predict":{"q":"Сколько строк будет выведено?","o":["1","2","0","Ошибка"],"a":0},"result":"<b>1</b> qator","why":"UNION удаляет дубликаты. Если в двух магазинах продали одинаковый хлеб по одной цене, одна продажа «пропадёт».","more":"При сборе данных почти всегда нужен <code>UNION ALL</code>."},
-   {"t":"JOIN и повторяющийся ключ","task":"<p>buyurtma: 3 qator (id 1, 2, 3). tolov: 4 qator, buyurtma ustunida 1, 1, 2, 9.</p><pre class=\"code\">SELECT COUNT(*) FROM buyurtma b JOIN tolov t ON t.buyurtma = b.id;</pre>","predict":{"q":"Natija?","o":["2","3","4","6"],"a":1},"result":"<code>3</code>","why":"Заказ 1 с двумя платежами (2 строки), заказ 2 с одним (1 строка); 3 и 9 без пары.","more":"С LEFT JOIN было бы 4 (заказ 3 добавляется с NULL)."},
+  [{"t":"UNION или UNION ALL","task":"<pre class=\"code\">SELECT 'Non', 4000\nUNION\nSELECT 'Non', 4000;</pre>","predict":{"q":"Сколько строк будет выведено?","o":["1","2","0","Ошибка"],"a":0},"result":"<b>1</b> строка","why":"UNION удаляет дубликаты. Если в двух магазинах продали одинаковый хлеб по одной цене, одна продажа «пропадёт».","more":"При сборе данных почти всегда нужен <code>UNION ALL</code>."},
+   {"t":"JOIN и повторяющийся ключ","task":"<p>buyurtma: 3 строки (id 1, 2, 3). tolov: 4 строки, в столбце buyurtma — 1, 1, 2, 9.</p><pre class=\"code\">SELECT COUNT(*) FROM buyurtma b JOIN tolov t ON t.buyurtma = b.id;</pre>","predict":{"q":"Результат?","o":["2","3","4","6"],"a":1},"result":"<code>3</code>","why":"Заказ 1 с двумя платежами (2 строки), заказ 2 с одним (1 строка); 3 и 9 без пары.","more":"С LEFT JOIN было бы 4 (заказ 3 добавляется с NULL)."},
    {"t":"WHERE «ломает» LEFT JOIN","task":"<pre class=\"code\">SELECT b.id FROM buyurtma b\nLEFT JOIN tolov t ON t.buyurtma = b.id\nWHERE t.karta = 'Humo';</pre>","predict":{"q":"Останутся ли неоплаченные заказы в результате?","o":["Да, с NULL","Нет — WHERE их убирает","Только первый","Ошибка"],"a":1},"result":"Неоплаченные <b>пропадут</b>","why":"У них <code>t.karta</code> равно NULL, а <code>NULL = 'Humo'</code> не является истиной. LEFT JOIN фактически превратился в INNER JOIN.","more":"Перенесите условие в <code>ON t.buyurtma = b.id AND t.karta = 'Humo'</code>."},
-   {"t":"Тип ключа","task":"<pre class=\"code\">import pandas as pd\na = pd.DataFrame({\"id\": [1, 2]})\nb = pd.DataFrame({\"id\": [\"1\", \"2\"], \"x\": [10, 20]})\na.merge(b, on=\"id\")</pre>","predict":{"q":"Что произойдёт?","o":["2 qator","0 qator","ValueError: нельзя объединить столбцы int и object","1 qator"],"a":2},"result":"<b>ValueError</b>: You are trying to merge on int64 and object columns…","why":"pandas не позволяет объединять ключи разных типов (а SQLite может молча найти 0 совпадений).","more":"<code>b[\"id\"] = b[\"id\"].astype(int)</code> — заранее согласуйте типы ключей."}]
+   {"t":"Тип ключа","task":"<pre class=\"code\">import pandas as pd\na = pd.DataFrame({\"id\": [1, 2]})\nb = pd.DataFrame({\"id\": [\"1\", \"2\"], \"x\": [10, 20]})\na.merge(b, on=\"id\")</pre>","predict":{"q":"Что произойдёт?","o":["2 строки","0 строк","ValueError: нельзя объединить столбцы int и object","1 строка"],"a":2},"result":"<b>ValueError</b>: You are trying to merge on int64 and object columns…","why":"pandas не позволяет объединять ключи разных типов (а SQLite может молча найти 0 совпадений).","more":"<code>b[\"id\"] = b[\"id\"].astype(int)</code> — заранее согласуйте типы ключей."}]
   </script></div>
 </section>
 
@@ -988,7 +988,7 @@ for _ in range(n):
     satr = input()
     # IP — birinchi so‘z; status — oxiridan ikkinchi so‘z
   </script>
-  <script type="application/json" class="testlar">[{"in":"5\n10.0.0.5 - - [12/Mar/2026:10:00:01] \"GET /katalog HTTP/1.1\" 200 5120\n10.0.0.7 - - [12/Mar/2026:10:00:03] \"GET /savat HTTP/1.1\" 200 830\n10.0.0.5 - - [12/Mar/2026:10:00:04] \"POST /tolov HTTP/1.1\" 500 112\n10.0.0.9 - - [12/Mar/2026:10:00:09] \"GET /eski HTTP/1.1\" 404 0\n10.0.0.5 - - [12/Mar/2026:10:00:11] \"GET /katalog HTTP/1.1\" 200 5120","out":"So‘rovlar: 5\nXatolar (4xx/5xx): 2\n200: 3\n404: 1\n500: 1\nFaol IP: 10.0.0.5"},{"in":"3\n1.1.1.1 - - [x] \"GET / HTTP/1.1\" 301 0\n2.2.2.2 - - [x] \"GET / HTTP/1.1\" 200 10\n1.1.1.1 - - [x] \"GET /a HTTP/1.1\" 200 10","out":"So‘rovlar: 3\nXatolar (4xx/5xx): 0\n200: 2\n301: 1\nFaol IP: 1.1.1.1"},{"in":"2\n9.9.9.9 - - [x] \"GET / HTTP/1.1\" 503 0\n8.8.8.8 - - [x] \"GET / HTTP/1.1\" 403 0","out":"So‘rovlar: 2\nXatolar (4xx/5xx): 2\n403: 1\n503: 1\nFaol IP: 9.9.9.9","nom":"teng — birinchisi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"5\n10.0.0.5 - - [12/Mar/2026:10:00:01] \"GET /katalog HTTP/1.1\" 200 5120\n10.0.0.7 - - [12/Mar/2026:10:00:03] \"GET /savat HTTP/1.1\" 200 830\n10.0.0.5 - - [12/Mar/2026:10:00:04] \"POST /tolov HTTP/1.1\" 500 112\n10.0.0.9 - - [12/Mar/2026:10:00:09] \"GET /eski HTTP/1.1\" 404 0\n10.0.0.5 - - [12/Mar/2026:10:00:11] \"GET /katalog HTTP/1.1\" 200 5120","out":"So‘rovlar: 5\nXatolar (4xx/5xx): 2\n200: 3\n404: 1\n500: 1\nFaol IP: 10.0.0.5"},{"in":"3\n1.1.1.1 - - [x] \"GET / HTTP/1.1\" 301 0\n2.2.2.2 - - [x] \"GET / HTTP/1.1\" 200 10\n1.1.1.1 - - [x] \"GET /a HTTP/1.1\" 200 10","out":"So‘rovlar: 3\nXatolar (4xx/5xx): 0\n200: 2\n301: 1\nFaol IP: 1.1.1.1"},{"in":"2\n9.9.9.9 - - [x] \"GET / HTTP/1.1\" 503 0\n8.8.8.8 - - [x] \"GET / HTTP/1.1\" 403 0","out":"So‘rovlar: 2\nXatolar (4xx/5xx): 2\n403: 1\n503: 1\nFaol IP: 9.9.9.9","nom":"равенство — берётся первый"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 kodlar, iplar = {}, {}
@@ -1035,7 +1035,7 @@ for _ in range(n):
 m = int(input())
 baho = {}
   </script>
-  <script type="application/json" class="testlar">[{"in":"3\n11,Aliyev A.,MKT-25\n12,Karimova M.,MKT-25\n13,Tursunov S.,MKT-26\n3\n11,86\n13,72\n15,90","out":"Aliyev A. (MKT-25): 86\nKarimova M. (MKT-25): baho yo‘q\nTursunov S. (MKT-26): 72\nRo‘yxatda yo‘q id: 15"},{"in":"1\n5,Olimova D.,KI-24\n0","out":"Olimova D. (KI-24): baho yo‘q\nRo‘yxatda yo‘q id: yo‘q","nom":"baholar bo‘sh"},{"in":"2\n1,A,G1\n2,B,G1\n3\n9,50\n2,61\n7,40","out":"A (G1): baho yo‘q\nB (G1): 61\nRo‘yxatda yo‘q id: 7, 9","nom":"bir nechta juftsiz"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3\n11,Aliyev A.,MKT-25\n12,Karimova M.,MKT-25\n13,Tursunov S.,MKT-26\n3\n11,86\n13,72\n15,90","out":"Aliyev A. (MKT-25): 86\nKarimova M. (MKT-25): baho yo‘q\nTursunov S. (MKT-26): 72\nRo‘yxatda yo‘q id: 15"},{"in":"1\n5,Olimova D.,KI-24\n0","out":"Olimova D. (KI-24): baho yo‘q\nRo‘yxatda yo‘q id: yo‘q","nom":"оценки пустые"},{"in":"2\n1,A,G1\n2,B,G1\n3\n9,50\n2,61\n7,40","out":"A (G1): baho yo‘q\nB (G1): 61\nRo‘yxatda yo‘q id: 7, 9","nom":"несколько без пары"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 talabalar = []
@@ -1125,7 +1125,7 @@ for _ in range(n):
     s = input()
     # formatni aniqlang va yozuvlar ro‘yxatiga qo‘shing
     </script>
-    <script type="application/json" class="testlar">[{"in":"6\ncsv;Chorsu;08:15;12\n{\"bekat\": \"Bodomzor\", \"vaqt\": \"08:40\", \"kirdi\": 7}\nkv bekat=Chorsu|soat=8|kirdi=30\ncsv;Chorsu;09:05;4\nxato yozuv\nkv bekat=Bodomzor|soat=9|kirdi=15","out":"Bodomzor 08:00 — 7\nBodomzor 09:00 — 15\nChorsu 08:00 — 42\nChorsu 09:00 — 4\nEng band: Chorsu 08:00 (42)\nYaroqsiz: 1","nom":"namuna"},{"in":"3\nkv bekat=Mustaqillik maydoni|soat=18|kirdi=50\n{\"bekat\": \"Mustaqillik maydoni\", \"vaqt\": \"18:59\", \"kirdi\": 25}\ncsv;Mustaqillik maydoni;17:30;80","out":"Mustaqillik maydoni 17:00 — 80\nMustaqillik maydoni 18:00 — 75\nEng band: Mustaqillik maydoni 17:00 (80)\nYaroqsiz: 0","nom":"bo‘sh joyli nom"},{"in":"2\ncsv;A;07:00;5\nkv bekat=B|soat=7|kirdi=5","out":"A 07:00 — 5\nB 07:00 — 5\nEng band: A 07:00 (5)\nYaroqsiz: 0","nom":"tenglik — birinchisi"}]</script>
+    <script type="application/json" class="testlar">[{"in":"6\ncsv;Chorsu;08:15;12\n{\"bekat\": \"Bodomzor\", \"vaqt\": \"08:40\", \"kirdi\": 7}\nkv bekat=Chorsu|soat=8|kirdi=30\ncsv;Chorsu;09:05;4\nxato yozuv\nkv bekat=Bodomzor|soat=9|kirdi=15","out":"Bodomzor 08:00 — 7\nBodomzor 09:00 — 15\nChorsu 08:00 — 42\nChorsu 09:00 — 4\nEng band: Chorsu 08:00 (42)\nYaroqsiz: 1","nom":"образец"},{"in":"3\nkv bekat=Mustaqillik maydoni|soat=18|kirdi=50\n{\"bekat\": \"Mustaqillik maydoni\", \"vaqt\": \"18:59\", \"kirdi\": 25}\ncsv;Mustaqillik maydoni;17:30;80","out":"Mustaqillik maydoni 17:00 — 80\nMustaqillik maydoni 18:00 — 75\nEng band: Mustaqillik maydoni 17:00 (80)\nYaroqsiz: 0","nom":"название с пробелом"},{"in":"2\ncsv;A;07:00;5\nkv bekat=B|soat=7|kirdi=5","out":"A 07:00 — 5\nB 07:00 — 5\nEng band: A 07:00 (5)\nYaroqsiz: 0","nom":"равенство — первый"}]</script>
     <script type="text/plain" class="yechim">
 import json
 n = int(input())
@@ -1430,7 +1430,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

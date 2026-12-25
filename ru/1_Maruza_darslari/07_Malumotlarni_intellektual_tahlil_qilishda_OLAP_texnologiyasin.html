@@ -653,12 +653,12 @@ code{color:var(--accent)}
    {"t":"Куб данных (data cube)","d":"Модель просмотра данных по нескольким измерениям. Каждая ячейка — мера для сочетания значений измерений (например, Q2 × Андижан × Электроника → 340 млн сум)."},
    {"t":"Измерение (dimension)","d":"Точка зрения для анализа: время, регион, товар, клиент. В таблице измерения хранятся его атрибуты."},
    {"t":"Мера (measure, fact)","d":"Числовое значение в кубе: сумма продаж, количество, прибыль. Агрегируется агрегатной функцией (SUM, COUNT, AVG)."},
-   {"t":"Ierarxiya (hierarchy)","d":"Цепочка уровней измерения: день → месяц → квартал → год; район → область → регион → страна."},
-   {"t":"Roll-up (drill-up)","d":"Агрегирование данных на более крупном уровне — подъём по иерархии или удаление измерения: от месяцев к кварталам."},
-   {"t":"Drill-down","d":"Обратное roll-up: спуск на более детальный уровень (от квартала к месяцам) или добавление нового измерения."},
+   {"t":"Иерархия (hierarchy)","d":"Цепочка уровней измерения: день → месяц → квартал → год; район → область → регион → страна."},
+   {"t":"Свёртка (Roll-up, drill-up)","d":"Агрегирование данных на более крупном уровне — подъём по иерархии или удаление измерения: от месяцев к кварталам."},
+   {"t":"Детализация (Drill-down)","d":"Обратное roll-up: спуск на более детальный уровень (от квартала к месяцам) или добавление нового измерения."},
    {"t":"Slice и dice","d":"Slice — вырезать из куба «слой», выбрав одно значение по одному измерению. Dice — выбрать набор значений по нескольким измерениям и получить меньший куб (subcube)."},
-   {"t":"Pivot (rotate)","d":"Поворот осей без изменения данных: обмен измерений в строках и столбцах."},
-   {"t":"Kuboid (cuboid)","d":"Агрегат, сгруппированный по подмножеству измерений. В кубе с n измерениями (без иерархий) 2ⁿ кубоидов; самый верхний — apex (всё свёрнуто)."},
+   {"t":"Поворот (Pivot, rotate)","d":"Поворот осей без изменения данных: обмен измерений в строках и столбцах."},
+   {"t":"Кубоид (cuboid)","d":"Агрегат, сгруппированный по подмножеству измерений. В кубе с n измерениями (без иерархий) 2ⁿ кубоидов; самый верхний — apex (всё свёрнуто)."},
    {"t":"ROLAP / MOLAP / HOLAP","d":"Виды OLAP-серверов: поверх реляционных таблиц (ROLAP), на многомерном массиве (MOLAP) или гибридный (HOLAP)."}
   ]
   </script></div>
@@ -727,7 +727,7 @@ code{color:var(--accent)}
     function val(m,c,k){ return Math.round(base[c]*kw[k]*(1+sez[k][m])/3+((m*7+c*3+k*5)%9)); }
     var D={
       t:{nom:'Время',lv:['oy','chorak','yil'],cur:1,base:OY.length,up:[function(i){return OY[i];},function(i){return 'Q'+(Math.floor(i/3)+1);},function(){return '2026';}],col:['oy','chorak','yil']},
-      g:{nom:'Hudud',lv:['viloyat','iqtisodiy hudud'],cur:0,base:4,up:[function(i){return VIL[i];},function(i){return HUD[VIL[i]];}],col:['viloyat','hudud']},
+      g:{nom:'Регион',lv:['viloyat','экономический район'],cur:0,base:4,up:[function(i){return VIL[i];},function(i){return HUD[VIL[i]];}],col:['viloyat','hudud']},
       k:{nom:'Kategoriya',lv:['kategoriya'],cur:0,base:3,up:[function(i){return KAT[i];}],col:['kategoriya']}
     };
     var sel, rows, cols, log=w.querySelector('.m07-log');
@@ -800,7 +800,7 @@ code{color:var(--accent)}
       members(d).list.forEach(function(x){ setMem(d,x,x===m); });
       log.textContent='Slice: '+D[d].nom+' = «'+m+'». Из куба вырезан один слой — теперь это измерение зафиксировано на одном значении.'; render(); w.querySelector('.m07-sd').value=d; fillSlice(); });
     w.querySelector('.m07-pivot').addEventListener('click',function(){ var r=rows; rows=cols; cols=r;
-      log.textContent='Pivot: теперь в строках — '+D[rows].nom+', ustunlarda '+D[cols].nom+'. Данные не изменились — повернулось только представление.'; render(); });
+      log.textContent='Pivot: теперь в строках — '+D[rows].nom+', в столбцах '+D[cols].nom+'. Данные не изменились — повернулось только представление.'; render(); });
     w.querySelector('.m07-pivot').addEventListener('dblclick',function(){ var t=third(); cols=t; log.textContent='Pivot (3-е измерение в столбцы): теперь в столбцах — '+D[cols].nom+'.'; render(); });
     w.querySelector('.m07-reset').addEventListener('click',function(){ reset(); log.textContent='Исходное состояние восстановлено.'; render(); });
     reset(); render();
@@ -909,7 +909,7 @@ GROUP BY h.viloyat, k.kategoriya;
   </script></div>
 
   <div class="w-match" data-title="Запрос и операция OLAP"><script type="application/json">
-  [["«Перейдите от помесячного вида к поквартальному»","Roll-up (drill-up)"],["«Разверните 2-й квартал по месяцам»","Drill-down"],["«Покажите только 2026 год»","Slice"],["«Q1–Q2, Toshkent и Andijon, электроника и одежда»","Dice"],["«Переведите регионы в столбцы, а месяцы — в строки»","Pivot"]]
+  [["«Перейдите от помесячного вида к поквартальному»","Свёртка (Roll-up, drill-up)"],["«Разверните 2-й квартал по месяцам»","Детализация (Drill-down)"],["«Покажите только 2026 год»","Slice"],["«Q1–Q2, Toshkent и Andijon, электроника и одежда»","Dice"],["«Переведите регионы в столбцы, а месяцы — в строки»","Pivot"]]
   </script></div>
 </section>
 
@@ -970,14 +970,14 @@ GROUP BY h.viloyat, k.kategoriya;
       <g font-family="JetBrains Mono, monospace" font-size="11" fill="#F4EEE2" text-anchor="middle">
         <text x="180" y="18" fill="#F5B83D" font-family="Work Sans" font-size="13" font-weight="700">Звезда (star)</text>
         <g stroke="#F5B83D" stroke-width="1.4"><line x1="180" y1="130" x2="70" y2="60"/><line x1="180" y1="130" x2="290" y2="60"/><line x1="180" y1="130" x2="70" y2="205"/><line x1="180" y1="130" x2="290" y2="205"/></g>
-        <rect x="120" y="105" width="120" height="50" rx="8" fill="#F5B83D" fill-opacity=".3" stroke="#F5B83D" stroke-width="2"/><text x="180" y="126">fact_savdo</text><text x="180" y="143" font-size="10" fill="#C8BEA8">soni, summa</text>
+        <rect x="120" y="105" width="120" height="50" rx="8" fill="#F5B83D" fill-opacity=".3" stroke="#F5B83D" stroke-width="2"/><text x="180" y="126">fact_savdo</text><text x="180" y="143" font-size="10" fill="#C8BEA8">количество, сумма</text>
         <rect x="20" y="40" width="100" height="36" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="70" y="62">dim_sana</text>
         <rect x="240" y="40" width="100" height="36" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="290" y="62">dim_dokon</text>
         <rect x="20" y="188" width="100" height="36" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="70" y="210">dim_mahsulot</text>
         <rect x="240" y="188" width="100" height="36" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="290" y="210">dim_mijoz</text>
         <text x="540" y="18" fill="#4FD1C5" font-family="Work Sans" font-size="13" font-weight="700">Снежинка (snowflake)</text>
         <g stroke="#4FD1C5" stroke-width="1.4"><line x1="540" y1="130" x2="440" y2="60"/><line x1="540" y1="130" x2="640" y2="60"/><line x1="540" y1="130" x2="460" y2="205"/><line x1="640" y1="60" x2="660" y2="120"/><line x1="460" y1="205" x2="590" y2="235"/><line x1="660" y1="120" x2="690" y2="185"/></g>
-        <rect x="480" y="105" width="120" height="50" rx="8" fill="#F5B83D" fill-opacity=".3" stroke="#F5B83D" stroke-width="2"/><text x="540" y="126">fact_savdo</text><text x="540" y="143" font-size="10" fill="#C8BEA8">soni, summa</text>
+        <rect x="480" y="105" width="120" height="50" rx="8" fill="#F5B83D" fill-opacity=".3" stroke="#F5B83D" stroke-width="2"/><text x="540" y="126">fact_savdo</text><text x="540" y="143" font-size="10" fill="#C8BEA8">количество, сумма</text>
         <rect x="390" y="40" width="100" height="36" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="440" y="62">dim_sana</text>
         <rect x="590" y="40" width="100" height="36" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="640" y="62">dim_dokon</text>
         <rect x="620" y="110" width="90" height="30" rx="8" fill="#1D1912" stroke="#8C836F"/><text x="665" y="129">dim_shahar</text>
@@ -1172,16 +1172,16 @@ print(df.groupby("chorak")["summa"].agg(["sum", "mean", "count"]))
 <section class="sec" data-toc="Итоговый тест" data-sub="Контроль">
   <h2>Итоговый тест</h2>
   <div class="w-quiz" data-title="Итоговый тест по лекции 7"><script type="application/json">
-  [{"q":"Какая операция — «переход по измерению времени от месяцев к кварталам»?","o":["Roll-up (drill-up)","Drill-down","Slice","Pivot"],"a":0,"e":"Подъём по иерархии."},
+  [{"q":"Какая операция — «переход по измерению времени от месяцев к кварталам»?","o":["Свёртка (Roll-up, drill-up)","Детализация (Drill-down)","Slice","Pivot"],"a":0,"e":"Подъём по иерархии."},
    {"q":"Какой SQL-эквивалент у операции slice?","o":["WHERE столбец = значение по одному измерению","Добавление столбца в GROUP BY","Обмен строк и столбцов","ORDER BY"],"a":0,"e":"Одно измерение фиксируется на одном значении."},
    {"q":"Чем dice отличается от slice?","o":["Выбирается набор значений по нескольким измерениям","Dice работает только по измерению времени","Dice удаляет агрегаты","Нет разницы"],"a":0,"e":"Результат dice — подкуб (subcube)."},
    {"q":"Если у времени 4 уровня, у региона 3, у товара 2, сколько кубоидов?","o":["5 × 4 × 3 = 60","2³ = 8","4 × 3 × 2 = 24","4 + 3 + 2 = 9"],"a":0,"e":"T = ∏(L_i + 1)."},
    {"q":"Какая агрегатная функция голистическая?","o":["MEDIAN","SUM","COUNT","AVG"],"a":0,"e":"Медиану нельзя вычислить из промежуточных результатов ограниченного размера по частям."},
-   {"q":"Какой мерой является остаток на банковской карте?","o":["Полуаддитивный","Additiv","Noadditiv","Golistik"],"a":0,"e":"По счетам суммируется, по времени — нет."},
+   {"q":"Какой мерой является остаток на банковской карте?","o":["Полуаддитивный","Аддитивная","Неаддитивная","Холистическая"],"a":0,"e":"По счетам суммируется, по времени — нет."},
    {"q":"Какой второй шаг в проектировании по Kimball?","o":["Объявить зернистость таблицы фактов","Выбор фактов","Установить OLAP-сервер","Построение дашборда"],"a":0,"e":"Процесс → зернистость → измерения → факты."},
    {"q":"Чем главным образом схема «снежинка» отличается от схемы «звезда»?","o":["Таблицы измерений нормализованы по иерархии","Есть несколько таблиц фактов","Нет таблиц измерений","Факты в текстовом виде"],"a":0,"e":"Например, dim_mahsulot → dim_kategoriya."},
    {"q":"Как работает SCD типа 2?","o":["Добавляется новая строка с новым суррогатным ключом и сроком действия","Старое значение перезаписывается","Добавляется столбец для предыдущего значения","Измерение удаляется"],"a":0,"e":"Благодаря этому сохраняется полная история."},
-   {"q":"Какая модель хранит агрегаты в многомерном массиве, а детальные данные — в реляционном хранилище?","o":["HOLAP","ROLAP","MOLAP","OLTP"],"a":0,"e":"Gibrid OLAP."}]
+   {"q":"Какая модель хранит агрегаты в многомерном массиве, а детальные данные — в реляционном хранилище?","o":["HOLAP","ROLAP","MOLAP","OLTP"],"a":0,"e":"Гибридный OLAP."}]
   </script></div>
 </section>
 
@@ -1433,7 +1433,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

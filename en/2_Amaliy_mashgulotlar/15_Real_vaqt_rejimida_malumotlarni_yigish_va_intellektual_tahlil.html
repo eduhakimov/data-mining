@@ -931,10 +931,10 @@ for i, km, y in oqim(400):
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"Tumbling window key","task":"<p>W = 60 seconds. An event arrived at second 119. What is <code>t // W</code> and which interval does the event fall into?</p>","predict":{"q":"Answer?","o":["Window 1: 60–119","Window 2: 120–179","Window 1: 119–178","0-oyna"],"a":0},"result":"<code>119 // 60 = 1</code> → oraliq [60, 120)","why":"The tumbling window number is the result of integer division; the interval is open on the right.","more":"An event at second 120 already falls into window 2."},
-   {"t":"EWMA xotirasi","task":"<p>α = 0.5, values: 10, 10, 10, 50. What is the final smoothed value?</p>","predict":{"q":"s₄ = ?","o":["30","50","20","22.5"],"a":0},"result":"<code>30</code>","why":"s₁=s₂=s₃=10; s₄ = 0.5·50 + 0.5·10 = 30.","more":"A sliding average (W=4) would give 20 — EWMA puts more weight on the new value."},
-   {"t":"Adding an anomaly to its own statistics","task":"<p>If we add x to the mean <b>first</b> and then compute z, how does |z| change for a large anomaly?</p>","predict":{"q":"Natija?","o":["It shrinks — the anomaly partly hides itself","It grows","Does not change","It is always 0"],"a":0},"result":"|z| gets smaller","why":"x pulls the mean towards itself and enlarges σ, so (x − μ)/σ decreases.","more":"That is why detectors always follow the order “evaluate first, then update”."},
-   {"t":"The LAG function","task":"<pre class=\"code\">SELECT vaqt, LAG(vaqt) OVER (ORDER BY vaqt) FROM tolov;</pre><p>Birinchi qatordagi LAG qiymati qanday?</p>","predict":{"q":"Answer?","o":["NULL","the first time value itself","0","raises an error"],"a":0},"result":"<code>NULL</code>","why":"There is no row before the first one. A default value can be given in the form LAG(vaqt, 1, standart).","more":"That is why the first row of the interval column is also NULL."}]
+  [{"t":"Tumbling window key","task":"<p>W = 60 seconds. An event arrived at second 119. What is <code>t // W</code> and which interval does the event fall into?</p>","predict":{"q":"Answer?","o":["Window 1: 60–119","Window 2: 120–179","Window 1: 119–178","Window 0"],"a":0},"result":"<code>119 // 60 = 1</code> → interval [60, 120)","why":"The tumbling window number is the result of integer division; the interval is open on the right.","more":"An event at second 120 already falls into window 2."},
+   {"t":"EWMA memory","task":"<p>α = 0.5, values: 10, 10, 10, 50. What is the final smoothed value?</p>","predict":{"q":"s₄ = ?","o":["30","50","20","22.5"],"a":0},"result":"<code>30</code>","why":"s₁=s₂=s₃=10; s₄ = 0.5·50 + 0.5·10 = 30.","more":"A sliding average (W=4) would give 20 — EWMA puts more weight on the new value."},
+   {"t":"Adding an anomaly to its own statistics","task":"<p>If we add x to the mean <b>first</b> and then compute z, how does |z| change for a large anomaly?</p>","predict":{"q":"Result?","o":["It shrinks — the anomaly partly hides itself","It grows","Does not change","It is always 0"],"a":0},"result":"|z| gets smaller","why":"x pulls the mean towards itself and enlarges σ, so (x − μ)/σ decreases.","more":"That is why detectors always follow the order “evaluate first, then update”."},
+   {"t":"The LAG function","task":"<pre class=\"code\">SELECT vaqt, LAG(vaqt) OVER (ORDER BY vaqt) FROM tolov;</pre><p>What is the LAG value in the first row?</p>","predict":{"q":"Answer?","o":["NULL","the first time value itself","0","raises an error"],"a":0},"result":"<code>NULL</code>","why":"There is no row before the first one. A default value can be given in the form LAG(vaqt, 1, standart).","more":"That is why the first row of the interval column is also NULL."}]
   </script></div>
 </section>
 
@@ -948,7 +948,7 @@ W = int(input())
 vaqtlar = list(map(int, input().split()))
 # oyna raqami: t // W
   </script>
-  <script type="application/json" class="testlar">[{"in":"60\n3 15 59 60 61 130","out":"0-60: 3\n60-120: 2\n120-180: 1","nom":"misol"},{"in":"10\n0 9 10 10 35","out":"0-10: 2\n10-20: 2\n30-40: 1","nom":"bo‘sh oyna tashlab ketiladi"},{"in":"100\n5 6 7","out":"0-100: 3","nom":"bitta oyna"}]</script>
+  <script type="application/json" class="testlar">[{"in":"60\n3 15 59 60 61 130","out":"0-60: 3\n60-120: 2\n120-180: 1","nom":"example"},{"in":"10\n0 9 10 10 35","out":"0-10: 2\n10-20: 2\n30-40: 1","nom":"an empty window is skipped"},{"in":"100\n5 6 7","out":"0-100: 3","nom":"one window"}]</script>
   <script type="text/plain" class="yechim">
 W = int(input())
 vaqtlar = list(map(int, input().split()))
@@ -966,7 +966,7 @@ from collections import deque
 k = int(input())
 xs = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"3\n10 20 30 40","out":"20.0 30.0"},{"in":"2\n5 7 9 11 13","out":"6.0 8.0 10.0 12.0"},{"in":"4\n1 2 3","out":"Oyna to‘lmadi","nom":"oyna to‘lmaydi"},{"in":"1\n4 8","out":"4.0 8.0","nom":"k = 1"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3\n10 20 30 40","out":"20.0 30.0"},{"in":"2\n5 7 9 11 13","out":"6.0 8.0 10.0 12.0"},{"in":"4\n1 2 3","out":"Oyna to‘lmadi","nom":"the window never fills"},{"in":"1\n4 8","out":"4.0 8.0","nom":"k = 1"}]</script>
   <script type="text/plain" class="yechim">
 from collections import deque
 k = int(input())
@@ -985,7 +985,7 @@ print(" ".join(natija) if natija else "Oyna to‘lmadi")
 alfa = float(input())
 xs = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"0.5\n10 20 30","out":"10.00 15.00 22.50"},{"in":"0.2\n100 100 200","out":"100.00 100.00 120.00"},{"in":"1\n3 7 2","out":"3.00 7.00 2.00","nom":"α = 1"},{"in":"0.1\n50","out":"50.00","nom":"bitta qiymat"}]</script>
+  <script type="application/json" class="testlar">[{"in":"0.5\n10 20 30","out":"10.00 15.00 22.50"},{"in":"0.2\n100 100 200","out":"100.00 100.00 120.00"},{"in":"1\n3 7 2","out":"3.00 7.00 2.00","nom":"α = 1"},{"in":"0.1\n50","out":"50.00","nom":"a single value"}]</script>
   <script type="text/plain" class="yechim">
 alfa = float(input())
 xs = list(map(float, input().split()))
@@ -1003,7 +1003,7 @@ k = float(input())
 xs = list(map(float, input().split()))
 n, mu, m2 = 0, 0.0, 0.0
   </script>
-  <script type="application/json" class="testlar">[{"in":"3\n100 102 98 101 99 100 400 101 97","out":"Anomaliya #7: 400"},{"in":"2\n10 12 11 13 12 30 11 12 2","out":"Anomaliya #6: 30"},{"in":"3\n5 5 5 5 5 5","out":"Anomaliya yo‘q","nom":"σ = 0"},{"in":"3\n1 900 2 3","out":"Anomaliya yo‘q","nom":"isinish davri"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3\n100 102 98 101 99 100 400 101 97","out":"Anomaliya #7: 400"},{"in":"2\n10 12 11 13 12 30 11 12 2","out":"Anomaliya #6: 30"},{"in":"3\n5 5 5 5 5 5","out":"Anomaliya yo‘q","nom":"σ = 0"},{"in":"3\n1 900 2 3","out":"Anomaliya yo‘q","nom":"warm-up period"}]</script>
   <script type="text/plain" class="yechim">
 k = float(input())
 xs = list(map(float, input().split()))
@@ -1071,7 +1071,7 @@ ORDER BY karta;
 G = int(input())
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"30\n6\naziz 0\nmalika 5\naziz 20\naziz 60\nmalika 200\naziz 91","out":"aziz: 3\nmalika: 2"},{"in":"10\n3\nbek 50\nbek 10\nbek 30","out":"bek: 3","nom":"tartibsiz vaqtlar"},{"in":"60\n4\nzarina 0\nzarina 60\nzarina 120\nanvar 7","out":"anvar: 1\nzarina: 1","nom":"farq = G (yangi sessiya emas)"}]</script>
+  <script type="application/json" class="testlar">[{"in":"30\n6\naziz 0\nmalika 5\naziz 20\naziz 60\nmalika 200\naziz 91","out":"aziz: 3\nmalika: 2"},{"in":"10\n3\nbek 50\nbek 10\nbek 30","out":"bek: 3","nom":"unordered timestamps"},{"in":"60\n4\nzarina 0\nzarina 60\nzarina 120\nanvar 7","out":"anvar: 1\nzarina: 1","nom":"difference = G (not a new session)"}]</script>
   <script type="text/plain" class="yechim">
 G = int(input())
 n = int(input())
@@ -1148,7 +1148,7 @@ for i in range(1, n + 1):
     summa = float(summa); sek = int(sek)
     # qoidalarni shu yerda tekshiring
     </script>
-    <script type="application/json" class="testlar">[{"in":"7\nA 50 0 Andijon\nA 60 100 Andijon\nA 55 200 Andijon\nA 400 230 Andijon\nB 20 0 Toshkent\nA 50 250 Andijon\nB 25 300 Samarqand","out":"#4 A: SUMMA\n#6 A: TEZLIK\n#7 B: GEO","nom":"aralash oqim"},{"in":"3\nC 10 0 Namangan\nC 12 1000 Namangan\nD 5 5 Buxoro","out":"Shubhali tranzaksiya yo‘q","nom":"toza oqim"},{"in":"4\nE 10 0 Andijon\nE 10 10 Andijon\nE 10 20 Andijon\nE 10 30 Toshkent","out":"#3 E: TEZLIK\n#4 E: TEZLIK,GEO","nom":"bir nechta bayroq"}]</script>
+    <script type="application/json" class="testlar">[{"in":"7\nA 50 0 Andijon\nA 60 100 Andijon\nA 55 200 Andijon\nA 400 230 Andijon\nB 20 0 Toshkent\nA 50 250 Andijon\nB 25 300 Samarqand","out":"#4 A: SUMMA\n#6 A: TEZLIK\n#7 B: GEO","nom":"mixed stream"},{"in":"3\nC 10 0 Namangan\nC 12 1000 Namangan\nD 5 5 Buxoro","out":"Shubhali tranzaksiya yo‘q","nom":"clean stream"},{"in":"4\nE 10 0 Andijon\nE 10 10 Andijon\nE 10 20 Andijon\nE 10 30 Toshkent","out":"#3 E: TEZLIK\n#4 E: TEZLIK,GEO","nom":"several flags"}]</script>
     <script type="text/plain" class="yechim">
 n = int(input())
 tarix = {}
@@ -1193,7 +1193,7 @@ if not bor:
   [{"q":"In which window type does each event fall into exactly one window?","o":["Tumbling","Sliding","Session","Hopping"],"a":0,"e":"Tumbling windows do not overlap; sliding and hopping windows do."},
    {"q":"In EWMA with α = 0.3, s = 20 and the new x = 30. What is the new s?","o":["23","27","25","30"],"a":0,"e":"0.3·30 + 0.7·20 = 9 + 14 = 23."},
    {"q":"What is the main advantage of Welford's algorithm?","o":["It computes variance in one pass and is numerically stable","It finds the exact median","It sorts the data","It works only with integers"],"a":0,"e":"It does not store the whole history and avoids the rounding error in Σx²/n − μ²."},
-   {"q":"Which concept is used to handle late-arriving events?","o":["Watermark","Primary key","Normalizatsiya","Index"],"a":0,"e":"A watermark is a marker saying “events up to this time have mostly arrived”."},
+   {"q":"Which concept is used to handle late-arriving events?","o":["Watermark","Primary key","Normalization","Index"],"a":0,"e":"A watermark is a marker saying “events up to this time have mostly arrived”."},
    {"q":"After the drift the static model's error rose while the online model's error fell. Why?","o":["The online model updates its parameters after every event","The online model uses a larger number of features","No error is computed at all for the static model","The online model sorts the incoming data"],"a":0,"e":"Predict-then-update: the model gradually adapts to the new distribution."}]
   </script></div>
 </section>
@@ -1450,7 +1450,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

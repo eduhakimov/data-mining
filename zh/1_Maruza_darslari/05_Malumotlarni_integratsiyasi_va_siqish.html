@@ -654,11 +654,11 @@ code{color:var(--accent)}
    {"t":"实体匹配（entity resolution）","d":"判断来自不同数据源的记录是否属于同一个现实对象（客户、商品）。也称为 record linkage、deduplication。"},
    {"t":"ETL","d":"Extract（提取）→ Transform（转换）→ Load（加载）。经典的仓库填充流程：转换在加载进仓库之前完成。"},
    {"t":"ELT","d":"Extract → Load → Transform：原始数据先加载到仓库（云 DW 或 lake），转换在仓库内部用 SQL 完成。"},
-   {"t":"Staging area","d":"临时存放从数据源取得的原始数据的中间层。清洗和校验在这里进行。"},
+   {"t":"暂存区（Staging area）","d":"临时存放从数据源取得的原始数据的中间层。清洗和校验在这里进行。"},
    {"t":"增量加载","d":"每次只提取自上次加载以来新增或变化的记录（水位标记 — watermark：updated_at、id）。"},
    {"t":"SCD（Slowly Changing Dimension）","d":"缓慢变化维度：客户所在城市变了怎么办。1 型 — 覆盖，2 型 — 新增版本行（保留历史）。"},
-   {"t":"Data pipeline","d":"把数据从源头自动送到使用方的一连串环节（常以 DAG 形式呈现），带有调度和监控。"},
-   {"t":"Idempotentlik","d":"同一操作执行多次，与执行一次得到相同的结果。重新运行 ETL 时不会产生重复数据。"},
+   {"t":"数据管道（Data pipeline）","d":"把数据从源头自动送到使用方的一连串环节（常以 DAG 形式呈现），带有调度和监控。"},
+   {"t":"幂等律","d":"同一操作执行多次，与执行一次得到相同的结果。重新运行 ETL 时不会产生重复数据。"},
    {"t":"压缩比","d":"原始大小与压缩后大小之比：若 10 MB → 2 MB，压缩比为 5:1。"}
   ]
   </script></div>
@@ -1094,7 +1094,7 @@ while navbat:
       var bits=Math.ceil(Math.log2(dict.length)), packed=dictBytes+Math.ceil(a.length*bits/8);
       var r=rle(a), rleRaw=r.reduce(function(s,p){return s+p[0].length+1;},0);  // qiymat + 1 bayt soni
       var rleDict=dictBytes+r.length*2;                 // (kod, soni) = 2 bayt
-      var rows=[['未压缩文本',raw],['字典（1 字节编码）',dictEnc],['字典 + 位压缩（'+bits+' bit)',packed],['RLE (matn)',rleRaw],['字典 + RLE',rleDict]];
+      var rows=[['未压缩文本',raw],['字典（1 字节编码）',dictEnc],['字典 + 位压缩（'+bits+' bit)',packed],['RLE（文本）',rleRaw],['字典 + RLE',rleDict]];
       var mx=raw;
       w.querySelector('.m05-bars').innerHTML=rows.map(function(x){return '<span>'+x[0]+'</span><div class="m05-tr"><div class="m05-b" style="width:'+Math.max(2,x[1]/mx*100)+'%"></div></div><b>'+x[1]+' B ('+(raw/x[1]).toFixed(1)+':1)</b>';}).join('');
       w.querySelector('.m05-enc').textContent='字典： '+dict.map(function(x,i){return i+'='+x;}).join(', ')+'\nRLE yugurishlari soni: '+r.length+' → '+r.slice(0,8).map(function(p){return '('+dict.indexOf(p[0])+','+p[1]+')';}).join('')+(r.length>8?'…':'');
@@ -1275,7 +1275,7 @@ UPDATE etl_jurnal SET oxirgi_vaqt = (SELECT MAX(updated_at) FROM ombor);
   <script type="text/plain" class="kod">
 a = input().split()
   </script>
-  <script type="application/json" class="testlar">[{"in":"ok ok ok xato ok ok","out":"ok×3 xato×1 ok×2\nYugurishlar: 3","nom":"holatlar"},{"in":"A A A A","out":"A×4\nYugurishlar: 1","nom":"bitta yugurish"},{"in":"T A T A","out":"T×1 A×1 T×1 A×1\nYugurishlar: 4","nom":"takrorsiz"}]</script>
+  <script type="application/json" class="testlar">[{"in":"ok ok ok xato ok ok","out":"ok×3 xato×1 ok×2\nYugurishlar: 3","nom":"状态"},{"in":"A A A A","out":"A×4\nYugurishlar: 1","nom":"一次跑步"},{"in":"T A T A","out":"T×1 A×1 T×1 A×1\nYugurishlar: 4","nom":"不重复"}]</script>
   <script type="text/plain" class="yechim">
 a = input().split()
 r = []
@@ -1293,7 +1293,7 @@ print("Yugurishlar:", len(r))
 a = input()
 b = input()
   </script>
-  <script type="application/json" class="testlar">[{"in":"Aziz Karimov\nkarimov aziz","out":"J = 1.00\nMOS","nom":"tartib farqi"},{"in":"Aziz Karimov\nAziz Rahimov","out":"J = 0.33\nMOS EMAS","nom":"familiya farqi"},{"in":"Malika Tosheva Anvarovna\nMalika Tosheva","out":"J = 0.67\nMOS","nom":"otasining ismi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"Aziz Karimov\nkarimov aziz","out":"J = 1.00\nMOS","nom":"顺序差异"},{"in":"Aziz Karimov\nAziz Rahimov","out":"J = 0.33\nMOS EMAS","nom":"姓氏差异"},{"in":"Malika Tosheva Anvarovna\nMalika Tosheva","out":"J = 0.67\nMOS","nom":"父名"}]</script>
   <script type="text/plain" class="yechim">
 a = set(input().lower().split())
 b = set(input().lower().split())
@@ -1316,7 +1316,7 @@ kassa = [input() for _ in range(n)]
 m = int(input())
 onlayn = [input() for _ in range(m)]
   </script>
-    <script type="application/json" class="testlar">[{"in":"3\nAziz Karimov\nMalika Tosheva\nSardor Rahimov\n3\nkarimav aziz\nDilshod Yusupov\nTosheva Malika","out":"Aziz Karimov -> karimav aziz (1)\nMalika Tosheva -> Tosheva Malika (0)\nSardor Rahimov -> yo‘q","nom":"asosiy"},{"in":"1\nBobur Aliyev\n2\nBobur Aliev\nBobur Aliyeva","out":"Bobur Aliyev -> Bobur Aliev (1)","nom":"teng masofa — birinchisi"},{"in":"2\nLaylo\nJasur Ergashev\n1\nlaylo","out":"Laylo -> laylo (0)\nJasur Ergashev -> yo‘q","nom":"bitta so‘z"}]</script>
+    <script type="application/json" class="testlar">[{"in":"3\nAziz Karimov\nMalika Tosheva\nSardor Rahimov\n3\nkarimav aziz\nDilshod Yusupov\nTosheva Malika","out":"Aziz Karimov -> karimav aziz (1)\nMalika Tosheva -> Tosheva Malika (0)\nSardor Rahimov -> yo‘q","nom":"主记录"},{"in":"1\nBobur Aliyev\n2\nBobur Aliev\nBobur Aliyeva","out":"Bobur Aliyev -> Bobur Aliev (1)","nom":"距离相等取第一个"},{"in":"2\nLaylo\nJasur Ergashev\n1\nlaylo","out":"Laylo -> laylo (0)\nJasur Ergashev -> yo‘q","nom":"其实是同一个单词"}]</script>
     <script type="text/plain" class="yechim">
 def lev(a, b):
     oldingi = list(range(len(b) + 1))
@@ -1348,13 +1348,13 @@ for k in kassa:
 <section class="sec" data-toc="总测验" data-sub="考核">
   <h2>总测验</h2>
   <div class="w-quiz" data-title="第5讲总测验"><script type="application/json">
-  [{"q":"哪种集成方式在查询时访问各数据源并合并结果？","o":["Federativ (virtual)","数据存储","ETL","数据集市"],"a":0,"e":"不做副本，查询被转发到数据源。"},
-   {"q":"把 customer_id 与 mijoz_raqami 两列对应起来，属于哪类问题？","o":["模式集成","值冲突","Ortiqchalik","Siqish"],"a":0,"e":"含义相同——名称不同（entity identification）。"},
+  [{"q":"哪种集成方式在查询时访问各数据源并合并结果？","o":["联邦式（虚拟）","数据存储","ETL","数据集市"],"a":0,"e":"不做副本，查询被转发到数据源。"},
+   {"q":"把 customer_id 与 mijoz_raqami 两列对应起来，属于哪类问题？","o":["模式集成","值冲突","冗余","压缩"],"a":0,"e":"含义相同——名称不同（entity identification）。"},
    {"q":"检验两个类别属性之间的依赖关系（冗余）用哪种检验？","o":["χ²（卡方）","皮尔逊相关系数","Levenshtein","RLE"],"a":0,"e":"数值型用相关系数，类别型用 χ²。"},
    {"q":"“Karimov”和“Karimav”之间的 Levenshtein 距离是多少？","o":["1","0","2","7"],"a":0,"e":"替换了一个字母。"},
-   {"q":"ETL 中的“T”阶段在哪里执行？","o":["在加载进仓库之前，在单独的一层","在仓库内部，加载之后","Manba tizimida","Dashboardda"],"a":0,"e":"而在 ELT 中是在仓库内部。"},
+   {"q":"ETL 中的“T”阶段在哪里执行？","o":["在加载进仓库之前，在单独的一层","在仓库内部，加载之后","在源系统中","在仪表板上"],"a":0,"e":"而在 ELT 中是在仓库内部。"},
    {"q":"增量加载中的“watermark”是什么？","o":["上一次成功加载的时间/ID 的边界","数据的加密标记","压缩比","重复记录的数量"],"a":0,"e":"下次只提取它之后的记录。"},
-   {"q":"客户所在城市变化时，为保留历史应使用哪种 SCD 类型？","o":["2 型（新版本行）","1 型（覆盖）","0-tur","都不是"],"a":0,"e":"旧版本被关闭，新版本被添加。"},
+   {"q":"客户所在城市变化时，为保留历史应使用哪种 SCD 类型？","o":["2 型（新版本行）","1 型（覆盖）","类型 0","都不是"],"a":0,"e":"旧版本被关闭，新版本被添加。"},
    {"q":"ETL 的幂等性是什么意思？","o":["重新运行不会产生重复","每次得到不同的结果","只能运行一次","不能并行运行"],"a":0,"e":"NOT EXISTS、UPSERT、重写分区。"},
    {"q":"对已排序、不同取值很少的列，最高效的编码是哪种？","o":["RLE","Delta","有损量化","One-hot"],"a":0,"e":"很长的重复游程。"},
    {"q":"一个 10 MB 的文件压缩到了 2 MB。压缩比是多少？","o":["5:1","1:5","8:1","20%"],"a":0,"e":"原始 / 压缩后 = 10 / 2。"}]
@@ -1608,7 +1608,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

@@ -651,13 +651,13 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="10 основных терминов"><script type="application/json">
   [
    {"t":"Временной ряд (time series)","d":"Последовательность наблюдений, измеренных через равные промежутки времени (час, день, месяц): <code>y<sub>1</sub>, y<sub>2</sub>, …, y<sub>T</sub></code>. Порядок нарушать нельзя."},
-   {"t":"Trend","d":"Долгосрочный рост или снижение ряда: рост населения, инфляция, расширение рынка."},
+   {"t":"Тренд","d":"Долгосрочный рост или снижение ряда: рост населения, инфляция, расширение рынка."},
    {"t":"Сезонность (seasonality)","d":"Паттерн, повторяющийся с постоянным периодом <code>m</code>: в течение суток (m = 24 часа), недели (m = 7 дней), года (m = 12 месяцев)."},
    {"t":"Случайная компонента (остаток)","d":"Часть, которая остаётся после удаления тренда и сезонности и не поддаётся предсказанию. В хорошей модели она похожа на «белый шум»."},
    {"t":"Аддитивная / мультипликативная модель","d":"<code>y = T + S + R</code> — амплитуда сезонных колебаний постоянна; <code>y = T · S · R</code> — амплитуда растёт вместе с уровнем. Логарифм превращает мультипликативную модель в аддитивную."},
-   {"t":"Statsionarlik","d":"Среднее, дисперсия и автоковариация не зависят от времени. ARIMA требует стационарного ряда (или приведённого к стационарному с помощью дифференцирования)."},
+   {"t":"Стационарность","d":"Среднее, дисперсия и автоковариация не зависят от времени. ARIMA требует стационарного ряда (или приведённого к стационарному с помощью дифференцирования)."},
    {"t":"ACF","d":"Функция автокорреляции: <code>r<sub>k</sub></code> — корреляция ряда с самим собой на k шагов раньше. В сезонном ряду при k = m будет пик."},
-   {"t":"Farqlash (differencing)","d":"<code>y′<sub>t</sub> = y<sub>t</sub> − y<sub>t−1</sub></code> (убирает тренд) или <code>y<sub>t</sub> − y<sub>t−m</sub></code> (убирает сезонность). Это буква «I» в ARIMA."},
+   {"t":"Дифференцирование ряда (differencing)","d":"<code>y′<sub>t</sub> = y<sub>t</sub> − y<sub>t−1</sub></code> (убирает тренд) или <code>y<sub>t</sub> − y<sub>t−m</sub></code> (убирает сезонность). Это буква «I» в ARIMA."},
    {"t":"ARIMA(p, d, q)","d":"АвтоРегрессия (p предыдущих значений) + d-кратное дифференцирование + Moving Average (q предыдущих ошибок). Сезонное расширение — SARIMA(p,d,q)(P,D,Q)<sub>m</sub>."},
    {"t":"MAPE","d":"Средняя абсолютная процентная ошибка: <code>(100%/n)·Σ|y − ŷ|/|y|</code>. Понятна, но непригодна, когда y близок к нулю."}
   ]
@@ -741,7 +741,7 @@ code{color:var(--accent)}
       for(var t=h;t<n-h;t++){var s=0,wsum=0;for(var j=-h;j<=h;j++){var wt=(m%2===0&&Math.abs(j)===h)?0.5:1;s+=wt*Y[t+j];wsum+=wt;}MA[t]=s/wsum;}
       cx.fillStyle='#0E0B07';cx.fillRect(0,0,W,420);
       var mn=Math.min.apply(null,Y),mx=Math.max.apply(null,Y);
-      panel(8,150,Y,'#F5B83D','qator y(t)  ·  feruza: '+(m%2===0?'2×':'')+m+'-MA (оценка тренда)',mn,mx,MA,'#4FD1C5');
+      panel(8,150,Y,'#F5B83D','ряд y(t)  ·  бирюзовый: '+(m%2===0?'2×':'')+m+'-MA (оценка тренда)',mn,mx,MA,'#4FD1C5');
       var sm=Math.max(1,Math.max.apply(null,S.map(Math.abs)));panel(166,62,S,'#60A5FA','mavsumiy komponent S(t)',-sm,sm);
       var rm=Math.max(1,Math.max.apply(null,Rr.map(Math.abs)));panel(236,62,Rr,'#C084FC','tasodifiy komponent R(t)',-rm,rm);
       var mode=q('.m13-acf').value,z=Y.slice();if(mode==='1')z=Y.slice(1).map(function(v,i){return v-Y[i];});else if(mode==='m')z=Y.slice(m).map(function(v,i){return v-Y[i];});
@@ -833,7 +833,7 @@ ORDER BY oy;
   <div class="table-wrap"><div class="cap">Таблица 13.2. Базовые (benchmark) прогнозы — перед любой моделью</div>
   <table><thead><tr><th>Метод</th><th>Прогноз <code>ŷ<sub>T+h</sub></code></th><th>Когда хорошо</th></tr></thead><tbody>
     <tr><td>Naive</td><td><code>y<sub>T</sub></code></td><td>случайное блуждание (курс валюты, цена акции)</td></tr>
-    <tr><td>Mavsumiy naive</td><td><code>y<sub>T+h−m·k</sub></code> — тот же период прошлого сезона</td><td>сильная сезонность, слабый тренд</td></tr>
+    <tr><td>Сезонный naive</td><td><code>y<sub>T+h−m·k</sub></code> — тот же период прошлого сезона</td><td>сильная сезонность, слабый тренд</td></tr>
     <tr><td>Drift</td><td><code>y<sub>T</sub> + h·(y<sub>T</sub> − y<sub>1</sub>)/(T − 1)</code></td><td>устойчивый линейный тренд</td></tr>
     <tr><td>Простое экспоненциальное сглаживание (SES)</td><td><code>ℓ<sub>t</sub> = α y<sub>t</sub> + (1 − α) ℓ<sub>t−1</sub></code>, <code>ŷ = ℓ<sub>T</sub></code></td><td>уровень без тренда и сезонности</td></tr>
     <tr><td>Хольт (с трендом)</td><td><code>ℓ<sub>t</sub> = α y<sub>t</sub> + (1−α)(ℓ<sub>t−1</sub> + b<sub>t−1</sub>)</code>, <code>b<sub>t</sub> = β(ℓ<sub>t</sub> − ℓ<sub>t−1</sub>) + (1−β) b<sub>t−1</sub></code></td><td>ряд с трендом</td></tr>
@@ -1034,8 +1034,8 @@ model.fit(X[..., <span class="tb">None</span>], t, epochs=<span class="tn">200</
 
   <div class="w-quiz" data-title="Тема 13.2: выберите модель"><script type="application/json">
   [{"q":"PACF продифференцированного ряда резко обрывается после лага 2, а ACF затухает постепенно. Какая модель — кандидат?","o":["AR(2)","MA(2)","MA(1)","Белый шум"],"a":0,"e":"Обрыв PACF указывает порядок AR."},
-   {"q":"Что означает средняя «1» в ARIMA(1,1,1)?","o":["Ряд дифференцируется один раз","Один сезонный период","Один внешний регрессор","Prognoz ufqi 1"],"a":0,"e":"d — порядок дифференцирования."},
-   {"q":"Ряд ежедневных заказов с годовой и недельной сезонностью и влиянием Рамазан хайита. Какая быстрая и интерпретируемая начальная модель?","o":["Prophet (со списком праздников)","Naive","Oddiy AR(1)","K-means"],"a":0,"e":"Несколько сезонностей и смещающиеся праздники — сильная сторона Prophet."},
+   {"q":"Что означает средняя «1» в ARIMA(1,1,1)?","o":["Ряд дифференцируется один раз","Один сезонный период","Один внешний регрессор","Горизонт прогноза 1"],"a":0,"e":"d — порядок дифференцирования."},
+   {"q":"Ряд ежедневных заказов с годовой и недельной сезонностью и влиянием Рамазан хайита. Какая быстрая и интерпретируемая начальная модель?","o":["Prophet (со списком праздников)","Naive","Обычная AR(1)","K-means"],"a":0,"e":"Несколько сезонностей и смещающиеся праздники — сильная сторона Prophet."},
    {"q":"Какой вентиль в LSTM управляет тем, какая часть старой памяти сохраняется?","o":["Вентиль забывания f<sub>t</sub>","Выходной вентиль o<sub>t</sub>","Входной вентиль i<sub>t</sub>","Скрытое состояние h<sub>t</sub>"],"a":0,"e":"C<sub>t</sub> = f<sub>t</sub> ⊙ C<sub>t−1</sub> + i<sub>t</sub> ⊙ C̃<sub>t</sub>."}]
   </script></div>
 </section>
@@ -1075,7 +1075,7 @@ model.fit(X[..., <span class="tb">None</span>], t, epochs=<span class="tn">200</
       #m13-prog .m13-msg{font:.86rem/1.5 var(--f-mono);padding:8px 12px;border-left:3px solid var(--accent);background:var(--surface);white-space:pre-wrap;border-radius:0 8px 8px 0;margin-top:10px}
     </style>
     <div class="m13-ctl">
-      <label>Метод: <select class="m13-u"><option value="0">Naive</option><option value="1">Mavsumiy naive</option><option value="2">Drift</option><option value="3">Сезонный naive + drift</option><option value="4" selected>Хольт–Винтерс (аддитивный)</option></select></label>
+      <label>Метод: <select class="m13-u"><option value="0">Naive</option><option value="1">Сезонный naive</option><option value="2">Drift</option><option value="3">Сезонный naive + drift</option><option value="4" selected>Хольт–Винтерс (аддитивный)</option></select></label>
       <label>Горизонт h = <b class="m13-hv">12</b> мес. <input type="range" class="m13-h" min="1" max="12" value="12"></label>
       <label><input type="checkbox" class="m13-ci" checked> Интервалы 80% и 95%</label>
     </div>
@@ -1089,7 +1089,7 @@ model.fit(X[..., <span class="tb">None</span>], t, epochs=<span class="tn">200</
     function q(s){return w.querySelector(s);}
     var Y=[36.5,36.8,43.5,41.6,42.0,41.2,42.1,45.8,45.4,43.9,46.9,52.9,43.8,43.1,50.9,50.1,48.5,48.8,47.8,50.9,51.5,51.4,52.7,60.0,51.0,50.9,56.1,56.3,56.8,56.5,55.3,58.7,59.4,58.2,61.7,66.4,58.1,58.9,64.8,63.8,64.1,63.7,62.7,66.4,68.5,64.8,68.8,74.3];
     var TR=Y.slice(0,36),TE=Y.slice(36),T=36,m=12,cv=q('canvas'),cx=cv.getContext('2d'),W=680,H=300;
-    var NOM=['Naive','Mavsumiy naive','Drift','Сезонный naive + drift','Хольт–Винтерс (аддитивный)'];
+    var NOM=['Naive','Сезонный naive','Drift','Сезонный naive + drift','Хольт–Винтерс (аддитивный)'];
     function sd(a){var mu=a.reduce(function(x,y){return x+y;},0)/a.length,v=0;a.forEach(function(x){v+=(x-mu)*(x-mu);});return Math.sqrt(v/(a.length-1));}
     var d1=TR.slice(1).map(function(v,i){return v-TR[i];}),ds=TR.slice(m).map(function(v,i){return v-TR[i];}),s1=sd(d1),ss=sd(ds);
     function mean(a){return a.reduce(function(x,y){return x+y;},0)/a.length;}
@@ -1122,7 +1122,7 @@ model.fit(X[..., <span class="tb">None</span>], t, epochs=<span class="tn">200</
       for(var i=0;i<h;i++){cx.beginPath();cx.arc(X(36+i),Yp(r.F[i]),2.6,0,7);cx.fillStyle='#4FD1C5';cx.fill();}
       cx.fillStyle='#C8BEA8';cx.fillText('млрд сумов · жёлтый: обучение · белый пунктир: фактический 2025 · бирюзовый: прогноз',48,12);
       var mm=metr(r.F,r.B,h);
-      q('.m13-msg').textContent=NOM[u]+', h = '+h+': MAE = '+mm[0].toFixed(2)+' млрд сум, MAPE = '+mm[1].toFixed(1)+'%. 95% oraliqqa tushdi: '+mm[2]+' / '+h+'.\n'+
+      q('.m13-msg').textContent=NOM[u]+', h = '+h+': MAE = '+mm[0].toFixed(2)+' млрд сум, MAPE = '+mm[1].toFixed(1)+'%. Попали в 95% интервал: '+mm[2]+' / '+h+'.\n'+
         (u===0?'Naive «растянул» декабрьский пик на весь год — он не знает сезонности.':u===1?'Сезонный naive правильно повторяет узор, но теряет годовой рост (тренд).':u===2?'Drift улавливает тренд, но, как и naive, не видит сезонности.':u===3?'Просто, но сильно: сезонный узор + годовой рост. Сложные модели обязаны превзойти эту базу.':'Хольт–Винтерс обновляет уровень, тренд и сезонность экспоненциальным сглаживанием.');
       w.querySelectorAll('tbody tr').forEach(function(tr){tr.classList.toggle('on',+tr.getAttribute('data-u')===u);});
     }
@@ -1164,7 +1164,7 @@ print(df.tail(4)[["sana", "savdo", "ort_12", "std_12"]].round(2).to_string(index
   </script></div>
 
   <div class="w-match" data-title="Вопрос и тип графика"><script type="application/json">
-  [["Одинаков ли декабрьский пик каждый год?","сезонный график (годы друг на друге)"],["Как дни недели и праздники влияют на ежедневные продажи?","календарная тепловая карта"],["Насколько неопределён прогноз?","график-веер (интервалы 80% и 95%)"],["Qator statsionarmi?","график скользящего среднего и std, ACF"],["Остался ли узор в остатках модели?","ACF остатков и график по времени"],["Какова доля тренда и сезонности?","dekompozitsiya panellari"]]
+  [["Одинаков ли декабрьский пик каждый год?","сезонный график (годы друг на друге)"],["Как дни недели и праздники влияют на ежедневные продажи?","календарная тепловая карта"],["Насколько неопределён прогноз?","график-веер (интервалы 80% и 95%)"],["Стационарен ли ряд?","график скользящего среднего и std, ACF"],["Остался ли узор в остатках модели?","ACF остатков и график по времени"],["Какова доля тренда и сезонности?","панели декомпозиции"]]
   </script></div>
 </section>
 
@@ -1198,7 +1198,7 @@ print(df.tail(4)[["sana", "savdo", "ort_12", "std_12"]].round(2).to_string(index
   </div>
   <div class="w-tf" data-title="Верно или неверно?"><script type="application/json">
   [{"s":"Прогноз сезонного naive всегда лучше прогноза naive.","a":false,"e":"При сильном тренде сезонный naive теряет годовой рост и может оказаться хуже (так и получилось в примере из урока)."},
-   {"s":"«I» в модели ARIMA означает, сколько раз ряд дифференцируется.","a":true,"e":"d parametri — Integrated."},
+   {"s":"«I» в модели ARIMA означает, сколько раз ряд дифференцируется.","a":true,"e":"Параметр d — Integrated."},
    {"s":"На временном ряду обычная кросс-валидация k-fold безопасна.","a":false,"e":"Перемешивание просачивает будущее в прошлое. Используется rolling origin."},
    {"s":"В модели Prophet сезонность выражается рядом Фурье.","a":true,"e":"s(t) = Σ [a<sub>n</sub> cos(2πnt/P) + b<sub>n</sub> sin(2πnt/P)]."},
    {"s":"Доверительный интервал обычно сужается с ростом горизонта прогноза.","a":false,"e":"Неопределённость накапливается — интервал расширяется («веер»)."}]
@@ -1214,7 +1214,7 @@ m = int(input())
 y = list(map(int, input().split()))
 # davom ettiring
   </script>
-  <script type="application/json" class="testlar">[{"in":"4\n10 12 15 11 13 16 18 14","out":"3 4 3 3","nom":"choraklik, m = 4"},{"in":"1\n5 7 6","out":"2 -1","nom":"oddiy farq, m = 1"},{"in":"3\n1 2","out":"Ma’lumot yetarli emas"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4\n10 12 15 11 13 16 18 14","out":"3 4 3 3","nom":"квартальные, m = 4"},{"in":"1\n5 7 6","out":"2 -1","nom":"обычная разность, m = 1"},{"in":"3\n1 2","out":"Ma’lumot yetarli emas"}]</script>
   <script type="text/plain" class="yechim">
 m = int(input())
 y = list(map(int, input().split()))
@@ -1230,7 +1230,7 @@ alfa = float(input())
 y = list(map(float, input().split()))
 # davom ettiring
   </script>
-  <script type="application/json" class="testlar">[{"in":"0.5\n10 20 30","out":"Prognoz: 22.50"},{"in":"1\n4 8 6","out":"Prognoz: 6.00","nom":"α = 1 → naive"},{"in":"0.2\n100 100 100 160","out":"Prognoz: 112.00","nom":"sakrashga sekin reaksiya"}]</script>
+  <script type="application/json" class="testlar">[{"in":"0.5\n10 20 30","out":"Prognoz: 22.50"},{"in":"1\n4 8 6","out":"Prognoz: 6.00","nom":"α = 1 → naive"},{"in":"0.2\n100 100 100 160","out":"Prognoz: 112.00","nom":"медленная реакция на скачок"}]</script>
   <script type="text/plain" class="yechim">
 alfa = float(input())
 y = list(map(float, input().split()))
@@ -1252,7 +1252,7 @@ test = list(map(float, input().split()))
 # Mavsumiy naive MAE: ...
 # G‘olib: ...
     </script>
-    <script type="application/json" class="testlar">[{"in":"4\n10 20 30 40 12 22 32 42\n14 24 34","out":"Naive MAE: 18.00\nMavsumiy naive MAE: 2.00\nG‘olib: mavsumiy naive","nom":"kuchli mavsumiylik"},{"in":"2\n5 6 7 8\n9 10","out":"Naive MAE: 1.50\nMavsumiy naive MAE: 2.00\nG‘olib: naive","nom":"trend ustun"},{"in":"1\n3 5\n4 6","out":"Naive MAE: 1.00\nMavsumiy naive MAE: 1.00\nG‘olib: teng","nom":"m = 1"}]</script>
+    <script type="application/json" class="testlar">[{"in":"4\n10 20 30 40 12 22 32 42\n14 24 34","out":"Naive MAE: 18.00\nMavsumiy naive MAE: 2.00\nG‘olib: mavsumiy naive","nom":"сильная сезонность"},{"in":"2\n5 6 7 8\n9 10","out":"Naive MAE: 1.50\nMavsumiy naive MAE: 2.00\nG‘olib: naive","nom":"преобладает тренд"},{"in":"1\n3 5\n4 6","out":"Naive MAE: 1.00\nMavsumiy naive MAE: 1.00\nG‘olib: teng","nom":"m = 1"}]</script>
     <script type="text/plain" class="yechim">
 m = int(input())
 train = list(map(float, input().split()))
@@ -1277,14 +1277,14 @@ else:
 <section class="sec" data-toc="Итоговый тест" data-sub="Контроль">
   <h2>Итоговый тест</h2>
   <div class="w-quiz" data-title="Итоговый тест по лекции 13"><script type="application/json">
-  [{"q":"Амплитуда сезонных колебаний растёт вместе с уровнем продаж. Какая модель подходит?","o":["Мультипликативная (или log + аддитивная)","Additiv","Только тренд","Белый шум"],"a":0,"e":"Амплитуда пропорциональна уровню — мультипликативная структура."},
+  [{"q":"Амплитуда сезонных колебаний растёт вместе с уровнем продаж. Какая модель подходит?","o":["Мультипликативная (или log + аддитивная)","Аддитивная","Только тренд","Белый шум"],"a":0,"e":"Амплитуда пропорциональна уровню — мультипликативная структура."},
    {"q":"Как вычисляется тренд при классической декомпозиции месячного ряда?","o":["Центрированным скользящим средним 2×12","По последнему значению","По сумме сезонных индексов","С помощью ACF"],"a":0,"e":"Для чётного m — веса [½, 1, …, 1, ½]/12."},
    {"q":"ACF затухает очень медленно, почти линейно. Что это значит?","o":["Ряд не стационарен — нужно дифференцирование","Ряд — белый шум","MA(1) model","Нет сезонности"],"a":0,"e":"Признак тренда или единичного корня."},
    {"q":"Что означает D = 1 в модели SARIMA(1,0,0)(0,1,0)<sub>12</sub>?","o":["Однократное сезонное дифференцирование с лагом 12","Однократное обычное дифференцирование","Один сезонный член AR","12 членов MA"],"a":0,"e":"(1 − B<sup>12</sup>) y<sub>t</sub> = y<sub>t</sub> − y<sub>t−12</sub>."},
-   {"q":"Что проверяется на этапе диагностики в методологии Бокса–Дженкинса?","o":["Похожи ли остатки на белый шум (например, тест Льюнга–Бокса)","Загружены ли данные в хранилище","Prognoz ufqi","Число кластеров"],"a":0,"e":"Если в остатке осталась структура — модели недостаточно."},
-   {"q":"Prophet modelida h(t) nimani ifodalaydi?","o":["Влияние праздников и особых дней","Скрытое состояние","Порядок дифференцирования","Дисперсию ошибок"],"a":0,"e":"y(t) = g(t) + s(t) + h(t) + ε."},
+   {"q":"Что проверяется на этапе диагностики в методологии Бокса–Дженкинса?","o":["Похожи ли остатки на белый шум (например, тест Льюнга–Бокса)","Загружены ли данные в хранилище","Горизонт прогноза","Число кластеров"],"a":0,"e":"Если в остатке осталась структура — модели недостаточно."},
+   {"q":"Что выражает h(t) в модели Prophet?","o":["Влияние праздников и особых дней","Скрытое состояние","Порядок дифференцирования","Дисперсию ошибок"],"a":0,"e":"y(t) = g(t) + s(t) + h(t) + ε."},
    {"q":"Как готовят временной ряд для LSTM?","o":["Оконная разбивка: последние L значений → следующее значение (пары с учителем)","Случайно перемешивают ряд","Подают только сезонные индексы","Кластеризация ряда"],"a":0,"e":"Методом скользящего окна строится тензор вида (образец, L, признак)."},
-   {"q":"Какой показатель меньше 1, если модель лучше сезонного naive?","o":["MASE","MAPE","RMSE","R²"],"a":0,"e":"MASE = MAE / bazaviy (mavsumiy naive) MAE."},
+   {"q":"Какой показатель меньше 1, если модель лучше сезонного naive?","o":["MASE","MAPE","RMSE","R²"],"a":0,"e":"MASE = MAE / базовая (сезонная наивная) MAE."},
    {"q":"Какой метод правильно оценивает модель временного ряда?","o":["Валидация rolling origin (walk-forward)","Случайный 10-fold","Только ошибка на обучающей выборке","Leave-one-out в случайном порядке"],"a":0,"e":"Обучение всегда должно предшествовать тестовому периоду."},
    {"q":"Главная причина показывать доверительные интервалы на графике прогноза?","o":["Показать, что неопределённость растёт с горизонтом, и риск решения","Сделать график красивым","Начать ось Y с нуля","Скрытие тренда"],"a":0,"e":"График-веер — обязательная часть честной визуализации."}]
   </script></div>
@@ -1537,7 +1537,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

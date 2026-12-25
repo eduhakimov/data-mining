@@ -649,12 +649,12 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"Prognoz gorizonti (h)","d":"向前预测多少步：明天（h = 1）或未来 14 天（h = 14）。预测期越长，误差通常越大。"},
-   {"t":"Seasonal naive","d":"预测值 = 上一个季节的同一相位：<code>ŷ<sub>t+h</sub> = y<sub>t+h−s</sub></code>。这是季节性序列最重要的基准模型。"},
+   {"t":"预测步长（h）","d":"向前预测多少步：明天（h = 1）或未来 14 天（h = 14）。预测期越长，误差通常越大。"},
+   {"t":"季节性朴素预测（Seasonal naive）","d":"预测值 = 上一个季节的同一相位：<code>ŷ<sub>t+h</sub> = y<sub>t+h−s</sub></code>。这是季节性序列最重要的基准模型。"},
    {"t":"漂移法","d":"沿连接第一个点和最后一个点的直线向后延伸：<code>ŷ = y<sub>n</sub> + h·(y<sub>n</sub> − y<sub>1</sub>)/(n − 1)</code>。"},
    {"t":"SES（简单指数平滑）","d":"水平值 <code>l<sub>t</sub> = αy<sub>t</sub> + (1−α)l<sub>t−1</sub></code>；对所有 h 的预测值都是 l<sub>n</sub>——一条水平线。"},
-   {"t":"Holt 与 Holt–Winters","d":"Holt — daraja + trend; Holt–Winters — daraja + trend + mavsumiy komponent (α, β, γ parametrlari)."},
-   {"t":"AR (avtoregressiya)","d":"用序列自身的历史值来表示当前值：<code>y<sub>t</sub> = c + φ<sub>1</sub>y<sub>t−1</sub> + … + φ<sub>p</sub>y<sub>t−p</sub> + ε</code>。这是 ARIMA 中的“AR”部分。"},
+   {"t":"Holt 与 Holt–Winters","d":"Holt：水平 + 趋势；Holt–Winters：水平 + 趋势 + 季节分量（参数 α、β、γ）。"},
+   {"t":"AR（自回归）","d":"用序列自身的历史值来表示当前值：<code>y<sub>t</sub> = c + φ<sub>1</sub>y<sub>t−1</sub> + … + φ<sub>p</sub>y<sub>t−p</sub> + ε</code>。这是 ARIMA 中的“AR”部分。"},
    {"t":"MAE、RMSE、MAPE","d":"平均绝对误差；均方根误差（惩罚大误差）；平均绝对百分比误差（与量纲无关，但 y≈0 时不稳定）。"},
    {"t":"前向滚动验证","d":"逐步走过测试期：每一步只用过去数据做预测，然后把真实值加入历史。这就是时间序列的“交叉验证”。"}
   ]
@@ -750,7 +750,7 @@ for nom, p in prog.items():
       <div><label>方法</label><select class="a17-me" aria-label="方法">
         <option value="naive">朴素法</option><option value="snaive" selected>Seasonal naive (s = 7)</option><option value="mean">中等</option><option value="drift">漂移法</option>
         <option value="ma">移动平均 MA(k)</option><option value="ses">SES (α)</option><option value="holt">Holt (α, β)</option><option value="hw">Holt–Winters (α, β, γ)</option></select></div>
-      <div class="a17-pk"><label>k = 时间 <b class="a17-kv">7</b></label><input type="range" class="a17-k" min="2" max="28" value="7" aria-label="k"></div>
+      <div class="a17-pk"><label>k = <b class="a17-kv">7</b></label><input type="range" class="a17-k" min="2" max="28" value="7" aria-label="k"></div>
       <div class="a17-pa"><label>α = <b class="a17-av">0.30</b></label><input type="range" class="a17-a" min="1" max="100" value="30" aria-label="alfa"></div>
       <div class="a17-pb"><label>β = <b class="a17-bv">0.10</b></label><input type="range" class="a17-b" min="0" max="100" value="10" aria-label="beta"></div>
       <div class="a17-pg"><label>γ = <b class="a17-gv">0.30</b></label><input type="range" class="a17-g" min="0" max="100" value="30" aria-label="gamma"></div>
@@ -913,7 +913,7 @@ for nom, f in [("snaive", snaive), ("ses", ses)]:
 y = list(map(float, input().split()))
 p = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"100 200 300\n110 190 330","out":"MAE=16.67 RMSE=19.15 MAPE=8.33%"},{"in":"10 10 10 10\n10 10 10 30","out":"MAE=5.00 RMSE=10.00 MAPE=50.00%","nom":"bitta katta xato"},{"in":"50\n50","out":"MAE=0.00 RMSE=0.00 MAPE=0.00%","nom":"ideal prognoz"}]</script>
+  <script type="application/json" class="testlar">[{"in":"100 200 300\n110 190 330","out":"MAE=16.67 RMSE=19.15 MAPE=8.33%"},{"in":"10 10 10 10\n10 10 10 30","out":"MAE=5.00 RMSE=10.00 MAPE=50.00%","nom":"一个大误差"},{"in":"50\n50","out":"MAE=0.00 RMSE=0.00 MAPE=0.00%","nom":"理想预测"}]</script>
   <script type="text/plain" class="yechim">
 y = list(map(float, input().split()))
 p = list(map(float, input().split()))
@@ -930,7 +930,7 @@ s = int(input())
 train = list(map(float, input().split()))
 test = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"7\n50 52 55 53 70 90 85 51 53 56 54 72 92 86\n52 54 57 55 73 93 88","out":"Naive MAE: 21.14\nSeasonal naive MAE: 1.14\nG‘olib: seasonal naive","nom":"haftalik savdo"},{"in":"3\n10 20 30 11 21 31\n12 22 32 13","out":"Naive MAE: 11.75\nSeasonal naive MAE: 1.25\nG‘olib: seasonal naive","nom":"h > s"},{"in":"2\n5 6 7 8 9 10\n11 12","out":"Naive MAE: 1.50\nSeasonal naive MAE: 2.00\nG‘olib: naive","nom":"mavsumsiz trend"}]</script>
+  <script type="application/json" class="testlar">[{"in":"7\n50 52 55 53 70 90 85 51 53 56 54 72 92 86\n52 54 57 55 73 93 88","out":"Naive MAE: 21.14\nSeasonal naive MAE: 1.14\nG‘olib: seasonal naive","nom":"每周销售额"},{"in":"3\n10 20 30 11 21 31\n12 22 32 13","out":"Naive MAE: 11.75\nSeasonal naive MAE: 1.25\nG‘olib: seasonal naive","nom":"h > s"},{"in":"2\n5 6 7 8 9 10\n11 12","out":"Naive MAE: 1.50\nSeasonal naive MAE: 2.00\nG‘olib: naive","nom":"无季节性的趋势"}]</script>
   <script type="text/plain" class="yechim">
 s = int(input())
 train = list(map(float, input().split()))
@@ -969,7 +969,7 @@ alfa, beta = map(float, input().split())
 h = int(input())
 xs = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"0.5 0.5\n3\n10 12 14 16","out":"18.00 20.00 22.00","nom":"ideal chiziq"},{"in":"0.8 0.2\n2\n100 110 125 130 150","out":"159.67 171.14"},{"in":"0.3 0.1\n2\n50 48 47 45 44 41","out":"39.16 37.25","nom":"pasayuvchi trend"}]</script>
+  <script type="application/json" class="testlar">[{"in":"0.5 0.5\n3\n10 12 14 16","out":"18.00 20.00 22.00","nom":"理想直线"},{"in":"0.8 0.2\n2\n100 110 125 130 150","out":"159.67 171.14"},{"in":"0.3 0.1\n2\n50 48 47 45 44 41","out":"39.16 37.25","nom":"pasayuvchi trend"}]</script>
   <script type="text/plain" class="yechim">
 alfa, beta = map(float, input().split())
 h = int(input())
@@ -988,7 +988,7 @@ xs = list(map(float, input().split()))
 X = xs[:-1]
 Y = xs[1:]
   </script>
-  <script type="application/json" class="testlar">[{"in":"10 12 14 16 18","out":"a=2.000 b=1.000\nPrognoz: 20.00","nom":"chiziqli o‘sish"},{"in":"100 80 90 85 88 86","out":"a=130.828 b=-0.508\nPrognoz: 87.12","nom":"tebranib so‘nuvchi"},{"in":"5 7 6 8 7 9 8","out":"a=6.800 b=0.100\nPrognoz: 7.60"}]</script>
+  <script type="application/json" class="testlar">[{"in":"10 12 14 16 18","out":"a=2.000 b=1.000\nPrognoz: 20.00","nom":"线性增长"},{"in":"100 80 90 85 88 86","out":"a=130.828 b=-0.508\nPrognoz: 87.12","nom":"振荡衰减"},{"in":"5 7 6 8 7 9 8","out":"a=6.800 b=0.100\nPrognoz: 7.60"}]</script>
   <script type="text/plain" class="yechim">
 xs = list(map(float, input().split()))
 X = xs[:-1]
@@ -1118,7 +1118,7 @@ xs = list(map(float, input().split()))
 train, test = xs[:-h], xs[-h:]
 prog = {}
     </script>
-    <script type="application/json" class="testlar">[{"in":"7\n7\n50 52 55 53 70 90 85 51 53 56 54 72 92 86 52 54 57 55 73 93 88","out":"naive: 21.14\nsnaive: 1.14\ndrift: 29.65\nses: 19.42\nEng yaxshi model: snaive","nom":"haftalik savdo"},{"in":"4\n3\n10 11 12 13 14 15 16 17 18 19 20","out":"naive: 2.00\nsnaive: 4.00\ndrift: 0.00\nses: 2.99\nEng yaxshi model: drift","nom":"toza trend"},{"in":"3\n2\n30 10 20 30 10 20 30 10","out":"naive: 10.00\nsnaive: 0.00\ndrift: 9.00\nses: 10.00\nEng yaxshi model: snaive","nom":"toza mavsum"}]</script>
+    <script type="application/json" class="testlar">[{"in":"7\n7\n50 52 55 53 70 90 85 51 53 56 54 72 92 86 52 54 57 55 73 93 88","out":"naive: 21.14\nsnaive: 1.14\ndrift: 29.65\nses: 19.42\nEng yaxshi model: snaive","nom":"每周销售额"},{"in":"4\n3\n10 11 12 13 14 15 16 17 18 19 20","out":"naive: 2.00\nsnaive: 4.00\ndrift: 0.00\nses: 2.99\nEng yaxshi model: drift","nom":"纯趋势"},{"in":"3\n2\n30 10 20 30 10 20 30 10","out":"naive: 10.00\nsnaive: 0.00\ndrift: 9.00\nses: 10.00\nEng yaxshi model: snaive","nom":"纯季节性"}]</script>
     <script type="text/plain" class="yechim">
 s = int(input())
 h = int(input())
@@ -1159,9 +1159,9 @@ print("Eng yaxshi model:", min(natija, key=natija.get))
     <div><span class="e">:ik-avtobus:</span><b>交通</b>站点客流预测——调整公交车和列车时刻表。</div>
   </div>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"对具有强周季节性的日度序列，哪种基准模型最合适？","o":["Seasonal naive (s = 7)","Naive","中等","Drift"],"a":0,"e":"取上周同一天——自动保留季节性模式。"},
+  [{"q":"对具有强周季节性的日度序列，哪种基准模型最合适？","o":["Seasonal naive (s = 7)","朴素法","中等","漂移法"],"a":0,"e":"取上周同一天——自动保留季节性模式。"},
    {"q":"在 SES 中，α = 0.4，l = 50，新的 y = 60。新的水平值是多少？","o":["54","56","55","60"],"a":0,"e":"0.4·60 + 0.6·50 = 24 + 30 = 54."},
-   {"q":"Holt–Winters 中的参数 γ 控制什么？","o":["季节成分的更新速度","Trendni","水平项","Gorizontni"],"a":0,"e":"α 对应水平，β 对应趋势，γ 对应季节。"},
+   {"q":"Holt–Winters 中的参数 γ 控制什么？","o":["季节成分的更新速度","趋势","水平项","Gorizontni"],"a":0,"e":"α 对应水平，β 对应趋势，γ 对应季节。"},
    {"q":"误差：2、−2、2、−2。MAE 和 RMSE 是多少？","o":["2 和 2","0 和 2","2 和 4","0 和 0"],"a":0,"e":"当各绝对误差相同时，MAE = RMSE。"},
    {"q":"walk-forward 验证的实质是什么？","o":["每一步只用过去做预测，然后把真实值加入历史","把数据随机分成 5 份","在测试集上训练","只做一次预测"],"a":0,"e":"这模拟了真实的实际运行情况。"}]
   </script></div>
@@ -1417,7 +1417,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

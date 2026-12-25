@@ -651,8 +651,8 @@ code{color:var(--accent)}
   [
    {"t":"Дисперсия и стандартное отклонение","d":"Дисперсия — среднее квадратов отклонений значений от среднего; std — квадратный корень из неё. Для выборки делят на n−1 (поправка Бесселя)."},
    {"t":"z-оценка (стандартизованное значение)","d":"z = (x − μ) / σ. Показывает, на сколько стандартных отклонений значение удалено от среднего. |z| &gt; 2 или 3 — обычно «необычное»."},
-   {"t":"Pirson korrelyatsiyasi (r)","d":"Сила линейной связи между двумя переменными: −1 ≤ r ≤ 1. r = cov(x, y) / (σx · σy). Не доказывает причинно-следственную связь."},
-   {"t":"Bayes teoremasi","d":"P(A|B) = P(B|A) · P(A) / P(B). Правило обновления вероятности гипотезы (A) после получения нового свидетельства (B)."},
+   {"t":"Корреляция Пирсона (r)","d":"Сила линейной связи между двумя переменными: −1 ≤ r ≤ 1. r = cov(x, y) / (σx · σy). Не доказывает причинно-следственную связь."},
+   {"t":"Теорема Байеса","d":"P(A|B) = P(B|A) · P(A) / P(B). Правило обновления вероятности гипотезы (A) после получения нового свидетельства (B)."},
    {"t":"Ошибка базовой частоты (base rate fallacy)","d":"Ошибка, когда выводы делают только по точности теста, игнорируя общую (априорную) частоту события."},
    {"t":"Метод наименьших квадратов (OLS)","d":"Выбор прямой y = a + b·x так, чтобы сумма квадратов ошибок Σ(y − ŷ)² была минимальной. b = cov(x, y) / var(x), a = ȳ − b·x̄."},
    {"t":"MSE и R²","d":"MSE — среднеквадратичная ошибка. R² — доля дисперсии, объяснённая моделью: R² = 1 − SSres / SStot. В простой линейной регрессии R² = r²."},
@@ -839,7 +839,7 @@ print(f"sklearn: maosh = {m.intercept_:.3f} + {m.coef_[0]:.3f} * tajriba,  R² =
       cx.strokeStyle='rgba(200,190,168,.25)'; cx.fillStyle='#8C836F'; cx.font='11px JetBrains Mono, monospace'; cx.lineWidth=1;
       for(var i=0;i<=10;i++){ var p=toPx([i,0]); cx.beginPath(); cx.moveTo(p[0],Y0); cx.lineTo(p[0],20); cx.stroke(); cx.fillText(i,p[0]-3,Y0+14); }
       for(var j=0;j<=22;j+=4){ var q=toPx([0,j]); cx.beginPath(); cx.moveTo(X0,q[1]); cx.lineTo(X0+10*SX,q[1]); cx.stroke(); cx.fillText(j,10,q[1]+4); }
-      cx.fillText('опыт (лет)',X0+10*SX-80,Y0+28>318?314:Y0+28); cx.fillText('maosh (mln)',X0+4,14);
+      cx.fillText('опыт (лет)',X0+10*SX-80,Y0+28>318?314:Y0+28); cx.fillText('зарплата (млн)',X0+4,14);
       pts.forEach(function(p){ var q=toPx(p); cx.beginPath(); cx.arc(q[0],q[1],5,0,7); cx.fillStyle='#F5B83D'; cx.fill(); });
       if(pts.length<2){ st.innerHTML='Поставьте не менее 2 точек.'; return; }
       var n=pts.length, mx=0,my=0; pts.forEach(function(p){mx+=p[0];my+=p[1];}); mx/=n; my/=n;
@@ -896,8 +896,8 @@ GROUP BY vaqt;
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
   [{"t":"std в numpy и pandas","task":"<pre class=\"code\">import numpy as np, pandas as pd\na = [2, 4, 4, 4, 5, 5, 7, 9]\nprint(np.std(a), pd.Series(a).std())</pre>","predict":{"q":"Два числа одинаковы?","o":["Да, обе по 2.0","Нет: 2.0 и ≈2.14","Нет: ≈2.14 и 2.0","Возникнет ошибка"],"a":1},"result":"<code>2.0 2.138…</code>","why":"В numpy по умолчанию ddof=0 (делит на n), в pandas — ddof=1 (на n − 1).","more":"Укажите в отчёте, какую формулу вы использовали, или явно напишите <code>np.std(a, ddof=1)</code>."},
    {"t":"Корреляция и сдвиг","task":"<p>Между x и y r = 0.8. Теперь к каждому y прибавили 1 000 000, а x умножили на 1000.</p>","predict":{"q":"Новое r?","o":["0.8 — не меняется","0.8 · 1000","0","1"],"a":0,"e":""},"result":"<code>r = 0.8</code>","why":"Корреляция Пирсона инвариантна относительно линейных преобразований (сдвига и умножения на положительное число).","more":"Если умножить на отрицательное число, изменится только знак: r = −0.8."},
-   {"t":"Nol korrelyatsiya","task":"<pre class=\"code\">x = [-3, -2, -1, 0, 1, 2, 3]\ny = [v * v for v in x]\n# r(x, y) = ?</pre>","predict":{"q":"Чему равно r?","o":["≈ 1","0","≈ −1","0.5"],"a":1},"result":"<code>r = 0</code>","why":"y = x² — сильная, но <b>нелинейная</b> связь. Из-за симметрии ковариация равна нулю.","more":"r = 0 не значит «связи нет», а только «нет линейной связи». Всегда стройте диаграмму рассеяния (scatter)."},
-   {"t":"AVG и NULL","task":"<pre class=\"code\">-- firibgar ustunida: 1, 0, NULL, 0\nSELECT AVG(firibgar) FROM t;</pre>","predict":{"q":"Natija?","o":["0.25","0.333…","NULL","0"],"a":1},"result":"<code>0.3333…</code>","why":"AVG не учитывает NULL: 1/3. Ещё не проверенные (NULL) транзакции завысили долю!","more":"Укажите в отчёте, что вероятность считается только по строкам с известной меткой."}]
+   {"t":"Нулевая корреляция","task":"<pre class=\"code\">x = [-3, -2, -1, 0, 1, 2, 3]\ny = [v * v for v in x]\n# r(x, y) = ?</pre>","predict":{"q":"Чему равно r?","o":["≈ 1","0","≈ −1","0.5"],"a":1},"result":"<code>r = 0</code>","why":"y = x² — сильная, но <b>нелинейная</b> связь. Из-за симметрии ковариация равна нулю.","more":"r = 0 не значит «связи нет», а только «нет линейной связи». Всегда стройте диаграмму рассеяния (scatter)."},
+   {"t":"AVG и NULL","task":"<pre class=\"code\">-- firibgar ustunida: 1, 0, NULL, 0\nSELECT AVG(firibgar) FROM t;</pre>","predict":{"q":"Результат?","o":["0.25","0.333…","NULL","0"],"a":1},"result":"<code>0.3333…</code>","why":"AVG не учитывает NULL: 1/3. Ещё не проверенные (NULL) транзакции завысили долю!","more":"Укажите в отчёте, что вероятность считается только по строкам с известной меткой."}]
   </script></div>
 </section>
 
@@ -909,7 +909,7 @@ GROUP BY vaqt;
   <script type="text/plain" class="kod">
 x = list(map(int, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"5200 5100 5350 5000 5150 12800 5250 4950","out":"O‘rtacha: 6100.0\nStd: 2710.3\n6-kun: 12800 (z=+2.47)","nom":"futbol o‘yini kuni"},{"in":"100 102 98 101 99 100 100","out":"O‘rtacha: 100.0\nStd: 1.3\nG‘ayrioddiy kun yo‘q"},{"in":"10 10 10 10 10 10 10 10 10 0","out":"O‘rtacha: 9.0\nStd: 3.2\n10-kun: 0 (z=-2.85)","nom":"metro yopilgan kun"}]</script>
+  <script type="application/json" class="testlar">[{"in":"5200 5100 5350 5000 5150 12800 5250 4950","out":"O‘rtacha: 6100.0\nStd: 2710.3\n6-kun: 12800 (z=+2.47)","nom":"день футбольного матча"},{"in":"100 102 98 101 99 100 100","out":"O‘rtacha: 100.0\nStd: 1.3\nG‘ayrioddiy kun yo‘q"},{"in":"10 10 10 10 10 10 10 10 10 0","out":"O‘rtacha: 9.0\nStd: 3.2\n10-kun: 0 (z=-2.85)","nom":"день, когда метро было закрыто"}]</script>
   <script type="text/plain" class="yechim">
 x = list(map(int, input().split()))
 n = len(x)
@@ -951,7 +951,7 @@ print(kuch + (" teskari" if r < 0 else ""))
   <script type="text/plain" class="kod">
 p, s, f = map(float, input().split())
   </script>
-  <script type="application/json" class="testlar">[{"in":"0.5 95 2","out":"P(F|S) = 19.27%\nSignallar: 2465, haqiqiy: 475","nom":"namuna 2"},{"in":"0.1 99 1","out":"P(F|S) = 9.02%\nSignallar: 1098, haqiqiy: 99","nom":"«99% aniq» tizim"},{"in":"10 90 5","out":"P(F|S) = 66.67%\nSignallar: 13500, haqiqiy: 9000","nom":"xavfli segment"}]</script>
+  <script type="application/json" class="testlar">[{"in":"0.5 95 2","out":"P(F|S) = 19.27%\nSignallar: 2465, haqiqiy: 475","nom":"выборка 2"},{"in":"0.1 99 1","out":"P(F|S) = 9.02%\nSignallar: 1098, haqiqiy: 99","nom":"система с «точностью 99%»"},{"in":"10 90 5","out":"P(F|S) = 66.67%\nSignallar: 13500, haqiqiy: 9000","nom":"опасный сегмент"}]</script>
   <script type="text/plain" class="yechim">
 p, s, f = map(float, input().split())
 p, s, f = p / 100, s / 100, f / 100
@@ -968,7 +968,7 @@ x = list(map(float, input().split()))
 y = list(map(float, input().split()))
 x0 = float(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"0 1 1 2 3 3 5 6\n5 7 8 9 12 11 16 18\n4","out":"a = 5.105, b = 2.151\nR2 = 0.9905\ny(4.0) = 13.71","nom":"hh.uz namunasi"},{"in":"1 2 3\n2 4 6\n10","out":"a = 0.000, b = 2.000\nR2 = 1.0000\ny(10.0) = 20.00","nom":"ideal chiziq"},{"in":"1 2 3 4\n3 1 4 2\n5","out":"a = 2.500, b = 0.000\nR2 = 0.0000\ny(5.0) = 2.50","nom":"chiziqli bog‘liqlik yo‘q"}]</script>
+  <script type="application/json" class="testlar">[{"in":"0 1 1 2 3 3 5 6\n5 7 8 9 12 11 16 18\n4","out":"a = 5.105, b = 2.151\nR2 = 0.9905\ny(4.0) = 13.71","nom":"выборка hh.uz"},{"in":"1 2 3\n2 4 6\n10","out":"a = 0.000, b = 2.000\nR2 = 1.0000\ny(10.0) = 20.00","nom":"идеальная прямая"},{"in":"1 2 3 4\n3 1 4 2\n5","out":"a = 2.500, b = 0.000\nR2 = 0.0000\ny(5.0) = 2.50","nom":"линейной связи нет"}]</script>
   <script type="text/plain" class="yechim">
 x = list(map(float, input().split()))
 y = list(map(float, input().split()))
@@ -1123,7 +1123,7 @@ for _ in range(n):
     toplam.append((float(s), float(m), b))
 # yangi tranzaksiyalarni o‘qing va tasniflang
     </script>
-    <script type="application/json" class="testlar">[{"in":"8 3\n14 0.2 H\n10 0.5 H\n2 3.0 F\n3 2.5 F\n13 0.1 H\n1 4.0 F\n18 1.0 H\n23 2.0 F\n3\n2 2.8\n12 0.3\n20 1.5","out":"2 2.8 -> F (3/3)\n12 0.3 -> H (0/3)\n20 1.5 -> H (1/3)","nom":"namuna"},{"in":"4 2\n1 1 F\n5 1 H\n9 1 H\n0 1 F\n1\n3 1","out":"3 1 -> F (1/2)","nom":"ovozlar teng — F"},{"in":"3 1\n0 0 H\n10 0 F\n20 0 H\n2\n4 0\n6 0","out":"4 0 -> H (0/1)\n6 0 -> F (1/1)","nom":"k = 1"}]</script>
+    <script type="application/json" class="testlar">[{"in":"8 3\n14 0.2 H\n10 0.5 H\n2 3.0 F\n3 2.5 F\n13 0.1 H\n1 4.0 F\n18 1.0 H\n23 2.0 F\n3\n2 2.8\n12 0.3\n20 1.5","out":"2 2.8 -> F (3/3)\n12 0.3 -> H (0/3)\n20 1.5 -> H (1/3)","nom":"образец"},{"in":"4 2\n1 1 F\n5 1 H\n9 1 H\n0 1 F\n1\n3 1","out":"3 1 -> F (1/2)","nom":"голоса поровну — F"},{"in":"3 1\n0 0 H\n10 0 F\n20 0 H\n2\n4 0\n6 0","out":"4 0 -> H (0/1)\n6 0 -> F (1/1)","nom":"k = 1"}]</script>
     <script type="text/plain" class="yechim">
 n, k = map(int, input().split())
 toplam = []
@@ -1162,7 +1162,7 @@ for _ in range(q):
   [{"q":"Событие происходит в 1% случаев, чувствительность теста 90%, доля ложноположительных 9%. Какова примерно вероятность события при положительном результате?","o":["≈ 9%","≈ 90%","≈ 50%","≈ 1%"],"a":0,"e":"0.9·0.01 / (0.9·0.01 + 0.09·0.99) = 0.009 / 0.0981 ≈ 0.092."},
    {"q":"Что означает b = 2 в регрессии y = 3 + 2x?","o":["если x вырастет на единицу, y в среднем вырастет на 2 единицы","x = 0 da y = 2","y всегда делится на 2","r = 2"],"a":0,"e":"Наклон — ожидаемое изменение y при изменении x на единицу."},
    {"q":"Какая связь при r Пирсона = −0.95?","o":["Сильная обратная линейная","Слабая прямая","Связи нет","Нелинейная"],"a":0,"e":"|r| близко к 1 — сильная, знак минус — обратная."},
-   {"q":"Что даёт AVG столбца-индикатора 0/1 в SQL?","o":["Долю единиц (оценку вероятности)","Число строк","Dispersiyani","Medianani"],"a":0,"e":"AVG = Σ / n = число единиц / n."},
+   {"q":"Что даёт AVG столбца-индикатора 0/1 в SQL?","o":["Долю единиц (оценку вероятности)","Число строк","Дисперсию","Медиану"],"a":0,"e":"AVG = Σ / n = число единиц / n."},
    {"q":"Что обычно происходит в k-NN при увеличении k с 1 до 15?","o":["Граница сглаживается, чувствительность к шуму снижается","Модель всегда становится точнее","Время обучения увеличивается в 15 раз","Ничего не изменится"],"a":0,"e":"Больший k — больше голосующих соседей, влияние шума снижается, но слишком большой k «стирает» границы между классами."}]
   </script></div>
 </section>
@@ -1416,7 +1416,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

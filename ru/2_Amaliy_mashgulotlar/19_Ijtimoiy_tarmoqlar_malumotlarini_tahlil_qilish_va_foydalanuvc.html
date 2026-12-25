@@ -652,11 +652,11 @@ code{color:var(--accent)}
    {"t":"Граф подписок (ориентированный)","d":"Ребро u → v: «пользователь u подписан на v». Instagram, Telegram-каналы, X (Twitter). А дружба (Facebook, LinkedIn) неориентированная."},
    {"t":"Взаимность подписок (reciprocity)","d":"Доля рёбер, для которых существует и обратное ребро. Высокое значение — сеть знакомых, низкое — сеть «звёзд и поклонников»."},
    {"t":"PageRank","d":"Важность вершины определяется через важные вершины, ссылающиеся на неё: <code>PR(v) = (1−d)/n + d·Σ PR(u)/out(u)</code>, d ≈ 0.85. Изначальная основа поиска Google."},
-   {"t":"Link prediction","d":"Предсказание связи, которой сейчас нет, но которая вероятно появится в будущем: «Люди, которых вы можете знать»."},
+   {"t":"Предсказание связей (Link prediction)","d":"Предсказание связи, которой сейчас нет, но которая вероятно появится в будущем: «Люди, которых вы можете знать»."},
    {"t":"Сходство Жаккара","d":"<code>|N(x) ∩ N(y)| / |N(x) ∪ N(y)|</code> — сходство множеств друзей двух пользователей, от 0 до 1."},
    {"t":"Adamic–Adar","d":"<code>Σ<sub>z ∈ N(x)∩N(y)</sub> 1/log|N(z)|</code> — общий знакомый с малым числом друзей получает больший вес: общая подписка на знаменитый аккаунт мало что значит."},
-   {"t":"Jamoa (community)","d":"Группа вершин с плотными внутренними и редкими внешними связями. Методы выявления: label propagation, Louvain (модулярность), Girvan–Newman."},
-   {"t":"Independent Cascade","d":"Модель распространения: каждый вновь «активированный» пользователь один раз пытается активировать каждого соседа с вероятностью p. Применяется в анализе вирусного маркетинга."}
+   {"t":"Сообщество (community)","d":"Группа вершин с плотными внутренними и редкими внешними связями. Методы выявления: label propagation, Louvain (модулярность), Girvan–Newman."},
+   {"t":"Модель независимых каскадов (Independent Cascade)","d":"Модель распространения: каждый вновь «активированный» пользователь один раз пытается активировать каждого соседа с вероятностью p. Применяется в анализе вирусного маркетинга."}
   ]
   </script></div>
 </section>
@@ -690,7 +690,7 @@ code{color:var(--accent)}
   <ol class="steps">
     <li><div class="st-title">Взаимная подписка — self-JOIN</div><p><code>obuna a JOIN obuna b ON a.kim = b.kimga AND a.kimga = b.kim</code> — пары, у которых есть обратное ребро.</p></li>
     <li><div class="st-title">Входящая и исходящая степень</div><p>Подписчики — группировка по <code>kimga</code>, подписки — по <code>kim</code>; сводим в одну таблицу коррелированными подзапросами.</p></li>
-    <li><div class="st-title">Engagement rate</div><p><code>ER = (layk + izoh) / obunachilar · 100%</code> — среднее по постам. Аккаунт с малым числом подписчиков, но высоким ER — признак «живой» аудитории.</p></li>
+    <li><div class="st-title">Engagement rate</div><p><code>ER = (лайки + комментарии) / подписчики · 100%</code> — среднее по постам. Аккаунт с малым числом подписчиков, но высоким ER — признак «живой» аудитории.</p></li>
   </ol>
   <div class="w-sql" data-title="Пример 1: граф подписок в SQL">
   <script type="text/plain" class="baza">
@@ -780,7 +780,7 @@ for i in np.argsort(-pr):
     </style>
     <h4 style="margin-top:0">:ik-odamlar: Independent Cascade: как далеко дойдёт сообщение?</h4>
     <div class="a19-ctl">
-      <div><label>Вероятность заражения p = <b class="a19-pv">0.25</b></label><input type="range" class="a19-p" min="2" max="50" value="25" aria-label="ehtimol"></div>
+      <div><label>Вероятность заражения p = <b class="a19-pv">0.25</b></label><input type="range" class="a19-p" min="2" max="50" value="25" aria-label="вероятность"></div>
       <div><label>Число затравок (для стратегий) k = <b class="a19-kv">3</b></label><input type="range" class="a19-k" min="1" max="4" value="3" aria-label="k"></div>
     </div>
     <div class="a19-leg"><span><i style="background:#60A5FA"></i>IT-курс</span><span><i style="background:#34D399"></i>Студенты</span><span><i style="background:#A78BFA"></i>Футбольные болельщики</span><span><i style="background:#F5B83D"></i>активирован</span><span><i style="background:#FB7185"></i>затравка</span></div>
@@ -812,7 +812,7 @@ for i in np.argsort(-pr):
       N.forEach(function(nd,i){
         var s=seeds.indexOf(i)>=0, c=el('circle',{cx:nd.x,cy:nd.y,r:6+A[i].length*1.1,fill:s?'#FB7185':(act[i]?'#F5B83D':G[nd.g].c),stroke:'#14110C','stroke-width':1.5});
         c.addEventListener('click',function(){ if(busy) return; var k=seeds.indexOf(i); if(k>=0) seeds.splice(k,1); else if(seeds.length<3) seeds.push(i); act={}; out(seeds.length?'Начальные узлы: '+seeds.map(function(x){return N[x].n;}).join(', '):'Выберите начальных пользователей (seed).'); draw(); });
-        var t=el('title',{}); t.textContent=nd.n+' — daraja '+A[i].length; c.appendChild(t); svg.appendChild(c);
+        var t=el('title',{}); t.textContent=nd.n+' — степень '+A[i].length; c.appendChild(t); svg.appendChild(c);
         var tx=el('text',{x:nd.x+9,y:nd.y-8}); tx.textContent=nd.n; svg.appendChild(tx);
       });
     }
@@ -829,9 +829,9 @@ for i in np.argsort(-pr):
       var st=cascade(seeds,P(),true), k=0; act={};
       (function nxt(){ st[k].forEach(function(v){act[v]=1;}); draw(); var c=Object.keys(act).length;
         out('Шаг '+k+': +'+st[k].length+' чел., всего активных '+c+' / '+N.length);
-        k++; if(k<st.length) setTimeout(nxt,550); else {busy=false; out('Распространение завершено: '+c+' / '+N.length+' kishi ('+(k-1)+' шаг.). Результат случаен — посмотрите среднее по Монте-Карло.');} })();
+        k++; if(k<st.length) setTimeout(nxt,550); else {busy=false; out('Распространение завершено: '+c+' / '+N.length+' чел. ('+(k-1)+' шаг.). Результат случаен — посмотрите среднее по Монте-Карло.');} })();
     });
-    q('.a19-mc').addEventListener('click',function(){ if(!seeds.length){out('Сначала выберите начальные узлы.');return;} var m=mc(seeds,P(),300); out('300 симуляций: средний охват '+m.toFixed(1)+' / '+N.length+' kishi ('+(100*m/N.length).toFixed(0)+'%).'); });
+    q('.a19-mc').addEventListener('click',function(){ if(!seeds.length){out('Сначала выберите начальные узлы.');return;} var m=mc(seeds,P(),300); out('300 симуляций: средний охват '+m.toFixed(1)+' / '+N.length+' чел. ('+(100*m/N.length).toFixed(0)+'%).'); });
     q('.a19-cmp').addEventListener('click',function(){
       var k=+q('.a19-k').value,p=P(),ord=N.map(function(_,i){return i;}).sort(function(a,b){return A[b].length-A[a].length||a-b;});
       var top=ord.slice(0,k), per=[]; for(var g=0;g<3&&per.length<k;g++){ for(var t=0;t<ord.length;t++) if(N[ord[t]].g===g){per.push(ord[t]);break;} }
@@ -895,7 +895,7 @@ for v in sorted(N):
 m = int(input())
 qirralar = set()
   </script>
-  <script type="application/json" class="testlar">[{"in":"5\naziz malika\nmalika aziz\naziz bek\nbek dilnoza\ndilnoza bek","out":"aziz: kir=1 chiq=2\nbek: kir=2 chiq=1\ndilnoza: kir=1 chiq=1\nmalika: kir=1 chiq=1\nO‘zaro obuna ulushi: 0.80"},{"in":"2\na b\nb c","out":"a: kir=0 chiq=1\nb: kir=1 chiq=1\nc: kir=1 chiq=0\nO‘zaro obuna ulushi: 0.00","nom":"o‘zaro yo‘q"},{"in":"3\nx y\ny x\nx y","out":"x: kir=1 chiq=1\ny: kir=1 chiq=1\nO‘zaro obuna ulushi: 1.00","nom":"takroriy qirra"}]</script>
+  <script type="application/json" class="testlar">[{"in":"5\naziz malika\nmalika aziz\naziz bek\nbek dilnoza\ndilnoza bek","out":"aziz: kir=1 chiq=2\nbek: kir=2 chiq=1\ndilnoza: kir=1 chiq=1\nmalika: kir=1 chiq=1\nO‘zaro obuna ulushi: 0.80"},{"in":"2\na b\nb c","out":"a: kir=0 chiq=1\nb: kir=1 chiq=1\nc: kir=1 chiq=0\nO‘zaro obuna ulushi: 0.00","nom":"взаимных нет"},{"in":"3\nx y\ny x\nx y","out":"x: kir=1 chiq=1\ny: kir=1 chiq=1\nO‘zaro obuna ulushi: 1.00","nom":"повторяющееся ребро"}]</script>
   <script type="text/plain" class="yechim">
 m = int(input())
 qirralar = set()
@@ -924,7 +924,7 @@ V = sorted(chiq)
 n = len(V)
 d = 0.85
   </script>
-  <script type="application/json" class="testlar">[{"in":"4\nA B\nB C\nC A\nD C","out":"C: 0.333\nA: 0.320\nB: 0.310\nD: 0.038","nom":"sikl + kiruvchi"},{"in":"3\nA B\nC B\nD B","out":"B: 0.542\nA: 0.153\nC: 0.153\nD: 0.153","nom":"osilgan tugun"},{"in":"4\nA B\nB A\nC A\nC B","out":"A: 0.475\nB: 0.475\nC: 0.050","nom":"teng qiymatlar"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4\nA B\nB C\nC A\nD C","out":"C: 0.333\nA: 0.320\nB: 0.310\nD: 0.038","nom":"цикл + входящая"},{"in":"3\nA B\nC B\nD B","out":"B: 0.542\nA: 0.153\nC: 0.153\nD: 0.153","nom":"висячая вершина"},{"in":"4\nA B\nB A\nC A\nC B","out":"A: 0.475\nB: 0.475\nC: 0.050","nom":"равные значения"}]</script>
   <script type="text/plain" class="yechim">
 m = int(input())
 chiq = {}
@@ -956,7 +956,7 @@ for v in sorted(V, key=lambda v: (-round(pr[v], 9), v)):
 m = int(input())
 dost = {}
   </script>
-  <script type="application/json" class="testlar">[{"in":"7\naziz malika\naziz bek\nmalika dilnoza\nbek dilnoza\nbek sardor\nmalika zarina\nsardor zarina\naziz","out":"dilnoza: 2\nsardor: 1\nzarina: 1"},{"in":"2\na b\nb c\nc","out":"a: 1"},{"in":"3\na b\nb c\na c\na","out":"Tavsiya yo‘q","nom":"hamma allaqachon do‘st"}]</script>
+  <script type="application/json" class="testlar">[{"in":"7\naziz malika\naziz bek\nmalika dilnoza\nbek dilnoza\nbek sardor\nmalika zarina\nsardor zarina\naziz","out":"dilnoza: 2\nsardor: 1\nzarina: 1"},{"in":"2\na b\nb c\nc","out":"a: 1"},{"in":"3\na b\nb c\na c\na","out":"Tavsiya yo‘q","nom":"все уже друзья"}]</script>
   <script type="text/plain" class="yechim">
 m = int(input())
 dost = {}
@@ -982,7 +982,7 @@ import math
 m = int(input())
 dost = {}
   </script>
-  <script type="application/json" class="testlar">[{"in":"6\naziz bek\naziz malika\nzarina bek\nzarina malika\nzarina sardor\nmalika sardor\naziz zarina","out":"Umumiy: bek malika\nJaccard: 0.667\nAdamic-Adar: 2.353"},{"in":"2\na b\nc d\na c","out":"Umumiy: -\nJaccard: 0.000\nAdamic-Adar: 0.000","nom":"umumiy do‘st yo‘q"},{"in":"4\na x\nb x\nx y\nx z\na b","out":"Umumiy: x\nJaccard: 1.000\nAdamic-Adar: 0.721","nom":"mashhur umumiy do‘st"}]</script>
+  <script type="application/json" class="testlar">[{"in":"6\naziz bek\naziz malika\nzarina bek\nzarina malika\nzarina sardor\nmalika sardor\naziz zarina","out":"Umumiy: bek malika\nJaccard: 0.667\nAdamic-Adar: 2.353"},{"in":"2\na b\nc d\na c","out":"Umumiy: -\nJaccard: 0.000\nAdamic-Adar: 0.000","nom":"общих друзей нет"},{"in":"4\na x\nb x\nx y\nx z\na b","out":"Umumiy: x\nJaccard: 1.000\nAdamic-Adar: 0.721","nom":"популярный общий друг"}]</script>
   <script type="text/plain" class="yechim">
 import math
 m = int(input())
@@ -1006,7 +1006,7 @@ print(f"Adamic-Adar: {aa:.3f}")
 m = int(input())
 g = {}
   </script>
-  <script type="application/json" class="testlar">[{"in":"11\naziz bek\naziz malika\nbek malika\naziz dilnoza\nsardor zarina\nsardor olim\nzarina olim\nolim nodira\ndilnoza malika\nnodira zarina\ndilnoza sardor","out":"Jamoalar soni: 2\naziz bek dilnoza malika\nnodira olim sardor zarina","nom":"ikki guruh va ko‘prik"},{"in":"3\nx y\ny z\nz x","out":"Jamoalar soni: 1\nx y z","nom":"uchburchak"},{"in":"8\na1 a2\na2 a3\na1 a3\na3 a4\nb1 b2\nb2 b3\nb1 b3\nb3 b4","out":"Jamoalar soni: 2\na1 a2 a3 a4\nb1 b2 b3 b4","nom":"ikki komponent"}]</script>
+  <script type="application/json" class="testlar">[{"in":"11\naziz bek\naziz malika\nbek malika\naziz dilnoza\nsardor zarina\nsardor olim\nzarina olim\nolim nodira\ndilnoza malika\nnodira zarina\ndilnoza sardor","out":"Jamoalar soni: 2\naziz bek dilnoza malika\nnodira olim sardor zarina","nom":"две группы и мост"},{"in":"3\nx y\ny z\nz x","out":"Jamoalar soni: 1\nx y z","nom":"треугольник"},{"in":"8\na1 a2\na2 a3\na1 a3\na3 a4\nb1 b2\nb2 b3\nb1 b3\nb3 b4","out":"Jamoalar soni: 2\na1 a2 a3 a4\nb1 b2 b3 b4","nom":"две компоненты"}]</script>
   <script type="text/plain" class="yechim">
 m = int(input())
 g = {}
@@ -1147,7 +1147,7 @@ for _ in range(m):
 qamrov = set()
 tanlangan = []
     </script>
-    <script type="application/json" class="testlar">[{"in":"2\n9\nu1 B1\nu2 B1\nu3 B1\nu4 B1\nu1 B2\nu2 B2\nu3 B2\nu5 B3\nu6 B3","out":"1. B1: +4\n2. B3: +2\nJami qamrov: 6","nom":"B2 auditoriyasi B1 bilan ustma-ust"},{"in":"3\n4\nu1 X\nu2 X\nu1 Y\nu2 Y","out":"1. X: +2\nJami qamrov: 2","nom":"foyda 0 — to‘xtash"},{"in":"2\n6\nu1 A\nu2 A\nu3 B\nu4 B\nu5 C\nu1 C","out":"1. A: +2\n2. B: +2\nJami qamrov: 4","nom":"teng foyda — alifbo"}]</script>
+    <script type="application/json" class="testlar">[{"in":"2\n9\nu1 B1\nu2 B1\nu3 B1\nu4 B1\nu1 B2\nu2 B2\nu3 B2\nu5 B3\nu6 B3","out":"1. B1: +4\n2. B3: +2\nJami qamrov: 6","nom":"аудитория B2 пересекается с B1"},{"in":"3\n4\nu1 X\nu2 X\nu1 Y\nu2 Y","out":"1. X: +2\nJami qamrov: 2","nom":"прирост 0 — остановка"},{"in":"2\n6\nu1 A\nu2 A\nu3 B\nu4 B\nu5 C\nu1 C","out":"1. A: +2\n2. B: +2\nJami qamrov: 4","nom":"равный прирост — по алфавиту"}]</script>
     <script type="text/plain" class="yechim">
 k = int(input())
 m = int(input())
@@ -1449,7 +1449,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

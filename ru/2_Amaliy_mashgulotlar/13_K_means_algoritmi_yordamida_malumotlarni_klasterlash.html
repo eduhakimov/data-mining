@@ -649,10 +649,10 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"Klasterlash","d":"Разбиение неразмеченных объектов на группы по сходству: внутри группы похожи, между группами различны. Обучение без учителя (unsupervised)."},
+   {"t":"Кластеризация","d":"Разбиение неразмеченных объектов на группы по сходству: внутри группы похожи, между группами различны. Обучение без учителя (unsupervised)."},
    {"t":"Центроид (центр)","d":"Средняя точка точек кластера: среднее значение по каждой координате."},
    {"t":"Инерция (SSE / WCSS)","d":"Сумма квадратов расстояний от каждой точки до своего центра. Именно её минимизирует K-means."},
-   {"t":"Lloyd algoritmi","d":"Классический K-means: 1) назначить каждую точку ближайшему центру; 2) переместить центры в среднее своих точек; повторять, пока изменения не прекратятся."},
+   {"t":"Алгоритм Ллойда","d":"Классический K-means: 1) назначить каждую точку ближайшему центру; 2) переместить центры в среднее своих точек; повторять, пока изменения не прекратятся."},
    {"t":"k-means++","d":"Умный начальный выбор: первый центр случаен, следующие — с вероятностью, пропорциональной квадрату расстояния (D²) от имеющихся центров."},
    {"t":"n_init","d":"Запуск K-means несколько раз из разных начальных состояний и выбор результата с наименьшей инерцией. Защита от локального минимума."},
    {"t":"Метод локтя (elbow)","d":"На графике инерции для k = 1, 2, 3, … точка резкого «излома» — естественный кандидат на k."},
@@ -703,7 +703,7 @@ Maqsad funksiyasi: J = Σᵢ ‖xᵢ − μ_{cᵢ}‖²  (inertsiya) — har qad
     </style>
     <h4 style="margin-top:0">:ik-maqsad: K-means: назначить → обновить → повторить</h4>
     <div class="a13-top">
-      <span>к =</span><span class="a13-kv">3</span><input type="range" min="1" max="7" value="3" aria-label="k">
+      <span>k =</span><span class="a13-kv">3</span><input type="range" min="1" max="7" value="3" aria-label="k">
       <select class="a13-ds" aria-label="Набор данных"><option value="b">3 группы</option><option value="u">Разные размеры</option><option value="m">Полумесяцы</option><option value="o">С выбросами</option><option value="r">Случайные (без кластеров)</option></select>
       <select class="a13-in" aria-label="Начальный метод"><option value="pp">k-means++</option><option value="rn">случайный</option><option value="cl">вручную (щёлкните)</option></select>
     </div>
@@ -744,7 +744,7 @@ Maqsad funksiyasi: J = Σᵢ ‖xᵢ − μ_{cᵢ}‖²  (inertsiya) — har qad
     function sse(){ var s=0; P.forEach(function(p,i){ if(L[i]>=0) s+=d2(p,C[L[i]]); }); return s; }
     function assign(){ if(C.length<+w.querySelector('input').value){ msg('Сначала поставьте все центры.'); return false; } var ch=0;
       P.forEach(function(p,i){ var b=0; for(var j=1;j<C.length;j++) if(d2(p,C[j])<d2(p,C[b])) b=j; if(b!==L[i]) ch++; L[i]=b; });
-      hist.push(sse()); phase='up'; msg('Tayinlandi: '+ch+' точ. сменили кластер. SSE = '+sse().toFixed(2)); draw(); return ch; }
+      hist.push(sse()); phase='up'; msg('Назначено: '+ch+' точ. сменили кластер. SSE = '+sse().toFixed(2)); draw(); return ch; }
     function update(){ if(L[0]<0){ msg('Сначала «Назначить».'); return; } var mv=0;
       C=C.map(function(c,j){ var s=[0,0],n=0; P.forEach(function(p,i){ if(L[i]===j){ s[0]+=p[0]; s[1]+=p[1]; n++; } }); if(!n) return c; var nc=[s[0]/n,s[1]/n]; mv=Math.max(mv,Math.sqrt(d2(nc,c))); return nc; });
       it++; hist.push(sse()); phase='as'; msg(it+'-я итерация: центры сместились (макс. сдвиг '+mv.toFixed(3)+'). SSE = '+sse().toFixed(2)); draw(); return mv; }
@@ -766,7 +766,7 @@ Maqsad funksiyasi: J = Σᵢ ‖xᵢ − μ_{cᵢ}‖²  (inertsiya) — har qad
       msg(C.length<k?'Ещё '+(k-C.length)+' центр(ов) нужно поставить.':'Центры готовы. Нажмите «Назначить».'); draw(); });
     w.querySelector('.a13-as').addEventListener('click',assign);
     w.querySelector('.a13-up').addEventListener('click',update);
-    w.querySelector('.a13-run').addEventListener('click',function(){ var g2=0; if(L[0]<0||phase==='as'){ if(assign()===false) return; } while(g2++<50){ update(); if(!assign()){ msg('Yaqinlashdi: '+it+' iteratsiya, SSE = '+sse().toFixed(2)+'. Изменится ли результат при другом начальном состоянии? Нажмите «Заново».'); break; } } });
+    w.querySelector('.a13-run').addEventListener('click',function(){ var g2=0; if(L[0]<0||phase==='as'){ if(assign()===false) return; } while(g2++<50){ update(); if(!assign()){ msg('Сошлось: '+it+' iteratsiya, SSE = '+sse().toFixed(2)+'. Изменится ли результат при другом начальном состоянии? Нажмите «Заново».'); break; } } });
     w.querySelector('.a13-rs').addEventListener('click',init);
     w.querySelector('input').addEventListener('input',function(){ w.querySelector('.a13-kv').textContent=this.value; init(); });
     w.querySelector('.a13-ds').addEventListener('change',function(){ data(); init(); });
@@ -850,10 +850,10 @@ for nom, m in [("KMeans", KMeans(5, n_init=1, random_state=0)),
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
-  [{"t":"Вычисление центра","task":"<p>Точки в кластере: (2, 4), (4, 6), (6, 2).</p>","predict":{"q":"Sentroid?","o":["(4, 4)","(4, 6)","(6, 6)","(2, 2)"],"a":0},"result":"<b>(4, 4)</b>","why":"x: (2+4+6)/3 = 4; y: (4+6+2)/3 = 4.","more":"Обратите внимание: (4, 4) не является одной из точек данных."},
-   {"t":"k = n","task":"<p>10 точек, k = 10.</p>","predict":{"q":"Итоговая инерция?","o":["0","10","Определить невозможно","Maksimal"],"a":0},"result":"<b>0</b>","why":"Каждая точка — свой центр, расстояния равны нулю.","more":"Поэтому «минимальная инерция» не может быть критерием выбора k; нужен метод локтя или силуэт."},
+  [{"t":"Вычисление центра","task":"<p>Точки в кластере: (2, 4), (4, 6), (6, 2).</p>","predict":{"q":"Центроид?","o":["(4, 4)","(4, 6)","(6, 6)","(2, 2)"],"a":0},"result":"<b>(4, 4)</b>","why":"x: (2+4+6)/3 = 4; y: (4+6+2)/3 = 4.","more":"Обратите внимание: (4, 4) не является одной из точек данных."},
+   {"t":"k = n","task":"<p>10 точек, k = 10.</p>","predict":{"q":"Итоговая инерция?","o":["0","10","Определить невозможно","Максимальный"],"a":0},"result":"<b>0</b>","why":"Каждая точка — свой центр, расстояния равны нулю.","more":"Поэтому «минимальная инерция» не может быть критерием выбора k; нужен метод локтя или силуэт."},
    {"t":"Пустой кластер","task":"<p>Один из случайных начальных центров оказался очень далеко от всех точек.</p>","predict":{"q":"Что произойдёт после шага назначения?","o":["Ни одна точка не попадёт к нему — кластер пуст","Он превратится в самый большой из кластеров","Ошибки не будет и ничего вообще не изменится","Алгоритм сам уменьшит значение параметра k"],"a":0},"result":"Пустой кластер — риск деления на 0 при вычислении среднего","why":"Ни для одной точки он не является ближайшим.","more":"sklearn переносит центр пустого кластера в самую дальнюю точку; в своём коде проверяйте этот случай отдельно."},
-   {"t":"Masshtab","task":"<p>Признаки: возраст (18–70) и годовой доход (10–300 млн сумов), без масштабирования.</p>","predict":{"q":"По какому признаку в основном разделятся кластеры?","o":["Daromadga","Yoshga","Равно обоим","Tasodifiy"],"a":0},"result":"Почти только по <b>доходу</b>","why":"В евклидовом расстоянии различия в доходе на миллионы подавляют различия в возрасте на десятки лет.","more":"После StandardScaler оба признака получают равный голос."}]
+   {"t":"Масштаб","task":"<p>Признаки: возраст (18–70) и годовой доход (10–300 млн сумов), без масштабирования.</p>","predict":{"q":"По какому признаку в основном разделятся кластеры?","o":["К доходу","К возрасту","Равно обоим","Случайный"],"a":0},"result":"Почти только по <b>доходу</b>","why":"В евклидовом расстоянии различия в доходе на миллионы подавляют различия в возрасте на десятки лет.","more":"После StandardScaler оба признака получают равный голос."}]
   </script></div>
 </section>
 
@@ -866,7 +866,7 @@ for nom, m in [("KMeans", KMeans(5, n_init=1, random_state=0)),
 P = [tuple(map(float, t.split(","))) for t in input().split()]
 M = [tuple(map(float, t.split(","))) for t in input().split()]
   </script>
-  <script type="application/json" class="testlar">[{"in":"1,1 1.5,2 3,4 5,7 3.5,5 4.5,5\n1,1 5,7","out":"0 0 0 1 1 1","nom":"C teng masofada"},{"in":"0,0 10,10 0,10 10,0\n0,0 10,10","out":"0 1 0 0","nom":"teng masofalar"},{"in":"2,2 8,8 5,1\n1,1 9,9 5,0","out":"0 1 2"},{"in":"3,3\n0,0 6,6 3,4","out":"2"}]</script>
+  <script type="application/json" class="testlar">[{"in":"1,1 1.5,2 3,4 5,7 3.5,5 4.5,5\n1,1 5,7","out":"0 0 0 1 1 1","nom":"C на равном расстоянии"},{"in":"0,0 10,10 0,10 10,0\n0,0 10,10","out":"0 1 0 0","nom":"равные расстояния"},{"in":"2,2 8,8 5,1\n1,1 9,9 5,0","out":"0 1 2"},{"in":"3,3\n0,0 6,6 3,4","out":"2"}]</script>
   <script type="text/plain" class="yechim">
 P = [tuple(map(float, t.split(","))) for t in input().split()]
 M = [tuple(map(float, t.split(","))) for t in input().split()]
@@ -882,7 +882,7 @@ P = [tuple(map(float, t.split(","))) for t in input().split()]
 L = list(map(int, input().split()))
 k = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"1,1 1.5,2 3,4 5,7 3.5,5 4.5,5\n0 0 0 1 1 1\n2","out":"0: (1.83, 2.33)\n1: (4.33, 5.67)"},{"in":"2,4 4,6 6,2\n0 0 0\n1","out":"0: (4.0, 4.0)"},{"in":"0,0 2,2 9,9\n0 0 2\n3","out":"0: (1.0, 1.0)\n1: bo‘sh\n2: (9.0, 9.0)","nom":"bo‘sh klaster"}]</script>
+  <script type="application/json" class="testlar">[{"in":"1,1 1.5,2 3,4 5,7 3.5,5 4.5,5\n0 0 0 1 1 1\n2","out":"0: (1.83, 2.33)\n1: (4.33, 5.67)"},{"in":"2,4 4,6 6,2\n0 0 0\n1","out":"0: (4.0, 4.0)"},{"in":"0,0 2,2 9,9\n0 0 2\n3","out":"0: (1.0, 1.0)\n1: bo‘sh\n2: (9.0, 9.0)","nom":"пустой кластер"}]</script>
   <script type="text/plain" class="yechim">
 P = [tuple(map(float, t.split(","))) for t in input().split()]
 L = list(map(int, input().split()))
@@ -900,7 +900,7 @@ for j in range(k):
 P = [tuple(map(float, t.split(","))) for t in input().split()]
 M = [tuple(map(float, t.split(","))) for t in input().split()]
   </script>
-  <script type="application/json" class="testlar">[{"in": "1,1 1.5,2 3,4 5,7 3.5,5 4.5,5\n1.83,2.33 4.33,5.67", "out": "10.667"}, {"in": "1,1 2,2 3,3\n2,2", "out": "4.0"}, {"in": "0,0 0,4\n0,0 0,4", "out": "0.0"}, {"in": "1,1 1.5,2 3,4 5,7 3.5,5 4.5,5\n1,1 5,7", "out": "24.75", "nom": "boshlang‘ich markazlar bilan"}]</script>
+  <script type="application/json" class="testlar">[{"in": "1,1 1.5,2 3,4 5,7 3.5,5 4.5,5\n1.83,2.33 4.33,5.67", "out": "10.667"}, {"in": "1,1 2,2 3,3\n2,2", "out": "4.0"}, {"in": "0,0 0,4\n0,0 0,4", "out": "0.0"}, {"in": "1,1 1.5,2 3,4 5,7 3.5,5 4.5,5\n1,1 5,7", "out": "24.75", "nom": "с начальными центрами"}]</script>
   <script type="text/plain" class="yechim">
 P = [tuple(map(float, t.split(","))) for t in input().split()]
 M = [tuple(map(float, t.split(","))) for t in input().split()]
@@ -914,7 +914,7 @@ print(round(sum(min(d2(p, m) for m in M) for p in P), 3))
 P = [tuple(map(float, t.split(","))) for t in input().split()]
 M = [tuple(map(float, t.split(","))) for t in input().split()]
   </script>
-  <script type="application/json" class="testlar">[{"in": "1,1 1.5,2 3,4 5,7 3.5,5 4.5,5\n1,1 5,7", "out": "Iteratsiyalar: 1\n(1.83, 2.33)\n(4.33, 5.67)\nSSE: 10.667"}, {"in": "1,1 1.5,2 2,1.2 1.2,1.8 5,5 5.5,4.8 6,5.5 5.2,6 9,1 8.5,1.8 9.2,2.2 8.8,0.8\n1,1 1.5,2 2,1.2", "out": "Iteratsiyalar: 2\n(1.43, 1.5)\n(5.42, 5.33)\n(8.88, 1.45)\nSSE: 4.26", "nom": "yomon boshlanish"}, {"in": "1,1 1.5,2 2,1.2 1.2,1.8 5,5 5.5,4.8 6,5.5 5.2,6 9,1 8.5,1.8 9.2,2.2 8.8,0.8\n1,1 5,5 9,1", "out": "Iteratsiyalar: 1\n(1.43, 1.5)\n(5.42, 5.33)\n(8.88, 1.45)\nSSE: 4.26", "nom": "yaxshi boshlanish"}, {"in": "0,0 1,0 10,0\n0,0", "out": "Iteratsiyalar: 1\n(3.67, 0.0)\nSSE: 60.667", "nom": "k = 1"}]</script>
+  <script type="application/json" class="testlar">[{"in": "1,1 1.5,2 3,4 5,7 3.5,5 4.5,5\n1,1 5,7", "out": "Iteratsiyalar: 1\n(1.83, 2.33)\n(4.33, 5.67)\nSSE: 10.667"}, {"in": "1,1 1.5,2 2,1.2 1.2,1.8 5,5 5.5,4.8 6,5.5 5.2,6 9,1 8.5,1.8 9.2,2.2 8.8,0.8\n1,1 1.5,2 2,1.2", "out": "Iteratsiyalar: 2\n(1.43, 1.5)\n(5.42, 5.33)\n(8.88, 1.45)\nSSE: 4.26", "nom": "плохой старт"}, {"in": "1,1 1.5,2 2,1.2 1.2,1.8 5,5 5.5,4.8 6,5.5 5.2,6 9,1 8.5,1.8 9.2,2.2 8.8,0.8\n1,1 5,5 9,1", "out": "Iteratsiyalar: 1\n(1.43, 1.5)\n(5.42, 5.33)\n(8.88, 1.45)\nSSE: 4.26", "nom": "хороший старт"}, {"in": "0,0 1,0 10,0\n0,0", "out": "Iteratsiyalar: 1\n(3.67, 0.0)\nSSE: 60.667", "nom": "k = 1"}]</script>
   <script type="text/plain" class="yechim">
 P = [tuple(map(float, t.split(","))) for t in input().split()]
 M = [tuple(map(float, t.split(","))) for t in input().split()]
@@ -962,7 +962,7 @@ print(" ".join(map(str, tanlov)))
 X = list(map(float, input().split()))
 Kmax = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in": "1 2 2 3 10 11 12 25 26 27 28\n4", "out": "k=1: 1232.55\nk=2: 147.86\nk=3: 9.0\nk=4: 7.5"}, {"in": "5 5 5 5\n2", "out": "k=1: 0.0\nk=2: 0.0", "nom": "bir xil qiymatlar"}, {"in": "1 2 3 4 5 6 7 8 9 10\n3", "out": "k=1: 82.5\nk=2: 20.0\nk=3: 9.0"}]</script>
+  <script type="application/json" class="testlar">[{"in": "1 2 2 3 10 11 12 25 26 27 28\n4", "out": "k=1: 1232.55\nk=2: 147.86\nk=3: 9.0\nk=4: 7.5"}, {"in": "5 5 5 5\n2", "out": "k=1: 0.0\nk=2: 0.0", "nom": "одинаковые значения"}, {"in": "1 2 3 4 5 6 7 8 9 10\n3", "out": "k=1: 82.5\nk=2: 20.0\nk=3: 9.0"}]</script>
   <script type="text/plain" class="yechim">
 X = list(map(float, input().split()))
 Kmax = int(input())
@@ -992,7 +992,7 @@ markaz = {"Doimiy mayda xaridor": (0.65, 0.04),
 xarid = float(input())
 chek = float(input())
   </script>
-  <script type="application/json" class="testlar">[{"in": "38\n150000", "out": "Segment: Doimiy mayda xaridor"}, {"in": "5\n1500000", "out": "Segment: Kam, lekin yirik xaridor"}, {"in": "20\n450000", "out": "Segment: O‘rta xaridor"}, {"in": "60\n2000000", "out": "Segment: Kam, lekin yirik xaridor", "nom": "chegaraviy mijoz"}]</script>
+  <script type="application/json" class="testlar">[{"in": "38\n150000", "out": "Segment: Doimiy mayda xaridor"}, {"in": "5\n1500000", "out": "Segment: Kam, lekin yirik xaridor"}, {"in": "20\n450000", "out": "Segment: O‘rta xaridor"}, {"in": "60\n2000000", "out": "Segment: Kam, lekin yirik xaridor", "nom": "пограничный клиент"}]</script>
   <script type="text/plain" class="yechim">
 markaz = {"Doimiy mayda xaridor": (0.65, 0.04),
           "Kam, lekin yirik xaridor": (0.10, 0.70),
@@ -1055,7 +1055,7 @@ for _ in range(100):
 for m in M:
     print(f"({round(m[0], 2)}, {round(m[1], 2)})")
   </script>
-  <script type="application/json" class="testlar">[{"in": "1,1 1.5,2 3,4 5,7 3.5,5 4.5,5\n1,1 5,7", "out": "(1.83, 2.33)\n(4.33, 5.67)"}, {"in": "1,1 1.5,2 2,1.2 1.2,1.8 5,5 5.5,4.8 6,5.5 5.2,6 9,1 8.5,1.8 9.2,2.2 8.8,0.8\n1,1 1.5,2 2,1.2", "out": "(1.43, 1.5)\n(5.42, 5.33)\n(8.88, 1.45)"}, {"in": "0,0 0,2 10,0 10,2\n0,0 0,2", "out": "(5.0, 0.0)\n(5.0, 2.0)", "nom": "qayta tayinlash zarur"}]</script>
+  <script type="application/json" class="testlar">[{"in": "1,1 1.5,2 3,4 5,7 3.5,5 4.5,5\n1,1 5,7", "out": "(1.83, 2.33)\n(4.33, 5.67)"}, {"in": "1,1 1.5,2 2,1.2 1.2,1.8 5,5 5.5,4.8 6,5.5 5.2,6 9,1 8.5,1.8 9.2,2.2 8.8,0.8\n1,1 1.5,2 2,1.2", "out": "(1.43, 1.5)\n(5.42, 5.33)\n(8.88, 1.45)"}, {"in": "0,0 0,2 10,0 10,2\n0,0 0,2", "out": "(5.0, 0.0)\n(5.0, 2.0)", "nom": "нужно переназначение"}]</script>
   <script type="text/plain" class="yechim">
 P = [tuple(map(float, t.split(","))) for t in input().split()]
 M = [tuple(map(float, t.split(","))) for t in input().split()]
@@ -1120,8 +1120,8 @@ print(f"Eng yaxshi: {best[1]}-urinish")
 <section class="sec" data-toc="Закрепление" data-sub="Упражнения">
   <h2>Закрепление</h2>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"Какую функцию минимизирует K-means?","o":["Сумму квадратов расстояний внутри кластеров (SSE)","Число кластеров","Расстояние, измеренное между кластерами","Siluet koeffitsienti"],"a":0,"e":"J = Σ‖xᵢ − μ_{cᵢ}‖² — inertsiya."},
-   {"q":"Зачем нужен k-means++?","o":["Выбрать начальные центры подальше друг от друга и снизить риск плохих минимумов","Чтобы автоматически определить значение k","Чтобы удалять выбросы","Masshtablash"],"a":0,"e":"Выбор пропорционально D² размещает центры вразброс."},
+  [{"q":"Какую функцию минимизирует K-means?","o":["Сумму квадратов расстояний внутри кластеров (SSE)","Число кластеров","Расстояние, измеренное между кластерами","Коэффициент силуэта"],"a":0,"e":"J = Σ‖xᵢ − μ_{cᵢ}‖² — inertsiya."},
+   {"q":"Зачем нужен k-means++?","o":["Выбрать начальные центры подальше друг от друга и снизить риск плохих минимумов","Чтобы автоматически определить значение k","Чтобы удалять выбросы","Масштабирование"],"a":0,"e":"Выбор пропорционально D² размещает центры вразброс."},
    {"q":"Каким будет результат K-means для двух кластеров в форме полумесяцев?","o":["Неверно разрежет кластеры по прямой линии","Разделит их идеально","Вернёт только один кластер","Выдаст ошибку"],"a":0,"e":"Границы K-means — это ячейки Вороного, то есть выпуклые многоугольники."},
    {"q":"Главное преимущество MiniBatchKMeans?","o":["Скорость на больших данных","Всегда меньшая инерция","Сам выбирает k","Невыпуклые кластеры"],"a":0,"e":"На каждом шаге берётся небольшая случайная порция; инерция может быть чуть хуже."},
    {"q":"Какова сложность одной итерации K-means?","o":["O(n·k·d)","O(n²)","O(k²)","O(2ⁿ)"],"a":0,"e":"Для каждой из n точек — d-мерное расстояние до k центров."}]
@@ -1377,7 +1377,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

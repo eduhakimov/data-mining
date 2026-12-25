@@ -653,12 +653,12 @@ code{color:var(--accent)}
    {"t":"Data cube","d":"A model for viewing data along several dimensions. Each cell is a measure for a combination of dimension values (for example, Q2 × Andijon × Electronics → 340 million soum)."},
    {"t":"Dimension","d":"A point of view for analysis: time, region, product, customer. The dimension table stores its attributes."},
    {"t":"Measure (fact)","d":"A numeric value in the cube: sales amount, quantity, profit. It is aggregated with an aggregate function (SUM, COUNT, AVG)."},
-   {"t":"Ierarxiya (hierarchy)","d":"A chain of dimension levels: day → month → quarter → year; district → region → macro-region → country."},
+   {"t":"Hierarchy","d":"A chain of dimension levels: day → month → quarter → year; district → region → macro-region → country."},
    {"t":"Roll-up (drill-up)","d":"Aggregating data at a coarser level by going up the hierarchy or removing a dimension: from months to quarters."},
    {"t":"Drill-down","d":"The opposite of roll-up: going down to a more detailed level (from quarter to months) or adding a new dimension."},
    {"t":"Slice and dice","d":"Slice — cutting a “layer” from the cube by choosing one value in one dimension. Dice — choosing a set of values across several dimensions to get a smaller cube (subcube)."},
    {"t":"Pivot (rotate)","d":"Rotating the axes without changing the data: swapping the dimensions on rows and columns."},
-   {"t":"Kuboid (cuboid)","d":"An aggregate grouped by a subset of the dimensions. A cube with n dimensions (no hierarchies) has 2ⁿ cuboids; the topmost is the apex (everything summed up)."},
+   {"t":"Cuboid","d":"An aggregate grouped by a subset of the dimensions. A cube with n dimensions (no hierarchies) has 2ⁿ cuboids; the topmost is the apex (everything summed up)."},
    {"t":"ROLAP / MOLAP / HOLAP","d":"Types of OLAP server: on top of relational tables (ROLAP), on a multidimensional array (MOLAP), or hybrid (HOLAP)."}
   ]
   </script></div>
@@ -727,7 +727,7 @@ code{color:var(--accent)}
     function val(m,c,k){ return Math.round(base[c]*kw[k]*(1+sez[k][m])/3+((m*7+c*3+k*5)%9)); }
     var D={
       t:{nom:'Time',lv:['oy','chorak','yil'],cur:1,base:OY.length,up:[function(i){return OY[i];},function(i){return 'Q'+(Math.floor(i/3)+1);},function(){return '2026';}],col:['oy','chorak','yil']},
-      g:{nom:'Hudud',lv:['viloyat','iqtisodiy hudud'],cur:0,base:4,up:[function(i){return VIL[i];},function(i){return HUD[VIL[i]];}],col:['viloyat','hudud']},
+      g:{nom:'Area',lv:['viloyat','economic region'],cur:0,base:4,up:[function(i){return VIL[i];},function(i){return HUD[VIL[i]];}],col:['viloyat','hudud']},
       k:{nom:'Kategoriya',lv:['kategoriya'],cur:0,base:3,up:[function(i){return KAT[i];}],col:['kategoriya']}
     };
     var sel, rows, cols, log=w.querySelector('.m07-log');
@@ -800,7 +800,7 @@ code{color:var(--accent)}
       members(d).list.forEach(function(x){ setMem(d,x,x===m); });
       log.textContent='Slice: '+D[d].nom+' = «'+m+'”. One layer has been cut from the cube — this dimension is now fixed to a single value.'; render(); w.querySelector('.m07-sd').value=d; fillSlice(); });
     w.querySelector('.m07-pivot').addEventListener('click',function(){ var r=rows; rows=cols; cols=r;
-      log.textContent='Pivot: rows are now '+D[rows].nom+', ustunlarda '+D[cols].nom+'. The data did not change — only the view was rotated.'; render(); });
+      log.textContent='Pivot: rows are now '+D[rows].nom+', in columns '+D[cols].nom+'. The data did not change — only the view was rotated.'; render(); });
     w.querySelector('.m07-pivot').addEventListener('dblclick',function(){ var t=third(); cols=t; log.textContent='Pivot (3rd dimension to columns): columns are now '+D[cols].nom+'.'; render(); });
     w.querySelector('.m07-reset').addEventListener('click',function(){ reset(); log.textContent='Initial state restored.'; render(); });
     reset(); render();
@@ -970,14 +970,14 @@ GROUP BY h.viloyat, k.kategoriya;
       <g font-family="JetBrains Mono, monospace" font-size="11" fill="#F4EEE2" text-anchor="middle">
         <text x="180" y="18" fill="#F5B83D" font-family="Work Sans" font-size="13" font-weight="700">Star</text>
         <g stroke="#F5B83D" stroke-width="1.4"><line x1="180" y1="130" x2="70" y2="60"/><line x1="180" y1="130" x2="290" y2="60"/><line x1="180" y1="130" x2="70" y2="205"/><line x1="180" y1="130" x2="290" y2="205"/></g>
-        <rect x="120" y="105" width="120" height="50" rx="8" fill="#F5B83D" fill-opacity=".3" stroke="#F5B83D" stroke-width="2"/><text x="180" y="126">fact_savdo</text><text x="180" y="143" font-size="10" fill="#C8BEA8">soni, summa</text>
+        <rect x="120" y="105" width="120" height="50" rx="8" fill="#F5B83D" fill-opacity=".3" stroke="#F5B83D" stroke-width="2"/><text x="180" y="126">fact_savdo</text><text x="180" y="143" font-size="10" fill="#C8BEA8">count, sum</text>
         <rect x="20" y="40" width="100" height="36" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="70" y="62">dim_sana</text>
         <rect x="240" y="40" width="100" height="36" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="290" y="62">dim_dokon</text>
         <rect x="20" y="188" width="100" height="36" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="70" y="210">dim_mahsulot</text>
         <rect x="240" y="188" width="100" height="36" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="290" y="210">dim_mijoz</text>
         <text x="540" y="18" fill="#4FD1C5" font-family="Work Sans" font-size="13" font-weight="700">Snowflake</text>
         <g stroke="#4FD1C5" stroke-width="1.4"><line x1="540" y1="130" x2="440" y2="60"/><line x1="540" y1="130" x2="640" y2="60"/><line x1="540" y1="130" x2="460" y2="205"/><line x1="640" y1="60" x2="660" y2="120"/><line x1="460" y1="205" x2="590" y2="235"/><line x1="660" y1="120" x2="690" y2="185"/></g>
-        <rect x="480" y="105" width="120" height="50" rx="8" fill="#F5B83D" fill-opacity=".3" stroke="#F5B83D" stroke-width="2"/><text x="540" y="126">fact_savdo</text><text x="540" y="143" font-size="10" fill="#C8BEA8">soni, summa</text>
+        <rect x="480" y="105" width="120" height="50" rx="8" fill="#F5B83D" fill-opacity=".3" stroke="#F5B83D" stroke-width="2"/><text x="540" y="126">fact_savdo</text><text x="540" y="143" font-size="10" fill="#C8BEA8">count, sum</text>
         <rect x="390" y="40" width="100" height="36" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="440" y="62">dim_sana</text>
         <rect x="590" y="40" width="100" height="36" rx="8" fill="#1D1912" stroke="#4FD1C5"/><text x="640" y="62">dim_dokon</text>
         <rect x="620" y="110" width="90" height="30" rx="8" fill="#1D1912" stroke="#8C836F"/><text x="665" y="129">dim_shahar</text>
@@ -1177,11 +1177,11 @@ print(df.groupby("chorak")["summa"].agg(["sum", "mean", "count"]))
    {"q":"How does dice differ from slice?","o":["A set of values is chosen across several dimensions","Dice works only on the time dimension","Dice removes the aggregates","It makes no difference"],"a":0,"e":"The result of dice is a subcube."},
    {"q":"If time has 4 levels, region 3 levels and product 2 levels, how many cuboids are there?","o":["5 × 4 × 3 = 60","2³ = 8","4 × 3 × 2 = 24","4 + 3 + 2 = 9"],"a":0,"e":"T = ∏(L_i + 1)."},
    {"q":"Which aggregate function is holistic?","o":["MEDIAN","SUM","COUNT","AVG"],"a":0,"e":"A median cannot be computed from bounded intermediate results of the parts."},
-   {"q":"What kind of measure is a bank card balance?","o":["Semi-additive","Additiv","Noadditiv","Golistik"],"a":0,"e":"It is summed across accounts but not across time."},
+   {"q":"What kind of measure is a bank card balance?","o":["Semi-additive","Additive","Non-additive","Holistic"],"a":0,"e":"It is summed across accounts but not across time."},
    {"q":"What is the second step in Kimball’s design?","o":["Declare the grain of the fact table","Selecting the facts","Install an OLAP server","Drawing a dashboard"],"a":0,"e":"Process → grain → dimensions → facts."},
    {"q":"What is the main difference between a snowflake schema and a star schema?","o":["Dimension tables are normalized along the hierarchy","There are several fact tables","There are no dimension tables","Facts are in text form"],"a":0,"e":"For example, dim_mahsulot → dim_kategoriya."},
    {"q":"How does SCD type 2 work?","o":["A new row with a new surrogate key and a validity period is added","The old value is overwritten","A column is added for the previous value","A dimension is removed"],"a":0,"e":"This is why full history is preserved."},
-   {"q":"Which model stores aggregates in a multidimensional array and detailed data in a relational warehouse?","o":["HOLAP","ROLAP","MOLAP","OLTP"],"a":0,"e":"Gibrid OLAP."}]
+   {"q":"Which model stores aggregates in a multidimensional array and detailed data in a relational warehouse?","o":["HOLAP","ROLAP","MOLAP","OLTP"],"a":0,"e":"Hybrid OLAP."}]
   </script></div>
 </section>
 
@@ -1433,7 +1433,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

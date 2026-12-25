@@ -764,7 +764,7 @@ code{color:var(--accent)}
       w.querySelector('.a05-dw').innerHTML=out.map(function(o){ return rec(o.r,o.rej?'rej':'',o.txt); }).join('');
       var tot=out.filter(function(o){return !o.rej;}).reduce(function(a,o){return a+o.som;},0);
       var mah={}; out.forEach(function(o){ if(!o.rej) mah[o.mah]=1; });
-      w.querySelector('.a05-sum').innerHTML='Jami tushum: '+Math.round(tot).toLocaleString('ru-RU')+' 苏姆<br><small style="color:var(--muted);font-weight:400">商品： '+Object.keys(mah).length+' · 已拒绝： '+rej+'</small>';
+      w.querySelector('.a05-sum').innerHTML='总收入： '+Math.round(tot).toLocaleString('ru-RU')+' 苏姆<br><small style="color:var(--muted);font-weight:400">商品： '+Object.keys(mah).length+' · 已拒绝： '+rej+'</small>';
     }
     function step(){
       if(i>=SRC.length){ w.querySelector('.a05-log').textContent='所有记录都已处理。修改规则后请按“重新开始”。'; return; }
@@ -865,9 +865,9 @@ print(pv.reset_index().melt(id_vars="yosh_guruh", var_name="oy", value_name="sum
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
   [{"t":"对文本格式的日期排序","task":"<pre class=\"code\">SELECT s FROM t ORDER BY s;\n-- 值：'03.04.2026', '15.03.2026', '01.05.2025'</pre>","predict":{"q":"哪一个排在第一位？","o":["01.05.2025","15.03.2026","03.04.2026"],"a":0},"result":"<code>01.05.2025, 03.04.2026, 15.03.2026</code>","why":"文本是逐字符排序的：“01” &lt; “03” &lt; “15”。第一个碰巧排对了，但 2026 年 4 月的日期排在了 3 月之前——顺序乱了。","more":"ISO 格式（YYYY-MM-DD）即使作为文本也能正确排序——因此数据仓库中的日期一律按 ISO 保存。"},
-   {"t":"INNER JOIN 与没有汇率的日期","task":"<p>onlayn：4 笔销售，汇率表中没有 4月4日的汇率（示例 1）。</p><pre class=\"code\">SELECT COUNT(*) FROM onlayn o JOIN kurs k ON …;</pre>","predict":{"q":"Natija?","o":["4","3","0","错误"],"a":1},"result":"<code>3</code>","why":"4月4日的那笔销售没有匹配——INNER JOIN 悄无声息地把它丢掉了。没有任何报错！","more":"在 ETL 的每个阶段核对“输入 / 输出 / 拒绝”的数量（row count reconciliation）。"},
+   {"t":"INNER JOIN 与没有汇率的日期","task":"<p>onlayn：4 笔销售，汇率表中没有 4月4日的汇率（示例 1）。</p><pre class=\"code\">SELECT COUNT(*) FROM onlayn o JOIN kurs k ON …;</pre>","predict":{"q":"结果是什么？","o":["4","3","0","错误"],"a":1},"result":"<code>3</code>","why":"4月4日的那笔销售没有匹配——INNER JOIN 悄无声息地把它丢掉了。没有任何报错！","more":"在 ETL 的每个阶段核对“输入 / 输出 / 拒绝”的数量（row count reconciliation）。"},
    {"t":"pd.cut 的边界","task":"<pre class=\"code\">pd.cut([24, 25], bins=[17, 24, 34]).astype(str).tolist()</pre>","predict":{"q":"24 落在哪个区间？","o":["(17, 24]","(24, 34]","NaN","[17, 24)"],"a":0},"result":"<code>['(17, 24]', '(24, 34]']</code>","why":"pd.cut 默认生成右闭区间（right=True）：24 归入第一个区间。","more":"如果需要左闭区间，请用 <code>right=False</code>。"},
-   {"t":"UPSERT","task":"<pre class=\"code\">CREATE TABLE m(id INTEGER PRIMARY KEY, tel TEXT);\nINSERT INTO m VALUES (1, '901');\nINSERT INTO m VALUES (1, '902')\n  ON CONFLICT(id) DO UPDATE SET tel = excluded.tel;\nSELECT * FROM m;</pre>","predict":{"q":"Natija?","o":["1 | 902","1 | 901","两行","UNIQUE constraint 错误"],"a":0},"result":"<code>1 | 902</code>","why":"键发生冲突时，执行的是 UPDATE 而不是 INSERT；<code>excluded</code> 是原本要插入的那一行。","more":"这是 SCD 类型 1（直接覆盖旧值）。保留历史（SCD 2）见下一次实践课。"}]
+   {"t":"UPSERT","task":"<pre class=\"code\">CREATE TABLE m(id INTEGER PRIMARY KEY, tel TEXT);\nINSERT INTO m VALUES (1, '901');\nINSERT INTO m VALUES (1, '902')\n  ON CONFLICT(id) DO UPDATE SET tel = excluded.tel;\nSELECT * FROM m;</pre>","predict":{"q":"结果是什么？","o":["1 | 902","1 | 901","两行","UNIQUE constraint 错误"],"a":0},"result":"<code>1 | 902</code>","why":"键发生冲突时，执行的是 UPDATE 而不是 INSERT；<code>excluded</code> 是原本要插入的那一行。","more":"这是 SCD 类型 1（直接覆盖旧值）。保留历史（SCD 2）见下一次实践课。"}]
   </script></div>
 </section>
 
@@ -995,7 +995,7 @@ from datetime import datetime
 n = int(input())
 FORMATLAR = ["%d.%m.%Y", "%Y%m%d", "%Y-%m-%d"]
   </script>
-  <script type="application/json" class="testlar">[{"in":"5\n03.04.2026\n20260402\n2026-04-01\n31.04.2026\n04/03/2026","out":"2026-04-03\n2026-04-02\n2026-04-01\nXato: 31.04.2026\nXato: 04/03/2026"},{"in":"3\n29.02.2028\n29.02.2026\n20261301","out":"2028-02-29\nXato: 29.02.2026\nXato: 20261301","nom":"kabisa yili"},{"in":"1\n01.01.2027","out":"2027-01-01"}]</script>
+  <script type="application/json" class="testlar">[{"in":"5\n03.04.2026\n20260402\n2026-04-01\n31.04.2026\n04/03/2026","out":"2026-04-03\n2026-04-02\n2026-04-01\nXato: 31.04.2026\nXato: 04/03/2026"},{"in":"3\n29.02.2028\n29.02.2026\n20261301","out":"2028-02-29\nXato: 29.02.2026\nXato: 20261301","nom":"闰年"},{"in":"1\n01.01.2027","out":"2027-01-01"}]</script>
   <script type="text/plain" class="yechim">
 from datetime import datetime
 n = int(input())
@@ -1017,7 +1017,7 @@ for _ in range(n):
 k = int(input())
 x = list(map(int, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"3\n1 2 2 3 4 5 9 15 30","out":"kenglik: 7 1 1\nchastota: 3 3 3","nom":"qiyshiq ma’lumot"},{"in":"2\n10 20 30 40","out":"kenglik: 2 2\nchastota: 2 2"},{"in":"4\n0 1 2 3 4 5 6 7 8 100","out":"kenglik: 9 0 0 1\nchastota: 3 2 3 2"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3\n1 2 2 3 4 5 9 15 30","out":"kenglik: 7 1 1\nchastota: 3 3 3","nom":"偏态数据"},{"in":"2\n10 20 30 40","out":"kenglik: 2 2\nchastota: 2 2"},{"in":"4\n0 1 2 3 4 5 6 7 8 100","out":"kenglik: 9 0 0 1\nchastota: 3 2 3 2"}]</script>
   <script type="text/plain" class="yechim">
 k = int(input())
 x = list(map(int, input().split()))
@@ -1039,7 +1039,7 @@ print("chastota:", *b)
 kurs = int(input())
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"12700\n6\n1 250 000 so‘m\n$120\n95 USD\n1,5 mln\n2.3 mln so‘m\nnarxi kelishilgan","out":"1250000\n1524000\n1206500\n1500000\n2300000\nXato"},{"in":"12650\n3\n870000\n$0.5\n12,5 USD","out":"870000\n6325\n158125","nom":"kasr dollar"}]</script>
+  <script type="application/json" class="testlar">[{"in":"12700\n6\n1 250 000 so‘m\n$120\n95 USD\n1,5 mln\n2.3 mln so‘m\nnarxi kelishilgan","out":"1250000\n1524000\n1206500\n1500000\n2300000\nXato"},{"in":"12650\n3\n870000\n$0.5\n12,5 USD","out":"870000\n6325\n158125","nom":"带小数的美元金额"}]</script>
   <script type="text/plain" class="yechim">
 kurs = int(input())
 n = int(input())
@@ -1113,7 +1113,7 @@ kurs = int(input())
 n = int(input())
 SINONIM = {"rice5kg": "Guruch 5kg", "guruchlazer5kg": "Guruch 5kg", "oil1l": "Yog‘ 1L", "yog‘1l": "Yog‘ 1L"}
     </script>
-    <script type="application/json" class="testlar">[{"in":"12700\n6\nK;01.04.2026;Guruch Lazer 5kg;2;78000\nO;2026-04-01;Rice 5kg;1;6.2\nK;01.04.2026;Yog‘ 1L;3;21000\nO;2026-04-02;Oil 1L;0;1.7\nK;31.04.2026;Yog‘ 1L;1;21000\nO;2026-04-02;Kofe;1;3","out":"2026-04-01 Guruch 5kg: 234740\n2026-04-01 Yog‘ 1L: 63000\nRad etildi: 3\n  #4: soni ≤ 0\n  #5: sana xato\n  #6: noma’lum mahsulot","nom":"namuna"},{"in":"12650\n3\nO;2026-04-03;OIL 1 L;2;1.5\nK;03.04.2026;yog‘ 1l;1;21000\nK;02.04.2026;GURUCH LAZER 5 KG;1;78000","out":"2026-04-02 Guruch 5kg: 78000\n2026-04-03 Yog‘ 1L: 58950\nRad etildi: 0","nom":"sinonimlar va saralash"},{"in":"12700\n2\nO;2026-02-30;Rice 5kg;1;6\nK;05.04.2026;Rice 5kg;-2;78000","out":"Rad etildi: 2\n  #1: sana xato\n  #2: soni ≤ 0","nom":"hammasi rad"}]</script>
+    <script type="application/json" class="testlar">[{"in":"12700\n6\nK;01.04.2026;Guruch Lazer 5kg;2;78000\nO;2026-04-01;Rice 5kg;1;6.2\nK;01.04.2026;Yog‘ 1L;3;21000\nO;2026-04-02;Oil 1L;0;1.7\nK;31.04.2026;Yog‘ 1L;1;21000\nO;2026-04-02;Kofe;1;3","out":"2026-04-01 Guruch 5kg: 234740\n2026-04-01 Yog‘ 1L: 63000\nRad etildi: 3\n  #4: soni ≤ 0\n  #5: sana xato\n  #6: noma’lum mahsulot","nom":"示例"},{"in":"12650\n3\nO;2026-04-03;OIL 1 L;2;1.5\nK;03.04.2026;yog‘ 1l;1;21000\nK;02.04.2026;GURUCH LAZER 5 KG;1;78000","out":"2026-04-02 Guruch 5kg: 78000\n2026-04-03 Yog‘ 1L: 58950\nRad etildi: 0","nom":"同义词与排序"},{"in":"12700\n2\nO;2026-02-30;Rice 5kg;1;6\nK;05.04.2026;Rice 5kg;-2;78000","out":"Rad etildi: 2\n  #1: sana xato\n  #2: soni ≤ 0","nom":"全部拒绝"}]</script>
     <script type="text/plain" class="yechim">
 from datetime import datetime
 kurs = int(input())
@@ -1164,7 +1164,7 @@ for t, sabab in rad:
   </div>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
   [{"q":"ELT 与 ETL 的主要区别是什么？","o":["转换在装载之后、于仓库内部进行","没有 Extract 阶段","数据永远不会被修改","只能用于 NoSQL"],"a":0,"e":"在 ELT 中，先装载原始数据，再利用仓库的算力用 SQL 做转换。"},
-   {"q":"用什么把不同来源中同一商品的各种名称对应到唯一的商品？","o":["映射（mapping）表 / 主数据","UNION","Diskretizatsiya","Pivot"],"a":0,"e":"来源名称 → 主 ID 的对照表。"},
+   {"q":"用什么把不同来源中同一商品的各种名称对应到唯一的商品？","o":["映射（mapping）表 / 主数据","UNION","离散化","Pivot"],"a":0,"e":"来源名称 → 主 ID 的对照表。"},
    {"q":"等频离散化的优点是什么？","o":["即使数据偏斜，每个区间也有足够的记录","各区间宽度相同","计算速度最快","边界都是整数"],"a":0,"e":"等宽划分时，偏斜数据的大部分落入同一个区间（任务 7：7 1 1）。"},
    {"q":"<code>INSERT … ON CONFLICT(id) DO UPDATE SET tel = excluded.tel</code> 有什么作用？","o":["更新已有 id 的电话，并添加新的 id","总是添加新行","遇到重复 id 时报错","清空数据表"],"a":0,"e":"UPSERT 是增量装载的主要手段。"},
    {"q":"把美元销售额换算成苏姆时，汇率表怎么用？","o":["每笔销售按其日期与汇率做 JOIN","对所有销售使用最新汇率","年平均汇率","不需要汇率"],"a":0,"e":"否则历史报表每天都会“变化”。"}]
@@ -1420,7 +1420,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

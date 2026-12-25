@@ -650,13 +650,13 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
    {"t":"MAE / RMSE","d":"Ошибки регрессии: MAE = Σ|y − ŷ|/n (средняя абсолютная ошибка), RMSE = √(Σ(y − ŷ)²/n) — сильнее штрафует большие ошибки."},
-   {"t":"R² (determinatsiya koeffitsienti)","d":"R² = 1 − Σ(y − ŷ)² / Σ(y − ȳ)². Какую часть дисперсии объясняет модель. 1 — идеально, 0 — на уровне среднего значения, отрицательное — ещё хуже."},
+   {"t":"R² (коэффициент детерминации)","d":"R² = 1 − Σ(y − ŷ)² / Σ(y − ȳ)². Какую часть дисперсии объясняет модель. 1 — идеально, 0 — на уровне среднего значения, отрицательное — ещё хуже."},
    {"t":"Матрица ошибок","d":"TP, FP, FN, TN — таблица верных/неверных положительных и отрицательных предсказаний. Из неё получают все метрики классификации."},
-   {"t":"Precision / Recall","d":"Precision = TP/(TP+FP): сколько из названных «мошенниками» действительно такие. Recall = TP/(TP+FN): какую часть настоящих мошенников мы нашли."},
+   {"t":"Точность / полнота (Precision / Recall)","d":"Precision = TP/(TP+FP): сколько из названных «мошенниками» действительно такие. Recall = TP/(TP+FN): какую часть настоящих мошенников мы нашли."},
    {"t":"F1","d":"Гармоническое среднее precision и recall: 2PR/(P+R). Если одно из них низкое, F1 тоже низкий."},
    {"t":"ROC-AUC","d":"ROC — кривая (FPR, TPR) по всем порогам. AUC — площадь под ней: вероятность того, что оценка случайного положительного примера выше, чем случайного отрицательного."},
    {"t":"Кросс-валидация (k-fold)","d":"Данные делятся на k частей; каждая по очереди тестовая, остальные обучающие. Среднее k результатов — более устойчивая оценка."},
-   {"t":"Overfitting / underfitting","d":"Overfitting — на обучении ошибка мала, на тесте велика (модель «зазубрила»). Underfitting — велика на обоих (модель слишком простая)."}
+   {"t":"Переобучение / недообучение (Overfitting / underfitting)","d":"Overfitting — на обучении ошибка мала, на тесте велика (модель «зазубрила»). Underfitting — велика на обоих (модель слишком простая)."}
   ]
   </script></div>
 </section>
@@ -685,7 +685,7 @@ code{color:var(--accent)}
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
   [{"s":"R² может быть отрицательным.","a":true,"e":"Если модель хуже, чем предсказание среднего значения (обычно на тестовой выборке)."},
    {"s":"Если понизить порог с 0.5 до 0.3, recall обычно растёт.","a":true,"e":"Больше объектов помечается как «положительные»: FN уменьшается, FP растёт (precision может упасть)."},
-   {"s":"AUC = 0.5 — ideal tasniflagich.","a":false,"e":"0.5 — уровень случайной монетки, 1.0 — идеал."},
+   {"s":"AUC = 0.5 — идеальный классификатор.","a":false,"e":"0.5 — уровень случайной монетки, 1.0 — идеал."},
    {"s":"Повышение степени полинома обычно уменьшает ошибку на обучении.","a":true,"e":"Больше параметров — кривая ближе к обучающим точкам. А тестовая ошибка после некоторой степени растёт."}]
   </script></div>
 </section>
@@ -892,7 +892,7 @@ print("Tanlangan daraja:", best, "| test RMSE:", round(mean_squared_error(yte, m
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
   [{"t":"Несбалансированные классы","task":"<p>Из 1000 транзакций 10 мошеннических. Модель всем ставит «0».</p>","predict":{"q":"accuracy и recall?","o":["0.99 и 0","0.01 и 1","0.99 и 0.99","0.5 и 0.5"],"a":0},"result":"accuracy = <b>0.99</b>, recall = <b>0</b>","why":"990 TN верны, но ни один из 10 мошенников не найден.","more":"В таких задачах смотрите precision/recall, F1, PR-AUC или ROC-AUC и сравнивайте с baseline."},
    {"t":"RMSE и MAE","task":"<p>Ошибки: 1, 1, 1, 1, 6.</p>","predict":{"q":"MAE и RMSE?","o":["MAE = 2, RMSE ≈ 2.83","MAE = 2, RMSE = 2","MAE ≈ 2.83, RMSE = 2","Оба по 10"],"a":0},"result":"MAE = 10/5 = <b>2</b>; RMSE = √(40/5) ≈ <b>2.83</b>","why":"RMSE из-за квадратов сильнее «чувствует» одну большую ошибку.","more":"Всегда RMSE ≥ MAE. Если разница велика — есть редкие, но крупные ошибки."},
-   {"t":"Выбор по тестовой выборке","task":"<p>Студент испытал 20 моделей на тестовой выборке и записал в отчёт лучшую: «точность на тесте 0.93».</p>","predict":{"q":"Какова эта оценка?","o":["Чрезмерно оптимистичная","Точная и честная","Pessimistik","Нет разницы"],"a":0},"result":"<b>Оптимистичная</b> (смещена вверх)","why":"Тестовую выборку использовали для выбора модели — она стала «валидационной». Выбрана модель, случайно показавшая хороший результат.","more":"Выбор — на CV/валидации, тест — только один раз в конце."},
+   {"t":"Выбор по тестовой выборке","task":"<p>Студент испытал 20 моделей на тестовой выборке и записал в отчёт лучшую: «точность на тесте 0.93».</p>","predict":{"q":"Какова эта оценка?","o":["Чрезмерно оптимистичная","Точная и честная","Пессимистическая","Нет разницы"],"a":0},"result":"<b>Оптимистичная</b> (смещена вверх)","why":"Тестовую выборку использовали для выбора модели — она стала «валидационной». Выбрана модель, случайно показавшая хороший результат.","more":"Выбор — на CV/валидации, тест — только один раз в конце."},
    {"t":"F1","task":"<p>precision = 1.0, recall = 0.1.</p>","predict":{"q":"F1 = ?","o":["≈ 0.18","0.55","1.0","0.1"],"a":0},"result":"F1 = 2·1·0.1/1.1 ≈ <b>0.18</b>","why":"Гармоническое среднее держится ближе к меньшему значению — одна хорошая метрика не может «спрятать» другую.","more":"Простое среднее было бы 0.55 — это вводит в заблуждение."}]
   </script></div>
 </section>
@@ -906,7 +906,7 @@ print("Tanlangan daraja:", best, "| test RMSE:", round(mean_squared_error(yte, m
 y = list(map(float, input().split()))
 p = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in": "3 5 7 9\n2.5 5 8 8", "out": "MAE: 0.625\nRMSE: 0.75\nR2: 0.887"}, {"in": "10 20 30\n10 20 30", "out": "MAE: 0.0\nRMSE: 0.0\nR2: 1.0", "nom": "ideal"}, {"in": "1 2 3 4\n2.5 2.5 2.5 2.5", "out": "MAE: 1.0\nRMSE: 1.118\nR2: 0.0", "nom": "o‘rtacha bashorat: R2 = 0"}, {"in": "1 2 3\n3 2 1", "out": "MAE: 1.333\nRMSE: 1.633\nR2: -3.0", "nom": "manfiy R2"}]</script>
+  <script type="application/json" class="testlar">[{"in": "3 5 7 9\n2.5 5 8 8", "out": "MAE: 0.625\nRMSE: 0.75\nR2: 0.887"}, {"in": "10 20 30\n10 20 30", "out": "MAE: 0.0\nRMSE: 0.0\nR2: 1.0", "nom": "ideal"}, {"in": "1 2 3 4\n2.5 2.5 2.5 2.5", "out": "MAE: 1.0\nRMSE: 1.118\nR2: 0.0", "nom": "прогноз средним: R2 = 0"}, {"in": "1 2 3\n3 2 1", "out": "MAE: 1.333\nRMSE: 1.633\nR2: -3.0", "nom": "отрицательный R2"}]</script>
   <script type="text/plain" class="yechim">
 y = list(map(float, input().split()))
 p = list(map(float, input().split()))
@@ -927,7 +927,7 @@ x = list(map(float, input().split()))
 y = list(map(float, input().split()))
 x0 = float(input())
   </script>
-  <script type="application/json" class="testlar">[{"in": "42 55 60 68 75\n48 60 63 75 79\n70", "out": "a = 6.599\nb = 0.973\ny(x0) = 74.734"}, {"in": "1 2 3 4\n3 5 7 9\n10", "out": "a = 1.0\nb = 2.0\ny(x0) = 21.0", "nom": "aniq chiziq"}, {"in": "0 1 2 3 4\n1 1 2 2 4\n5", "out": "a = 0.6\nb = 0.7\ny(x0) = 4.1"}, {"in": "5 7 9\n10 10 10\n100", "out": "a = 10.0\nb = 0.0\ny(x0) = 10.0", "nom": "gorizontal"}]</script>
+  <script type="application/json" class="testlar">[{"in": "42 55 60 68 75\n48 60 63 75 79\n70", "out": "a = 6.599\nb = 0.973\ny(x0) = 74.734"}, {"in": "1 2 3 4\n3 5 7 9\n10", "out": "a = 1.0\nb = 2.0\ny(x0) = 21.0", "nom": "точная прямая"}, {"in": "0 1 2 3 4\n1 1 2 2 4\n5", "out": "a = 0.6\nb = 0.7\ny(x0) = 4.1"}, {"in": "5 7 9\n10 10 10\n100", "out": "a = 10.0\nb = 0.0\ny(x0) = 10.0", "nom": "горизонтальная"}]</script>
   <script type="text/plain" class="yechim">
 x = list(map(float, input().split()))
 y = list(map(float, input().split()))
@@ -946,7 +946,7 @@ print("y(x0) =", round(a + b * x0, 3))
 y = list(map(int, input().split()))
 p = list(map(int, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in": "1 0 1 1 0 0 1 0\n1 0 0 1 1 0 1 0", "out": "TP=3 FP=1 FN=1 TN=3\nAccuracy: 0.75\nPrecision: 0.75\nRecall: 0.75\nF1: 0.75"}, {"in": "0 0 0 0 1\n0 0 0 0 0", "out": "TP=0 FP=0 FN=1 TN=4\nAccuracy: 0.8\nPrecision: 0.0\nRecall: 0.0\nF1: 0.0", "nom": "hammasi 0 bashorat"}, {"in": "1 1 0 0\n1 1 0 0", "out": "TP=2 FP=0 FN=0 TN=2\nAccuracy: 1.0\nPrecision: 1.0\nRecall: 1.0\nF1: 1.0", "nom": "ideal"}, {"in": "1 0 0 1 0 1 0 0 0 1\n1 1 0 0 0 1 1 0 0 1", "out": "TP=3 FP=2 FN=1 TN=4\nAccuracy: 0.7\nPrecision: 0.6\nRecall: 0.75\nF1: 0.667"}]</script>
+  <script type="application/json" class="testlar">[{"in": "1 0 1 1 0 0 1 0\n1 0 0 1 1 0 1 0", "out": "TP=3 FP=1 FN=1 TN=3\nAccuracy: 0.75\nPrecision: 0.75\nRecall: 0.75\nF1: 0.75"}, {"in": "0 0 0 0 1\n0 0 0 0 0", "out": "TP=0 FP=0 FN=1 TN=4\nAccuracy: 0.8\nPrecision: 0.0\nRecall: 0.0\nF1: 0.0", "nom": "всё предсказано как 0"}, {"in": "1 1 0 0\n1 1 0 0", "out": "TP=2 FP=0 FN=0 TN=2\nAccuracy: 1.0\nPrecision: 1.0\nRecall: 1.0\nF1: 1.0", "nom": "ideal"}, {"in": "1 0 0 1 0 1 0 0 0 1\n1 1 0 0 0 1 1 0 0 1", "out": "TP=3 FP=2 FN=1 TN=4\nAccuracy: 0.7\nPrecision: 0.6\nRecall: 0.75\nF1: 0.667"}]</script>
   <script type="text/plain" class="yechim">
 y = list(map(int, input().split()))
 p = list(map(int, input().split()))
@@ -970,7 +970,7 @@ s = list(map(float, input().split()))
 y = list(map(int, input().split()))
 t = float(input())
   </script>
-  <script type="application/json" class="testlar">[{"in": "0.95 0.91 0.88 0.84 0.80 0.76 0.71 0.66 0.62 0.58\n1 1 0 1 1 0 1 0 0 1\n0.7", "out": "Precision: 0.714\nRecall: 0.833"}, {"in": "0.95 0.91 0.88 0.84 0.80 0.76 0.71 0.66 0.62 0.58\n1 1 0 1 1 0 1 0 0 1\n0.5", "out": "Precision: 0.6\nRecall: 1.0", "nom": "past chegara"}, {"in": "0.95 0.91 0.88 0.84 0.80 0.76 0.71 0.66 0.62 0.58\n1 1 0 1 1 0 1 0 0 1\n0.9", "out": "Precision: 1.0\nRecall: 0.333", "nom": "yuqori chegara"}, {"in": "0.2 0.3\n1 0\n0.99", "out": "Precision: 0.0\nRecall: 0.0", "nom": "hech kim musbat emas"}]</script>
+  <script type="application/json" class="testlar">[{"in": "0.95 0.91 0.88 0.84 0.80 0.76 0.71 0.66 0.62 0.58\n1 1 0 1 1 0 1 0 0 1\n0.7", "out": "Precision: 0.714\nRecall: 0.833"}, {"in": "0.95 0.91 0.88 0.84 0.80 0.76 0.71 0.66 0.62 0.58\n1 1 0 1 1 0 1 0 0 1\n0.5", "out": "Precision: 0.6\nRecall: 1.0", "nom": "низкий порог"}, {"in": "0.95 0.91 0.88 0.84 0.80 0.76 0.71 0.66 0.62 0.58\n1 1 0 1 1 0 1 0 0 1\n0.9", "out": "Precision: 1.0\nRecall: 0.333", "nom": "высокий порог"}, {"in": "0.2 0.3\n1 0\n0.99", "out": "Precision: 0.0\nRecall: 0.0", "nom": "положительных нет"}]</script>
   <script type="text/plain" class="yechim">
 s = list(map(float, input().split()))
 y = list(map(int, input().split()))
@@ -988,7 +988,7 @@ print("Recall:", round(TP / (TP + FN), 3) if TP + FN else 0.0)
 s = list(map(float, input().split()))
 y = list(map(int, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in": "0.9 0.8 0.7 0.6 0.55 0.4\n1 1 0 1 0 0", "out": "0.889"}, {"in": "0.9 0.8 0.3 0.1\n1 1 0 0", "out": "1.0", "nom": "ideal"}, {"in": "0.1 0.2 0.8 0.9\n1 1 0 0", "out": "0.0", "nom": "teskari"}, {"in": "0.5 0.5 0.5 0.5\n1 0 1 0", "out": "0.5", "nom": "hammasi teng"}, {"in": "0.95 0.91 0.88 0.84 0.80 0.76 0.71 0.66 0.62 0.58 0.53 0.47 0.42 0.38 0.33 0.27 0.21 0.16 0.12 0.05\n1 1 0 1 1 0 1 0 0 1 0 0 1 0 0 0 0 0 0 0", "out": "0.846", "nom": "simulyator ma’lumotlari"}]</script>
+  <script type="application/json" class="testlar">[{"in": "0.9 0.8 0.7 0.6 0.55 0.4\n1 1 0 1 0 0", "out": "0.889"}, {"in": "0.9 0.8 0.3 0.1\n1 1 0 0", "out": "1.0", "nom": "ideal"}, {"in": "0.1 0.2 0.8 0.9\n1 1 0 0", "out": "0.0", "nom": "обратный порядок"}, {"in": "0.5 0.5 0.5 0.5\n1 0 1 0", "out": "0.5", "nom": "все равны"}, {"in": "0.95 0.91 0.88 0.84 0.80 0.76 0.71 0.66 0.62 0.58 0.53 0.47 0.42 0.38 0.33 0.27 0.21 0.16 0.12 0.05\n1 1 0 1 1 0 1 0 0 1 0 0 1 0 0 0 0 0 0 0", "out": "0.846", "nom": "данные симулятора"}]</script>
   <script type="text/plain" class="yechim">
 s = list(map(float, input().split()))
 y = list(map(int, input().split()))
@@ -1021,7 +1021,7 @@ from math import log
 y = list(map(int, input().split()))
 p = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in": "1 0 1 0\n0.9 0.1 0.8 0.3", "out": "0.1976"}, {"in": "1 0\n0.5 0.5", "out": "0.6931", "nom": "tanga"}, {"in": "1\n0", "out": "34.5388", "nom": "clip kerak"}, {"in": "0 0 1\n0.2 0.6 0.7", "out": "0.4987"}]</script>
+  <script type="application/json" class="testlar">[{"in": "1 0 1 0\n0.9 0.1 0.8 0.3", "out": "0.1976"}, {"in": "1 0\n0.5 0.5", "out": "0.6931", "nom": "tanga"}, {"in": "1\n0", "out": "34.5388", "nom": "нужен clip"}, {"in": "0 0 1\n0.2 0.6 0.7", "out": "0.4987"}]</script>
   <script type="text/plain" class="yechim">
 from math import log
 y = list(map(int, input().split()))
@@ -1140,7 +1140,7 @@ print("Eng yaxshi k:", min(nat, key=lambda k: (round(nat[k], 12), k)))
   [{"q":"TP = 30, FP = 10, FN = 20. Precision и recall?","o":["0.75 и 0.6","0.6 и 0.75","0.75 и 0.75","0.5 и 0.6"],"a":0,"e":"P = 30/40 = 0.75, R = 30/50 = 0.6."},
    {"q":"Какая метрика важнее всего при скрининге рака?","o":["Recall","Precision","Accuracy","R²"],"a":0,"e":"Пропуск заболевания (FN) — самая дорогая ошибка."},
    {"q":"Сколько раз обучается модель при 5-fold CV?","o":["5","1","4","10"],"a":0,"e":"Каждая часть один раз бывает тестовой — 5 обучений."},
-   {"q":"RMSE на обучении = 0.01, на тесте = 2.5. Диагноз?","o":["Overfitting","Underfitting","Ideal model","Нет утечки данных"],"a":0,"e":"Модель запомнила обучающие точки и не обобщает."},
+   {"q":"RMSE на обучении = 0.01, на тесте = 2.5. Диагноз?","o":["Переобучение (Overfitting)","Недообучение (Underfitting)","Ideal model","Нет утечки данных"],"a":0,"e":"Модель запомнила обучающие точки и не обобщает."},
    {"q":"Что означает ROC-AUC = 0.82?","o":["Оценка случайного положительного примера выше, чем отрицательного, в 82% случаев","Accuracy 82%","Precision 82%","82% примеров классифицированы верно"],"a":0,"e":"AUC — качество ранжирования, от порога не зависит."}]
   </script></div>
 </section>
@@ -1394,7 +1394,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

@@ -650,14 +650,14 @@ code{color:var(--accent)}
   <p class="lead-p">Сначала попробуйте сами вспомнить смысл термина, затем нажмите на карточку и проверьте.</p>
   <div class="w-flip" data-title="10 основных терминов"><script type="application/json">
   [
-   {"t":"Materializatsiya (materialization)","d":"Предварительное вычисление агрегата (кубоида) и хранение его в виде таблицы. Может быть полной, частичной или нулевой."},
+   {"t":"Материализация (materialization)","d":"Предварительное вычисление агрегата (кубоида) и хранение его в виде таблицы. Может быть полной, частичной или нулевой."},
    {"t":"Базовый кубоид (base cuboid)","d":"Самый детальный кубоид по всем измерениям. Из него можно вычислить все остальные кубоиды."},
-   {"t":"Apex kuboid","d":"Вершина решётки: без группировки по каким-либо измерениям, одна ячейка — общий итог (all, all, …, all)."},
+   {"t":"Вершинный кубоид (apex)","d":"Вершина решётки: без группировки по каким-либо измерениям, одна ячейка — общий итог (all, all, …, all)."},
    {"t":"Разреженный куб (sparse cube)","d":"Лишь очень малая часть возможных ячеек не пуста. Например, не каждый клиент покупает все товары каждый день."},
-   {"t":"Iceberg kub","d":"Куб, в котором вычисляются только ячейки, удовлетворяющие условию (например, COUNT ≥ min_sup): «надводная часть айсберга»."},
+   {"t":"Айсберг-куб (Iceberg)","d":"Куб, в котором вычисляются только ячейки, удовлетворяющие условию (например, COUNT ≥ min_sup): «надводная часть айсберга»."},
    {"t":"min_sup (минимальная поддержка)","d":"Порог в iceberg-условии: в ячейке должно быть не меньше стольких строк."},
    {"t":"BUC (Bottom-Up Computation)","d":"Алгоритм Бейера и Рамакришнана (1999): начиная с apex, разбивает данные по измерениям на фрагменты, отсекает фрагменты меньше min_sup и вычисляет iceberg-куб."},
-   {"t":"Anti-monotonlik","d":"Если ячейка не удовлетворяет условию, не удовлетворит ему и никакой её более детальный «потомок» (COUNT только уменьшается). Это основание для отсечения."},
+   {"t":"Антимонотонность","d":"Если ячейка не удовлетворяет условию, не удовлетворит ему и никакой её более детальный «потомок» (COUNT только уменьшается). Это основание для отсечения."},
    {"t":"Решётка кубоидов (lattice)","d":"Кубоиды и отношение «можно вычислить из»: (время) можно вычислить из (время, регион). Выбор материализации делается на этом графе."},
    {"t":"Замкнутая ячейка (closed cell)","d":"Ячейка, у которой ни один потомок не имеет такого же показателя. Замкнутый куб хранит только такие ячейки и сжимает данные без потерь."}
   ]
@@ -788,7 +788,7 @@ print(f"Iceberg (min_sup={MIN_SUP}) to‘liq kubning {jami_ice / jami_hay:.1%} q
   <script>
   (function(){
     var w=document.getElementById('m08-buc'); if(!w) return;
-    var R=[['Q1','Ташкент','Elektronika'],['Q1','Ташкент','Kiyim'],['Q1','Andijon','Elektronika'],['Q2','Ташкент','Elektronika'],['Q2','Andijon','Kiyim'],['Q2','Самарканд','Elektronika'],['Q1','Ташкент','Elektronika'],['Q2','Ташкент','Kiyim']];
+    var R=[['Q1','Ташкент','Elektronika'],['Q1','Ташкент','Kiyim'],['Q1','Андижан','Elektronika'],['Q2','Ташкент','Elektronika'],['Q2','Андижан','Kiyim'],['Q2','Самарканд','Elektronika'],['Q1','Ташкент','Elektronika'],['Q2','Ташкент','Kiyim']];
     var ev=[], pos=0, full=0;
     function run(ms){
       var out=[];
@@ -817,7 +817,7 @@ print(f"Iceberg (min_sup={MIN_SUP}) to‘liq kubning {jami_ice / jami_hay:.1%} q
       if(pos>=ev.length) return false;
       var e=ev[pos], box=w.querySelector('.ev'); [].forEach.call(box.querySelectorAll('.cur'),function(x){x.classList.remove('cur');});
       var d=document.createElement('div'); d.className=(e.t==='o'?'o':'p')+' cur';
-      d.textContent=new Array(e.d+1).join('   ')+(e.t==='o'?'✓ yozildi  ':'✗ kesildi  ')+cs(e.cell)+'  count = '+e.n+(e.t==='p'?'  < min_sup':'');
+      d.textContent=new Array(e.d+1).join('   ')+(e.t==='o'?'✓ записано  ':'✗ отсечено  ')+cs(e.cell)+'  count = '+e.n+(e.t==='p'?'  < min_sup':'');
       box.appendChild(d); box.scrollTop=1e9; table(e.rows); pos++; stats();
       if(pos===ev.length){ var f=document.createElement('div'); f.textContent='— Завершено: '+ev.filter(function(x){return x.t==='o';}).length+' iceberg-ячеек (в полном кубе '+full+' ta).'; box.appendChild(f); }
       return true;
@@ -947,9 +947,9 @@ HAVING COUNT(*) >= 2;
       N.forEach(function(u){ var on=!!mat[u.id];
         h+='<g class="nd" data-id="'+u.id+'"><rect x="'+(u.x-62)+'" y="'+(u.y-20)+'" width="124" height="40" rx="10" fill="'+(on?'rgba(245,184,61,.85)':'#1D1912')+'" stroke="'+(on?'#F5B83D':'#4FD1C5')+'" stroke-width="2"/>'+
           '<text x="'+u.x+'" y="'+(u.y-3)+'" text-anchor="middle" font-family="JetBrains Mono" font-size="13" font-weight="700" fill="'+(on?'#14110C':'#F4EEE2')+'">'+u.id+'</text>'+
-          '<text x="'+u.x+'" y="'+(u.y+13)+'" text-anchor="middle" font-family="Work Sans" font-size="10" fill="'+(on?'#14110C':'#C8BEA8')+'">|v| = '+f(u.s)+'k · narx '+f(per[u.id])+'</text></g>'; });
+          '<text x="'+u.x+'" y="'+(u.y+13)+'" text-anchor="middle" font-family="Work Sans" font-size="10" fill="'+(on?'#14110C':'#C8BEA8')+'">|v| = '+f(u.s)+'k · стоимость '+f(per[u.id])+'</text></g>'; });
       s.innerHTML=h;
-      [].forEach.call(s.querySelectorAll('.nd'),function(g){ g.addEventListener('click',function(){ var id=g.dataset.id; if(id==='THM'){ w.querySelector('.lg').textContent='Базовый кубоид хранится всегда: всё остальное вычисляется из него.'; return; } mat[id]=!mat[id]; upd('Вручную: '+id+(mat[id]?' saqlandi.':' удалено.')); }); });
+      [].forEach.call(s.querySelectorAll('.nd'),function(g){ g.addEventListener('click',function(){ var id=g.dataset.id; if(id==='THM'){ w.querySelector('.lg').textContent='Базовый кубоид хранится всегда: всё остальное вычисляется из него.'; return; } mat[id]=!mat[id]; upd('Вручную: '+id+(mat[id]?' сохранён.':' удалено.')); }); });
     }
     function upd(msg){ var c=cost(mat), sp=0; N.forEach(function(u){ if(mat[u.id]) sp+=u.s; }); w.querySelector('.m08-sp').textContent=f(sp)+'k'; w.querySelector('.m08-c').textContent=f(c.tot); draw(c.per); if(msg) w.querySelector('.lg').textContent=msg; }
     w.querySelector('.m08-clr').addEventListener('click',function(){ mat={'THM':true}; upd('Только базовый кубоид: каждый запрос читает 6 000k строк.'); });
@@ -957,7 +957,7 @@ HAVING COUNT(*) >= 2;
       mat={'THM':true}; var k=+w.querySelector('.m08-k').value, log='';
       for(var r=1;r<=k;r++){ var cur=cost(mat).per, best=null, bb=-1, rows=[];
         N.forEach(function(v){ if(mat[v.id]) return; var b=0; N.forEach(function(u){ if(anc(u.id,v.id)) b+=Math.max(0,cur[u.id]-v.s); }); rows.push(v.id+'='+f(b)); if(b>bb){bb=b;best=v.id;} });
-        mat[best]=true; log+=r+'-й шаг: выигрыши ['+rows.join(', ')+']\n   -> tanlandi: '+best+' (foyda '+f(bb)+')\n'; }
+        mat[best]=true; log+=r+'-й шаг: выигрыши ['+rows.join(', ')+']\n   -> tanlandi: '+best+' (выгода '+f(bb)+')\n'; }
       upd(log+'Результат: общая стоимость '+f(cost(mat).tot)+' (вместо 48 000).'); });
     upd();
   })();
@@ -965,7 +965,7 @@ HAVING COUNT(*) >= 2;
   <p>Наблюдение: первым выбирается кубоид HM на 800 тысяч строк — он снижает стоимость 4 запросов (HM, H, M, ()) с 6 000k до 800k. А TH и TM по 6 000k не дают никакой выгоды: они такого же размера, как базовый кубоид. <b>Хранить кубоид, размер которого близок к размеру предка, — пустая трата места.</b></p>
 
   <div class="w-match" data-title="Понятие и его значение"><script type="application/json">
-  [["Iceberg kub","Только ячейки с COUNT ≥ min_sup"],["Apex kuboid","Umumiy jami: (*, *, *)"],["Bazaviy kuboid","Самый детальный по всем измерениям"],["HRU greedy","Последовательный выбор представления с наибольшей выгодой"],["Yopiq kub","Сжатие ячеек с одинаковым показателем в одну"],["Shell fragments","Сборка из низкоразмерных кубоидов во время запроса"]]
+  [["Айсберг-куб (Iceberg)","Только ячейки с COUNT ≥ min_sup"],["Вершинный кубоид (apex)","Общий итог: (*, *, *)"],["Базовый кубоид","Самый детальный по всем измерениям"],["HRU greedy","Последовательный выбор представления с наибольшей выгодой"],["Замкнутый куб","Сжатие ячеек с одинаковым показателем в одну"],["Shell fragments","Сборка из низкоразмерных кубоидов во время запроса"]]
   </script></div>
 </section>
 
@@ -1008,7 +1008,7 @@ HAVING COUNT(*) >= 2;
   <div class="w-quiz" data-title="Итоговый тест по лекции 8"><script type="application/json">
   [{"q":"Сколько кубоидов в 6-мерном кубе без иерархий?","o":["64","36","12","720"],"a":0,"e":"2⁶ = 64."},
    {"q":"В измерениях соответственно 3, 2 и 1 уровень. Сколько кубоидов?","o":["4 × 3 × 2 = 24","3 × 2 × 1 = 6","2³ = 8","3 + 2 + 1 = 6"],"a":0,"e":"T = ∏(L_i + 1)."},
-   {"q":"Что такое apex-кубоид?","o":["Кубоид, в котором все измерения «all», с одной ячейкой","Самый детальный кубоид","Кубоид наибольшего размера","Кубоид, не удовлетворивший iceberg-условию"],"a":0,"e":"(*, *, …, *) — umumiy jami."},
+   {"q":"Что такое apex-кубоид?","o":["Кубоид, в котором все измерения «all», с одной ячейкой","Самый детальный кубоид","Кубоид наибольшего размера","Кубоид, не удовлетворивший iceberg-условию"],"a":0,"e":"(*, *, …, *) — общий итог."},
    {"q":"Благодаря какому свойству BUC может отсекать фрагменты?","o":["Антимонотонности условия COUNT ≥ min_sup","Дистрибутивности SUM","Отсортированность данных","Материализации базового кубоида"],"a":0,"e":"Если предок не удовлетворяет условию, потомки тоже не удовлетворяют."},
    {"q":"Как выражается iceberg-куб в SQL?","o":["GROUP BY CUBE(...) HAVING COUNT(*) >= min_sup","SELECT DISTINCT ...","GROUP BY ... ORDER BY COUNT(*)","WHERE COUNT(*) >= min_sup"],"a":0,"e":"Условие на агрегат — это HAVING; WHERE выполняется до агрегации."},
    {"q":"Какое условие НЕ является безопасным для отсечения в BUC?","o":["AVG(summa) >= 500","COUNT(*) >= 10","SUM(summa) >= 1000 при неотрицательных суммах","COUNT(*) >= 2"],"a":0,"e":"AVG не антимонотонна."},
@@ -1267,7 +1267,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

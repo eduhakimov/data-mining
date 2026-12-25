@@ -717,7 +717,7 @@ code{color:var(--accent)}
       <button type="button" class="btn sm" data-a="2">OLTP + a separate warehouse (DWH)</button>
     </div>
     <div class="row"><label>Analytical queries: <b class="m06-q">0</b> per minute</label><input type="range" min="0" max="30" value="0" class="m06-sl" aria-label="Number of analytical queries">
-      <button type="button" class="btn sm primary m06-go">▶ Simulyatsiya</button></div>
+      <button type="button" class="btn sm primary m06-go">▶ Simulation</button></div>
     <canvas width="720" height="220"></canvas>
     <div class="kpi">
       <div><small>Payment latency (average)</small><b class="m06-lat">—</b></div>
@@ -759,13 +759,13 @@ code{color:var(--accent)}
       w.querySelector('.m06-tps').textContent=Math.round(s.tps);
       w.querySelector('.m06-rep').textContent=s.rep;
       var st=w.querySelector('.m06-st');
-      if(avg>300){ st.textContent='SLA buzildi'; st.style.color='#FB7185'; }
-      else if(avg>150){ st.textContent='Sekinlashdi'; st.style.color='#FBBF24'; }
+      if(avg>300){ st.textContent='SLA breached'; st.style.color='#FB7185'; }
+      else if(avg>150){ st.textContent='Slowed down'; st.style.color='#FBBF24'; }
       else { st.textContent='Normal'; st.style.color='#34D399'; }
       draw();
-      if(t>=150){ clearInterval(tm); tm=null; w.querySelector('.m06-go').textContent='▶ Simulyatsiya'; }
+      if(t>=150){ clearInterval(tm); tm=null; w.querySelector('.m06-go').textContent='▶ Simulation'; }
     }
-    function start(){ if(tm){ clearInterval(tm); tm=null; w.querySelector('.m06-go').textContent='▶ Simulyatsiya'; return; } t=0; data=[]; tm=setInterval(tick,100); w.querySelector('.m06-go').textContent='■ Stop'; }
+    function start(){ if(tm){ clearInterval(tm); tm=null; w.querySelector('.m06-go').textContent='▶ Simulation'; return; } t=0; data=[]; tm=setInterval(tick,100); w.querySelector('.m06-go').textContent='■ Stop'; }
     w.querySelector('.m06-go').addEventListener('click',start);
     sl.addEventListener('input',function(){ w.querySelector('.m06-q').textContent=q(); });
     [].forEach.call(w.querySelectorAll('.seg button'),function(b){ b.addEventListener('click',function(){
@@ -1100,7 +1100,7 @@ ORDER BY savdo DESC;
   </script></div>
   <div class="w-tf" data-title="True or false?"><script type="application/json">
   [{"s":"A data mart is always built after the EDW.","a":false,"e":"An independent data mart is built directly from the sources (in the Kimball approach, too, the marts come first)."},
-   {"s":"The ODS is designed to keep historical data for years.","a":false,"e":"ODS joriy holatni saqlaydi; tarix — EDW vazifasi."},
+   {"s":"The ODS is designed to keep historical data for years.","a":false,"e":"The ODS keeps the current state; history is the job of the EDW."},
    {"s":"A virtual warehouse is a set of views on top of operational databases.","a":true,"e":"Easy to build, but queries load the operational servers."},
    {"s":"Column storage is the most convenient for reading a single record in full.","a":false,"e":"Assembling one record requires access to all the column files — that is a strength of row-oriented storage."},
    {"s":"Metadata answers the question \"from which source and by which rule was this column obtained?\".","a":true,"e":"This is data lineage, an important part of technical metadata."}]
@@ -1117,7 +1117,7 @@ ORDER BY savdo DESC;
    {"q":"What is a \"conformed dimension\" in the Kimball approach?","o":["A shared dimension used with the same meaning in several data marts","A dimension belonging to only one fact table","Normalized ER table","A temporary staging table"],"a":0,"e":"For example, a single dim_sana and dim_mijoz across all marts."},
    {"q":"What is the main risk of an independent data mart?","o":["The same indicator being calculated differently in different departments","It is built too slowly","It requires an EDW","It works only in MOLAP"],"a":0,"e":"Without unified rules, \"several versions of the truth\" appear."},
    {"q":"Why do analytical warehouses often use column storage?","o":["A query reads only the needed columns, and they compress well","Writing a single row is faster","It is easier to guarantee ACID","No index is needed"],"a":0,"e":"Aggregate queries read a few columns across millions of rows."},
-   {"q":"What is the middle tier of the three-tier architecture?","o":["The OLAP server (ROLAP/MOLAP)","Ombor MBBT serveri","BI dashboard","Manba tizimlari"],"a":0,"e":"Bottom — the warehouse server, middle — the OLAP server, top — client tools."},
+   {"q":"What is the middle tier of the three-tier architecture?","o":["The OLAP server (ROLAP/MOLAP)","The warehouse DBMS server","BI dashboard","Source systems"],"a":0,"e":"Bottom — the warehouse server, middle — the OLAP server, top — client tools."},
    {"q":"How is it recommended to correct a wrong record from last month in the warehouse?","o":["Add a correcting record or version it","Delete it with DELETE","Overwrite it with UPDATE","Recreate the whole warehouse"],"a":0,"e":"The principle of non-volatility and keeping history."},
    {"q":"How does ELT differ from ETL?","o":["Data is first loaded into the warehouse and then transformed inside the warehouse","Data is never transformed","It works only in real-time mode","Only for NoSQL databases"],"a":0,"e":"The computing power of cloud warehouses allows the transformation to be done inside."}]
   </script></div>
@@ -1371,7 +1371,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

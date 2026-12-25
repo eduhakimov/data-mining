@@ -789,8 +789,8 @@ print(df.groupby("shahar")["tushum"].sum().sort_values(ascending=False))
   <p>The first mistake in data mining often happens here: averaging region codes (01, 03, 10…) and saying “the average region is 6.4”, or treating “experience: 3–6 years” as plain text and losing its order. The attribute type determines which statistical operations are <b>meaningful</b>.</p>
   <div class="table-wrap"><div class="cap">Table 1.2. Attribute types (after Han, Pei, Tong)</div>
   <table><thead><tr><th>Type</th><th>Example</th><th>Allowed operations</th><th>Measure of centre</th></tr></thead><tbody>
-    <tr><td><b>Nominal</b></td><td>city, product, region code</td><td>=, ≠</td><td>moda</td></tr>
-    <tr><td><b>Binar</b></td><td>remote work (yes/no), paid</td><td>=, ≠ (symmetric / asymmetric)</td><td>mode, share</td></tr>
+    <tr><td><b>Nominal</b></td><td>city, product, region code</td><td>=, ≠</td><td>mode</td></tr>
+    <tr><td><b>Binary</b></td><td>remote work (yes/no), paid</td><td>=, ≠ (symmetric / asymmetric)</td><td>mode, share</td></tr>
     <tr><td><b>Ordinal</b></td><td>experience category, grade “excellent/good/satisfactory”</td><td>=, ≠, &lt;, &gt;</td><td>mode, median</td></tr>
     <tr><td><b>Interval</b></td><td>date, temperature (°C)</td><td>+, − (the difference is meaningful), but no ratio</td><td>mean, median</td></tr>
     <tr><td><b>Ratio</b></td><td>salary, quantity, price, distance</td><td>+, −, ×, ÷ (“twice as much” is meaningful)</td><td>mean, median, geometric mean</td></tr>
@@ -832,22 +832,22 @@ print(df.groupby("shahar")["tushum"].sum().sort_values(ascending=False))
     var cols=[
       {n:'lavozim',t:'Nominal',k:'cat'},{n:'shahar',t:'Nominal',k:'cat'},
       {n:'tajriba',t:'Ordinal',k:'ord',ord:['no','1–3 yil','3–6 yil','6+ yil']},
-      {n:'maosh_mln',t:'Relative',k:'num'},{n:'masofaviy',t:'Binar',k:'cat'},
+      {n:'maosh_mln',t:'Relative',k:'num'},{n:'masofaviy',t:'Binary',k:'cat'},
       {n:'e’lon_sanasi',t:'Interval',k:'date'},{n:'viloyat_kodi',t:'Nominal',k:'cat'}
     ];
     var D=[
       ['Data analyst','Tashkent','1–3 yil',12,'no','2026-02-03','26'],
-      ['Python dasturchi','Tashkent','3–6 yil',22,'ha','2026-02-05','26'],
+      ['Python developer','Tashkent','3–6 yil',22,'ha','2026-02-05','26'],
       ['BI mutaxassis','Samarkand','1–3 yil',9.5,'no','2026-02-05','18'],
       ['Data engineer','Tashkent','6+ yil',35,'ha','2026-02-08','26'],
-      ['Operator','Andijon','no',4.5,'no','2026-02-09','03'],
-      ['Data analyst','Andijon','1–3 yil',null,'no','2026-02-11','03'],
+      ['Operator','Andijan','no',4.5,'no','2026-02-09','03'],
+      ['Data analyst','Andijan','1–3 yil',null,'no','2026-02-11','03'],
       ['ML engineer','Tashkent','3–6 yil',28,'ha','2026-02-12','26'],
       ['SQL dasturchi','Fergana','1–3 yil',10,'no','2026-02-14','30'],
       ['Data analyst','Namangan','no',6,'no','2026-02-15','14'],
-      ['Python dasturchi','Samarkand','6+ yil',null,'ha','2026-02-18','18'],
+      ['Python developer','Samarkand','6+ yil',null,'ha','2026-02-18','18'],
       ['BI mutaxassis','Tashkent','3–6 yil',18,'no','2026-02-20','26'],
-      ['Operator','Andijon','no',4,'no','2026-02-21','03']
+      ['Operator','Andijan','no',4,'no','2026-02-21','03']
     ];
     var h=w.querySelector('.a01-h'), b=w.querySelector('.a01-b'), prof=w.querySelector('.a01-prof'), res=w.querySelector('.a01-res');
     cols.forEach(function(c,i){
@@ -862,22 +862,22 @@ print(df.groupby("shahar")["tushum"].sum().sort_values(ascending=False))
       var v=D.map(function(r){return r[i];}), nn=v.filter(function(x){return x!==null;});
       var cnt={}; nn.forEach(function(x){ cnt[x]=(cnt[x]||0)+1; });
       var keys=Object.keys(cnt), mode=keys.slice().sort(function(a,b2){return cnt[b2]-cnt[a]||(a<b2?-1:1);})[0];
-      var kv='<div>Jami qator<b>'+v.length+'</b></div><div>Empty (NaN)<b>'+(v.length-nn.length)+'</b></div><div>Unique values<b>'+keys.length+'</b></div><div>Moda<b>'+mode+' ('+cnt[mode]+')</b></div>';
+      var kv='<div>Total rows<b>'+v.length+'</b></div><div>Empty (NaN)<b>'+(v.length-nn.length)+'</b></div><div>Unique values<b>'+keys.length+'</b></div><div>Mode<b>'+mode+' ('+cnt[mode]+')</b></div>';
       var extra='', hist='';
       if(c.k==='num'){
         var s=nn.slice().sort(function(a,b2){return a-b2;}), n=s.length, mean=s.reduce(function(a,x){return a+x;},0)/n;
         var med=n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2, sd=Math.sqrt(s.reduce(function(a,x){return a+(x-mean)*(x-mean);},0)/(n-1));
-        kv+='<div>min / max<b>'+s[0]+' / '+s[n-1]+'</b></div><div>mean<b>'+f(mean)+'</b></div><div>mediana<b>'+f(med)+'</b></div><div>std (n−1)<b>'+f(sd)+'</b></div>';
+        kv+='<div>min / max<b>'+s[0]+' / '+s[n-1]+'</b></div><div>mean<b>'+f(mean)+'</b></div><div>median<b>'+f(med)+'</b></div><div>std (n−1)<b>'+f(sd)+'</b></div>';
         var bins=[0,0,0,0,0,0,0], lo=0, step=5; s.forEach(function(x){ var k=Math.min(6,Math.floor((x-lo)/step)); bins[k]++; });
         var mx=Math.max.apply(null,bins); hist='<div class="a01-hist">'+bins.map(function(q,k){return '<div style="height:'+(q/mx*100)+'%" title="'+q+' ta"><span>'+(k*step)+(k===6?'+':'–'+(k*step+step))+'</span></div>';}).join('')+'</div><div style="height:16px"></div>';
-        extra='<p>Mean ('+f(mean)+') mediana ('+f(med)+'): the distribution is <b>right-skewed</b> — a few high salaries (35, 28 mln) pull the mean up. For columns like salary, the <b>median</b> is often a more reliable measure of centre. 2 NaN values — we will learn how to fill them in later practical classes.</p>';
+        extra='<p>Mean ('+f(mean)+') median ('+f(med)+'): the distribution is <b>right-skewed</b> — a few high salaries (35, 28 mln) pull the mean up. For columns like salary, the <b>median</b> is often a more reliable measure of centre. 2 NaN values — we will learn how to fill them in later practical classes.</p>';
       } else if(c.k==='ord'){
         var ranks=nn.map(function(x){return c.ord.indexOf(x);}).sort(function(a,b2){return a-b2;}), m=ranks[Math.floor((ranks.length-1)/2)];
-        kv+='<div>Procedure<b style="font-size:.8rem">'+c.ord.join(' &lt; ')+'</b></div><div>mediana<b>'+c.ord[m]+'</b></div>';
+        kv+='<div>Procedure<b style="font-size:.8rem">'+c.ord.join(' &lt; ')+'</b></div><div>median<b>'+c.ord[m]+'</b></div>';
         extra='<p>An ordinal column has <b>an order</b>, but the gaps are not equal: the difference between “yo‘q” (none) and “1–3 yil” (1–3 years) cannot be considered equal to the difference between “3–6” and “6+”. That is why the <b>median</b> and mode are used rather than the mean. When feeding a model, ordinal encoding (0, 1, 2, 3) is applied.</p>';
       } else if(c.k==='date'){
         var d=nn.map(function(x){return new Date(x+'T00:00:00Z').getTime();}).sort(function(a,b2){return a-b2;}), days=(d[d.length-1]-d[0])/864e5;
-        kv+='<div>eng erta<b>'+nn.slice().sort()[0]+'</b></div><div>eng kech<b>'+nn.slice().sort()[nn.length-1]+'</b></div><div>interval<b>'+days+' kun</b></div>';
+        kv+='<div>earliest<b>'+nn.slice().sort()[0]+'</b></div><div>latest<b>'+nn.slice().sort()[nn.length-1]+'</b></div><div>interval<b>'+days+' kun</b></div>';
         extra='<p>A date is on an <b>interval</b> scale: the difference between two dates (18 days) is meaningful, but saying “21 February is 7 times greater than 3 February” is meaningless — the zero point is arbitrary. In warehouses the date is a separate <b>time dimension</b> (Date dimension).</p>';
       } else {
         var lst=keys.sort(function(a,b2){return cnt[b2]-cnt[a];}).map(function(k){return k+': '+cnt[k];}).join(' · ');
@@ -886,7 +886,7 @@ print(df.groupby("shahar")["tushum"].sum().sort_values(ascending=False))
               : c.t==='Binar' ? '<p>A column with two values is <b>binary</b>. “ha” (yes) is rare (4/12): if “yes” is the more important event (for example, fraud), this is an <b>asymmetric binary</b> attribute — when computing similarity, cases where “both are no” are ignored.</p>'
               : '<p>A nominal column: you can only test equality and count. The measure of centre is the <b>mode</b>. One-hot encoding is used when feeding a model (in Practical class 4).</p>';
       }
-      prof.innerHTML='<b>'+c.n+'</b> — profil<div class="a01-kv">'+kv+'</div>'+hist+extra;
+      prof.innerHTML='<b>'+c.n+'</b> — profile<div class="a01-kv">'+kv+'</div>'+hist+extra;
     }
     w.querySelector('.a01-chk').addEventListener('click',function(){
       var ok=0, ss=h.querySelectorAll('select');
@@ -903,7 +903,7 @@ print(df.groupby("shahar")["tushum"].sum().sort_values(ascending=False))
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"Integer division in SQLite","task":"<pre class=\"code\">SELECT 7 / 2, 7 / 2.0;</pre>","predict":{"q":"Natija qanday?","o":["3.5 and 3.5","3 and 3.5","3 and 3","4 and 3.5"],"a":1},"result":"<code>3 | 3.5</code>","why":"When both operands are integers, SQLite (and PostgreSQL) performs integer division and drops the fractional part.","more":"When calculating an average price or a share, write <code>1.0 * a / b</code> or <code>CAST(a AS REAL) / b</code> — otherwise you get percentages “rounded” to 0."},
+  [{"t":"Integer division in SQLite","task":"<pre class=\"code\">SELECT 7 / 2, 7 / 2.0;</pre>","predict":{"q":"What is the result?","o":["3.5 and 3.5","3 and 3.5","3 and 3","4 and 3.5"],"a":1},"result":"<code>3 | 3.5</code>","why":"When both operands are integers, SQLite (and PostgreSQL) performs integer division and drops the fractional part.","more":"When calculating an average price or a share, write <code>1.0 * a / b</code> or <code>CAST(a AS REAL) / b</code> — otherwise you get percentages “rounded” to 0."},
    {"t":"pandas mean and NaN","task":"<pre class=\"code\">import pandas as pd\ns = pd.Series([10, None, 20])\nprint(s.mean())</pre>","predict":{"q":"What will be output?","o":["nan","10.0","15.0","Error"],"a":2},"result":"<code>15.0</code>","why":"By default pandas uses <code>skipna=True</code>: NaN is skipped, the mean is (10+20)/2.","more":"In numpy, however, <code>np.mean([10, np.nan, 20])</code> → <code>nan</code>. Libraries treat NaN differently — always keep this in mind."},
    {"t":"COUNT(*) and COUNT(column)","task":"<p>The table has 12 vacancies, in 2 of which <code>maosh</code> is NULL.</p><pre class=\"code\">SELECT COUNT(*), COUNT(maosh), AVG(maosh) FROM vakansiya;</pre>","predict":{"q":"The first two results?","o":["12 and 12","12 and 10","10 and 10","10 and 12"],"a":1},"result":"<code>12 | 10 | …</code>","why":"COUNT(*) counts rows, COUNT(maosh) only the non-NULL values. AVG also ignores NULLs (it divides by 10).","more":"Share of vacancies with “salary not stated” = 1 − COUNT(maosh)/COUNT(*)."},
    {"t":"A number stored as text","task":"<pre class=\"code\">CREATE TABLE t(x TEXT);\nINSERT INTO t VALUES ('9'), ('10'), ('100');\nSELECT x FROM t ORDER BY x;</pre>","predict":{"q":"What is the order?","o":["9, 10, 100","10, 100, 9","100, 10, 9","9, 100, 10"],"a":1},"result":"<code>10, 100, 9</code>","why":"In a TEXT column, sorting is lexicographic (character by character): “1” &lt; “9”, so “10” and “100” come first.","more":"Numbers coming from an export are often text. Check the type when loading: <code>CAST(x AS INTEGER)</code> or <code>pd.to_numeric</code> in pandas."}]
@@ -1048,7 +1048,7 @@ for _ in range(n):
     qator = input()
     # qatorni ";" bo‘yicha ajrating
   </script>
-  <script type="application/json" class="testlar">[{"in":"3\nNon;4000;40\nGuruch 5kg;75000;6\nSut 1L;12000;25","out":"Qatorlar: 3\nJami tushum: 910000\nEng qimmat: Guruch 5kg"},{"in":"1\nChoy 100g;18000;12","out":"Qatorlar: 1\nJami tushum: 216000\nEng qimmat: Choy 100g","nom":"bitta qator"},{"in":"4\nA;5000;1\nB;7000;2\nC;7000;10\nD;100;100","out":"Qatorlar: 4\nJami tushum: 99000\nEng qimmat: B","nom":"teng narx — birinchisi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3\nNon;4000;40\nGuruch 5kg;75000;6\nSut 1L;12000;25","out":"Qatorlar: 3\nJami tushum: 910000\nEng qimmat: Guruch 5kg"},{"in":"1\nChoy 100g;18000;12","out":"Qatorlar: 1\nJami tushum: 216000\nEng qimmat: Choy 100g","nom":"one row"},{"in":"4\nA;5000;1\nB;7000;2\nC;7000;10\nD;100;100","out":"Qatorlar: 4\nJami tushum: 99000\nEng qimmat: B","nom":"equal price — the first one"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 jami = 0
@@ -1069,7 +1069,7 @@ print("Eng qimmat:", eng_nom)
 n = int(input())
 qiymatlar = [input() for _ in range(n)]
   </script>
-  <script type="application/json" class="testlar">[{"in":"7\nAndijon\nNA\nToshkent\nAndijon\n-\nToshkent\nNamangan","out":"Bo‘sh: 2\nNoyob: 3\nModa: Andijon","nom":"teng chastota — alifbo"},{"in":"5\nnull\nNULL\nSamarqand\nNa\nSamarqand","out":"Bo‘sh: 3\nNoyob: 1\nModa: Samarqand","nom":"harf registri"},{"in":"4\nB\nC\nC\nA","out":"Bo‘sh: 0\nNoyob: 3\nModa: C"}]</script>
+  <script type="application/json" class="testlar">[{"in":"7\nAndijon\nNA\nToshkent\nAndijon\n-\nToshkent\nNamangan","out":"Bo‘sh: 2\nNoyob: 3\nModa: Andijon","nom":"equal frequency — alphabetical"},{"in":"5\nnull\nNULL\nSamarqand\nNa\nSamarqand","out":"Bo‘sh: 3\nNoyob: 1\nModa: Samarqand","nom":"letter case"},{"in":"4\nB\nC\nC\nA","out":"Bo‘sh: 0\nNoyob: 3\nModa: C"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 qiymatlar = [input() for _ in range(n)]
@@ -1090,7 +1090,7 @@ n = int(input())
 v = [input() for _ in range(n)]
 # maslahat: float() xato bersa — demak son emas (try/except)
   </script>
-  <script type="application/json" class="testlar">[{"in":"4\n12\n4.5\n35\n9.5","out":"Tur: sonli\nOraliq: 4.5..35.0"},{"in":"5\nha\nyo‘q\nha\nha\nyo‘q","out":"Tur: binar"},{"in":"4\nToshkent\nAndijon\nToshkent\nNamangan","out":"Tur: kategorial\nNoyob: 3"},{"in":"3\n10\nabc\n20","out":"Tur: kategorial\nNoyob: 3","nom":"aralash — son emas"},{"in":"2\n-3\n7","out":"Tur: sonli\nOraliq: -3.0..7.0","nom":"manfiy son"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4\n12\n4.5\n35\n9.5","out":"Tur: sonli\nOraliq: 4.5..35.0"},{"in":"5\nha\nyo‘q\nha\nha\nyo‘q","out":"Tur: binar"},{"in":"4\nToshkent\nAndijon\nToshkent\nNamangan","out":"Tur: kategorial\nNoyob: 3"},{"in":"3\n10\nabc\n20","out":"Tur: kategorial\nNoyob: 3","nom":"mixed — not a number"},{"in":"2\n-3\n7","out":"Tur: sonli\nOraliq: -3.0..7.0","nom":"negative number"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 v = [input() for _ in range(n)]
@@ -1115,7 +1115,7 @@ else:
 import numpy as np
 a = np.array(input().split(), dtype=float)
   </script>
-  <script type="application/json" class="testlar">[{"in":"12 22 9.5 35 4.5 28 10 6 18 4","out":"O‘rtacha: 14.90\nMediana: 11.00\nStd: 10.56"},{"in":"5 5 5 5","out":"O‘rtacha: 5.00\nMediana: 5.00\nStd: 0.00","nom":"bir xil qiymatlar"},{"in":"1 2 3 4 100","out":"O‘rtacha: 22.00\nMediana: 3.00\nStd: 43.62","nom":"chetlanuvchi qiymat"}]</script>
+  <script type="application/json" class="testlar">[{"in":"12 22 9.5 35 4.5 28 10 6 18 4","out":"O‘rtacha: 14.90\nMediana: 11.00\nStd: 10.56"},{"in":"5 5 5 5","out":"O‘rtacha: 5.00\nMediana: 5.00\nStd: 0.00","nom":"identical values"},{"in":"1 2 3 4 100","out":"O‘rtacha: 22.00\nMediana: 3.00\nStd: 43.62","nom":"outlier"}]</script>
   <script type="text/plain" class="yechim">
 import numpy as np
 a = np.array(input().split(), dtype=float)
@@ -1178,7 +1178,7 @@ shahar_tushum = {}
 mahsulot_tushum = {}
 # har qatorni o‘qib, ikkala lug‘atni to‘ldiring
     </script>
-    <script type="application/json" class="testlar">[{"in":"5\nToshkent,Non,40,4000\nAndijon,Guruch,6,75000\nToshkent,Sut,25,12000\nNamangan,Non,35,3800\nAndijon,Non,30,3500","out":"Andijon: 555000 (48.3%)\nToshkent: 460000 (40.1%)\nNamangan: 133000 (11.6%)\nJami: 1148000\nTop mahsulot: Guruch","nom":"namuna"},{"in":"2\nB,X,1,100\nA,Y,1,100","out":"A: 100 (50.0%)\nB: 100 (50.0%)\nJami: 200\nTop mahsulot: X","nom":"tenglik — alifbo"},{"in":"1\nSamarqand,Choy,3,18000","out":"Samarqand: 54000 (100.0%)\nJami: 54000\nTop mahsulot: Choy"}]</script>
+    <script type="application/json" class="testlar">[{"in":"5\nToshkent,Non,40,4000\nAndijon,Guruch,6,75000\nToshkent,Sut,25,12000\nNamangan,Non,35,3800\nAndijon,Non,30,3500","out":"Andijon: 555000 (48.3%)\nToshkent: 460000 (40.1%)\nNamangan: 133000 (11.6%)\nJami: 1148000\nTop mahsulot: Guruch","nom":"example"},{"in":"2\nB,X,1,100\nA,Y,1,100","out":"A: 100 (50.0%)\nB: 100 (50.0%)\nJami: 200\nTop mahsulot: X","nom":"tie — alphabetical"},{"in":"1\nSamarqand,Choy,3,18000","out":"Samarqand: 54000 (100.0%)\nJami: 54000\nTop mahsulot: Choy"}]</script>
     <script type="text/plain" class="yechim">
 n = int(input())
 shahar_tushum = {}
@@ -1214,7 +1214,7 @@ print("Top mahsulot:", sorted(mahsulot_tushum, key=lambda m: (-mahsulot_tushum[m
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
   [{"q":"Which expression correctly computes revenue from the sales table in the warehouse?","o":["<code>SUM(soni * narx)</code>","<code>SUM(soni) * SUM(narx)</code>","<code>AVG(soni) * AVG(narx)</code>","<code>COUNT(*) * AVG(narx)</code>"],"a":0,"e":"Multiply on each row first, then sum. The product of sums gives a meaningless number."},
    {"q":"Which attribute type does the “region code” (01, 03, 26…) belong to?","o":["Nominal","Relative","Interval","Ordinal"],"a":0,"e":"Even though it looks numeric, it is only a “label”: any operation other than equality is meaningless."},
-   {"q":"A salary column has several very large values. What is a more reliable measure of centre?","o":["Mediana","Arithmetic mean","Moda","Maksimum"],"a":0,"e":"The median is robust to outliers, while the mean shifts toward them."},
+   {"q":"A salary column has several very large values. What is a more reliable measure of centre?","o":["Median","Arithmetic mean","Mode","Maximum"],"a":0,"e":"The median is robust to outliers, while the mean shifts toward them."},
    {"q":"What is <code>pip freeze &gt; requirements.txt</code> for?","o":["To save the libraries and their versions so the environment can be restored","To update Python","To speed up the code","To delete the virtual environment"],"a":0,"e":"On another computer <code>pip install -r requirements.txt</code> restores exactly this environment."},
    {"q":"What does <code>SELECT 3 / 4;</code> return in SQLite?","o":["0","0.75","1","Error"],"a":0,"e":"Integer / integer = integer division. <code>3.0 / 4</code> → 0.75."}]
   </script></div>
@@ -1469,7 +1469,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

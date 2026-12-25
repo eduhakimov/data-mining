@@ -649,12 +649,12 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"Tranzaksiya","d":"One “basket” is a set of products bought together (receipt, order, session)."},
+   {"t":"Transaction","d":"One “basket” is a set of products bought together (receipt, order, session)."},
    {"t":"Itemset","d":"A set of products. A set of k items is a k-itemset: {bread, milk} is a 2-itemset."},
    {"t":"Support","d":"The share of transactions in which the set occurs: sup(X) = |{T : X ⊆ T}| / N. Sometimes given as an absolute number (support count)."},
    {"t":"Confidence","d":"Confidence of the rule X → Y: conf = sup(X ∪ Y) / sup(X). The probability that Y is bought when X is bought."},
    {"t":"Lift","d":"lift = conf(X → Y) / sup(Y). Greater than 1 means positive association, 1 means independence, less than 1 means negative association."},
-   {"t":"Apriori xossasi","d":"Every subset of a frequent itemset is also frequent; every superset of an infrequent one is also infrequent."},
+   {"t":"Apriori property","d":"Every subset of a frequent itemset is also frequent; every superset of an infrequent one is also infrequent."},
    {"t":"Join and prune","d":"Apriori candidate generation: join pairs from Lₖ₋₁ that share k−2 items (join), then remove the candidates that have an infrequent subset (prune)."},
    {"t":"Closed / maximal itemset","d":"Closed: there is no superset with the same support. Maximal: there is no frequent superset at all. Maximal ⊆ closed ⊆ frequent."}
   ]
@@ -690,7 +690,7 @@ javob = L1 ∪ L2 ∪ ...</pre>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
   [{"s":"sup({bread, milk}) is never greater than sup({bread}).","a":true,"e":"Every receipt containing {bread, milk} also contains {bread}: sup(X ∪ Y) ≤ sup(X)."},
    {"s":"conf(non → sut) = conf(sut → non).","a":false,"e":"The denominators differ: sup(bread) and sup(milk). Lift, however, is symmetric."},
-   {"s":"If lift = 1, X and Y are statistically independent.","a":true,"e":"sup(X ∪ Y) = sup(X)·sup(Y) holati."},
+   {"s":"If lift = 1, X and Y are statistically independent.","a":true,"e":"The case where sup(X ∪ Y) = sup(X)·sup(Y)."},
    {"s":"Apriori reads the whole database once for each k.","a":true,"e":"This is its main drawback; FP-growth reads the database only twice."}]
   </script></div>
 </section>
@@ -752,12 +752,12 @@ javob = L1 ∪ L2 ∪ ...</pre>
         prev.forEach(function(a){prev.forEach(function(b){ if(a<b){ var u=a|b; if(bits(u).length===k){ var ba=bits(a), bb=bits(b); if(ba.slice(0,k-2).join()===bb.slice(0,k-2).join()) joined[u]=1; } } });});
         var pr=0;
         Object.keys(joined).map(Number).forEach(function(c){ var ok=bits(c).every(function(i){return L[c&~(1<<i)];}); if(ok) C.push(c); else { st[c]='prune'; pr++; } });
-        lg.innerHTML+='<br>k='+k+': join → '+Object.keys(joined).length+' nomzod, prune → '+pr+' pruned, to be counted: '+C.length+' left.';
+        lg.innerHTML+='<br>k='+k+': join → '+Object.keys(joined).length+' candidates, prune → '+pr+' pruned, to be counted: '+C.length+' left.';
         if(!C.length){ k=6; lg.innerHTML+='<br>No candidates left to count — the algorithm has finished.'; draw(); rules(); return false; }
       }
       scans++; var f=0;
       C.forEach(function(c){ counted++; var n=cnt(c); if(n>=ms){ st[c]='ok'; L[c]=n; f++; } else st[c]='bad'; });
-      lg.innerHTML+='<br>Baza '+scans+'time(s) read: '+C.length+' nomzod sanaldi, L'+k+' = '+f+' ta.';
+      lg.innerHTML+='<br>Database '+scans+'time(s) read: '+C.length+' candidates counted, L'+k+' = '+f+' ta.';
       lg.scrollTop=lg.scrollHeight; k++; draw(); rules(); return true;
     }
     function lab(m){return bits(m).map(function(i){return Q[i];}).join(',');}
@@ -884,9 +884,9 @@ print("\nLift:\n", lift.round(2))
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"A misleading rule","task":"<p>sup(choy) = 0.6, sup(sut) = 0.8, sup({choy, sut}) = 0.5. Qoida: choy → sut.</p>","predict":{"q":"Is this rule useful?","o":["conf ≈ 0.83 is high, but lift ≈ 1.04 — almost independent","conf 0.5 — useless","lift 2 — very strong","It cannot be computed"],"a":0},"result":"conf = 0.5/0.6 ≈ 0.83, lift = 0.83/0.8 ≈ <b>1.04</b>","why":"Milk is on almost every receipt; whether or not tea was bought, the probability of milk is 0.8. Tea hardly raises it.","more":"If lift &lt; 1, the rule on the contrary shows a “negative” association."},
+  [{"t":"A misleading rule","task":"<p>sup(choy) = 0.6, sup(sut) = 0.8, sup({choy, sut}) = 0.5. Rule: choy → sut.</p>","predict":{"q":"Is this rule useful?","o":["conf ≈ 0.83 is high, but lift ≈ 1.04 — almost independent","conf 0.5 — useless","lift 2 — very strong","It cannot be computed"],"a":0},"result":"conf = 0.5/0.6 ≈ 0.83, lift = 0.83/0.8 ≈ <b>1.04</b>","why":"Milk is on almost every receipt; whether or not tea was bought, the probability of milk is 0.8. Tea hardly raises it.","more":"If lift &lt; 1, the rule on the contrary shows a “negative” association."},
    {"t":"Prune","task":"<p>L2 = {tea,milk}, {tea,eggs}, {bread,milk}, {bread,eggs} (items in alphabetical order). Join gives two candidates: {tea,milk,eggs} and {bread,milk,eggs}.</p>","predict":{"q":"How many candidates remain in C3 after pruning?","o":["0 ta","1 ta","2 ta","4 ta"],"a":0},"result":"<b>0</b> — both are removed without being counted","why":"The subset {milk,eggs} of both candidates is not in L2, so by the Apriori property they are infrequent.","more":"There is no need even to read the database — the algorithm stops here."},
-   {"t":"Confidence assimetriyasi","task":"<p>cnt(non) = 7, cnt(tuxum) = 5, cnt({non, tuxum}) = 4.</p>","predict":{"q":"conf(eggs → bread) and conf(bread → eggs)?","o":["0.8 and 0.57","0.57 and 0.8","0.4 and 0.4","0.8 and 0.8"],"a":0},"result":"tuxum → non: 4/5 = <b>0.8</b>; non → tuxum: 4/7 ≈ <b>0.57</b>","why":"The denominator is the count of the antecedent (left side).","more":"Lift, however, is the same in both directions: 0.4 / (0.7 · 0.5) ≈ 1.14."},
+   {"t":"Asymmetry of confidence","task":"<p>cnt(non) = 7, cnt(tuxum) = 5, cnt({non, tuxum}) = 4.</p>","predict":{"q":"conf(eggs → bread) and conf(bread → eggs)?","o":["0.8 and 0.57","0.57 and 0.8","0.4 and 0.4","0.8 and 0.8"],"a":0},"result":"tuxum → non: 4/5 = <b>0.8</b>; non → tuxum: 4/7 ≈ <b>0.57</b>","why":"The denominator is the count of the antecedent (left side).","more":"Lift, however, is the same in both directions: 0.4 / (0.7 · 0.5) ≈ 1.14."},
    {"t":"Number of candidates","task":"<p>L1 has 100 products. How many candidates will C2 have before pruning?</p>","predict":{"q":"Answer?","o":["4950","100","10000","9900"],"a":0},"result":"C(100, 2) = <b>4950</b>","why":"Every pair of frequent products is a candidate; pruning cuts nothing in C2 (all 1-item subsets are in L1).","more":"That is why the heaviest stage of Apriori is often k = 2."}]
   </script></div>
 </section>
@@ -902,7 +902,7 @@ D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut"
      {"non","sut","choy"}, {"non","sut","tuxum","choy","shakar"}]
 X = set(input().split())
   </script>
-  <script type="application/json" class="testlar">[{"in":"non sut","out":"Soni: 6\nSupport: 0.6"},{"in":"choy","out":"Soni: 6\nSupport: 0.6"},{"in":"non sut tuxum choy shakar","out":"Soni: 1\nSupport: 0.1"},{"in":"tuxum shakar","out":"Soni: 2\nSupport: 0.2"},{"in":"non kofe","out":"Soni: 0\nSupport: 0.0","nom":"bazada yo‘q mahsulot"}]</script>
+  <script type="application/json" class="testlar">[{"in":"non sut","out":"Soni: 6\nSupport: 0.6"},{"in":"choy","out":"Soni: 6\nSupport: 0.6"},{"in":"non sut tuxum choy shakar","out":"Soni: 1\nSupport: 0.1"},{"in":"tuxum shakar","out":"Soni: 2\nSupport: 0.2"},{"in":"non kofe","out":"Soni: 0\nSupport: 0.0","nom":"product not in the database"}]</script>
   <script type="text/plain" class="yechim">
 D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut","choy","shakar"},
      {"non","tuxum"}, {"sut","tuxum","choy"}, {"non","sut","tuxum","shakar"}, {"choy","shakar"},
@@ -969,7 +969,7 @@ for m in L1:
   <script type="text/plain" class="kod">
 L = [tuple(s.split(",")) for s in input().split()]
   </script>
-  <script type="application/json" class="testlar">[{"in": "a,b a,c b,c b,d", "out": "a,b,c", "nom": "{b,c,d} prune bo‘ladi"}, {"in": "non,sut non,tuxum sut,tuxum choy,sut choy,shakar", "out": "non,sut,tuxum"}, {"in": "a,b,c a,b,d a,c,d b,c,d a,c,e", "out": "a,b,c,d", "nom": "k = 4"}, {"in": "a,b c,d", "out": "C bo‘sh"}, {"in": "a b c", "out": "a,b\na,c\nb,c", "nom": "L1 → C2"}]</script>
+  <script type="application/json" class="testlar">[{"in": "a,b a,c b,c b,d", "out": "a,b,c", "nom": "{b,c,d} is pruned"}, {"in": "non,sut non,tuxum sut,tuxum choy,sut choy,shakar", "out": "non,sut,tuxum"}, {"in": "a,b,c a,b,d a,c,d b,c,d a,c,e", "out": "a,b,c,d", "nom": "k = 4"}, {"in": "a,b c,d", "out": "C bo‘sh"}, {"in": "a b c", "out": "a,b\na,c\nb,c", "nom": "L1 → C2"}]</script>
   <script type="text/plain" class="yechim">
 from itertools import combinations
 L = [tuple(s.split(",")) for s in input().split()]
@@ -1179,7 +1179,7 @@ D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut"
      {"non","sut","choy"}, {"non","sut","tuxum","choy","shakar"}]
 min_sup = int(input())
     </script>
-    <script type="application/json" class="testlar">[{"in": "3", "out": "Tez-tez: 17\nYopiq: 15\nMaksimal: 4\nchoy,non,sut: 3\nchoy,shakar,sut: 3\nnon,shakar,sut: 3\nnon,sut,tuxum: 3"}, {"in": "4", "out": "Tez-tez: 11\nYopiq: 11\nMaksimal: 6\nchoy,shakar: 4\nchoy,sut: 5\nnon,sut: 6\nnon,tuxum: 4\nshakar,sut: 4\nsut,tuxum: 4"}, {"in": "2", "out": "Tez-tez: 25\nYopiq: 18\nMaksimal: 3\nchoy,non,shakar,sut: 2\nnon,shakar,sut,tuxum: 2\nchoy,sut,tuxum: 2"}, {"in": "1", "out": "Tez-tez: 31\nYopiq: 19\nMaksimal: 1\nchoy,non,shakar,sut,tuxum: 1", "nom": "barcha to‘plamlar"}]</script>
+    <script type="application/json" class="testlar">[{"in": "3", "out": "Tez-tez: 17\nYopiq: 15\nMaksimal: 4\nchoy,non,sut: 3\nchoy,shakar,sut: 3\nnon,shakar,sut: 3\nnon,sut,tuxum: 3"}, {"in": "4", "out": "Tez-tez: 11\nYopiq: 11\nMaksimal: 6\nchoy,shakar: 4\nchoy,sut: 5\nnon,sut: 6\nnon,tuxum: 4\nshakar,sut: 4\nsut,tuxum: 4"}, {"in": "2", "out": "Tez-tez: 25\nYopiq: 18\nMaksimal: 3\nchoy,non,shakar,sut: 2\nnon,shakar,sut,tuxum: 2\nchoy,sut,tuxum: 2"}, {"in": "1", "out": "Tez-tez: 31\nYopiq: 19\nMaksimal: 1\nchoy,non,shakar,sut,tuxum: 1", "nom": "all itemsets"}]</script>
     <script type="text/plain" class="yechim">
 from itertools import combinations
 D = [{"non","sut","tuxum"}, {"non","sut"}, {"sut","choy","shakar"}, {"non","sut","choy","shakar"},
@@ -1209,10 +1209,10 @@ for x in sorted(maks, key=lambda x: (-len(x), sorted(x))):
   <h2>Reinforcement</h2>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
   [{"q":"Of 1000 receipts, 200 contain “bread” and 150 contain “bread and milk”. conf(bread → milk) = ?","o":["0.75","0.15","0.2","1.33"],"a":0,"e":"150 / 200 = 0.75."},
-   {"q":"What does lift(X → Y) = 0.6 mean?","o":["When X is bought, Y is bought less often (negative association)","A strong positive association","Mustaqillik","The rule was calculated wrongly"],"a":0,"e":"lift &lt; 1: sup(X ∪ Y) &lt; sup(X)·sup(Y)."},
+   {"q":"What does lift(X → Y) = 0.6 mean?","o":["When X is bought, Y is bought less often (negative association)","A strong positive association","Independence","The rule was calculated wrongly"],"a":0,"e":"lift &lt; 1: sup(X ∪ Y) &lt; sup(X)·sup(Y)."},
    {"q":"At which stage is the Apriori property used?","o":["Prune — cutting candidates before counting them","Only in rule generation","When reading the database","When sorting the result"],"a":0,"e":"A candidate with an infrequent subset is not counted."},
-   {"q":"What is the main advantage of FP-growth over Apriori?","o":["It generates no candidates and reads the database 2 times","Lift hisoblamaydi","It works only with 2-itemsets","It works without SQL"],"a":0,"e":"An FP-tree (prefix tree) is built and the itemsets are extracted from it recursively."},
-   {"q":"Which family of itemsets is the most compact?","o":["Maksimal","Yopiq","All frequent","The C₂ candidates"],"a":0,"e":"Maximal ⊆ closed ⊆ frequent; but maximal itemsets do not preserve the supports."}]
+   {"q":"What is the main advantage of FP-growth over Apriori?","o":["It generates no candidates and reads the database 2 times","Does not compute lift","It works only with 2-itemsets","It works without SQL"],"a":0,"e":"An FP-tree (prefix tree) is built and the itemsets are extracted from it recursively."},
+   {"q":"Which family of itemsets is the most compact?","o":["Maximum","Closed","All frequent","The C₂ candidates"],"a":0,"e":"Maximal ⊆ closed ⊆ frequent; but maximal itemsets do not preserve the supports."}]
   </script></div>
 </section>
 
@@ -1465,7 +1465,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

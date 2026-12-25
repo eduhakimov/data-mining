@@ -649,11 +649,11 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"Tasniflash (classification)","d":"把对象归入事先已知的类别之一：“批准/驳回”“欺诈/正常”。属于监督学习（supervised）。"},
-   {"t":"Entropiya","d":"类别混杂程度的度量：H = −Σ pᵢ·log₂pᵢ。纯节点为 0，两类数量相等时为 1。"},
-   {"t":"Gini indeksi","d":"G = 1 − Σ pᵢ²。随机抽取的两个对象属于不同类别的概率。CART 算法使用它。"},
+   {"t":"分类（classification）","d":"把对象归入事先已知的类别之一：“批准/驳回”“欺诈/正常”。属于监督学习（supervised）。"},
+   {"t":"熵","d":"类别混杂程度的度量：H = −Σ pᵢ·log₂pᵢ。纯节点为 0，两类数量相等时为 1。"},
+   {"t":"基尼指数","d":"G = 1 − Σ pᵢ²。随机抽取的两个对象属于不同类别的概率。CART 算法使用它。"},
    {"t":"信息增益（Information Gain）","d":"IG(A) = H(S) − Σ (|Sᵥ|/|S|)·H(Sᵥ)：按属性 A 划分后熵减少了多少。ID3 选择 IG 最大者。"},
-   {"t":"Barg (leaf)","d":"树的末端节点——其中是预测类别（通常为多数类）。"},
+   {"t":"叶子（leaf）","d":"树的末端节点——其中是预测类别（通常为多数类）。"},
    {"t":"剪枝（pruning）","d":"通过限制深度、叶节点最小样本数或复杂度惩罚（ccp_alpha）来约束树——防止过拟合（overfitting）。"},
    {"t":"K-NN","d":"找出与新对象最近的 k 个训练样本，按它们的多数表决给出类别。是“惰性”（lazy）学习器。"},
    {"t":"加权投票","d":"在 K-NN 中越近的邻居权重越大：通常 wᵢ = 1/dᵢ。sklearn 中为 weights='distance'。"}
@@ -665,7 +665,7 @@ code{color:var(--accent)}
   <h2>理论提示</h2>
   <p>我们的主要数据是提交给 Uzum Nasiya 的 14 份申请（人工构造，供教学用）。属性：<b>daromad</b>（收入：低 / 中 / 高）、<b>yosh</b>（年龄段：青年 / 中年 / 年长）、<b>ish</b>（工龄：有 / 无）、<b>qarz</b>（其他在还债务：有 / 无）。类别是 <b>tasdiq</b>（是否通过：是 / 否）。为避免乌兹别克字母在代码中出问题，用 <code>yoq</code> 代替“yo‘q”，用 <code>orta</code> 代替“o‘rta”。</p>
   <div class="table-wrap"><div class="cap">表 11.1 Uzum Nasiya 申请（训练集）</div>
-  <table><thead><tr><th>№</th><th>daromad</th><th>yosh</th><th>ish</th><th>qarz</th><th>tasdiq</th><th>№</th><th>daromad</th><th>yosh</th><th>ish</th><th>qarz</th><th>tasdiq</th></tr></thead><tbody>
+  <table><thead><tr><th>№</th><th>收入</th><th>yosh</th><th>ish</th><th>负债</th><th>确认</th><th>№</th><th>收入</th><th>yosh</th><th>ish</th><th>负债</th><th>确认</th></tr></thead><tbody>
     <tr><td>1</td><td>低</td><td>yosh</td><td>否</td><td>否</td><td>否</td><td>8</td><td>低</td><td>中</td><td>否</td><td>否</td><td>否</td></tr>
     <tr><td>2</td><td>低</td><td>yosh</td><td>否</td><td>bor</td><td>否</td><td>9</td><td>低</td><td>大</td><td>bor</td><td>否</td><td>ha</td></tr>
     <tr><td>3</td><td>高</td><td>yosh</td><td>否</td><td>否</td><td>ha</td><td>10</td><td>中</td><td>中</td><td>bor</td><td>否</td><td>ha</td></tr>
@@ -680,7 +680,7 @@ code{color:var(--accent)}
   </div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
   [{"s":"只含一个类别的节点熵为 0。","a":true,"e":"当 p = 1 时，−1·log₂1 = 0。这是一个纯叶节点。"},
-   {"s":"在二分类问题中，Gini 指数可以达到 1。","a":false,"e":"Ikki sinfda maksimal Gini = 1 − 0.5² − 0.5² = 0.5."},
+   {"s":"在二分类问题中，Gini 指数可以达到 1。","a":false,"e":"两个类别时 Gini 最大值 = 1 − 0.5² − 0.5² = 0.5。"},
    {"s":"K-NN 在训练阶段几乎不做任何计算。","a":true,"e":"它只保存训练集；计算发生在预测时。"},
    {"s":"决策树必须对属性做归一化。","a":false,"e":"树对每个属性按各自的阈值划分——尺度没有影响。而 K-NN 必须做归一化。"}]
   </script></div>
@@ -817,7 +817,7 @@ print(dict(zip(X.columns, m.feature_importances_.round(2))))
       #a11-knn .a11-res{margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--surface-2);font-family:var(--f-mono)}
     </style>
     <h4 style="margin-top:0">:ik-xarita: K 近邻</h4>
-    <div class="a11-top"><span>k = 时间</span><span class="a11-kv">5</span><input type="range" min="1" max="25" step="1" value="5" aria-label="k">
+    <div class="a11-top"><span>k =</span><span class="a11-kv">5</span><input type="range" min="1" max="25" step="1" value="5" aria-label="k">
       <label><input type="checkbox" class="a11-w"> 加权投票（1/d）</label>
       <label><input type="checkbox" class="a11-reg"> 决策区域</label>
       <button class="btn sm a11-new" type="button">新数据</button></div>
@@ -844,10 +844,10 @@ print(dict(zip(X.columns, m.feature_importances_.round(2))))
       if(q){ var r2=cls(q[0],q[1],k,cw.checked); cx.strokeStyle='rgba(79,209,197,.7)'; cx.lineWidth=1.5;
         r2.nb.forEach(function(t){ var p=P[t[2]]; cx.beginPath(); cx.moveTo(q[0]*W,(1-q[1])*H); cx.lineTo(p[0]*W,(1-p[1])*H); cx.stroke(); });
         var rad=r2.nb[r2.nb.length-1][0]; cx.setLineDash([5,4]); cx.beginPath(); cx.ellipse(q[0]*W,(1-q[1])*H,rad*W,rad*H,0,0,7); cx.stroke(); cx.setLineDash([]);
-        w.querySelector('.a11-res').textContent='邻居投票：普通 = '+r2.v[0].toFixed(cw.checked?2:0)+', firibgar = '+r2.v[1].toFixed(cw.checked?2:0)+' → bashorat: '+(r2.c?'FIRIBGARLIK GUMONI':'普通交易')+(k%2===0&&!cw.checked&&r2.v[0]===r2.v[1]?' （平票！k 为偶数时可能出现）':''); }
+        w.querySelector('.a11-res').textContent='邻居投票：普通 = '+r2.v[0].toFixed(cw.checked?2:0)+', firibgar = '+r2.v[1].toFixed(cw.checked?2:0)+' → 预测： '+(r2.c?'FIRIBGARLIK GUMONI':'普通交易')+(k%2===0&&!cw.checked&&r2.v[0]===r2.v[1]?' （平票！k 为偶数时可能出现）':''); }
       P.forEach(function(p){ cx.fillStyle=p[2]?'#FB7185':'#F5B83D'; cx.beginPath(); cx.arc(p[0]*W,(1-p[1])*H,4.5,0,7); cx.fill(); });
       if(q){ cx.fillStyle='#4FD1C5'; cx.beginPath(); cx.moveTo(q[0]*W,(1-q[1])*H-9); cx.lineTo(q[0]*W+8,(1-q[1])*H+6); cx.lineTo(q[0]*W-8,(1-q[1])*H+6); cx.fill(); }
-      cx.fillStyle='#8C836F'; cx.font='12px JetBrains Mono, monospace'; cx.fillText('summa →',W-80,H-8); cx.fillText('↑ tungi vaqt',6,14);
+      cx.fillStyle='#8C836F'; cx.font='12px JetBrains Mono, monospace'; cx.fillText('summa →',W-80,H-8); cx.fillText('↑ 夜间时段',6,14);
     }
     cv.addEventListener('click',function(e){ var b=cv.getBoundingClientRect(); q=[(e.clientX-b.left)/b.width, 1-(e.clientY-b.top)/b.height]; draw(); });
     sl.addEventListener('input',draw); cw.addEventListener('change',draw); cr.addEventListener('change',draw);
@@ -884,9 +884,9 @@ for k in (1, 3, 5, 7):
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
   [{"t":"纯节点","task":"<p>某节点有 6 份申请，全部为“是”。熵和 Gini 分别是多少？</p>","predict":{"q":"数值是多少？","o":["H = 0, Gini = 0","H = 1, Gini = 0.5","H = 0.5, Gini = 0","H = 0, Gini = 1"],"a":0},"result":"<b>H = 0, Gini = 0</b>","why":"只有一个类别：p = 1。−1·log₂1 = 0，1 − 1² = 0。","more":"这样的节点是叶节点，无需再划分。"},
-   {"t":"ID 列的风险","task":"<p>表中添加了“ariza_raqami”列（每行都不同）。</p>","predict":{"q":"ID3 会把哪个属性放在根节点？","o":["ariza_raqami——IG 最大","daromad","ish","两者都不要"],"a":0},"result":"<b>ariza_raqami</b>: IG = 0.940 (maksimal)","why":"每个取值是只有一行的纯分组——剩余熵为 0。但这样的树对新申请完全无用。","more":"因此 C4.5 使用增益率，实际工作中则从特征里删去 ID 列。"},
+   {"t":"ID 列的风险","task":"<p>表中添加了“ariza_raqami”列（每行都不同）。</p>","predict":{"q":"ID3 会把哪个属性放在根节点？","o":["ariza_raqami——IG 最大","收入","ish","两者都不要"],"a":0},"result":"<b>ariza_raqami</b>：IG = 0.940（最大值）","why":"每个取值是只有一行的纯分组——剩余熵为 0。但这样的树对新申请完全无用。","more":"因此 C4.5 使用增益率，实际工作中则从特征里删去 ID 列。"},
    {"t":"k = n","task":"<p>训练集有 14 个样本（9 个“是”，5 个“否”）。K-NN 取 k = 14（不加权投票）。</p>","predict":{"q":"任意一份新申请的结果是什么？","o":["总是“是”","总是“否”","取决于邻居","错误"],"a":0},"result":"总是<b>“是”</b>","why":"所有样本都参与投票：9 &gt; 5。模型变成了只会预测多数类的“笨”分类器。","more":"这就是过度平滑（欠拟合，underfitting）。"},
-   {"t":"尺度与 K-NN","task":"<p>特征：年龄（18–60）和月收入（2,000,000 – 30,000,000 苏姆）。不做归一化的欧几里得距离。</p>","predict":{"q":"实际上是什么决定了邻居？","o":["只有收入","只有年龄","Ikkalasi teng","Hech biri"],"a":0},"result":"几乎只有<b>收入</b>","why":"40 岁的年龄差在收入数百万苏姆的差距面前几乎显现不出来。","more":"StandardScaler 或 MinMaxScaler 是 K-NN 之前的必要步骤。"}]
+   {"t":"尺度与 K-NN","task":"<p>特征：年龄（18–60）和月收入（2,000,000 – 30,000,000 苏姆）。不做归一化的欧几里得距离。</p>","predict":{"q":"实际上是什么决定了邻居？","o":["只有收入","只有年龄","两者相等","以上都不是"],"a":0},"result":"几乎只有<b>收入</b>","why":"40 岁的年龄差在收入数百万苏姆的差距面前几乎显现不出来。","more":"StandardScaler 或 MinMaxScaler 是 K-NN 之前的必要步骤。"}]
   </script></div>
 </section>
 
@@ -899,7 +899,7 @@ for k in (1, 3, 5, 7):
 from math import log2
 sonlar = list(map(int, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"9 5","out":"0.94"},{"in":"7 7","out":"1.0"},{"in":"10 0","out":"0.0","nom":"toza tugun (0·log0)"},{"in":"3 3 3","out":"1.585","nom":"3 sinf"},{"in":"1 3","out":"0.811"}]</script>
+  <script type="application/json" class="testlar">[{"in":"9 5","out":"0.94"},{"in":"7 7","out":"1.0"},{"in":"10 0","out":"0.0","nom":"纯节点（0·log0）"},{"in":"3 3 3","out":"1.585","nom":"3 个类别"},{"in":"1 3","out":"0.811"}]</script>
   <script type="text/plain" class="yechim">
 from math import log2
 sonlar = list(map(int, input().split()))
@@ -916,7 +916,7 @@ print(round(h, 3))
   <script type="text/plain" class="kod">
 sonlar = list(map(int, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"9 5","out":"0.459"},{"in":"5 5","out":"0.5"},{"in":"8 0","out":"0.0"},{"in":"2 2 2 2","out":"0.75","nom":"4 sinf"}]</script>
+  <script type="application/json" class="testlar">[{"in":"9 5","out":"0.459"},{"in":"5 5","out":"0.5"},{"in":"8 0","out":"0.0"},{"in":"2 2 2 2","out":"0.75","nom":"4 个类别"}]</script>
   <script type="text/plain" class="yechim">
 sonlar = list(map(int, input().split()))
 n = sum(sonlar)
@@ -968,7 +968,7 @@ R = [("past","yosh","yoq","yoq","yoq"), ("past","yosh","yoq","bor","yoq"), ("yuq
      ("yuqori","yosh","bor","yoq","ha"), ("orta","orta","yoq","bor","yoq")]
 idx = list(map(int, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in": "1 2 3 4 5 6 7 8 9 10 11 12 13 14", "out": "daromad: 0.343", "nom": "ildiz"}, {"in": "1 2 8 9 11", "out": "ish: 0.0", "nom": "daromad = past"}, {"in": "4 5 6 10 14", "out": "qarz: 0.0", "nom": "daromad = o‘rta"}, {"in": "5 6 7 9 10 11 13", "out": "daromad: 0.19", "nom": "ish = bor"}]</script>
+  <script type="application/json" class="testlar">[{"in": "1 2 3 4 5 6 7 8 9 10 11 12 13 14", "out": "daromad: 0.343", "nom": "根节点"}, {"in": "1 2 8 9 11", "out": "ish: 0.0", "nom": "daromad = past"}, {"in": "4 5 6 10 14", "out": "qarz: 0.0", "nom": "daromad = o‘rta"}, {"in": "5 6 7 9 10 11 13", "out": "daromad: 0.19", "nom": "ish = bor"}]</script>
   <script type="text/plain" class="yechim">
 A = ["daromad", "yosh", "ish", "qarz"]
 R = [("past","yosh","yoq","yoq","yoq"), ("past","yosh","yoq","bor","yoq"), ("yuqori","yosh","yoq","yoq","ha"),
@@ -997,7 +997,7 @@ print(f"{best[0]}: {round(best[1], 3)}")
 x = list(map(int, input().split()))
 y = list(map(int, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in": "22 25 31 35 40 45 52\n0 0 1 1 1 0 0", "out": "Chegara: 28.0\nGini: 0.343"}, {"in": "18 20 23 27 30 33\n0 0 0 1 1 1", "out": "Chegara: 25.0\nGini: 0.0", "nom": "toza ajraladi"}, {"in": "30 20 40 10\n1 0 1 0", "out": "Chegara: 25.0\nGini: 0.0", "nom": "saralanmagan kirish"}, {"in": "5 5 6 6 7\n0 1 0 1 1", "out": "Chegara: 6.5\nGini: 0.4", "nom": "takroriy qiymatlar"}]</script>
+  <script type="application/json" class="testlar">[{"in": "22 25 31 35 40 45 52\n0 0 1 1 1 0 0", "out": "Chegara: 28.0\nGini: 0.343"}, {"in": "18 20 23 27 30 33\n0 0 0 1 1 1", "out": "Chegara: 25.0\nGini: 0.0", "nom": "可完全分开"}, {"in": "30 20 40 10\n1 0 1 0", "out": "Chegara: 25.0\nGini: 0.0", "nom": "未排序的输入"}, {"in": "5 5 6 6 7\n0 1 0 1 1", "out": "Chegara: 6.5\nGini: 0.4", "nom": "重复值"}]</script>
   <script type="text/plain" class="yechim">
 x = list(map(int, input().split()))
 y = list(map(int, input().split()))
@@ -1026,7 +1026,7 @@ P = [(1,1,"A"), (2,1,"A"), (1,2,"A"), (2,3,"A"), (6,5,"B"), (7,7,"B"),
 qx, qy, k = map(float, input().split())
 k = int(k)
   </script>
-  <script type="application/json" class="testlar">[{"in": "3 3 3", "out": "Sinf: A (A=3, B=0)"}, {"in": "5 5 3", "out": "Sinf: B (A=0, B=3)"}, {"in": "4.5 4 1", "out": "Sinf: A (A=1, B=0)", "nom": "k = 1, teng masofa"}, {"in": "5 4.5 4", "out": "Sinf: B (A=1, B=3)", "nom": "juft k"}, {"in": "9 9 10", "out": "Sinf: B (A=5, B=5)", "nom": "k = n"}]</script>
+  <script type="application/json" class="testlar">[{"in": "3 3 3", "out": "Sinf: A (A=3, B=0)"}, {"in": "5 5 3", "out": "Sinf: B (A=0, B=3)"}, {"in": "4.5 4 1", "out": "Sinf: A (A=1, B=0)", "nom": "k = 1，距离相等"}, {"in": "5 4.5 4", "out": "Sinf: B (A=1, B=3)", "nom": "偶数 k"}, {"in": "9 9 10", "out": "Sinf: B (A=5, B=5)", "nom": "k = n"}]</script>
   <script type="text/plain" class="yechim">
 P = [(1,1,"A"), (2,1,"A"), (1,2,"A"), (2,3,"A"), (6,5,"B"), (7,7,"B"),
      (6,6,"B"), (8,6,"B"), (4,4,"A"), (5,4,"B")]
@@ -1112,7 +1112,7 @@ N = HA + YOQ
 qol = sum(H(a, b) for a, b in gur)
 print(round(H(HA, YOQ) - qol, 3))
   </script>
-  <script type="application/json" class="testlar">[{"in":"2,3 4,0 3,2","out":"0.247","nom":"daromad"},{"in":"3,4 6,1","out":"0.152","nom":"ish"},{"in":"5,0 0,5","out":"1.0","nom":"ideal bo‘linish"},{"in":"2,2 2,2","out":"0.0","nom":"foydasiz bo‘linish"}]</script>
+  <script type="application/json" class="testlar">[{"in":"2,3 4,0 3,2","out":"0.247","nom":"收入"},{"in":"3,4 6,1","out":"0.152","nom":"ish"},{"in":"5,0 0,5","out":"1.0","nom":"理想划分"},{"in":"2,2 2,2","out":"0.0","nom":"无效划分"}]</script>
   <script type="text/plain" class="yechim">
 from math import log2
 def H(ha, yoq):
@@ -1457,7 +1457,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

@@ -651,10 +651,10 @@ code{color:var(--accent)}
   [
    {"t":"Повторяющаяся запись (duplicate)","d":"Несколько строк, описывающих один объект. Точный дубликат — все столбцы одинаковы; скрытый дубликат — из-за разницы форматов («+998 90 123 45 67» и «901234567»)."},
    {"t":"Пустое значение (missing value)","d":"NULL / NaN. Виды: MCAR (полностью случайные), MAR (зависят от других столбцов), MNAR (зависят от самого значения — например, люди с высоким доходом не указывают его)."},
-   {"t":"Imputatsiya","d":"Заполнение пустого значения оценённым: средним, медианой, модой, значением по группе, регрессией или k-NN."},
+   {"t":"Импутация","d":"Заполнение пустого значения оценённым: средним, медианой, модой, значением по группе, регрессией или k-NN."},
    {"t":"IQR и границы Тьюки","d":"IQR = Q3 − Q1. Нижняя граница Q1 − 1.5·IQR, верхняя Q3 + 1.5·IQR. Значения за их пределами — вероятные аномалии."},
    {"t":"Винзоризация (усечение, clipping)","d":"Вместо удаления значений, вышедших за границу, приравнивание их к самой границе. Строка сохраняется, влияние ограничивается."},
-   {"t":"Min-max normalizatsiya","d":"x' = (x − min) / (max − min) → интервал [0, 1]. Чувствительна к аномалиям: одно большое значение «прижимает» остальные к 0."},
+   {"t":"Min-max нормализация","d":"x' = (x − min) / (max − min) → интервал [0, 1]. Чувствительна к аномалиям: одно большое значение «прижимает» остальные к 0."},
    {"t":"Стандартизация по z-оценке","d":"x' = (x − x̄) / s → среднее 0, std 1. Необходима для алгоритмов, основанных на расстоянии (k-NN, K-means, SVM)."},
    {"t":"One-hot-кодирование","d":"Превращение номинального столбца в отдельный столбец 0/1 для каждого значения: город → город_Андижан, город_Ташкент… Там, где порядка нет, не создаёт искусственного порядка."}
   ]
@@ -845,7 +845,7 @@ print("\nOne-hot:\n", pd.get_dummies(toza["shahar"], prefix="sh", dtype=int).hea
       cx.strokeStyle='#4FD1C5'; cx.lineWidth=2; [lo,hi].forEach(function(v){ if(v>30){ cx.beginPath(); cx.moveTo(X(v),18); cx.lineTo(X(v),H-28); cx.stroke(); } });
       d.forEach(function(v,i){ var y=45+((i*37)%90); cx.beginPath(); cx.arc(X(v),y,5,0,7); cx.fillStyle=flag[i]?'#FB7185':'#F5B83D'; cx.fill(); });
       cx.fillStyle='#C8BEA8'; cx.fillText('логарифмическая ось, тысяч сумов', L, 13);
-      w.querySelector('.a04-st').innerHTML='<div>n<b>'+d.length+'</b></div><div>границы<b>'+fmt(Math.max(lo,0))+' … '+fmt(hi)+'</b></div><div>аномалии<b>'+nf+'</b></div><div>среднее (после)<b>'+fmt(A.mu)+'</b></div><div>mediana<b>'+fmt(A.med)+'</b></div><div>std (после)<b>'+fmt(A.sd)+'</b></div>';
+      w.querySelector('.a04-st').innerHTML='<div>n<b>'+d.length+'</b></div><div>границы<b>'+fmt(Math.max(lo,0))+' … '+fmt(hi)+'</b></div><div>аномалии<b>'+nf+'</b></div><div>среднее (после)<b>'+fmt(A.mu)+'</b></div><div>медиана<b>'+fmt(A.med)+'</b></div><div>std (после)<b>'+fmt(A.sd)+'</b></div>';
       var msg='';
       if(w.querySelector('.a04-big').checked && m==='z') msg='Ошибочная строка так раздула среднее и std, что z-граница тоже сильно расширилась: эффект «маскировки» (masking) — большая аномалия скрывает остальные. IQR опирается на квартили и устойчив к этому.';
       else if(m==='iqr') msg='Границы IQR основаны на квартилях — сами аномалии почти не сдвигают границу. В скошенных распределениях (суммы платежей) k = 1.5 может давать много «ложных» сигналов — k = 3 выделяет «экстремальные» аномалии.';
@@ -860,7 +860,7 @@ print("\nOne-hot:\n", pd.get_dummies(toza["shahar"], prefix="sh", dtype=int).hea
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
-  [{"t":"Сравнение с NULL","task":"<pre class=\"code\">SELECT COUNT(*) FROM talaba WHERE ball = NULL;</pre><p>В таблице 2 студента с баллом NULL.</p>","predict":{"q":"Natija?","o":["2","0","Ошибка","Число всех строк"],"a":1},"result":"<code>0</code>","why":"Любое сравнение с NULL даёт NULL (неизвестно), а не истину.","more":"Правильно: <code>WHERE ball IS NULL</code>. В pandas: <code>df[\"ball\"].isna()</code>."},
+  [{"t":"Сравнение с NULL","task":"<pre class=\"code\">SELECT COUNT(*) FROM talaba WHERE ball = NULL;</pre><p>В таблице 2 студента с баллом NULL.</p>","predict":{"q":"Результат?","o":["2","0","Ошибка","Число всех строк"],"a":1},"result":"<code>0</code>","why":"Любое сравнение с NULL даёт NULL (неизвестно), а не истину.","more":"Правильно: <code>WHERE ball IS NULL</code>. В pandas: <code>df[\"ball\"].isna()</code>."},
    {"t":"Заполнение медианой","task":"<pre class=\"code\">import pandas as pd\ns = pd.Series([10, None, 30, 1000])\nprint(s.fillna(s.median()).tolist())</pre>","predict":{"q":"Что попадёт на пустое место?","o":["30.0","346.67","10.0","0"],"a":0,"e":""},"result":"<code>[10.0, 30.0, 30.0, 1000.0]</code>","why":"Медиана [10, 30, 1000] → 30. А среднее было бы 346.67 — из-за влияния 1000.","more":"В скошенных столбцах заполнять медианой безопаснее."},
    {"t":"Min-max и аномалия","task":"<pre class=\"code\">x = [10, 20, 30, 40, 1000]\n# какое значение получит 40 после min-max?</pre>","predict":{"q":"Ответ?","o":["≈ 0.03","0.8","1.0","0.04"],"a":0},"result":"<code>(40 − 10) / (1000 − 10) ≈ 0.0303</code>","why":"Одно большое значение растянуло диапазон и «сжало» все остальные значения до окрестности 0.","more":"Сначала разберитесь с аномалией или используйте робастное масштабирование (по медиане и IQR: <code>RobustScaler</code>)."},
    {"t":"drop_duplicates","task":"<pre class=\"code\">import pandas as pd\ndf = pd.DataFrame({\"fio\": [\"Aziz\", \"aziz \", \"Aziz\"]})\nprint(len(df.drop_duplicates()))</pre>","predict":{"q":"Сколько строк останется?","o":["1","2","3","0"],"a":1},"result":"<code>2</code>","why":"\"aziz \" — другая строка (строчная буква и пробел). Удаляются только полностью одинаковые строки.","more":"Сначала нормализуйте: <code>df[\"fio\"].str.strip().str.lower()</code>, затем удалите дубликаты."}]
@@ -970,7 +970,7 @@ ORDER BY t.id;
   <script type="text/plain" class="kod">
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"5\n+998 90 123-45-67\n901234567\n(93) 555 12 12\n12345\n998977000001","out":"+998901234567\n+998901234567\n+998935551212\nYaroqsiz\n+998977000001\nNoyob: 3"},{"in":"3\n+7 916 123 45 67\n8 90 123 45 67\n+998-91-444-22-11","out":"Yaroqsiz\nYaroqsiz\n+998914442211\nNoyob: 1","nom":"xorijiy va noto‘g‘ri"},{"in":"2\n99 888 77 66\n+998 (99) 888-77-66","out":"+998998887766\n+998998887766\nNoyob: 1"}]</script>
+  <script type="application/json" class="testlar">[{"in":"5\n+998 90 123-45-67\n901234567\n(93) 555 12 12\n12345\n998977000001","out":"+998901234567\n+998901234567\n+998935551212\nYaroqsiz\n+998977000001\nNoyob: 3"},{"in":"3\n+7 916 123 45 67\n8 90 123 45 67\n+998-91-444-22-11","out":"Yaroqsiz\nYaroqsiz\n+998914442211\nNoyob: 1","nom":"иностранный и неверный"},{"in":"2\n99 888 77 66\n+998 (99) 888-77-66","out":"+998998887766\n+998998887766\nNoyob: 1"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 noyob = set()
@@ -1015,7 +1015,7 @@ print("Anomaliyalar:", " ".join(f"{v:g}" for v in an) if an else "yo‘q")
   <script type="text/plain" class="kod">
 x = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"4 8 6 2","out":"minmax: 0.33 1.00 0.67 0.00\nz: -0.39 1.16 0.39 -1.16"},{"in":"10 20 30 40 1000","out":"minmax: 0.00 0.01 0.02 0.03 1.00\nz: -0.48 -0.46 -0.44 -0.41 1.79","nom":"anomaliya min-max’ni siqadi"},{"in":"0 100","out":"minmax: 0.00 1.00\nz: -0.71 0.71"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4 8 6 2","out":"minmax: 0.33 1.00 0.67 0.00\nz: -0.39 1.16 0.39 -1.16"},{"in":"10 20 30 40 1000","out":"minmax: 0.00 0.01 0.02 0.03 1.00\nz: -0.48 -0.46 -0.44 -0.41 1.79","nom":"аномалия сжимает min-max"},{"in":"0 100","out":"minmax: 0.00 1.00\nz: -0.71 0.71"}]</script>
   <script type="text/plain" class="yechim">
 x = list(map(float, input().split()))
 mn, mx = min(x), max(x)
@@ -1032,7 +1032,7 @@ n = int(input())
 yozuvlar = [input().split(",") for _ in range(n)]
 DARAJA = {"bakalavr": 0, "magistr": 1, "doktorant": 2}
   </script>
-  <script type="application/json" class="testlar">[{"in":"4\nToshkent,magistr\nAndijon,bakalavr\nToshkent,doktorant\nNamangan,magistr","out":"sh_Andijon,sh_Namangan,sh_Toshkent,daraja_kod\n0,0,1,1\n1,0,0,0\n0,0,1,2\n0,1,0,1"},{"in":"2\nXiva,bakalavr\nXiva,bakalavr","out":"sh_Xiva,daraja_kod\n1,0\n1,0","nom":"bitta shahar"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4\nToshkent,magistr\nAndijon,bakalavr\nToshkent,doktorant\nNamangan,magistr","out":"sh_Andijon,sh_Namangan,sh_Toshkent,daraja_kod\n0,0,1,1\n1,0,0,0\n0,0,1,2\n0,1,0,1"},{"in":"2\nXiva,bakalavr\nXiva,bakalavr","out":"sh_Xiva,daraja_kod\n1,0\n1,0","nom":"один город"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 yozuvlar = [input().split(",") for _ in range(n)]
@@ -1062,7 +1062,7 @@ n = len(toza)
 med = toza[n // 2]
 print(" ".join(f"{med:g}" if v == "NA" else v for v in x))
   </script>
-  <script type="application/json" class="testlar">[{"in":"10 NA 30 1000","out":"10 30 30 1000"},{"in":"NA 4 1 NA 3 2","out":"2.5 4 1 2.5 3 2","nom":"juft sonli — o‘rtadagi ikkitasi"},{"in":"7.5 NA","out":"7.5 7.5"}]</script>
+  <script type="application/json" class="testlar">[{"in":"10 NA 30 1000","out":"10 30 30 1000"},{"in":"NA 4 1 NA 3 2","out":"2.5 4 1 2.5 3 2","nom":"чётное число — два средних"},{"in":"7.5 NA","out":"7.5 7.5"}]</script>
   <script type="text/plain" class="yechim">
 x = input().split()
 toza = sorted(float(v) for v in x if v != "NA")
@@ -1093,7 +1093,7 @@ for _ in range(n):
     i, fio, fak, ball = input().split(";")
     # davom ettiring
     </script>
-    <script type="application/json" class="testlar">[{"in":"6\n1;  aliyev   aziz ;ki;78\n2;karimova malika;iqtisod;\n3;TURSUNOV SARDOR;Ki ;250\n1;Aliyev Aziz;KI;81\n4;olimova nodira;iqtisod;91\n5;rahimov jasur;KI;64","out":"1;Aliyev Aziz;KI;81\n2;Karimova Malika;IQTISOD;91*\n3;Tursunov Sardor;KI;72.5*\n4;Olimova Nodira;IQTISOD;91\n5;Rahimov Jasur;KI;64\nTakrorlar: 1, xato ball: 1, to‘ldirildi: 2","nom":"namuna"},{"in":"3\n7;a b;fil;\n8;c d;fil;-5\n9;e f;tarix;60","out":"7;A B;FIL;0*\n8;C D;FIL;0*\n9;E F;TARIX;60\nTakrorlar: 0, xato ball: 1, to‘ldirildi: 2","nom":"fakultetda ball yo‘q"},{"in":"4\n1;x;ki;10\n2;y;ki;20\n3;z;ki;\n2;y;ki;40","out":"1;X;KI;10\n2;Y;KI;40\n3;Z;KI;25*\nTakrorlar: 1, xato ball: 0, to‘ldirildi: 1","nom":"takror yangilandi"}]</script>
+    <script type="application/json" class="testlar">[{"in":"6\n1;  aliyev   aziz ;ki;78\n2;karimova malika;iqtisod;\n3;TURSUNOV SARDOR;Ki ;250\n1;Aliyev Aziz;KI;81\n4;olimova nodira;iqtisod;91\n5;rahimov jasur;KI;64","out":"1;Aliyev Aziz;KI;81\n2;Karimova Malika;IQTISOD;91*\n3;Tursunov Sardor;KI;72.5*\n4;Olimova Nodira;IQTISOD;91\n5;Rahimov Jasur;KI;64\nTakrorlar: 1, xato ball: 1, to‘ldirildi: 2","nom":"образец"},{"in":"3\n7;a b;fil;\n8;c d;fil;-5\n9;e f;tarix;60","out":"7;A B;FIL;0*\n8;C D;FIL;0*\n9;E F;TARIX;60\nTakrorlar: 0, xato ball: 1, to‘ldirildi: 2","nom":"на факультете нет баллов"},{"in":"4\n1;x;ki;10\n2;y;ki;20\n3;z;ki;\n2;y;ki;40","out":"1;X;KI;10\n2;Y;KI;40\n3;Z;KI;25*\nTakrorlar: 1, xato ball: 0, to‘ldirildi: 1","nom":"повтор обновлён"}]</script>
     <script type="text/plain" class="yechim">
 n = int(input())
 yozuv = {}
@@ -1151,7 +1151,7 @@ print(f"Takrorlar: {takror}, xato ball: {xato}, to‘ldirildi: {toldi}")
   </div>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
   [{"q":"Q1 = 80, Q3 = 100. Чему равна верхняя граница при k = 1.5?","o":["130","120","150","115"],"a":0,"e":"IQR = 20; 100 + 1.5·20 = 130."},
-   {"q":"Какая статистика лучше всего подходит для заполнения пустых значений в столбце зарплаты?","o":["Mediana","Средне","Moda","Maksimum"],"a":0,"e":"Зарплата скошена вправо, медиана устойчива к отклонениям."},
+   {"q":"Какая статистика лучше всего подходит для заполнения пустых значений в столбце зарплаты?","o":["Медиана","Средне","Мода","Максимум"],"a":0,"e":"Зарплата скошена вправо, медиана устойчива к отклонениям."},
    {"q":"Почему параметры нормализации берутся только из обучающей выборки?","o":["Чтобы тестовые данные не «просочились» в модель","Чтобы расчёт был быстрее","Потому что тестовая выборка мала","sklearn иначе не позволит"],"a":0,"e":"Иначе модель заранее «узнает» о тесте, и оценка получится чрезмерно оптимистичной (data leakage)."},
    {"q":"Если столбец «город» (12 значений) закодировать one-hot, сколько получится столбцов?","o":["12 (или 11, если отбросить один)","1","2","24"],"a":0,"e":"Каждое значение — отдельный столбец; в линейных моделях один из них можно отбросить, чтобы избежать мультиколлинеарности (drop_first)."},
    {"q":"Что делает винзоризация?","o":["Приравнивает значения за границей к значению границы","Удаляет строки с аномалиями","Заполняет пустые значения средним","Удаляет дубликаты"],"a":0,"e":"Строка сохраняется, но влияние экстремального значения ограничивается."}]
@@ -1407,7 +1407,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

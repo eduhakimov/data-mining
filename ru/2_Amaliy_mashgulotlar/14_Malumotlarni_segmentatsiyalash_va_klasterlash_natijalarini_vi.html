@@ -649,14 +649,14 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"Segmentatsiya","d":"Разделение базы клиентов (или объектов) на группы, к которым можно применять одно и то же действие. Бывает на основе правил (RFM) или кластеризации."},
+   {"t":"Сегментация","d":"Разделение базы клиентов (или объектов) на группы, к которым можно применять одно и то же действие. Бывает на основе правил (RFM) или кластеризации."},
    {"t":"RFM","d":"Recency — дни с последней покупки, Frequency — число покупок, Monetary — общая сумма. Каждый показатель переводится в балл от 1 до 3 (или от 1 до 5)."},
    {"t":"Квантильный балл (NTILE)","d":"Значения сортируют, делят на равные по численности группы и берут номер группы как балл. В SQL: NTILE(n) OVER (ORDER BY …)."},
-   {"t":"Siluet koeffitsienti","d":"s(i) = (b − a)/max(a, b): a — среднее расстояние внутри своего кластера, b — среднее расстояние до ближайшего другого кластера. От −1 до 1; близко к 1 — хорошо."},
+   {"t":"Коэффициент силуэта","d":"s(i) = (b − a)/max(a, b): a — среднее расстояние внутри своего кластера, b — среднее расстояние до ближайшего другого кластера. От −1 до 1; близко к 1 — хорошо."},
    {"t":"Индекс Дэвиса — Болдина","d":"Для каждого кластера берётся максимум (sᵢ + sⱼ)/d(cᵢ, cⱼ), затем среднее. Чем меньше, тем лучше (компактные и далёкие друг от друга кластеры)."},
    {"t":"Профиль (snake plot)","d":"Средние (обычно стандартизованные) значения признаков для каждого сегмента — способ сравнить «характер» сегментов."},
-   {"t":"PCA proyeksiyasi","d":"Способ свести многомерные данные к 2 главным компонентам и изобразить кластеры на плоскости."},
-   {"t":"Pivot jadval","d":"Сводная таблица, где строки сгруппированы по одному измерению (регион), а столбцы — по другому (сегмент), — основной «кирпичик» дашборда."}
+   {"t":"PCA-проекция","d":"Способ свести многомерные данные к 2 главным компонентам и изобразить кластеры на плоскости."},
+   {"t":"Сводная таблица","d":"Сводная таблица, где строки сгруппированы по одному измерению (регион), а столбцы — по другому (сегмент), — основной «кирпичик» дашборда."}
   ]
   </script></div>
 </section>
@@ -681,7 +681,7 @@ code{color:var(--accent)}
   </tbody></table></div>
   <div class="callout tip"><span class="ct">Совет</span><p>M (деньги) часто используют для <b>приоритета</b> внутри сегмента: «В зоне риска + M = 3» — клиенты, которым звонят в первую очередь. В сегодняшних заданиях при M = 3 к названию сегмента добавляется <code>(VIP)</code>.</p></div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
-  [{"s":"Коэффициент силуэта может быть больше 1.","a":false,"e":"s(i) ∈ [−1, 1], chunki |b − a| ≤ max(a, b)."},
+  [{"s":"Коэффициент силуэта может быть больше 1.","a":false,"e":"s(i) ∈ [−1, 1], так как |b − a| ≤ max(a, b)."},
    {"s":"Чем меньше индекс Дэвиса — Болдина, тем лучше кластеризация.","a":true,"e":"Компактные кластеры (малое sᵢ) и далёкие центры (большое d) уменьшают индекс."},
    {"s":"В Recency малое значение (мало дней) означает хорошего клиента.","a":true,"e":"Тот, кто покупал недавно, активен. Поэтому балл R присваивают в обратном порядке."},
    {"s":"Значение k, максимизирующее средний силуэт, всегда совпадает с k по методу локтя.","a":false,"e":"Часто они близки, но не всегда; смотрите на оба критерия и бизнес-логику вместе."}]
@@ -812,7 +812,7 @@ ORDER BY mijoz;
       #a14-sil .a14-st{margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--surface-2);font-family:var(--f-mono);font-size:.9rem}
     </style>
     <h4 style="margin-top:0">:ik-grafik: Силуэт и «локоть»</h4>
-    <div class="a14-top"><span>к =</span><span class="a14-kv">3</span><input type="range" min="2" max="7" value="3" aria-label="k">
+    <div class="a14-top"><span>k =</span><span class="a14-kv">3</span><input type="range" min="2" max="7" value="3" aria-label="k">
       <select aria-label="Данные"><option value="4">4 группы</option><option value="3">3 группы</option><option value="0">Без кластеров</option></select></div>
     <div class="a14-g"><canvas class="a14-c1" width="320" height="260" aria-label="Кластеры"></canvas><canvas class="a14-c2" width="320" height="260" aria-label="График силуэта"></canvas></div>
     <canvas class="a14-c3" width="640" height="120" aria-label="Локоть и силуэт по k" style="margin-top:10px"></canvas>
@@ -858,7 +858,7 @@ ORDER BY mijoz;
         c3.fillStyle='#C8BEA8'; c3.font='11px JetBrains Mono, monospace'; c3.fillText('k='+(i+2),x-14,116); c3.fillText(a[1].toFixed(2),x+8,96-Math.max(0,a[1])*90); });
       c3.fillStyle='#8C836F'; c3.fillText('столбец — инерция, точка — средний силуэт',300,12);
       var best=A.reduce(function(b,a,i){return a[1]>A[b][1]?i:b;},0)+2, neg=r.S.filter(function(s){return s<0;}).length;
-      w.querySelector('.a14-st').textContent='k = '+k+': средний силуэт = '+r.avg.toFixed(3)+', inertsiya = '+r.ine.toFixed(1)+', manfiy s(i): '+neg+' шт. Лучший k по силуэту = '+best+'.';
+      w.querySelector('.a14-st').textContent='k = '+k+': средний силуэт = '+r.avg.toFixed(3)+', inertsiya = '+r.ine.toFixed(1)+', отрицательных s(i): '+neg+' шт. Лучший k по силуэту = '+best+'.';
     }
     w.querySelector('input').addEventListener('input',draw); w.querySelector('select').addEventListener('change',function(){ data(); draw(); });
     data(); draw();
@@ -956,7 +956,7 @@ else:
 P = [(1, 1), (1.5, 2), (2, 1.2), (5, 5), (5.5, 4.8), (6, 5.5), (9, 1), (8.5, 1.8)]
 L = list(map(int, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in": "0 0 0 1 1 1 2 2", "out": "0.817", "nom": "to‘g‘ri bo‘linish"}, {"in": "0 0 0 1 1 1 1 1", "out": "0.603", "nom": "k = 2"}, {"in": "0 1 0 1 0 1 0 1", "out": "-0.1", "nom": "tasodifiy yorliqlar"}, {"in": "0 0 0 1 1 1 2 3", "out": "0.609", "nom": "yolg‘iz nuqtalar"}]</script>
+  <script type="application/json" class="testlar">[{"in": "0 0 0 1 1 1 2 2", "out": "0.817", "nom": "правильное разбиение"}, {"in": "0 0 0 1 1 1 1 1", "out": "0.603", "nom": "k = 2"}, {"in": "0 1 0 1 0 1 0 1", "out": "-0.1", "nom": "случайные метки"}, {"in": "0 0 0 1 1 1 2 3", "out": "0.609", "nom": "одиночные точки"}]</script>
   <script type="text/plain" class="yechim">
 P = [(1, 1), (1.5, 2), (2, 1.2), (5, 5), (5.5, 4.8), (6, 5.5), (9, 1), (8.5, 1.8)]
 L = list(map(int, input().split()))
@@ -978,7 +978,7 @@ print(round(sum(S) / len(S), 3))
   <script type="text/plain" class="kod">
 r, f, m = map(int, input().split())
   </script>
-  <script type="application/json" class="testlar">[{"in":"12 14 6500000","out":"RFM: 333\nChempion (VIP)"},{"in":"5 1 200000","out":"RFM: 311\nYangi mijoz"},{"in":"150 12 7000000","out":"RFM: 133\nXavf ostida (VIP)"},{"in":"60 5 1500000","out":"RFM: 222\nSodiq"},{"in":"400 1 90000","out":"RFM: 111\nYo‘qotilgan"},{"in":"30 4 999999","out":"RFM: 321\nIstiqbolli","nom":"chegaralar"},{"in":"91 2 5000000","out":"RFM: 113\nYo‘qotilgan (VIP)"},{"in":"45 3 100","out":"RFM: 211\nUxlab qolgan"}]</script>
+  <script type="application/json" class="testlar">[{"in":"12 14 6500000","out":"RFM: 333\nChempion (VIP)"},{"in":"5 1 200000","out":"RFM: 311\nYangi mijoz"},{"in":"150 12 7000000","out":"RFM: 133\nXavf ostida (VIP)"},{"in":"60 5 1500000","out":"RFM: 222\nSodiq"},{"in":"400 1 90000","out":"RFM: 111\nYo‘qotilgan"},{"in":"30 4 999999","out":"RFM: 321\nIstiqbolli","nom":"границы"},{"in":"91 2 5000000","out":"RFM: 113\nYo‘qotilgan (VIP)"},{"in":"45 3 100","out":"RFM: 211\nUxlab qolgan"}]</script>
   <script type="text/plain" class="yechim">
 r, f, m = map(int, input().split())
 R = 3 if r <= 30 else 2 if r <= 90 else 1
@@ -1007,7 +1007,7 @@ print(s + (" (VIP)" if M == 3 else ""))
 X = list(map(float, input().split()))
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in": "5 1 4 2 3 9 7 8 6 10\n3", "out": "2 1 1 1 1 3 2 3 2 3"}, {"in": "10 20 30 40\n4", "out": "1 2 3 4"}, {"in": "7 7 7 1 1\n2", "out": "1 2 2 1 1", "nom": "teng qiymatlar"}, {"in": "3 1 2\n5", "out": "3 1 2", "nom": "n > soni"}]</script>
+  <script type="application/json" class="testlar">[{"in": "5 1 4 2 3 9 7 8 6 10\n3", "out": "2 1 1 1 1 3 2 3 2 3"}, {"in": "10 20 30 40\n4", "out": "1 2 3 4"}, {"in": "7 7 7 1 1\n2", "out": "1 2 2 1 1", "nom": "равные значения"}, {"in": "3 1 2\n5", "out": "3 1 2", "nom": "n > количества"}]</script>
   <script type="text/plain" class="yechim">
 X = list(map(float, input().split()))
 n = int(input())
@@ -1028,7 +1028,7 @@ print(" ".join(map(str, ball)))
 P = [(1, 1), (1.5, 2), (2, 1.2), (5, 5), (5.5, 4.8), (6, 5.5), (9, 1), (8.5, 1.8)]
 L = list(map(int, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in": "0 0 0 1 1 1 2 2", "out": "0.196"}, {"in": "0 0 0 1 1 1 1 1", "out": "0.52"}, {"in": "0 1 0 1 0 1 0 1", "out": "3.477", "nom": "yomon bo‘linish"}]</script>
+  <script type="application/json" class="testlar">[{"in": "0 0 0 1 1 1 2 2", "out": "0.196"}, {"in": "0 0 0 1 1 1 1 1", "out": "0.52"}, {"in": "0 1 0 1 0 1 0 1", "out": "3.477", "nom": "плохое разбиение"}]</script>
   <script type="text/plain" class="yechim">
 P = [(1, 1), (1.5, 2), (2, 1.2), (5, 5), (5.5, 4.8), (6, 5.5), (9, 1), (8.5, 1.8)]
 L = list(map(int, input().split()))
@@ -1243,9 +1243,9 @@ print("Tanlangan k:", best[1])
   <h2>Закрепление</h2>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
   [{"q":"a(i) = 3, b(i) = 2. s(i) = ?","o":["−0.333","0.333","−1","0.5"],"a":0,"e":"(2 − 3)/max(3, 2) = −1/3: точка ближе к соседнему кластеру."},
-   {"q":"Что означает «R» в RFM?","o":["Время с момента последней покупки","Количество покупок","Umumiy summa","Рейтинг"],"a":0,"e":"Recency — давность; малое значение говорит об активном клиенте."},
+   {"q":"Что означает «R» в RFM?","o":["Время с момента последней покупки","Количество покупок","Общая сумма","Рейтинг"],"a":0,"e":"Recency — давность; малое значение говорит об активном клиенте."},
    {"q":"Стандартный способ показать на плоскости кластеры из 10-мерного пространства?","o":["Проекция на 2 главные компоненты методом PCA","Изобразить только первые 2 признака","Привести номера кластеров в таблице","Выбрать 2 случайных признака"],"a":0,"e":"PCA находит 2 направления, сохраняющие максимум дисперсии."},
-   {"q":"Для какого индекса НЕ верно «чем больше, тем лучше»?","o":["Davies–Bouldin","Siluet","Calinski–Harabasz","Верно для всех"],"a":0,"e":"Для DB чем меньше, тем лучше."},
+   {"q":"Для какого индекса НЕ верно «чем больше, тем лучше»?","o":["Davies–Bouldin","Силуэт","Calinski–Harabasz","Верно для всех"],"a":0,"e":"Для DB чем меньше, тем лучше."},
    {"q":"Если разделить 10 строк через NTILE(4) в SQL, каковы размеры групп?","o":["3, 3, 2, 2","2, 2, 3, 3","3, 2, 3, 2","2, 2, 2, 4"],"a":0,"e":"10 = 4·2 + 2: первые 2 группы больше на одну строку."}]
   </script></div>
 </section>
@@ -1499,7 +1499,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

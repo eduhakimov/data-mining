@@ -650,9 +650,9 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
    {"t":"Data cube","d":"The set of aggregates of the measures (amount, quantity) over all combinations of several dimensions. A “cube” for 3 dimensions; in general a hypercube."},
-   {"t":"Kuboid","d":"One “layer” of the cube grouped by a subset of the dimensions: (city, category), (city), () — the grand total. With n dimensions there are 2ⁿ cuboids."},
-   {"t":"Slice (kesim)","d":"Fixing one dimension at one value: month = March. The result is a “slice” with one dimension fewer."},
-   {"t":"Dice (kubik)","d":"Selecting sets of values on several dimensions: city ∈ {Andijan, Namangan}, quarter = Q2. The result is a smaller cube."},
+   {"t":"Cuboid","d":"One “layer” of the cube grouped by a subset of the dimensions: (city, category), (city), () — the grand total. With n dimensions there are 2ⁿ cuboids."},
+   {"t":"Slice","d":"Fixing one dimension at one value: month = March. The result is a “slice” with one dimension fewer."},
+   {"t":"Dice","d":"Selecting sets of values on several dimensions: city ∈ {Andijan, Namangan}, quarter = Q2. The result is a smaller cube."},
    {"t":"Roll-up (aggregating up)","d":"Aggregating by moving up a hierarchy: month → quarter → year; city → macro-region. Or removing a dimension altogether."},
    {"t":"Drill-down (going deeper)","d":"The reverse of roll-up: going down from quarter to months, from macro-region to cities. Used when detailed data is needed."},
    {"t":"Pivot (rotation)","d":"Swapping the axes in a report: categories in rows and cities in columns, or vice versa. The data does not change — the view does."},
@@ -739,8 +739,8 @@ code{color:var(--accent)}
     </div>
     <div class="a07-dims"></div>
     <div class="a07-ax">
-      <label>Rows: <select class="a07-r"><option value="h">region</option><option value="k">kategoriya</option><option value="v">time</option></select></label>
-      <label>Columns: <select class="a07-cl"><option value="h">region</option><option value="k" selected>kategoriya</option><option value="v">time</option></select></label>
+      <label>Rows: <select class="a07-r"><option value="h">region</option><option value="k">category</option><option value="v">time</option></select></label>
+      <label>Columns: <select class="a07-cl"><option value="h">region</option><option value="k" selected>category</option><option value="v">time</option></select></label>
       <span>time level: <b class="a07-lv" style="color:var(--accent)">month</b></span>
     </div>
     <div class="a07-g">
@@ -752,7 +752,7 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('a07-kub'); if(!w) return;
     var J=[385,195,150,287,106,97,207,87,75,365,183,137,271,109,81,195,79,62,443,255,182,330,149,119,228,122,81,418,276,147,311,152,95,224,124,73,467,356,161,338,208,95,242,170,72,497,440,159,370,255,104,256,206,69];
-    var S=['Tashkent','Andijon','Namangan'], MIN=['Poytaxt','Vodiy','Vodiy'], K=['Oziq-ovqat','Ichimliklar','Maishiy kimyo'], O=['Yan','Fev','Mar','Apr','May','Iyun'], OK=['2026-01','2026-02','2026-03','2026-04','2026-05','2026-06'];
+    var S=['Tashkent','Andijan','Namangan'], MIN=['Poytaxt','Vodiy','Vodiy'], K=['Oziq-ovqat','Ichimliklar','Household chemicals'], O=['Yan','Fev','Mar','Apr','May','Iyun'], OK=['2026-01','2026-02','2026-03','2026-04','2026-05','2026-06'];
     var st, LV=['oy','chorak','yil'];
     function v(m,d,k){ return J[(m*3+d)*3+k]; }
     function reset(){ st={s:[1,1,1],k:[1,1,1],o:[1,1,1,1,1,1],lv:0,geo:0,r:'h',c:'k'}; }
@@ -811,8 +811,8 @@ code{color:var(--accent)}
       var op=b.dataset.op, msg='';
       if(op==='slice'){ st.o=[0,0,1,0,0,0]; if(st.r==='v'||st.c==='v'){ st.r='h'; st.c='k'; } msg='Slice: the time dimension was fixed at March — one horizontal “slice” of the cube remained.'; }
       else if(op==='dice'){ st.s=[0,1,1]; st.k=[1,1,0]; st.o=[0,0,0,1,1,1]; msg='Dice: sets of values were selected on three dimensions — a smaller cube (2 × 2 × 3).'; }
-      else if(op==='up'){ if(st.lv<2){ st.lv++; msg='Roll-up: vaqt '+LV[st.lv-1]+' → '+LV[st.lv]+'. The total does not change, only the level of detail decreased.'; } else msg='Time is already at the highest level (year).'; if(st.r!=='v'&&st.c!=='v') st.c='v'; }
-      else if(op==='down'){ if(st.lv>0){ st.lv--; msg='Drill-down: vaqt '+LV[st.lv+1]+' → '+LV[st.lv]+'.'; } else msg='Time is at the lowest level (month).'; if(st.r!=='v'&&st.c!=='v') st.c='v'; }
+      else if(op==='up'){ if(st.lv<2){ st.lv++; msg='Roll-up: time '+LV[st.lv-1]+' → '+LV[st.lv]+'. The total does not change, only the level of detail decreased.'; } else msg='Time is already at the highest level (year).'; if(st.r!=='v'&&st.c!=='v') st.c='v'; }
+      else if(op==='down'){ if(st.lv>0){ st.lv--; msg='Drill-down: time '+LV[st.lv+1]+' → '+LV[st.lv]+'.'; } else msg='Time is at the lowest level (month).'; if(st.r!=='v'&&st.c!=='v') st.c='v'; }
       else if(op==='geo'){ st.geo=1-st.geo; msg=st.geo?'Roll-up: city → macro-region (Andijan and Namangan merged into the “Valley”).':'Drill-down: macro-region → city.'; }
       else if(op==='pivot'){ var t=st.r; st.r=st.c; st.c=t; msg='Pivot: rows and columns swapped — the numbers are the same.'; }
       else { reset(); msg='The cube is back to its full state.'; }
@@ -939,7 +939,7 @@ print(kub[(kub.chorak == "Q2") & (kub.kategoriya != "Maishiy kimyo")]
   [{"t":"Number of cuboids","task":"<p>The cube has 4 dimensions (without hierarchies): region, product, time, channel.</p>","predict":{"q":"How many cuboids?","o":["4","8","16","24"],"a":2},"result":"<b>16</b>","why":"Each dimension either takes part in the grouping or does not: 2⁴ = 16 (including the apex cuboid ()).","more":"With hierarchies — Π(Lᵢ + 1)."},
    {"t":"Roll-up and total","task":"<p>The sum of all values in the monthly cuboid is 11 265. A roll-up over time (month → quarter) was performed.</p>","predict":{"q":"The sum of the quarterly cuboid?","o":["11 265","≈ 5 630","≈ 1 880","It changes, it depends"],"a":0},"result":"<code>11 265</code>","why":"Revenue is additive — roll-up only regroups.","more":"It is not so for non-additive measures (average price, number of unique customers): adding up monthly unique customers gives more than the quarterly figure."},
    {"t":"The number of columns in UNION","task":"<pre class=\"code\">SELECT shahar, chorak, SUM(summa) FROM kub_v GROUP BY shahar, chorak\nUNION ALL\nSELECT shahar, SUM(summa) FROM kub_v GROUP BY shahar;</pre>","predict":{"q":"What happens?","o":["Intermediate totals are added","Error: the numbers of columns differ","Only the first part works","Filled with NULLs"],"a":1},"result":"<b>Error</b>: SELECTs to the left and right of UNION ALL do not have the same number of result columns","why":"All parts of a UNION must have the same number of columns.","more":"In the subtotal, put <code>'JAMI'</code> (or NULL) in place of the quarter."},
-   {"t":"Window function and GROUP BY","task":"<pre class=\"code\">SELECT shahar, SUM(summa) AS t,\n       SUM(SUM(summa)) OVER () AS hammasi\nFROM kub_v GROUP BY shahar;</pre>","predict":{"q":"What will the hammasi column show?","o":["The grand total (11 265) in every row","That city’s total in every row","Error","NULL"],"a":0},"result":"<code>11265</code> in every row","why":"A window function is executed after GROUP BY: the outer SUM … OVER () works over the grouped rows.","more":"Ulush: <code>100.0 * SUM(summa) / SUM(SUM(summa)) OVER ()</code>."}]
+   {"t":"Window function and GROUP BY","task":"<pre class=\"code\">SELECT shahar, SUM(summa) AS t,\n       SUM(SUM(summa)) OVER () AS hammasi\nFROM kub_v GROUP BY shahar;</pre>","predict":{"q":"What will the hammasi column show?","o":["The grand total (11 265) in every row","That city’s total in every row","Error","NULL"],"a":0},"result":"<code>11265</code> in every row","why":"A window function is executed after GROUP BY: the outer SUM … OVER () works over the grouped rows.","more":"Share: <code>100.0 * SUM(summa) / SUM(SUM(summa)) OVER ()</code>."}]
   </script></div>
 </section>
 
@@ -1558,7 +1558,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

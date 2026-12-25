@@ -652,11 +652,11 @@ code{color:var(--accent)}
    {"t":"Distance","d":"A number showing how different two objects are: d(x,x)=0, d(x,y)=d(y,x), the triangle inequality holds. A small distance means high similarity."},
    {"t":"Minkowski distance","d":"d = (Σ|xᵢ−yᵢ|ᵖ)^(1/p). p=1 is Manhattan, p=2 Euclidean, p→∞ Chebyshev (the largest difference)."},
    {"t":"Cosine similarity","d":"cos θ = (x·y)/(|x|·|y|). It looks at the direction of the vectors, not their length — convenient for texts and ratings."},
-   {"t":"Jaccard koeffitsienti","d":"J(A,B) = |A∩B| / |A∪B|. Similarity of sets (baskets, tags); items absent from both are not counted."},
-   {"t":"Pirson korrelyatsiyasi (r)","d":"The strength of the linear relationship between two numeric variables: −1 ≤ r ≤ 1. r = cov(X,Y)/(σₓσᵧ)."},
-   {"t":"Spirmen korrelyatsiyasi (ρ)","d":"Pearson on the ranks (order numbers) of the values instead of the values themselves. Robust to outliers and captures monotonic (even non-linear) relationships."},
+   {"t":"Jaccard coefficient","d":"J(A,B) = |A∩B| / |A∪B|. Similarity of sets (baskets, tags); items absent from both are not counted."},
+   {"t":"Pearson correlation (r)","d":"The strength of the linear relationship between two numeric variables: −1 ≤ r ≤ 1. r = cov(X,Y)/(σₓσᵧ)."},
+   {"t":"Spearman correlation (ρ)","d":"Pearson on the ranks (order numbers) of the values instead of the values themselves. Robust to outliers and captures monotonic (even non-linear) relationships."},
    {"t":"χ² (chi-square) test","d":"Tests the dependence of nominal attributes: χ² = Σ(O−E)²/E. In a 2×2 table, a value above 3.841 means dependence at the 0.05 level."},
-   {"t":"Korrelyatsiya matritsasi","d":"A table of r values for all pairs of columns; usually displayed as a colored heatmap."}
+   {"t":"Correlation matrix","d":"A table of r values for all pairs of columns; usually displayed as a colored heatmap."}
   ]
   </script></div>
 </section>
@@ -914,8 +914,8 @@ print("chi2 =", round(chi2, 2), "| bog‘liq" if chi2 > 3.841 else "| bog‘liq 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
   [{"t":"Cosine and scale","task":"<p>a = (1, 2, 3), b = (10, 20, 30). The cosine similarity and the Euclidean distance?</p>","predict":{"q":"Which pair is correct?","o":["cos = 1, Euclidean is large (≈33.7)","cos = 0.1, Evklid = 0","cos = 1, Evklid = 0","cos = 0, Evklid = 1"],"a":0},"result":"cos = 1, d ≈ 33.67","why":"The direction is the same (b = 10a), but the endpoints are far apart.","more":"Cosine is preferred for texts: if a long and a short document are on the same topic, cos comes out high."},
-   {"t":"Parabola","task":"<p>x = −2, −1, 0, 1, 2; y = x². Pirson r = ?</p>","predict":{"q":"Value of r?","o":["0","1","−1","0.5"],"a":0},"result":"<b>r = 0</b>","why":"The dependence is complete (y is determined exactly by x), but it is not linear and is symmetric: positive and negative contributions cancel out.","more":"Always look at the scatter plot (Anscombe’s quartet)."},
-   {"t":"Jaccard","task":"<p>Savat A = {non, sut, tuxum}, B = {sut, tuxum, choy, shakar}.</p>","predict":{"q":"J(A, B) = ?","o":["2/5 = 0.4","2/3","2/4 = 0.5","2/7"],"a":0},"result":"<b>0.4</b>","why":"Intersection {milk, eggs} — 2; union {bread, milk, eggs, tea, sugar} — 5.","more":"This number links directly to association rules in the next lesson."},
+   {"t":"Parabola","task":"<p>x = −2, −1, 0, 1, 2; y = x². Pearson's r = ?</p>","predict":{"q":"Value of r?","o":["0","1","−1","0.5"],"a":0},"result":"<b>r = 0</b>","why":"The dependence is complete (y is determined exactly by x), but it is not linear and is symmetric: positive and negative contributions cancel out.","more":"Always look at the scatter plot (Anscombe’s quartet)."},
+   {"t":"Jaccard","task":"<p>Basket A = {non, sut, tuxum}, B = {sut, tuxum, choy, shakar}.</p>","predict":{"q":"J(A, B) = ?","o":["2/5 = 0.4","2/3","2/4 = 0.5","2/7"],"a":0},"result":"<b>0.4</b>","why":"Intersection {milk, eggs} — 2; union {bread, milk, eggs, tea, sugar} — 5.","more":"This number links directly to association rules in the next lesson."},
    {"t":"The effect of an outlier","task":"<p>In the temperature ↔ ice cream data (r ≈ 0.98), the sales on the hottest day were entered by mistake as <b>98</b> instead of 9.8. The order (ranks) did not change — it is still the largest value.</p>","predict":{"q":"What happens?","o":["r drops noticeably, ρ does not change at all","r and ρ do not change","ρ falls sharply, r does not change","Both become equal to 1"],"a":0},"result":"r drops from ≈ 0.98 to ≈ 0.53, while ρ is unchanged (1.0)","why":"Pearson relies on squares — one huge deviation “drags” the sum. For Spearman both 98 and 9.8 are just “the largest value” (rank 10).","more":"But if the outlier breaks the order too (the “Distant point” in the simulator — largest on x, smallest on y), ρ drops noticeably as well. Try it!"}]
   </script></div>
 </section>
@@ -929,7 +929,7 @@ print("chi2 =", round(chi2, 2), "| bog‘liq" if chi2 > 3.841 else "| bog‘liq 
 a = list(map(float, input().split()))
 b = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in": "1 2 3\n4 6 3", "out": "Evklid: 5.0\nManxetten: 7.0\nChebishev: 4.0"}, {"in": "86 72 90 65 78\n84 70 88 70 80", "out": "Evklid: 6.403\nManxetten: 13.0\nChebishev: 5.0"}, {"in": "0 0\n0 0", "out": "Evklid: 0.0\nManxetten: 0.0\nChebishev: 0.0", "nom": "bir xil nuqta"}, {"in": "1.5 -2\n-1 2", "out": "Evklid: 4.717\nManxetten: 6.5\nChebishev: 4.0"}]</script>
+  <script type="application/json" class="testlar">[{"in": "1 2 3\n4 6 3", "out": "Evklid: 5.0\nManxetten: 7.0\nChebishev: 4.0"}, {"in": "86 72 90 65 78\n84 70 88 70 80", "out": "Evklid: 6.403\nManxetten: 13.0\nChebishev: 5.0"}, {"in": "0 0\n0 0", "out": "Evklid: 0.0\nManxetten: 0.0\nChebishev: 0.0", "nom": "identical point"}, {"in": "1.5 -2\n-1 2", "out": "Evklid: 4.717\nManxetten: 6.5\nChebishev: 4.0"}]</script>
   <script type="text/plain" class="yechim">
 a = list(map(float, input().split()))
 b = list(map(float, input().split()))
@@ -944,7 +944,7 @@ print("Chebishev:", round(max(f), 3))
 A = input().split()
 B = input().split()
   </script>
-  <script type="application/json" class="testlar">[{"in": "non sut tuxum\nsut tuxum choy shakar", "out": "Umumiy: 2\nJaccard: 0.4"}, {"in": "olma olma nok\nnok olma", "out": "Umumiy: 2\nJaccard: 1.0", "nom": "takrorlar"}, {"in": "kitob\nqalam", "out": "Umumiy: 0\nJaccard: 0.0", "nom": "umumiy yo‘q"}, {"in": "a b c d e f\nf g h", "out": "Umumiy: 1\nJaccard: 0.125"}]</script>
+  <script type="application/json" class="testlar">[{"in": "non sut tuxum\nsut tuxum choy shakar", "out": "Umumiy: 2\nJaccard: 0.4"}, {"in": "olma olma nok\nnok olma", "out": "Umumiy: 2\nJaccard: 1.0", "nom": "duplicates"}, {"in": "kitob\nqalam", "out": "Umumiy: 0\nJaccard: 0.0", "nom": "nothing in common"}, {"in": "a b c d e f\nf g h", "out": "Umumiy: 1\nJaccard: 0.125"}]</script>
   <script type="text/plain" class="yechim">
 A = set(input().split())
 B = set(input().split())
@@ -957,7 +957,7 @@ print("Jaccard:", round(len(A & B) / len(A | B), 3))
 t1 = input().split()
 t2 = input().split()
   </script>
-  <script type="application/json" class="testlar">[{"in": "olma nok olma\nolma uzum", "out": "0.632"}, {"in": "python sql pandas tahlil\npython pandas sklearn tahlil sql", "out": "0.894"}, {"in": "java spring\npython pandas", "out": "0.0", "nom": "umumiy so‘z yo‘q"}, {"in": "sql sql\nsql", "out": "1.0", "nom": "bir xil yo‘nalish"}]</script>
+  <script type="application/json" class="testlar">[{"in": "olma nok olma\nolma uzum", "out": "0.632"}, {"in": "python sql pandas tahlil\npython pandas sklearn tahlil sql", "out": "0.894"}, {"in": "java spring\npython pandas", "out": "0.0", "nom": "no common words"}, {"in": "sql sql\nsql", "out": "1.0", "nom": "same direction"}]</script>
   <script type="text/plain" class="yechim">
 t1 = input().split()
 t2 = input().split()
@@ -975,7 +975,7 @@ print(round(dot / (na * nb), 3))
 X = list(map(float, input().split()))
 Y = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in": "-2 3 8 14 19 24 29 34 37 31\n1.2 1.5 2.1 3.0 4.2 5.9 7.4 9.1 9.8 8.0", "out": "0.9813", "nom": "harorat ~ muzqaymoq"}, {"in": "1 2 3 4 5\n2 4 6 8 10", "out": "1.0"}, {"in": "1 2 3 4 5\n10 8 6 4 2", "out": "-1.0"}, {"in": "-2 -1 0 1 2\n4 1 0 1 4", "out": "0.0", "nom": "parabola"}]</script>
+  <script type="application/json" class="testlar">[{"in": "-2 3 8 14 19 24 29 34 37 31\n1.2 1.5 2.1 3.0 4.2 5.9 7.4 9.1 9.8 8.0", "out": "0.9813", "nom": "temperature ~ ice cream"}, {"in": "1 2 3 4 5\n2 4 6 8 10", "out": "1.0"}, {"in": "1 2 3 4 5\n10 8 6 4 2", "out": "-1.0"}, {"in": "-2 -1 0 1 2\n4 1 0 1 4", "out": "0.0", "nom": "parabola"}]</script>
   <script type="text/plain" class="yechim">
 X = list(map(float, input().split()))
 Y = list(map(float, input().split()))
@@ -992,7 +992,7 @@ print(round(s / (sx * sy), 4))
 X = list(map(float, input().split()))
 Y = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in": "85 60 72 90 55\n40 25 30 45 35", "out": "0.7"}, {"in": "1 2 3 4 5 6\n1 4 9 16 25 36", "out": "1.0", "nom": "monoton (kvadrat)"}, {"in": "1 2 3 4\n40 30 20 10", "out": "-1.0"}, {"in": "10 20 30 40 50\n3 1 4 5 2", "out": "0.2"}]</script>
+  <script type="application/json" class="testlar">[{"in": "85 60 72 90 55\n40 25 30 45 35", "out": "0.7"}, {"in": "1 2 3 4 5 6\n1 4 9 16 25 36", "out": "1.0", "nom": "monotonic (square)"}, {"in": "1 2 3 4\n40 30 20 10", "out": "-1.0"}, {"in": "10 20 30 40 50\n3 1 4 5 2", "out": "0.2"}]</script>
   <script type="text/plain" class="yechim">
 X = list(map(float, input().split()))
 Y = list(map(float, input().split()))
@@ -1033,7 +1033,7 @@ print("Normallangan:", min(nomzod, key=lambda n: d(nr(nomzod[n]), nr(q))))
   <script type="text/plain" class="kod">
 a, b, c, d = map(int, input().split())
   </script>
-  <script type="application/json" class="testlar">[{"in": "250 200 50 1000", "out": "507.94\nBog‘liq", "nom": "Premium ~ tez yetkazish"}, {"in": "30 70 60 140", "out": "0.0\nBog‘liq emas", "nom": "mustaqil"}, {"in": "40 60 55 45", "out": "4.51\nBog‘liq"}, {"in": "12 8 5 15", "out": "5.01\nBog‘liq"}]</script>
+  <script type="application/json" class="testlar">[{"in": "250 200 50 1000", "out": "507.94\nBog‘liq", "nom": "Premium ~ fast delivery"}, {"in": "30 70 60 140", "out": "0.0\nBog‘liq emas", "nom": "independent"}, {"in": "40 60 55 45", "out": "4.51\nBog‘liq"}, {"in": "12 8 5 15", "out": "5.01\nBog‘liq"}]</script>
   <script type="text/plain" class="yechim">
 a, b, c, d = map(int, input().split())
 O = [[a, b], [c, d]]
@@ -1147,9 +1147,9 @@ print("Tavsiya:", ", ".join(M[i] for i in t) if t else "yo‘q")
   <h2>Reinforcement</h2>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
   [{"q":"Two documents are on the same topic, but one is 10 times longer. Which measure finds them similar?","o":["Cosine similarity","Euclidean distance","Manhattan distance","Chebyshev distance"],"a":0,"e":"Cosine looks at the direction of a vector, not its length."},
-   {"q":"Which distance does p = 1 give in the Minkowski distance?","o":["Manxetten","Evklid","Chebishev","Kosinus"],"a":0,"e":"p=1 is the sum of absolute values, p=2 Euclidean, p→∞ Chebyshev."},
+   {"q":"Which distance does p = 1 give in the Minkowski distance?","o":["Manhattan","Euclidean","Chebyshev","Cosine"],"a":0,"e":"p=1 is the sum of absolute values, p=2 Euclidean, p→∞ Chebyshev."},
    {"q":"Which statement is true for the relationship y = eˣ?","o":["ρ = 1, r &lt; 1","r = 1, ρ &lt; 1","r = ρ = 0","r = −1"],"a":0,"e":"The relationship is strictly monotonic (the ranks match completely), but not linear."},
-   {"q":"How is the dependence of two nominal features (for example, region and payment method) tested?","o":["χ² test","Pirson r","Euclidean distance","Kosinus"],"a":0,"e":"For categorical data a contingency table and χ² are used."},
+   {"q":"How is the dependence of two nominal features (for example, region and payment method) tested?","o":["χ² test","Pearson's r","Euclidean distance","Cosine"],"a":0,"e":"For categorical data a contingency table and χ² are used."},
    {"q":"What is the diagonal of a correlation matrix always equal to?","o":["1","0","−1","n"],"a":0,"e":"Each variable is perfectly correlated with itself."}]
   </script></div>
 </section>
@@ -1404,7 +1404,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

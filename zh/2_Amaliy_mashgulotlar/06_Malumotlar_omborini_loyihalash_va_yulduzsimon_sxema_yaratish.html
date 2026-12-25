@@ -653,7 +653,7 @@ code{color:var(--accent)}
    {"t":"事实表","d":"业务过程中可度量的事件：数量、金额、折扣。它的列是指向各维度的外键和数值度量（measures）。是最大的表。"},
    {"t":"维度表（dimension）","d":"为事实提供上下文的描述性属性：日期（月、季度、星期几）、门店（城市、业态）、商品（类别、品牌）。过滤和分组都在这里进行。"},
    {"t":"粒度（grain）","d":"事实表中一行代表什么：“小票上的一个商品条目”。建议采用最细（原子）粒度——由它可以得到任何聚合。"},
-   {"t":"Surrogat kalit","d":"在数据仓库内部生成的无业务含义的整数键（1、2、3……）。它独立于源系统的自然键（卡号、SKU）——即使源数据变化、需要保留历史，也照常有效。"},
+   {"t":"代理键","d":"在数据仓库内部生成的无业务含义的整数键（1、2、3……）。它独立于源系统的自然键（卡号、SKU）——即使源数据变化、需要保留历史，也照常有效。"},
    {"t":"可加、半可加、不可加","d":"可加（金额、数量）——可沿任何维度求和；半可加（库存、账户余额）——不能沿时间求和；不可加（价格、百分比）——完全不能求和。"},
    {"t":"SCD（Slowly Changing Dimension）","d":"缓慢变化维。类型 1——覆盖旧值（无历史）。类型 2——新增一个版本行（valid_from、valid_to、当前标志）——保留历史。"},
    {"t":"雪花模式（snowflake）","d":"维度是规范化的：商品 → 类别 → 部门分属不同的表。节省空间，但 JOIN 增多。星系模式（Galaxy）——多张事实表共享公共维度。"}
@@ -678,10 +678,10 @@ code{color:var(--accent)}
         <rect x="250" y="88" width="180" height="128" rx="10" fill="#241d10" stroke="#F5B83D" stroke-width="2"/>
         <text x="340" y="106" fill="#F5B83D" text-anchor="middle" font-weight="700">fakt_savdo</text>
         <text x="262" y="126" fill="#C8BEA8">sana_key  (FK)</text><text x="262" y="141" fill="#C8BEA8">dokon_key (FK)</text><text x="262" y="156" fill="#C8BEA8">mahsulot_key (FK)</text><text x="262" y="171" fill="#C8BEA8">mijoz_key (FK)</text>
-        <text x="262" y="187" fill="#8C836F">chek_id（退化）</text><text x="262" y="204" fill="#4FD1C5">soni, summa</text>
+        <text x="262" y="187" fill="#8C836F">chek_id（退化）</text><text x="262" y="204" fill="#4FD1C5">数量、总额</text>
         <rect x="20" y="20" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="120" y="38" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_sana</text><text x="32" y="56" fill="#C8BEA8">sana_key (PK) 20260403</text><text x="32" y="72" fill="#C8BEA8">oy, chorak, yil</text><text x="32" y="88" fill="#C8BEA8">hafta_kuni, dam_olish</text>
         <rect x="460" y="20" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="560" y="38" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_dokon</text><text x="472" y="56" fill="#C8BEA8">dokon_key (PK)</text><text x="472" y="72" fill="#C8BEA8">nom, shahar</text><text x="472" y="88" fill="#C8BEA8">格式</text>
-        <rect x="20" y="205" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="120" y="223" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_mahsulot</text><text x="32" y="241" fill="#C8BEA8">mahsulot_key (PK)</text><text x="32" y="257" fill="#C8BEA8">nom, kategoriya</text><text x="32" y="273" fill="#C8BEA8">brend</text>
+        <rect x="20" y="205" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="120" y="223" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_mahsulot</text><text x="32" y="241" fill="#C8BEA8">mahsulot_key (PK)</text><text x="32" y="257" fill="#C8BEA8">nom, kategoriya</text><text x="32" y="273" fill="#C8BEA8">品牌</text>
         <rect x="460" y="205" width="200" height="82" rx="10" fill="#10201f" stroke="#4FD1C5"/><text x="560" y="223" fill="#4FD1C5" text-anchor="middle" font-weight="700">dim_mijoz (SCD2)</text><text x="472" y="241" fill="#C8BEA8">mijoz_key (PK), karta</text><text x="472" y="257" fill="#C8BEA8">姓名、城市</text><text x="472" y="273" fill="#C8BEA8">valid_from/to, joriy</text>
       </g>
     </svg>
@@ -724,10 +724,10 @@ code{color:var(--accent)}
     var w=document.getElementById('a06-sx'); if(!w) return;
     var T=['Fakt','dim_sana','dim_dokon','dim_mahsulot','dim_mijoz'];
     var A=[['soni','Fakt','事件的度量，可加'],['summa','Fakt','可加度量'],['chegirma_summa','Fakt','可加度量'],['chek_id','Fakt','退化维度：没有自己的表，留在事实表中'],
-      ['sana','dim_sana',''],['oy_nomi','dim_sana','Sana atributi'],['hafta_kuni','dim_sana','Sana atributi'],['bayram_belgisi','dim_sana','无法由日期推算——保存在维度表中'],
+      ['sana','dim_sana',''],['oy_nomi','dim_sana','日期属性'],['hafta_kuni','dim_sana','日期属性'],['bayram_belgisi','dim_sana','无法由日期推算——保存在维度表中'],
       ['dokon_nomi','dim_dokon',''],['shahar','dim_dokon','门店所在地（不是顾客所在城市！）'],['dokon_maydoni_m2','dim_dokon','是数字，但属于门店属性——不能相加'],
-      ['mahsulot_nomi','dim_mahsulot',''],['kategoriya','dim_mahsulot','反规范化：放在商品表中'],['birlik_narxi','dim_mahsulot','Noadditiv; joriy narx — mahsulot atributi (sotuv narxi faktda summa orqali)'],
-      ['mijoz_yosh_guruhi','dim_mijoz','Mijoz atributi']];
+      ['mahsulot_nomi','dim_mahsulot',''],['kategoriya','dim_mahsulot','反规范化：放在商品表中'],['birlik_narxi','dim_mahsulot','不可加；当前价格是商品属性（销售价格通过事实表中的金额体现）'],
+      ['mijoz_yosh_guruhi','dim_mijoz','客户属性']];
     var g=w.querySelector('.a06-g');
     A.forEach(function(a,i){ var d=document.createElement('div'); d.className='a06-a'; d.innerHTML='<span>'+a[0]+'</span><select aria-label="'+a[0]+'"><option value="">—</option>'+T.map(function(t){return '<option>'+t+'</option>';}).join('')+'</select>'; g.appendChild(d); });
     var svg=w.querySelector('svg');
@@ -863,9 +863,9 @@ FROM dim_mijoz WHERE karta = 'K-002';
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
   [{"t":"NULL 外键","task":"<p>事实表有 12 行，其中 2 行的 <code>mijoz_key</code> 为 NULL（无卡消费）。</p><pre class=\"code\">SELECT SUM(f.summa) FROM fakt_savdo f\nJOIN dim_mijoz m ON m.mijoz_key = f.mijoz_key;</pre>","predict":{"q":"结果等于总收入吗？","o":["Ha","不等——有 2 行丢失","会报错","返回 NULL"],"a":1},"result":"收入减少","why":"NULL 不等于任何值——INNER JOIN 会丢掉无卡消费。","more":"因此要建立一个“未知”行（mijoz_key = 0），在事实表中用 0 代替 NULL。"},
-   {"t":"Grain aralashuvi","task":"<p>除了小票明细行，每天还向 fakt_savdo 写入一行“当日合计”（mahsulot_key = NULL）。</p><pre class=\"code\">SELECT SUM(summa) FROM fakt_savdo;</pre>","predict":{"q":"Natija qanday?","o":["正确的收入","大约多 2 倍","大约一半","NULL"],"a":1},"result":"≈ 2 × 实际收入","why":"每一苏姆都被计了两次：一次在小票明细行，一次在当日合计。一张事实表——只能有一种粒度！","more":"如果需要按日聚合——单独建聚合表（下一次实践课：OLAP 立方体）。"},
-   {"t":"SCD 1 与历史","task":"<p>Malika 4月3日的消费发生在安集延。4月5日执行了 <code>UPDATE dim_mijoz SET shahar = 'Toshkent' WHERE karta = 'K-002'</code>。</p>","predict":{"q":"在“按顾客城市统计销售”报表中，4月3日的消费会出现在哪里？","o":["Andijon","塔什干","两者都是","不会出现"],"a":1},"result":"<b>Toshkent</b>","why":"SCD 1 会抹掉历史：所有旧事实都“搬”到新值上。","more":"如果分析需要历史——用 SCD 2。"},
-   {"t":"Rekursiv CTE","task":"<pre class=\"code\">WITH RECURSIVE k(d) AS (\n  SELECT date('2026-02-26')\n  UNION ALL\n  SELECT date(d, '+1 day') FROM k WHERE d &lt; '2026-03-02'\n)\nSELECT COUNT(*) FROM k;</pre>","predict":{"q":"有多少个日期？","o":["4","5","6","7"],"a":1},"result":"<code>5</code>","why":"2月26、27、28日（2026 年不是闰年），3月1日和2日。date() 函数会自动处理月末。","more":"用这种方法可以一条查询生成整年的日期维度（任务 1）。"}]
+   {"t":"粒度混杂","task":"<p>除了小票明细行，每天还向 fakt_savdo 写入一行“当日合计”（mahsulot_key = NULL）。</p><pre class=\"code\">SELECT SUM(summa) FROM fakt_savdo;</pre>","predict":{"q":"结果是什么？","o":["正确的收入","大约多 2 倍","大约一半","NULL"],"a":1},"result":"≈ 2 × 实际收入","why":"每一苏姆都被计了两次：一次在小票明细行，一次在当日合计。一张事实表——只能有一种粒度！","more":"如果需要按日聚合——单独建聚合表（下一次实践课：OLAP 立方体）。"},
+   {"t":"SCD 1 与历史","task":"<p>Malika 4月3日的消费发生在安集延。4月5日执行了 <code>UPDATE dim_mijoz SET shahar = 'Toshkent' WHERE karta = 'K-002'</code>。</p>","predict":{"q":"在“按顾客城市统计销售”报表中，4月3日的消费会出现在哪里？","o":["安集延","塔什干","两者都是","不会出现"],"a":1},"result":"<b>Toshkent</b>","why":"SCD 1 会抹掉历史：所有旧事实都“搬”到新值上。","more":"如果分析需要历史——用 SCD 2。"},
+   {"t":"递归 CTE","task":"<pre class=\"code\">WITH RECURSIVE k(d) AS (\n  SELECT date('2026-02-26')\n  UNION ALL\n  SELECT date(d, '+1 day') FROM k WHERE d &lt; '2026-03-02'\n)\nSELECT COUNT(*) FROM k;</pre>","predict":{"q":"有多少个日期？","o":["4","5","6","7"],"a":1},"result":"<code>5</code>","why":"2月26、27、28日（2026 年不是闰年），3月1日和2日。date() 函数会自动处理月末。","more":"用这种方法可以一条查询生成整年的日期维度（任务 1）。"}]
   </script></div>
 </section>
 
@@ -1064,7 +1064,7 @@ KUNLAR = ["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba", "
 a = date.fromisoformat(input())
 b = date.fromisoformat(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"2026-04-03\n2026-04-06","out":"20260403;2026-04-03;Juma;2;0\n20260404;2026-04-04;Shanba;2;1\n20260405;2026-04-05;Yakshanba;2;1\n20260406;2026-04-06;Dushanba;2;0\nKunlar: 4, dam olish: 2"},{"in":"2026-03-31\n2026-04-01","out":"20260331;2026-03-31;Seshanba;1;0\n20260401;2026-04-01;Chorshanba;2;0\nKunlar: 2, dam olish: 0","nom":"chorak chegarasi"},{"in":"2026-12-31\n2027-01-01","out":"20261231;2026-12-31;Payshanba;4;0\n20270101;2027-01-01;Juma;1;0\nKunlar: 2, dam olish: 0","nom":"yil chegarasi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"2026-04-03\n2026-04-06","out":"20260403;2026-04-03;Juma;2;0\n20260404;2026-04-04;Shanba;2;1\n20260405;2026-04-05;Yakshanba;2;1\n20260406;2026-04-06;Dushanba;2;0\nKunlar: 4, dam olish: 2"},{"in":"2026-03-31\n2026-04-01","out":"20260331;2026-03-31;Seshanba;1;0\n20260401;2026-04-01;Chorshanba;2;0\nKunlar: 2, dam olish: 0","nom":"季度边界"},{"in":"2026-12-31\n2027-01-01","out":"20261231;2026-12-31;Payshanba;4;0\n20270101;2027-01-01;Juma;1;0\nKunlar: 2, dam olish: 0","nom":"年度边界"}]</script>
   <script type="text/plain" class="yechim">
 from datetime import date, timedelta
 KUNLAR = ["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba", "Yakshanba"]
@@ -1193,10 +1193,10 @@ ORDER BY s.oy, d.viloyat, k.nom;
     <div><span class="e">:ik-grafik:</span><b>Power BI / Tableau</b>BI 工具能自动“理解”星型模型：维度是筛选器，事实是图表。</div>
   </div>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"Korzinka 的销售数据最合适的粒度是哪个？","o":["小票上的一个商品条目","门店的每日合计","月度报表","Mahsulot kategoriyasi"],"a":0,"e":"最细（原子）层级——由它可以得到任何聚合，反过来则不行。"},
-   {"q":"“库存量”是什么类型的度量？","o":["半可加（不能沿时间求和）","完全可加","Noadditiv","维度属性"],"a":0,"e":"可以跨门店求和，但把周一和周二的库存相加毫无意义。"},
-   {"q":"chek_id 在事实表中起什么作用？","o":["退化维度","可加事实","Surrogat kalit","SCD atributi"],"a":0,"e":"没有自己维度表的标识符；保留在事实表中，用于按小票分组。"},
-   {"q":"顾客所在城市改变时，旧的消费应仍归旧城市。该用哪种 SCD 类型？","o":["2-tur","类型 1","0-tur","都不是"],"a":0,"e":"类型 2：新增版本行，旧事实仍关联旧版本。"},
+  [{"q":"Korzinka 的销售数据最合适的粒度是哪个？","o":["小票上的一个商品条目","门店的每日合计","月度报表","商品类别"],"a":0,"e":"最细（原子）层级——由它可以得到任何聚合，反过来则不行。"},
+   {"q":"“库存量”是什么类型的度量？","o":["半可加（不能沿时间求和）","完全可加","不可加","维度属性"],"a":0,"e":"可以跨门店求和，但把周一和周二的库存相加毫无意义。"},
+   {"q":"chek_id 在事实表中起什么作用？","o":["退化维度","可加事实","代理键","SCD 属性"],"a":0,"e":"没有自己维度表的标识符；保留在事实表中，用于按小票分组。"},
+   {"q":"顾客所在城市改变时，旧的消费应仍归旧城市。该用哪种 SCD 类型？","o":["类型 2","类型 1","类型 0","都不是"],"a":0,"e":"类型 2：新增版本行，旧事实仍关联旧版本。"},
    {"q":"雪花模式与星型模式的主要区别是什么？","o":["维度是规范化的（拆分到附加表中）","没有事实表","有多张事实表","不使用代理键"],"a":0,"e":"商品 → 类别 → 部门分表：重复少，但 JOIN 多。多个事实表共享维度——即星系模式（galaxy）。"}]
   </script></div>
 </section>
@@ -1450,7 +1450,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

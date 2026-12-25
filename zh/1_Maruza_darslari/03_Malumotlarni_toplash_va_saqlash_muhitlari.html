@@ -650,12 +650,12 @@ code{color:var(--accent)}
   <p class="lead-p">先自己回忆一下这个术语的含义，再点击卡片核对。</p>
   <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
-   {"t":"Tranzaksiya","d":"作为一个整体执行的一组操作（付款：从一个账户扣款 + 向另一个账户入账）。DBMS 通过 ACID 特性来保证。"},
-   {"t":"Log (jurnal)","d":"按时间记录的系统事件：Web 服务器请求、应用中的点击、错误。"},
-   {"t":"Sensor / IoT","d":"测量物理量（温度、运动、流量）并持续发送信号的设备。其数据是时间序列。"},
+   {"t":"事务","d":"作为一个整体执行的一组操作（付款：从一个账户扣款 + 向另一个账户入账）。DBMS 通过 ACID 特性来保证。"},
+   {"t":"日志（log）","d":"按时间记录的系统事件：Web 服务器请求、应用中的点击、错误。"},
+   {"t":"传感器 / IoT","d":"测量物理量（温度、运动、流量）并持续发送信号的设备。其数据是时间序列。"},
    {"t":"ACID","d":"原子性、一致性（Consistency）、隔离性、持久性（Durability）——关系型事务的保证。"},
    {"t":"NoSQL","d":"非关系型存储系统家族：key-value、文档型、列式（wide-column）、图型。灵活的模式和水平扩展。"},
-   {"t":"CAP teoremasi","d":"分布式系统在发生网络分区（P）时，只能完全保证一致性（C）和可用性（A）中的一个。"},
+   {"t":"CAP 定理","d":"分布式系统在发生网络分区（P）时，只能完全保证一致性（C）和可用性（A）中的一个。"},
    {"t":"HDFS","d":"Hadoop Distributed File System：把大文件切成块，并在多台服务器上复制（副本）存储。"},
    {"t":"MapReduce","d":"分布式计算模型：map（键值对）→ shuffle（按键分组）→ reduce（汇总）。"},
    {"t":"Batch（批处理）模式","d":"数据先累积，在设定的时间以大块方式处理：夜间 ETL、月度报表。"},
@@ -675,7 +675,7 @@ code{color:var(--accent)}
     <tr><td><b>传感器 / IoT</b></td><td>地铁闸机、智能电表、冰箱温度</td><td>持续不断，每秒一次</td><td>时间序列</td><td>噪声、中断、校准误差</td></tr>
     <tr><td><b>外部来源</b></td><td>汇率 API、天气、开放数据门户</td><td>小，周期性</td><td>JSON、CSV、XML</td><td>延迟、API 限额、许可</td></tr>
     <tr><td><b>用户内容</b></td><td>Uzum 评论、Telegram 消息、图片</td><td>大</td><td>非结构化</td><td>垃圾信息、拼写错误、混用文字（拉丁/西里尔）</td></tr>
-    <tr><td><b>问卷与手工录入</b></td><td>学生问卷、Excel 报表</td><td>小</td><td>表格</td><td>人为错误、空单元格</td></tr>
+    <tr><td><b>问卷与手工录入</b></td><td>学生问卷、Excel 报表</td><td>小</td><td>排班表</td><td>人为错误、空单元格</td></tr>
   </tbody></table></div>
 
   <h3>收集方式</h3>
@@ -768,7 +768,7 @@ print("\nTrend: harorat o‘sib bormoqda" if silliq[-1] - silliq[0] > 1 else "\n
   </script></div>
 
   <div class="w-match" data-title="数据源及其典型问题"><script type="application/json">
-  [["地铁闸机传感器","中断与噪声"],["Nginx 访问日志","机器人流量与格式变化"],["Payme tranzaksiyalari","取消与重复"],["Uzum sharhlari","垃圾信息与混用文字（拉丁/西里尔）"],["汇率 API","延迟与请求限额"]]
+  [["地铁闸机传感器","中断与噪声"],["Nginx 访问日志","机器人流量与格式变化"],["Payme 交易记录","取消与重复"],["Uzum 评价","垃圾信息与混用文字（拉丁/西里尔）"],["汇率 API","延迟与请求限额"]]
   </script></div>
 </section>
 
@@ -948,10 +948,10 @@ print("\nREDUCE (top-3):", sorted(natija.items(), key=lambda x: -x[1])[:3])
   </tbody></table></div>
 
   <div class="w-quiz" data-title="用哪种存储系统？"><script type="application/json">
-  [{"q":"在 Uzum，每个品类的商品属性各不相同（手机——内存，服装——尺码）。卡片存放在哪里比较方便？","o":["文档型 NoSQL（MongoDB）","键值缓存","Grafli baza","只有 CSV 文件"],"a":0,"e":"模式可变的嵌套对象——文档型数据库。"},
-   {"q":"银行转账——钱绝不能丢。哪一项特性最重要？","o":["ACID tranzaksiyalar","Sxemasizlik","在任何情况下都最大化可用性（A）","列式压缩"],"a":0,"e":"原子性和一致性——关系型数据库管理系统的强项。"},
-   {"q":"需要对一年 20 亿笔交易做“月份 × 州”的汇总。哪种格式效率最高？","o":["列式（columnar）仓库","行式 OLTP 数据库","Key-value","Grafli baza"],"a":0,"e":"许多行中的少数列——列式格式。"},
-   {"q":"对于“找出欺诈者之间互相转账的环”，哪种模型最自然？","o":["Grafli baza","Key-value","列式","Hujjatli"],"a":0,"e":"基于关系的查询——图。"}]
+  [{"q":"在 Uzum，每个品类的商品属性各不相同（手机——内存，服装——尺码）。卡片存放在哪里比较方便？","o":["文档型 NoSQL（MongoDB）","键值缓存","图数据库","只有 CSV 文件"],"a":0,"e":"模式可变的嵌套对象——文档型数据库。"},
+   {"q":"银行转账——钱绝不能丢。哪一项特性最重要？","o":["ACID 事务","Sxemasizlik","在任何情况下都最大化可用性（A）","列式压缩"],"a":0,"e":"原子性和一致性——关系型数据库管理系统的强项。"},
+   {"q":"需要对一年 20 亿笔交易做“月份 × 州”的汇总。哪种格式效率最高？","o":["列式（columnar）仓库","行式 OLTP 数据库","Key-value","图数据库"],"a":0,"e":"许多行中的少数列——列式格式。"},
+   {"q":"对于“找出欺诈者之间互相转账的环”，哪种模型最自然？","o":["图数据库","Key-value","列式","文档型"],"a":0,"e":"基于关系的查询——图。"}]
   </script></div>
 </section>
 
@@ -962,8 +962,8 @@ print("\nREDUCE (top-3):", sorted(natija.items(), key=lambda x: -x[1])[:3])
   <div class="table-wrap"><div class="cap">表 3.4　处理模式</div>
   <table><thead><tr><th>模式</th><th>延迟（latency）</th><th>典型工具</th><th>适用场合</th><th>示例</th></tr></thead><tbody>
     <tr><td><b>Batch</b></td><td>分钟 – 小时</td><td>夜间 ETL、Hadoop MapReduce、Spark batch、cron/Airflow</td><td>报表、仓库更新、模型重新训练</td><td>Korzinka 的每日销售报表</td></tr>
-    <tr><td><b>Micro-batch</b></td><td>soniyalar</td><td>Spark Structured Streaming</td><td>近实时，编程简单</td><td>Uzum 仪表盘每 30 秒刷新一次</td></tr>
-    <tr><td><b>Stream</b>（实时）</td><td>millisekundlar</td><td>Apache Kafka、Apache Flink、Kafka Streams</td><td>需要立即响应时</td><td>拦截 Humo 卡上的可疑付款</td></tr>
+    <tr><td><b>Micro-batch</b></td><td>秒级</td><td>Spark Structured Streaming</td><td>近实时，编程简单</td><td>Uzum 仪表盘每 30 秒刷新一次</td></tr>
+    <tr><td><b>Stream</b>（实时）</td><td>毫秒级</td><td>Apache Kafka、Apache Flink、Kafka Streams</td><td>需要立即响应时</td><td>拦截 Humo 卡上的可疑付款</td></tr>
   </tbody></table></div>
 
   <h3>Batch 与 stream 模拟器：Bodomzor 站</h3>
@@ -1041,7 +1041,7 @@ print("\nREDUCE (top-3):", sorted(natija.items(), key=lambda x: -x[1])[:3])
       // nuqtalar
       evs.forEach(function(e){g.beginPath();g.arc(e.x,e.y===0?75:205,4,0,6.283);g.fillStyle=e.y===0?acc:ac2;g.fill();});
       // natija panellari
-      g.fillStyle=tx; g.fillText('Hisobot:',450,60); g.font='bold 22px JetBrains Mono, monospace'; g.fillStyle=acc; g.fillText(batchVal===null?'—':batchVal+' /10s',450,92);
+      g.fillStyle=tx; g.fillText('报告：',450,60); g.font='bold 22px JetBrains Mono, monospace'; g.fillStyle=acc; g.fillText(batchVal===null?'—':batchVal+' /10s',450,92);
       g.font='13px Work Sans, sans-serif'; g.fillStyle=tx; g.fillText('实时数值：',450,190);
       var sv=st.length; g.font='bold 22px JetBrains Mono, monospace'; g.fillStyle=sv>=TH?'#FB7185':ac2; g.fillText(sv+' /10s'+(sv>=TH?'  !':''),450,222);
       g.font='13px Work Sans, sans-serif'; g.fillStyle=tx; g.fillText('t = '+t.toFixed(1)+' s'+(t<peakUntil?'   拥堵':''),620,22);
@@ -1184,7 +1184,7 @@ n = int(input())
 for _ in range(n):
     ip, metod, yol, kod = input().split()
   </script>
-  <script type="application/json" class="testlar">[{"in":"5\n10.0.0.5 GET /pay 200\n10.0.0.9 POST /login 401\n10.0.0.5 GET /bal 200\n10.0.0.7 GET /pay 500\n10.0.0.9 POST /login 404","out":"ok: 2\nmijoz_xato: 2\nserver_xato: 1","nom":"aralash"},{"in":"3\n1.1.1.1 GET / 200\n1.1.1.2 GET /a 201\n1.1.1.3 GET /b 204","out":"ok: 3\nmijoz_xato: 0\nserver_xato: 0","nom":"faqat 2xx"},{"in":"2\n2.2.2.2 GET /x 503\n2.2.2.2 GET /x 502","out":"ok: 0\nmijoz_xato: 0\nserver_xato: 2","nom":"faqat 5xx"}]</script>
+  <script type="application/json" class="testlar">[{"in":"5\n10.0.0.5 GET /pay 200\n10.0.0.9 POST /login 401\n10.0.0.5 GET /bal 200\n10.0.0.7 GET /pay 500\n10.0.0.9 POST /login 404","out":"ok: 2\nmijoz_xato: 2\nserver_xato: 1","nom":"混合"},{"in":"3\n1.1.1.1 GET / 200\n1.1.1.2 GET /a 201\n1.1.1.3 GET /b 204","out":"ok: 3\nmijoz_xato: 0\nserver_xato: 0","nom":"只有 2xx"},{"in":"2\n2.2.2.2 GET /x 503\n2.2.2.2 GET /x 502","out":"ok: 0\nmijoz_xato: 0\nserver_xato: 2","nom":"只有 5xx"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 s = {"ok": 0, "mijoz_xato": 0, "server_xato": 0}
@@ -1206,7 +1206,7 @@ for g in ("ok", "mijoz_xato", "server_xato"):
 W = int(input())
 vaqtlar = list(map(int, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"10\n1 4 7 11 12 13 19 22 25","out":"[0, 10): 3\n[10, 20): 4\n[20, 30): 2","nom":"W=10"},{"in":"5\n0 4 5 21","out":"[0, 5): 2\n[5, 10): 1\n[20, 25): 1","nom":"bo‘sh oyna tashlanadi"},{"in":"60\n3 59 60 61","out":"[0, 60): 2\n[60, 120): 2","nom":"W=60"}]</script>
+  <script type="application/json" class="testlar">[{"in":"10\n1 4 7 11 12 13 19 22 25","out":"[0, 10): 3\n[10, 20): 4\n[20, 30): 2","nom":"W=10"},{"in":"5\n0 4 5 21","out":"[0, 5): 2\n[5, 10): 1\n[20, 25): 1","nom":"丢弃空窗口"},{"in":"60\n3 59 60 61","out":"[0, 60): 2\n[60, 120): 2","nom":"W=60"}]</script>
   <script type="text/plain" class="yechim">
 W = int(input())
 vaqtlar = list(map(int, input().split()))
@@ -1227,7 +1227,7 @@ k = int(input())
 oqim = list(map(int, input().split()))
 # davom ettiring
   </script>
-    <script type="application/json" class="testlar">[{"in":"3\n40 42 38 41 90 45 44 43 120","out":"ALERT 4: 90 (o‘rtacha=40.3)\nALERT 8: 120 (o‘rtacha=44.0)","nom":"ikki cho‘qqi"},{"in":"2\n10 10 10 10","out":"Tinch","nom":"barqaror"},{"in":"2\n10 20 46 40","out":"ALERT 2: 46 (o‘rtacha=15.0)","nom":"chegara 1.5x"}]</script>
+    <script type="application/json" class="testlar">[{"in":"3\n40 42 38 41 90 45 44 43 120","out":"ALERT 4: 90 (o‘rtacha=40.3)\nALERT 8: 120 (o‘rtacha=44.0)","nom":"两个峰值"},{"in":"2\n10 10 10 10","out":"Tinch","nom":"稳定"},{"in":"2\n10 20 46 40","out":"ALERT 2: 46 (o‘rtacha=15.0)","nom":"阈值 1.5x"}]</script>
     <script type="text/plain" class="yechim">
 k = int(input())
 oqim = list(map(int, input().split()))
@@ -1246,15 +1246,15 @@ if not bor:
 <section class="sec" data-toc="总测验" data-sub="考核">
   <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 3 结业测试"><script type="application/json">
-  [{"q":"哪种数据源通常精确度最高，但存在取消和重复的问题？","o":["Tranzaksiyalar","Sensorlar","Foydalanuvchi sharhlari","Web 日志"],"a":0,"e":"交易按 DBMS 的保证写入。"},
-   {"q":"ACID 中的“A”代表什么？","o":["原子性——事务要么全做，要么全不做","可用性（Availability）","Asinxronlik","Agregatsiya"],"a":0,"e":"Atomicity."},
-   {"q":"商品卡片的字段各不相同。哪种 NoSQL 类型合适？","o":["Hujjatli","Grafli","Key-value","仅关系型"],"a":0,"e":"JSON 文档支持可变模式。"},
+  [{"q":"哪种数据源通常精确度最高，但存在取消和重复的问题？","o":["事务","传感器","用户评价","Web 日志"],"a":0,"e":"交易按 DBMS 的保证写入。"},
+   {"q":"ACID 中的“A”代表什么？","o":["原子性——事务要么全做，要么全不做","可用性（Availability）","异步性","聚合"],"a":0,"e":"Atomicity."},
+   {"q":"商品卡片的字段各不相同。哪种 NoSQL 类型合适？","o":["文档型","图","Key-value","仅关系型"],"a":0,"e":"JSON 文档支持可变模式。"},
    {"q":"根据 CAP 定理，在网络分区期间必须在什么之间做选择？","o":["一致性或可用性","速度或体量","SQL 或 NoSQL","Batch 或 stream"],"a":0,"e":"C 和 A 中只有一个能被完全保证。"},
    {"q":"分析型仓库为什么偏好列式存储？","o":["查询只读取许多行中的少数几列，并且列的压缩效果好","为了快速写入单条记录","用于事务","因为不需要 JOIN"],"a":0,"e":"只读取所需的列——I/O 急剧减少。"},
    {"q":"MapReduce 各阶段的正确顺序是什么？","o":["map → shuffle → reduce","reduce → map → shuffle","shuffle → map → reduce","map → reduce → shuffle"],"a":0,"e":"先是键值对，然后分组，最后汇总。"},
    {"q":"HDFS 中常见的复制因子是多少？","o":["3","1","2","10"],"a":0,"e":"默认 3 个副本。"},
-   {"q":"要在付款完成之前拦截 Humo 卡上的可疑付款，需要哪种模式？","o":["Stream（实时）","Tungi batch","月度报表","人工检查"],"a":0,"e":"毫秒级响应——stream。"},
-   {"q":"“最近 10 分钟的平均值，每分钟更新”——这是哪种窗口？","o":["Sliding","Tumbling","Session","Global"],"a":0,"e":"窗口相互重叠，并且每一步都滑动。"},
+   {"q":"要在付款完成之前拦截 Humo 卡上的可疑付款，需要哪种模式？","o":["Stream（实时）","夜间批处理","月度报表","人工检查"],"a":0,"e":"毫秒级响应——stream。"},
+   {"q":"“最近 10 分钟的平均值，每分钟更新”——这是哪种窗口？","o":["Sliding","Tumbling","Session","全局"],"a":0,"e":"窗口相互重叠，并且每一步都滑动。"},
    {"q":"Lambda 架构由哪些层组成？","o":["Batch、speed、serving","Map、shuffle、reduce","Extract、transform、load","Staging、ODS、data mart"],"a":0,"e":"Batch——精确的历史，speed——快速的新数据，serving——合并。"}]
   </script></div>
 </section>
@@ -1506,7 +1506,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

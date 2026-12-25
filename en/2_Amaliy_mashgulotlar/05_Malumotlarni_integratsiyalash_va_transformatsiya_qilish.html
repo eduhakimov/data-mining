@@ -764,7 +764,7 @@ code{color:var(--accent)}
       w.querySelector('.a05-dw').innerHTML=out.map(function(o){ return rec(o.r,o.rej?'rej':'',o.txt); }).join('');
       var tot=out.filter(function(o){return !o.rej;}).reduce(function(a,o){return a+o.som;},0);
       var mah={}; out.forEach(function(o){ if(!o.rej) mah[o.mah]=1; });
-      w.querySelector('.a05-sum').innerHTML='Jami tushum: '+Math.round(tot).toLocaleString('ru-RU')+' soum<br><small style="color:var(--muted);font-weight:400">products: '+Object.keys(mah).length+' · rejected: '+rej+'</small>';
+      w.querySelector('.a05-sum').innerHTML='Total revenue: '+Math.round(tot).toLocaleString('ru-RU')+' soum<br><small style="color:var(--muted);font-weight:400">products: '+Object.keys(mah).length+' · rejected: '+rej+'</small>';
     }
     function step(){
       if(i>=SRC.length){ w.querySelector('.a05-log').textContent='All records have been processed. Change the rules and press “Start over”.'; return; }
@@ -865,9 +865,9 @@ print(pv.reset_index().melt(id_vars="yosh_guruh", var_name="oy", value_name="sum
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
   [{"t":"Sorting dates stored as text","task":"<pre class=\"code\">SELECT s FROM t ORDER BY s;\n-- values: '03.04.2026', '15.03.2026', '01.05.2025'</pre>","predict":{"q":"Which one comes out first?","o":["01.05.2025","15.03.2026","03.04.2026"],"a":0},"result":"<code>01.05.2025, 03.04.2026, 15.03.2026</code>","why":"Text is sorted character by character: “01” &lt; “03” &lt; “15”. By chance the first one came out right, but the April 2026 date stands before the March one — the order is broken.","more":"The ISO format (YYYY-MM-DD) sorts correctly even as text — that is why dates are always stored in ISO in the warehouse."},
-   {"t":"INNER JOIN and a date without a rate","task":"<p>onlayn: 4 sales, the rate table has no rate for 4 April (Sample 1).</p><pre class=\"code\">SELECT COUNT(*) FROM onlayn o JOIN kurs k ON …;</pre>","predict":{"q":"Natija?","o":["4","3","0","Error"],"a":1},"result":"<code>3</code>","why":"The sale on 4 April has no match — INNER JOIN silently dropped it. No error appeared at all!","more":"At every ETL stage, compare the “in / out / rejected” counts (row count reconciliation)."},
+   {"t":"INNER JOIN and a date without a rate","task":"<p>onlayn: 4 sales, the rate table has no rate for 4 April (Sample 1).</p><pre class=\"code\">SELECT COUNT(*) FROM onlayn o JOIN kurs k ON …;</pre>","predict":{"q":"Result?","o":["4","3","0","Error"],"a":1},"result":"<code>3</code>","why":"The sale on 4 April has no match — INNER JOIN silently dropped it. No error appeared at all!","more":"At every ETL stage, compare the “in / out / rejected” counts (row count reconciliation)."},
    {"t":"pd.cut boundary","task":"<pre class=\"code\">pd.cut([24, 25], bins=[17, 24, 34]).astype(str).tolist()</pre>","predict":{"q":"Which interval does 24 fall into?","o":["(17, 24]","(24, 34]","NaN","[17, 24)"],"a":0},"result":"<code>['(17, 24]', '(24, 34]']</code>","why":"By default pd.cut creates right-closed intervals (right=True): 24 goes into the first interval.","more":"If you need left-closed ones, use <code>right=False</code>."},
-   {"t":"UPSERT","task":"<pre class=\"code\">CREATE TABLE m(id INTEGER PRIMARY KEY, tel TEXT);\nINSERT INTO m VALUES (1, '901');\nINSERT INTO m VALUES (1, '902')\n  ON CONFLICT(id) DO UPDATE SET tel = excluded.tel;\nSELECT * FROM m;</pre>","predict":{"q":"Natija?","o":["1 | 902","1 | 901","Two rows","UNIQUE constraint error"],"a":0},"result":"<code>1 | 902</code>","why":"When the key collided, an UPDATE was executed instead of an INSERT; <code>excluded</code> is the row that was about to be inserted.","more":"This is SCD type 1 (the old value is overwritten). Keeping history (SCD 2) comes in the next practical class."}]
+   {"t":"UPSERT","task":"<pre class=\"code\">CREATE TABLE m(id INTEGER PRIMARY KEY, tel TEXT);\nINSERT INTO m VALUES (1, '901');\nINSERT INTO m VALUES (1, '902')\n  ON CONFLICT(id) DO UPDATE SET tel = excluded.tel;\nSELECT * FROM m;</pre>","predict":{"q":"Result?","o":["1 | 902","1 | 901","Two rows","UNIQUE constraint error"],"a":0},"result":"<code>1 | 902</code>","why":"When the key collided, an UPDATE was executed instead of an INSERT; <code>excluded</code> is the row that was about to be inserted.","more":"This is SCD type 1 (the old value is overwritten). Keeping history (SCD 2) comes in the next practical class."}]
   </script></div>
 </section>
 
@@ -995,7 +995,7 @@ from datetime import datetime
 n = int(input())
 FORMATLAR = ["%d.%m.%Y", "%Y%m%d", "%Y-%m-%d"]
   </script>
-  <script type="application/json" class="testlar">[{"in":"5\n03.04.2026\n20260402\n2026-04-01\n31.04.2026\n04/03/2026","out":"2026-04-03\n2026-04-02\n2026-04-01\nXato: 31.04.2026\nXato: 04/03/2026"},{"in":"3\n29.02.2028\n29.02.2026\n20261301","out":"2028-02-29\nXato: 29.02.2026\nXato: 20261301","nom":"kabisa yili"},{"in":"1\n01.01.2027","out":"2027-01-01"}]</script>
+  <script type="application/json" class="testlar">[{"in":"5\n03.04.2026\n20260402\n2026-04-01\n31.04.2026\n04/03/2026","out":"2026-04-03\n2026-04-02\n2026-04-01\nXato: 31.04.2026\nXato: 04/03/2026"},{"in":"3\n29.02.2028\n29.02.2026\n20261301","out":"2028-02-29\nXato: 29.02.2026\nXato: 20261301","nom":"leap year"},{"in":"1\n01.01.2027","out":"2027-01-01"}]</script>
   <script type="text/plain" class="yechim">
 from datetime import datetime
 n = int(input())
@@ -1017,7 +1017,7 @@ for _ in range(n):
 k = int(input())
 x = list(map(int, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"3\n1 2 2 3 4 5 9 15 30","out":"kenglik: 7 1 1\nchastota: 3 3 3","nom":"qiyshiq ma’lumot"},{"in":"2\n10 20 30 40","out":"kenglik: 2 2\nchastota: 2 2"},{"in":"4\n0 1 2 3 4 5 6 7 8 100","out":"kenglik: 9 0 0 1\nchastota: 3 2 3 2"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3\n1 2 2 3 4 5 9 15 30","out":"kenglik: 7 1 1\nchastota: 3 3 3","nom":"skewed data"},{"in":"2\n10 20 30 40","out":"kenglik: 2 2\nchastota: 2 2"},{"in":"4\n0 1 2 3 4 5 6 7 8 100","out":"kenglik: 9 0 0 1\nchastota: 3 2 3 2"}]</script>
   <script type="text/plain" class="yechim">
 k = int(input())
 x = list(map(int, input().split()))
@@ -1039,7 +1039,7 @@ print("chastota:", *b)
 kurs = int(input())
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"12700\n6\n1 250 000 so‘m\n$120\n95 USD\n1,5 mln\n2.3 mln so‘m\nnarxi kelishilgan","out":"1250000\n1524000\n1206500\n1500000\n2300000\nXato"},{"in":"12650\n3\n870000\n$0.5\n12,5 USD","out":"870000\n6325\n158125","nom":"kasr dollar"}]</script>
+  <script type="application/json" class="testlar">[{"in":"12700\n6\n1 250 000 so‘m\n$120\n95 USD\n1,5 mln\n2.3 mln so‘m\nnarxi kelishilgan","out":"1250000\n1524000\n1206500\n1500000\n2300000\nXato"},{"in":"12650\n3\n870000\n$0.5\n12,5 USD","out":"870000\n6325\n158125","nom":"fractional dollar"}]</script>
   <script type="text/plain" class="yechim">
 kurs = int(input())
 n = int(input())
@@ -1113,7 +1113,7 @@ kurs = int(input())
 n = int(input())
 SINONIM = {"rice5kg": "Guruch 5kg", "guruchlazer5kg": "Guruch 5kg", "oil1l": "Yog‘ 1L", "yog‘1l": "Yog‘ 1L"}
     </script>
-    <script type="application/json" class="testlar">[{"in":"12700\n6\nK;01.04.2026;Guruch Lazer 5kg;2;78000\nO;2026-04-01;Rice 5kg;1;6.2\nK;01.04.2026;Yog‘ 1L;3;21000\nO;2026-04-02;Oil 1L;0;1.7\nK;31.04.2026;Yog‘ 1L;1;21000\nO;2026-04-02;Kofe;1;3","out":"2026-04-01 Guruch 5kg: 234740\n2026-04-01 Yog‘ 1L: 63000\nRad etildi: 3\n  #4: soni ≤ 0\n  #5: sana xato\n  #6: noma’lum mahsulot","nom":"namuna"},{"in":"12650\n3\nO;2026-04-03;OIL 1 L;2;1.5\nK;03.04.2026;yog‘ 1l;1;21000\nK;02.04.2026;GURUCH LAZER 5 KG;1;78000","out":"2026-04-02 Guruch 5kg: 78000\n2026-04-03 Yog‘ 1L: 58950\nRad etildi: 0","nom":"sinonimlar va saralash"},{"in":"12700\n2\nO;2026-02-30;Rice 5kg;1;6\nK;05.04.2026;Rice 5kg;-2;78000","out":"Rad etildi: 2\n  #1: sana xato\n  #2: soni ≤ 0","nom":"hammasi rad"}]</script>
+    <script type="application/json" class="testlar">[{"in":"12700\n6\nK;01.04.2026;Guruch Lazer 5kg;2;78000\nO;2026-04-01;Rice 5kg;1;6.2\nK;01.04.2026;Yog‘ 1L;3;21000\nO;2026-04-02;Oil 1L;0;1.7\nK;31.04.2026;Yog‘ 1L;1;21000\nO;2026-04-02;Kofe;1;3","out":"2026-04-01 Guruch 5kg: 234740\n2026-04-01 Yog‘ 1L: 63000\nRad etildi: 3\n  #4: soni ≤ 0\n  #5: sana xato\n  #6: noma’lum mahsulot","nom":"example"},{"in":"12650\n3\nO;2026-04-03;OIL 1 L;2;1.5\nK;03.04.2026;yog‘ 1l;1;21000\nK;02.04.2026;GURUCH LAZER 5 KG;1;78000","out":"2026-04-02 Guruch 5kg: 78000\n2026-04-03 Yog‘ 1L: 58950\nRad etildi: 0","nom":"synonyms and sorting"},{"in":"12700\n2\nO;2026-02-30;Rice 5kg;1;6\nK;05.04.2026;Rice 5kg;-2;78000","out":"Rad etildi: 2\n  #1: sana xato\n  #2: soni ≤ 0","nom":"all rejected"}]</script>
     <script type="text/plain" class="yechim">
 from datetime import datetime
 kurs = int(input())
@@ -1164,7 +1164,7 @@ for t, sabab in rad:
   </div>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
   [{"q":"What is the main difference between ELT and ETL?","o":["Transformation happens inside the warehouse, after loading","There is no Extract stage","The data is never changed","It works only with NoSQL"],"a":0,"e":"In ELT the raw data is loaded first and then transformed in SQL using the warehouse’s computing power."},
-   {"q":"What is used to link the names of one product from different sources to a single product?","o":["A mapping table / master data","UNION","Diskretizatsiya","Pivot"],"a":0,"e":"A table matching the source name → master ID."},
+   {"q":"What is used to link the names of one product from different sources to a single product?","o":["A mapping table / master data","UNION","Discretization","Pivot"],"a":0,"e":"A table matching the source name → master ID."},
    {"q":"What is the advantage of equal-frequency discretization?","o":["Each interval has enough records even for skewed data","All intervals have the same width","It is the fastest to compute","The boundaries are whole numbers"],"a":0,"e":"With equal width, most of skewed data falls into one interval (task 7: 7 1 1)."},
    {"q":"What does <code>INSERT … ON CONFLICT(id) DO UPDATE SET tel = excluded.tel</code> do?","o":["Updates the phone for an existing id and adds a new id","Always adds a new row","Raises an error on a duplicate id","Cleans the table"],"a":0,"e":"UPSERT is the main tool of incremental loading."},
    {"q":"How is the rate table used when converting dollar sales into soum?","o":["Each sale is JOINed with the rate on its date","The latest rate is applied to all sales","The average annual rate","No rate is needed"],"a":0,"e":"Otherwise historical reports would “change” every day."}]
@@ -1420,7 +1420,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

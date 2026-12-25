@@ -651,10 +651,10 @@ code{color:var(--accent)}
   [
    {"t":"重复记录（duplicate）","d":"表示同一对象的多行记录。完全重复——所有列都相同；隐性重复——由于格式不同（“+998 90 123 45 67”和“901234567”）。"},
    {"t":"空值（missing value）","d":"NULL / NaN。类型：MCAR（完全随机）、MAR（取决于其他列）、MNAR（取决于值本身——例如高收入者不填写收入）。"},
-   {"t":"Imputatsiya","d":"用估计值填充空值：平均值、中位数、众数、按组取值、回归或k-NN。"},
+   {"t":"缺失值填补","d":"用估计值填充空值：平均值、中位数、众数、按组取值、回归或k-NN。"},
    {"t":"IQR与Tukey围栏","d":"IQR = Q3 − Q1。下界 Q1 − 1.5·IQR，上界 Q3 + 1.5·IQR。超出界限的值可能是异常值。"},
    {"t":"缩尾处理（截断，clipping）","d":"对超出界限的值不删除，而是把它们设为界限本身。保留该行，限制其影响。"},
-   {"t":"Min-max normalizatsiya","d":"x' = (x − min) / (max − min) → 区间 [0, 1]。对异常值敏感：一个很大的值会把其余值“挤”到接近 0。"},
+   {"t":"最小-最大归一化","d":"x' = (x − min) / (max − min) → 区间 [0, 1]。对异常值敏感：一个很大的值会把其余值“挤”到接近 0。"},
    {"t":"z 分数标准化","d":"x' = (x − x̄) / s → 均值 0，标准差 1。基于距离的算法（k-NN、K-means、SVM）必需。"},
    {"t":"独热编码","d":"把名义列转换为每个取值各一列的0/1列：城市 → 城市_Andijon、城市_Toshkent……在没有顺序的地方不会制造人为的顺序。"}
   ]
@@ -845,7 +845,7 @@ print("\nOne-hot:\n", pd.get_dummies(toza["shahar"], prefix="sh", dtype=int).hea
       cx.strokeStyle='#4FD1C5'; cx.lineWidth=2; [lo,hi].forEach(function(v){ if(v>30){ cx.beginPath(); cx.moveTo(X(v),18); cx.lineTo(X(v),H-28); cx.stroke(); } });
       d.forEach(function(v,i){ var y=45+((i*37)%90); cx.beginPath(); cx.arc(X(v),y,5,0,7); cx.fillStyle=flag[i]?'#FB7185':'#F5B83D'; cx.fill(); });
       cx.fillStyle='#C8BEA8'; cx.fillText('对数轴，千苏姆', L, 13);
-      w.querySelector('.a04-st').innerHTML='<div>n<b>'+d.length+'</b></div><div>界限<b>'+fmt(Math.max(lo,0))+' … '+fmt(hi)+'</b></div><div>异常值<b>'+nf+'</b></div><div>均值（之后）<b>'+fmt(A.mu)+'</b></div><div>mediana<b>'+fmt(A.med)+'</b></div><div>std（之后）<b>'+fmt(A.sd)+'</b></div>';
+      w.querySelector('.a04-st').innerHTML='<div>n<b>'+d.length+'</b></div><div>界限<b>'+fmt(Math.max(lo,0))+' … '+fmt(hi)+'</b></div><div>异常值<b>'+nf+'</b></div><div>均值（之后）<b>'+fmt(A.mu)+'</b></div><div>中位数<b>'+fmt(A.med)+'</b></div><div>std（之后）<b>'+fmt(A.sd)+'</b></div>';
       var msg='';
       if(w.querySelector('.a04-big').checked && m==='z') msg='这条错误行把平均值和std撑得如此之大，以致z界限也大幅变宽：这就是“掩蔽”（masking）效应——大的异常会掩盖其他异常。而IQR依赖四分位数，对此有抵抗力。';
       else if(m==='iqr') msg='IQR 界限基于四分位数——异常值本身几乎不会移动界限。在偏态分布（支付金额）中，k = 1.5 可能产生很多“假”警报——k = 3 则挑出“极端”异常值。';
@@ -860,7 +860,7 @@ print("\nOne-hot:\n", pd.get_dummies(toza["shahar"], prefix="sh", dtype=int).hea
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"与 NULL 比较","task":"<pre class=\"code\">SELECT COUNT(*) FROM talaba WHERE ball = NULL;</pre><p>表中有 2 名学生的分数为 NULL。</p>","predict":{"q":"Natija?","o":["2","0","错误","所有行的数量"],"a":1},"result":"<code>0</code>","why":"任何与NULL的比较都得到NULL（未知），而不是真。","more":"正确写法：<code>WHERE ball IS NULL</code>。pandas 中：<code>df[\"ball\"].isna()</code>。"},
+  [{"t":"与 NULL 比较","task":"<pre class=\"code\">SELECT COUNT(*) FROM talaba WHERE ball = NULL;</pre><p>表中有 2 名学生的分数为 NULL。</p>","predict":{"q":"结果是什么？","o":["2","0","错误","所有行的数量"],"a":1},"result":"<code>0</code>","why":"任何与NULL的比较都得到NULL（未知），而不是真。","more":"正确写法：<code>WHERE ball IS NULL</code>。pandas 中：<code>df[\"ball\"].isna()</code>。"},
    {"t":"用中位数填充","task":"<pre class=\"code\">import pandas as pd\ns = pd.Series([10, None, 30, 1000])\nprint(s.fillna(s.median()).tolist())</pre>","predict":{"q":"空位上会填入什么？","o":["30.0","346.67","10.0","0"],"a":0,"e":""},"result":"<code>[10.0, 30.0, 30.0, 1000.0]</code>","why":"[10, 30, 1000] 的中位数 → 30。而均值会是 346.67——受 1000 的影响。","more":"在偏态列中用中位数填充更安全。"},
    {"t":"Min-max与异常","task":"<pre class=\"code\">x = [10, 20, 30, 40, 1000]\n# min-max 缩放后 40 的值是多少？</pre>","predict":{"q":"答案是？","o":["≈ 0.03","0.8","1.0","0.04"],"a":0},"result":"<code>(40 − 10) / (1000 − 10) ≈ 0.0303</code>","why":"一个很大的值拉长了范围，把其余所有值都“挤”到0附近。","more":"先处理异常，或使用稳健缩放（基于中位数和IQR：<code>RobustScaler</code>）。"},
    {"t":"drop_duplicates","task":"<pre class=\"code\">import pandas as pd\ndf = pd.DataFrame({\"fio\": [\"Aziz\", \"aziz \", \"Aziz\"]})\nprint(len(df.drop_duplicates()))</pre>","predict":{"q":"会剩下几行？","o":["1","2","3","0"],"a":1},"result":"<code>2</code>","why":"\"aziz \" 是另一个字符串（小写且带空格）。只删除完全相同的行。","more":"先做规范化：<code>df[\"fio\"].str.strip().str.lower()</code>，然后删除重复项。"}]
@@ -970,7 +970,7 @@ ORDER BY t.id;
   <script type="text/plain" class="kod">
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"5\n+998 90 123-45-67\n901234567\n(93) 555 12 12\n12345\n998977000001","out":"+998901234567\n+998901234567\n+998935551212\nYaroqsiz\n+998977000001\nNoyob: 3"},{"in":"3\n+7 916 123 45 67\n8 90 123 45 67\n+998-91-444-22-11","out":"Yaroqsiz\nYaroqsiz\n+998914442211\nNoyob: 1","nom":"xorijiy va noto‘g‘ri"},{"in":"2\n99 888 77 66\n+998 (99) 888-77-66","out":"+998998887766\n+998998887766\nNoyob: 1"}]</script>
+  <script type="application/json" class="testlar">[{"in":"5\n+998 90 123-45-67\n901234567\n(93) 555 12 12\n12345\n998977000001","out":"+998901234567\n+998901234567\n+998935551212\nYaroqsiz\n+998977000001\nNoyob: 3"},{"in":"3\n+7 916 123 45 67\n8 90 123 45 67\n+998-91-444-22-11","out":"Yaroqsiz\nYaroqsiz\n+998914442211\nNoyob: 1","nom":"外国号码与无效号码"},{"in":"2\n99 888 77 66\n+998 (99) 888-77-66","out":"+998998887766\n+998998887766\nNoyob: 1"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 noyob = set()
@@ -1015,7 +1015,7 @@ print("Anomaliyalar:", " ".join(f"{v:g}" for v in an) if an else "yo‘q")
   <script type="text/plain" class="kod">
 x = list(map(float, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"4 8 6 2","out":"minmax: 0.33 1.00 0.67 0.00\nz: -0.39 1.16 0.39 -1.16"},{"in":"10 20 30 40 1000","out":"minmax: 0.00 0.01 0.02 0.03 1.00\nz: -0.48 -0.46 -0.44 -0.41 1.79","nom":"anomaliya min-max’ni siqadi"},{"in":"0 100","out":"minmax: 0.00 1.00\nz: -0.71 0.71"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4 8 6 2","out":"minmax: 0.33 1.00 0.67 0.00\nz: -0.39 1.16 0.39 -1.16"},{"in":"10 20 30 40 1000","out":"minmax: 0.00 0.01 0.02 0.03 1.00\nz: -0.48 -0.46 -0.44 -0.41 1.79","nom":"异常值压缩 min-max"},{"in":"0 100","out":"minmax: 0.00 1.00\nz: -0.71 0.71"}]</script>
   <script type="text/plain" class="yechim">
 x = list(map(float, input().split()))
 mn, mx = min(x), max(x)
@@ -1032,7 +1032,7 @@ n = int(input())
 yozuvlar = [input().split(",") for _ in range(n)]
 DARAJA = {"bakalavr": 0, "magistr": 1, "doktorant": 2}
   </script>
-  <script type="application/json" class="testlar">[{"in":"4\nToshkent,magistr\nAndijon,bakalavr\nToshkent,doktorant\nNamangan,magistr","out":"sh_Andijon,sh_Namangan,sh_Toshkent,daraja_kod\n0,0,1,1\n1,0,0,0\n0,0,1,2\n0,1,0,1"},{"in":"2\nXiva,bakalavr\nXiva,bakalavr","out":"sh_Xiva,daraja_kod\n1,0\n1,0","nom":"bitta shahar"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4\nToshkent,magistr\nAndijon,bakalavr\nToshkent,doktorant\nNamangan,magistr","out":"sh_Andijon,sh_Namangan,sh_Toshkent,daraja_kod\n0,0,1,1\n1,0,0,0\n0,0,1,2\n0,1,0,1"},{"in":"2\nXiva,bakalavr\nXiva,bakalavr","out":"sh_Xiva,daraja_kod\n1,0\n1,0","nom":"只有一个城市"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 yozuvlar = [input().split(",") for _ in range(n)]
@@ -1062,7 +1062,7 @@ n = len(toza)
 med = toza[n // 2]
 print(" ".join(f"{med:g}" if v == "NA" else v for v in x))
   </script>
-  <script type="application/json" class="testlar">[{"in":"10 NA 30 1000","out":"10 30 30 1000"},{"in":"NA 4 1 NA 3 2","out":"2.5 4 1 2.5 3 2","nom":"juft sonli — o‘rtadagi ikkitasi"},{"in":"7.5 NA","out":"7.5 7.5"}]</script>
+  <script type="application/json" class="testlar">[{"in":"10 NA 30 1000","out":"10 30 30 1000"},{"in":"NA 4 1 NA 3 2","out":"2.5 4 1 2.5 3 2","nom":"偶数个——取中间两个"},{"in":"7.5 NA","out":"7.5 7.5"}]</script>
   <script type="text/plain" class="yechim">
 x = input().split()
 toza = sorted(float(v) for v in x if v != "NA")
@@ -1093,7 +1093,7 @@ for _ in range(n):
     i, fio, fak, ball = input().split(";")
     # davom ettiring
     </script>
-    <script type="application/json" class="testlar">[{"in":"6\n1;  aliyev   aziz ;ki;78\n2;karimova malika;iqtisod;\n3;TURSUNOV SARDOR;Ki ;250\n1;Aliyev Aziz;KI;81\n4;olimova nodira;iqtisod;91\n5;rahimov jasur;KI;64","out":"1;Aliyev Aziz;KI;81\n2;Karimova Malika;IQTISOD;91*\n3;Tursunov Sardor;KI;72.5*\n4;Olimova Nodira;IQTISOD;91\n5;Rahimov Jasur;KI;64\nTakrorlar: 1, xato ball: 1, to‘ldirildi: 2","nom":"namuna"},{"in":"3\n7;a b;fil;\n8;c d;fil;-5\n9;e f;tarix;60","out":"7;A B;FIL;0*\n8;C D;FIL;0*\n9;E F;TARIX;60\nTakrorlar: 0, xato ball: 1, to‘ldirildi: 2","nom":"fakultetda ball yo‘q"},{"in":"4\n1;x;ki;10\n2;y;ki;20\n3;z;ki;\n2;y;ki;40","out":"1;X;KI;10\n2;Y;KI;40\n3;Z;KI;25*\nTakrorlar: 1, xato ball: 0, to‘ldirildi: 1","nom":"takror yangilandi"}]</script>
+    <script type="application/json" class="testlar">[{"in":"6\n1;  aliyev   aziz ;ki;78\n2;karimova malika;iqtisod;\n3;TURSUNOV SARDOR;Ki ;250\n1;Aliyev Aziz;KI;81\n4;olimova nodira;iqtisod;91\n5;rahimov jasur;KI;64","out":"1;Aliyev Aziz;KI;81\n2;Karimova Malika;IQTISOD;91*\n3;Tursunov Sardor;KI;72.5*\n4;Olimova Nodira;IQTISOD;91\n5;Rahimov Jasur;KI;64\nTakrorlar: 1, xato ball: 1, to‘ldirildi: 2","nom":"示例"},{"in":"3\n7;a b;fil;\n8;c d;fil;-5\n9;e f;tarix;60","out":"7;A B;FIL;0*\n8;C D;FIL;0*\n9;E F;TARIX;60\nTakrorlar: 0, xato ball: 1, to‘ldirildi: 2","nom":"某学院没有分数"},{"in":"4\n1;x;ki;10\n2;y;ki;20\n3;z;ki;\n2;y;ki;40","out":"1;X;KI;10\n2;Y;KI;40\n3;Z;KI;25*\nTakrorlar: 1, xato ball: 0, to‘ldirildi: 1","nom":"重复记录已更新"}]</script>
     <script type="text/plain" class="yechim">
 n = int(input())
 yozuv = {}
@@ -1151,7 +1151,7 @@ print(f"Takrorlar: {takror}, xato ball: {xato}, to‘ldirildi: {toldi}")
   </div>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
   [{"q":"Q1 = 80，Q3 = 100。k = 1.5 时上界是多少？","o":["130","120","150","115"],"a":0,"e":"IQR = 20; 100 + 1.5·20 = 130."},
-   {"q":"填充薪资列的空值，最合适的统计量是什么？","o":["Mediana","中等","Moda","Maksimum"],"a":0,"e":"薪资右偏，中位数对偏离值有抵抗力。"},
+   {"q":"填充薪资列的空值，最合适的统计量是什么？","o":["中位数","中等","众数","最大值"],"a":0,"e":"薪资右偏，中位数对偏离值有抵抗力。"},
    {"q":"为什么归一化参数只从训练集获取？","o":["为了不让测试数据“泄漏”进模型","为了让计算更快","因为测试集很小","sklearn不允许其他做法"],"a":0,"e":"否则模型会提前“知道”测试集，评估会过于乐观（data leakage）。"},
    {"q":"如果对“城市”列（12个取值）做one-hot编码，会得到多少列？","o":["12（或11，去掉一个）","1","2","24"],"a":0,"e":"每个取值单独成列；在线性模型中，为避免多重共线性可以丢弃其中一列（drop_first）。"},
    {"q":"缩尾处理（winsorization）做什么？","o":["把超出界限的值设为界限值","删除含异常的行","用平均值填充空值","删除重复项"],"a":0,"e":"保留该行，但限制极端值的影响。"}]
@@ -1407,7 +1407,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

@@ -650,9 +650,9 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
    {"t":"Куб данных (data cube)","d":"Набор агрегатов показателей (сумма, количество) по всем комбинациям нескольких измерений. «Куб» — для 3 измерений; в общем случае гиперкуб."},
-   {"t":"Kuboid","d":"Один «слой» куба, сгруппированный по подмножеству измерений: (город, категория), (город), () — общий итог. При n измерениях 2ⁿ кубоидов."},
-   {"t":"Slice (kesim)","d":"Фиксация одного измерения на одном значении: месяц = март. Результат — «срез» с размерностью на единицу меньше."},
-   {"t":"Dice (kubik)","d":"Выбор наборов значений по нескольким измерениям: город ∈ {Андижан, Наманган}, квартал = Q2. Результат — куб поменьше."},
+   {"t":"Кубоид","d":"Один «слой» куба, сгруппированный по подмножеству измерений: (город, категория), (город), () — общий итог. При n измерениях 2ⁿ кубоидов."},
+   {"t":"Срез (slice)","d":"Фиксация одного измерения на одном значении: месяц = март. Результат — «срез» с размерностью на единицу меньше."},
+   {"t":"Срез по кубику (Dice)","d":"Выбор наборов значений по нескольким измерениям: город ∈ {Андижан, Наманган}, квартал = Q2. Результат — куб поменьше."},
    {"t":"Roll-up (свёртка)","d":"Агрегирование с подъёмом по иерархии: месяц → квартал → год; город → регион. Или полное удаление измерения."},
    {"t":"Drill-down (детализация)","d":"Обратное к roll-up: от квартала к месяцам, от региона к городам. Когда нужны подробные данные."},
    {"t":"Pivot (вращение)","d":"Смена осей в отчёте: категории в строках, города в столбцах или наоборот. Данные не меняются — меняется представление."},
@@ -739,8 +739,8 @@ code{color:var(--accent)}
     </div>
     <div class="a07-dims"></div>
     <div class="a07-ax">
-      <label>Строки: <select class="a07-r"><option value="h">регион</option><option value="k">kategoriya</option><option value="v">время</option></select></label>
-      <label>Столбцы: <select class="a07-cl"><option value="h">регион</option><option value="k" selected>kategoriya</option><option value="v">время</option></select></label>
+      <label>Строки: <select class="a07-r"><option value="h">регион</option><option value="k">категория</option><option value="v">время</option></select></label>
+      <label>Столбцы: <select class="a07-cl"><option value="h">регион</option><option value="k" selected>категория</option><option value="v">время</option></select></label>
       <span>уровень времени: <b class="a07-lv" style="color:var(--accent)">месяц</b></span>
     </div>
     <div class="a07-g">
@@ -752,7 +752,7 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('a07-kub'); if(!w) return;
     var J=[385,195,150,287,106,97,207,87,75,365,183,137,271,109,81,195,79,62,443,255,182,330,149,119,228,122,81,418,276,147,311,152,95,224,124,73,467,356,161,338,208,95,242,170,72,497,440,159,370,255,104,256,206,69];
-    var S=['Ташкент','Andijon','Namangan'], MIN=['Poytaxt','Vodiy','Vodiy'], K=['Oziq-ovqat','Ichimliklar','Maishiy kimyo'], O=['Yan','Fev','Mar','Apr','May','Iyun'], OK=['2026-01','2026-02','2026-03','2026-04','2026-05','2026-06'];
+    var S=['Ташкент','Андижан','Namangan'], MIN=['Poytaxt','Vodiy','Vodiy'], K=['Oziq-ovqat','Ichimliklar','Бытовая химия'], O=['Yan','Fev','Mar','Apr','May','Iyun'], OK=['2026-01','2026-02','2026-03','2026-04','2026-05','2026-06'];
     var st, LV=['oy','chorak','yil'];
     function v(m,d,k){ return J[(m*3+d)*3+k]; }
     function reset(){ st={s:[1,1,1],k:[1,1,1],o:[1,1,1,1,1,1],lv:0,geo:0,r:'h',c:'k'}; }
@@ -811,8 +811,8 @@ code{color:var(--accent)}
       var op=b.dataset.op, msg='';
       if(op==='slice'){ st.o=[0,0,1,0,0,0]; if(st.r==='v'||st.c==='v'){ st.r='h'; st.c='k'; } msg='Slice: измерение времени зафиксировано на марте — от куба остался один горизонтальный «срез».'; }
       else if(op==='dice'){ st.s=[0,1,1]; st.k=[1,1,0]; st.o=[0,0,0,1,1,1]; msg='Dice: по трём измерениям выбраны наборы значений — малый куб (2 × 2 × 3).'; }
-      else if(op==='up'){ if(st.lv<2){ st.lv++; msg='Roll-up: vaqt '+LV[st.lv-1]+' → '+LV[st.lv]+'. Итог не меняется, уменьшилась только детализация.'; } else msg='Время уже на самом верхнем уровне (год).'; if(st.r!=='v'&&st.c!=='v') st.c='v'; }
-      else if(op==='down'){ if(st.lv>0){ st.lv--; msg='Drill-down: vaqt '+LV[st.lv+1]+' → '+LV[st.lv]+'.'; } else msg='Время на самом нижнем уровне (месяц).'; if(st.r!=='v'&&st.c!=='v') st.c='v'; }
+      else if(op==='up'){ if(st.lv<2){ st.lv++; msg='Roll-up: время '+LV[st.lv-1]+' → '+LV[st.lv]+'. Итог не меняется, уменьшилась только детализация.'; } else msg='Время уже на самом верхнем уровне (год).'; if(st.r!=='v'&&st.c!=='v') st.c='v'; }
+      else if(op==='down'){ if(st.lv>0){ st.lv--; msg='Drill-down: время '+LV[st.lv+1]+' → '+LV[st.lv]+'.'; } else msg='Время на самом нижнем уровне (месяц).'; if(st.r!=='v'&&st.c!=='v') st.c='v'; }
       else if(op==='geo'){ st.geo=1-st.geo; msg=st.geo?'Roll-up: город → регион (Андижан и Наманган объединились в «Долину»).':'Drill-down: регион → город.'; }
       else if(op==='pivot'){ var t=st.r; st.r=st.c; st.c=t; msg='Pivot: строки и столбцы поменялись местами — числа те же.'; }
       else { reset(); msg='Куб вернулся в полное состояние.'; }
@@ -939,7 +939,7 @@ print(kub[(kub.chorak == "Q2") & (kub.kategoriya != "Maishiy kimyo")]
   [{"t":"Число кубоидов","task":"<p>В кубе 4 измерения (без иерархий): территория, товар, время, канал.</p>","predict":{"q":"Сколько кубоидов?","o":["4","8","16","24"],"a":2},"result":"<b>16</b>","why":"Каждое измерение в группировке либо участвует, либо нет: 2⁴ = 16 (включая apex-кубоид ()).","more":"С иерархиями — Π(Lᵢ + 1)."},
    {"t":"Roll-up и итог","task":"<p>Сумма всех значений в месячном кубоиде — 11 265. Выполнен roll-up по времени (месяц → квартал).</p>","predict":{"q":"Чему равна сумма квартального кубоида?","o":["11 265","≈ 5 630","≈ 1 880","Меняется, зависит"],"a":0},"result":"<code>11 265</code>","why":"Выручка аддитивна — roll-up только перегруппировывает.","more":"У неаддитивных показателей (средняя цена, число уникальных клиентов) не так: если сложить месячных уникальных клиентов, получится больше квартального значения."},
    {"t":"Число столбцов в UNION","task":"<pre class=\"code\">SELECT shahar, chorak, SUM(summa) FROM kub_v GROUP BY shahar, chorak\nUNION ALL\nSELECT shahar, SUM(summa) FROM kub_v GROUP BY shahar;</pre>","predict":{"q":"Что произойдёт?","o":["Добавятся промежуточные итоги","Ошибка: разное число столбцов","Сработает только первая часть","Заполнится значениями NULL"],"a":1},"result":"<b>Ошибка</b>: SELECTs to the left and right of UNION ALL do not have the same number of result columns","why":"Все части UNION должны иметь одинаковое число столбцов.","more":"В промежуточном итоге вместо квартала поставьте <code>'JAMI'</code> (или NULL)."},
-   {"t":"Оконная функция и GROUP BY","task":"<pre class=\"code\">SELECT shahar, SUM(summa) AS t,\n       SUM(SUM(summa)) OVER () AS hammasi\nFROM kub_v GROUP BY shahar;</pre>","predict":{"q":"Что выведет столбец hammasi?","o":["В каждой строке общий итог (11 265)","В каждой строке итог этого города","Ошибка","NULL"],"a":0},"result":"В каждой строке <code>11265</code>","why":"Оконная функция выполняется после GROUP BY: внешняя SUM … OVER () работает над сгруппированными строками.","more":"Ulush: <code>100.0 * SUM(summa) / SUM(SUM(summa)) OVER ()</code>."}]
+   {"t":"Оконная функция и GROUP BY","task":"<pre class=\"code\">SELECT shahar, SUM(summa) AS t,\n       SUM(SUM(summa)) OVER () AS hammasi\nFROM kub_v GROUP BY shahar;</pre>","predict":{"q":"Что выведет столбец hammasi?","o":["В каждой строке общий итог (11 265)","В каждой строке итог этого города","Ошибка","NULL"],"a":0},"result":"В каждой строке <code>11265</code>","why":"Оконная функция выполняется после GROUP BY: внешняя SUM … OVER () работает над сгруппированными строками.","more":"Доля: <code>100.0 * SUM(summa) / SUM(SUM(summa)) OVER ()</code>."}]
   </script></div>
 </section>
 
@@ -1302,7 +1302,7 @@ ORDER BY gid, mintaqa, bolim, chorak;
   </div>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
   [{"q":"Какая OLAP-операция — фильтр «только март 2026 года»?","o":["Slice","Dice","Roll-up","Pivot"],"a":0,"e":"Одно измерение (время) зафиксировано на одном значении."},
-   {"q":"Переход от месячного отчёта к квартальному?","o":["Roll-up","Drill-down","Slice","Dice"],"a":0,"e":"Подъём по временной иерархии."},
+   {"q":"Переход от месячного отчёта к квартальному?","o":["Roll-up","Детализация (Drill-down)","Slice","Dice"],"a":0,"e":"Подъём по временной иерархии."},
    {"q":"Сколько уровней группировки даёт ROLLUP(mintaqa, shahar)?","o":["3: (mintaqa, shahar), (mintaqa), ()","4: все комбинации","2","1"],"a":0,"e":"ROLLUP иерархичен: убирает по одному столбцу справа. А CUBE даёт 4 комбинации."},
    {"q":"Какое выражение вычисляет долю каждого города внутри квартала?","o":["<code>SUM(summa) / SUM(SUM(summa)) OVER (PARTITION BY chorak)</code>","<code>SUM(summa) / COUNT(*)</code>","<code>RANK() OVER (ORDER BY summa)</code>","<code>LAG(summa) OVER (ORDER BY chorak)</code>"],"a":0,"e":"Знаменатель — итог по этому кварталу через оконную функцию."},
    {"q":"Главный недостаток агрегатного (материализованного) кубоида?","o":["При обновлении фактов его нужно обновлять, и он занимает память","Замедляет запросы","Даёт неверный результат","Бывает только с одним измерением"],"a":0,"e":"Скорость ценой памяти и затрат на обновление."}]
@@ -1558,7 +1558,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

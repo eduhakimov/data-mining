@@ -650,15 +650,15 @@ code{color:var(--accent)}
   <p class="lead-p">First try to recall the meaning of the term yourself, then click the card to check.</p>
   <div class="w-flip" data-title="10 key terms"><script type="application/json">
   [
-   {"t":"Tasniflash (classification)","d":"Assigning an object to one of the classes known in advance: “grant the loan / do not grant”, “spam / not spam”. The result is a category."},
-   {"t":"Bashoratlash (regressiya)","d":"Predicting a continuous numeric value in advance: next month’s sales, an apartment price, a delivery time."},
+   {"t":"Classification","d":"Assigning an object to one of the classes known in advance: “grant the loan / do not grant”, “spam / not spam”. The result is a category."},
+   {"t":"Prediction (regression)","d":"Predicting a continuous numeric value in advance: next month’s sales, an apartment price, a delivery time."},
    {"t":"Training and test sets","d":"The model is built on the training set and evaluated on the test set, which it has never seen. Usually 70–80% / 20–30%."},
    {"t":"Entropy","d":"A measure of how mixed the classes in a set are: H = −Σ pᵢ log₂ pᵢ. It is 0 in a pure node and 1 bit if two classes are equal."},
    {"t":"Information gain","d":"The decrease in entropy after splitting by an attribute. ID3 picks the attribute with the largest gain."},
-   {"t":"Gini indeksi","d":"Gini = 1 − Σ pᵢ². The impurity measure used by the CART algorithm; computed without logarithms."},
+   {"t":"Gini index","d":"Gini = 1 − Σ pᵢ². The impurity measure used by the CART algorithm; computed without logarithms."},
    {"t":"K-NN","d":"K-nearest neighbors: the class of a new object is decided by the majority vote of the k training objects closest to it. A “lazy” learner."},
    {"t":"SVM (support vector machine)","d":"Finds the hyperplane that separates the classes with the maximum margin. With a kernel it gives non-linear boundaries."},
-   {"t":"Logistic regression","d":"Chiziqli kombinatsiyani sigmoid orqali 0…1 ehtimolga aylantiruvchi tasniflash modeli: p = 1 / (1 + e^(−z))."},
+   {"t":"Logistic regression","d":"A classification model that turns a linear combination into a probability in 0…1 through the sigmoid: p = 1 / (1 + e^(−z))."},
    {"t":"Overfitting","d":"The model “memorizes” the training data: the training error is small, the test error is large. The opposite is underfitting."}
   ]
   </script></div>
@@ -670,7 +670,7 @@ code{color:var(--accent)}
 
   <div class="grid c2">
     <div class="card"><h4 style="margin-top:0;color:var(--accent)">Classification</h4><p>The result is a <b>class</b> (a discrete value). Examples: is a Humo transaction fraudulent; will an hh.uz candidate be invited to an interview; will a student pass the exam session; will a customer leave (churn).</p><p style="margin:0"><b>Models:</b> decision tree, K-NN, SVM, logistic regression.</p></div>
-    <div class="card"><h4 style="margin-top:0;color:var(--accent-2)">Bashoratlash (regressiya)</h4><p>The result is a <b>number</b>. Examples: next month’s Uzum orders; an apartment price in Tashkent; the number of passengers per hour at a metro station.</p><p style="margin:0"><b>Models:</b> linear and polynomial regression (also the regression variants of the tree, K-NN and SVM).</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent-2)">Prediction (regression)</h4><p>The result is a <b>number</b>. Examples: next month’s Uzum orders; an apartment price in Tashkent; the number of passengers per hour at a metro station.</p><p style="margin:0"><b>Models:</b> linear and polynomial regression (also the regression variants of the tree, K-NN and SVM).</p></div>
   </div>
 
   <h3>The two-stage process</h3>
@@ -732,7 +732,7 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('m10-tree'); if(!w) return;
     var A=['Daromad','History','Staj','Age'];
-    var D=[['Past','Bad','Kam','Age','No'],['Past','Bad','Many','Large','No'],['Past','Good','Kam','Medium','No'],['Past','Good','Many','Large','Ha'],['Medium','Bad','Kam','Age','No'],['Medium','Bad','Many','Medium','Ha'],['Medium','Good','Kam','Age','Ha'],['Medium','Good','Many','Large','Ha'],['Yuqori','Bad','Kam','Medium','No'],['Yuqori','Bad','Many','Age','Ha'],['Yuqori','Good','Kam','Large','Ha'],['Yuqori','Good','Many','Medium','Ha'],['Medium','Good','Kam','Medium','Ha'],['Past','Good','Kam','Age','No']];
+    var D=[['Low','Bad','Kam','Age','No'],['Low','Bad','Many','Large','No'],['Low','Good','Kam','Medium','No'],['Low','Good','Many','Large','Ha'],['Medium','Bad','Kam','Age','No'],['Medium','Bad','Many','Medium','Ha'],['Medium','Good','Kam','Age','Ha'],['Medium','Good','Many','Large','Ha'],['High','Bad','Kam','Medium','No'],['High','Bad','Many','Age','Ha'],['High','Good','Kam','Large','Ha'],['High','Good','Many','Medium','Ha'],['Medium','Good','Kam','Medium','Ha'],['Low','Good','Kam','Age','No']];
     var root, act;
     function H(rows){ var n=rows.length, h=0, c={}; rows.forEach(function(i){ c[D[i][4]]=(c[D[i][4]]||0)+1; }); for(var k in c){ var p=c[k]/n; h-=p*Math.log2(p); } return h; }
     function G(rows){ var n=rows.length, g=1, c={}; rows.forEach(function(i){ c[D[i][4]]=(c[D[i][4]]||0)+1; }); for(var k in c){ var p=c[k]/n; g-=p*p; } return g; }
@@ -740,7 +740,7 @@ code{color:var(--accent)}
     function gain(rows,a){ var m=split(rows,a), n=rows.length, e=0, gi=0; for(var v in m){ e+=m[v].length/n*H(m[v]); gi+=m[v].length/n*G(m[v]); } return {ig:H(rows)-e, gd:G(rows)-gi}; }
     function maj(rows){ var c={}; rows.forEach(function(i){ c[D[i][4]]=(c[D[i][4]]||0)+1; }); return (c['Ha']||0)>=(c['No']||0)?'Ha':'No'; }
     function cnt(rows){ var h=0; rows.forEach(function(i){ if(D[i][4]==='Ha') h++; }); return h+' Ha / '+(rows.length-h)+' No'; }
-    function reset(){ root={rows:D.map(function(_,i){return i;}),used:[],label:'Ildiz',kids:null,attr:null}; act=root; render(); }
+    function reset(){ root={rows:D.map(function(_,i){return i;}),used:[],label:'Root',kids:null,attr:null}; act=root; render(); }
     function pure(n){ return H(n.rows)===0; }
     function doSplit(n,a){ var m=split(n.rows,a); n.attr=a; n.kids=[]; Object.keys(m).sort().forEach(function(v){ n.kids.push({rows:m[v],used:n.used.concat([a]),label:A[a]+' = '+v,kids:null,attr:null}); });
       act=null; (function find(x){ if(act) return; if(!x.kids){ if(!pure(x)&&x.used.length<4) act=x; return; } x.kids.forEach(find); })(root); }
@@ -752,7 +752,7 @@ code{color:var(--accent)}
         var best=-1,bi=-1; A.forEach(function(_,a){ if(act.used.indexOf(a)>=0) return; var x=gain(act.rows,a); if(x.ig>best){best=x.ig;bi=a;} });
         A.forEach(function(nm,a){ if(act.used.indexOf(a)>=0) return; var x=gain(act.rows,a); t+='<tr'+(a===bi?' style="color:var(--accent)"':'')+'><td>'+nm+'</td><td>'+x.ig.toFixed(3)+'</td><td>'+x.gd.toFixed(3)+'</td><td><button type="button" class="btn sm" data-a="'+a+'">Split</button></td></tr>'; });
         g.innerHTML=t+'</tbody></table>';
-        [].forEach.call(g.querySelectorAll('[data-a]'),function(b){ b.addEventListener('click',function(){ var lab=A[+b.dataset.a]; doSplit(act,+b.dataset.a); w.querySelector('.msg').textContent='Tugun «'+lab+'» was used for the split.'; render(); }); });
+        [].forEach.call(g.querySelectorAll('[data-a]'),function(b){ b.addEventListener('click',function(){ var lab=A[+b.dataset.a]; doSplit(act,+b.dataset.a); w.querySelector('.msg').textContent='Node “'+lab+'» was used for the split.'; render(); }); });
       } else g.innerHTML='<b>The tree is ready:</b> all leaves are pure or the attributes have run out.';
       function li(n){ var cls='nd', txt=n.label+' · '+cnt(n.rows);
         if(n===act) cls+=' act'; else if(!n.kids&&pure(n)){ cls+=maj(n.rows)==='Ha'?' leafH':' leafY'; txt+=' → '+maj(n.rows); } else if(!n.kids){ txt+=' → '+maj(n.rows)+' (majority)'; }
@@ -1112,9 +1112,9 @@ for nom, m in modellar.items():
   </script></div>
 
   <div class="w-trials" data-title="Predict"><script type="application/json">
-  [{"t":"Entropiya","task":"<p>The node has 4 “Ha” (yes) and 4 “Yo‘q” (no).</p>","predict":{"q":"What is the entropy?","o":["0","0,5","1","2"],"a":2},"result":"1 bit","why":"H = −0,5·log₂0,5 − 0,5·log₂0,5 = 1. Ikki sinf teng aralashganda entropiya maksimal."},
-   {"t":"K-NN and scale","task":"<p>Features: age (18–60) and monthly income (2,000,000 – 30,000,000 soum). No normalization was applied.</p>","predict":{"q":"What decides the distance?","o":["Age","Almost only income","Ikkalasi teng","Hech biri"],"a":1},"result":"Daromad","why":"Income differences are in the millions, age differences in the tens — age hardly affects the Euclidean distance. StandardScaler or min-max is needed."},
-   {"t":"Sigmoid","task":"<p>Logistik regressiyada z = 0 chiqdi.</p>","predict":{"q":"Ehtimol p = ?","o":["0","0,5","1","e"],"a":1},"result":"0,5","why":"σ(0) = 1 / (1 + e⁰) = 1/2. z = 0 — qaror chegarasi."},
+  [{"t":"Entropy","task":"<p>The node has 4 “Ha” (yes) and 4 “Yo‘q” (no).</p>","predict":{"q":"What is the entropy?","o":["0","0,5","1","2"],"a":2},"result":"1 bit","why":"H = −0.5·log₂0.5 − 0.5·log₂0.5 = 1. Entropy is highest when two classes are mixed equally."},
+   {"t":"K-NN and scale","task":"<p>Features: age (18–60) and monthly income (2,000,000 – 30,000,000 soum). No normalization was applied.</p>","predict":{"q":"What decides the distance?","o":["Age","Almost only income","Both are equal","None of them"],"a":1},"result":"Revenue","why":"Income differences are in the millions, age differences in the tens — age hardly affects the Euclidean distance. StandardScaler or min-max is needed."},
+   {"t":"Sigmoid","task":"<p>In logistic regression you got z = 0.</p>","predict":{"q":"Probability p = ?","o":["0","0,5","1","e"],"a":1},"result":"0,5","why":"σ(0) = 1 / (1 + e⁰) = 1/2. z = 0 is the decision boundary."},
    {"t":"Overfitting","task":"<p>The model showed 100% accuracy in training and 61% on the test.</p>","predict":{"q":"What is this?","o":["Underfitting","Overfitting","Ideal model","Lack of data"],"a":1},"result":"Overfitting","why":"A big gap — the model has memorized the training data. Prune the tree, increase k, decrease C or add regularization."}]
   </script></div>
   <div class="w-match" data-title="Model and its main idea"><script type="application/json">
@@ -1153,22 +1153,22 @@ for nom, m in modellar.items():
    {"s":"K-NN computes almost nothing in the training stage.","a":true,"e":"A “lazy learner”: all the computation happens at prediction time."},
    {"s":"In SVM only the support vectors define the boundary.","a":true,"e":"Even if we remove the other points, the boundary does not change."},
    {"s":"Polynomial regression is not linear with respect to the coefficients.","a":false,"e":"It is a linear model over the features x, x², …; so it is solved with OLS."},
-   {"s":"The Gini index of a pure node equals 0.","a":true,"e":"Bitta sinf: 1 − 1² = 0."}]
+   {"s":"The Gini index of a pure node equals 0.","a":true,"e":"A single class: 1 − 1² = 0."}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="Final test" data-sub="Assessment">
   <h2>Final test</h2>
   <div class="w-quiz" data-title="Final test for Lecture 10"><script type="application/json">
-  [{"q":"Which task counts as regression?","o":["Predicting the number of orders next month","Whether a transaction is fraud or not","Xat spammi","Whether a student passes the exam session"],"a":0,"e":"The result is a continuous number."},
+  [{"q":"Which task counts as regression?","o":["Predicting the number of orders next month","Whether a transaction is fraud or not","Is the email spam?","Whether a student passes the exam session"],"a":0,"e":"The result is a continuous number."},
    {"q":"A node has 6 “Yes” and 2 “No”. Gini = ?","o":["0,375","0,25","0,811","0,5"],"a":0,"e":"1 − (0,75² + 0,25²) = 1 − 0,625 = 0,375."},
-   {"q":"How does the ID3 algorithm choose an attribute to split on?","o":["The attribute with the largest information gain","The attribute with the largest Gini","The attribute with the most values","Tasodifiy"],"a":0,"e":"C4.5 — gain ratio, CART — Gini."},
+   {"q":"How does the ID3 algorithm choose an attribute to split on?","o":["The attribute with the largest information gain","The attribute with the largest Gini","The attribute with the most values","Random"],"a":0,"e":"C4.5 — gain ratio, CART — Gini."},
    {"q":"Why does C4.5 use the gain ratio?","o":["To reduce the biased choice of attributes with many values (for example, an ID number)","To speed up the computation","To delete numeric attributes","To make the tree deeper"],"a":0,"e":"SplitInfo “penalizes” splits with many values."},
    {"q":"What is usually observed in K-NN when k = 1?","o":["Sensitive to noise, an overfitted boundary","A very smooth boundary","The model is not trained","The prediction is always the majority class"],"a":0,"e":"Every point creates its own “islet”."},
    {"q":"How is the margin width expressed in SVM?","o":["2 / ‖w‖","‖w‖","1 / C","b / ‖w‖"],"a":0,"e":"That is why ½‖w‖² is minimized."},
    {"q":"What happens in an SVM with an RBF kernel if γ is very large?","o":["The boundary becomes very curved and the risk of overfitting grows","The model becomes linear","The support vectors disappear","Nothing changes"],"a":0,"e":"The radius of influence of each point shrinks."},
    {"q":"In logistic regression, if w₁ = 0.693, how do the odds change when x₁ increases by one unit?","o":["They grow about 2 times","Increases by 0.693","They decrease two times","Does not change"],"a":0,"e":"e^0,693 ≈ 2."},
-   {"q":"What does R² = 0.85 mean?","o":["The model explains 85% of the variance of the result","The model finds the correct class in 85% of cases","The error is 15 units","Korrelyatsiya 0,15"],"a":0,"e":"R² is the share of explained variance."},
+   {"q":"What does R² = 0.85 mean?","o":["The model explains 85% of the variance of the result","The model finds the correct class in 85% of cases","The error is 15 units","Correlation 0.15"],"a":0,"e":"R² is the share of explained variance."},
    {"q":"20 of 10,000 transactions are fraud. What is the recall (for the fraud class) of a model that says “everything is normal”?","o":["0","99,8%","50%","100%"],"a":0,"e":"TP = 0 → recall = 0, even though accuracy is 99.8%."}]
   </script></div>
 </section>
@@ -1421,7 +1421,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

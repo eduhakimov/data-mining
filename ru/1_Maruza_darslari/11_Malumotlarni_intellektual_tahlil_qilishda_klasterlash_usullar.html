@@ -650,16 +650,16 @@ code{color:var(--accent)}
   <p class="lead-p">Сначала попробуйте сами вспомнить смысл термина, затем нажмите на карточку и проверьте.</p>
   <div class="w-flip" data-title="10 основных терминов"><script type="application/json">
   [
-   {"t":"Klasterlash (clustering)","d":"Разбиение объектов на группы без заранее заданных меток так, чтобы объекты внутри группы были похожи друг на друга, а объекты из разных групп — различались."},
+   {"t":"Кластеризация (clustering)","d":"Разбиение объектов на группы без заранее заданных меток так, чтобы объекты внутри группы были похожи друг на друга, а объекты из разных групп — различались."},
    {"t":"Обучение без учителя (unsupervised learning)","d":"Поиск структуры в данных, где правильный ответ (target, метка) не задан: кластеризация, снижение размерности, поиск аномалий."},
    {"t":"Центр (centroid)","d":"Среднее значение точек кластера: <code>μ = (1/|C|)·Σ x</code>. K-means представляет каждый кластер его центром."},
-   {"t":"Inertia (WCSS)","d":"Сумма квадратов отклонений внутри кластеров: <code>J = Σ Σ ‖x − μ<sub>j</sub>‖²</code>. Именно её минимизирует K-means."},
+   {"t":"Инерция (Inertia, WCSS)","d":"Сумма квадратов отклонений внутри кластеров: <code>J = Σ Σ ‖x − μ<sub>j</sub>‖²</code>. Именно её минимизирует K-means."},
    {"t":"Евклидово расстояние","d":"<code>d(x,y) = √Σ(x<sub>i</sub> − y<sub>i</sub>)²</code> — расстояние «по прямой». Очень чувствительно к масштабу."},
-   {"t":"Dendrogramma","d":"Дерево, показывающее результат иерархической кластеризации: высота — расстояние объединения. Если разрезать его горизонтально, получается выбранное число кластеров."},
+   {"t":"Дендрограмма","d":"Дерево, показывающее результат иерархической кластеризации: высота — расстояние объединения. Если разрезать его горизонтально, получается выбранное число кластеров."},
    {"t":"Связь (linkage)","d":"Правило измерения расстояния между двумя кластерами: single (ближайшее), complete (самое дальнее), average (среднее), Ward (прирост дисперсии)."},
    {"t":"eps и minPts","d":"Параметры DBSCAN: <code>eps</code> — радиус соседства, <code>minPts</code> — минимальное число точек внутри радиуса, при котором точка становится «ядровой»."},
    {"t":"Шум (noise)","d":"Точки с низкой плотностью, которые DBSCAN не отнёс ни к одному кластеру. Часто это кандидаты в аномалии."},
-   {"t":"Silhouette koeffitsienti","d":"<code>s = (b − a) / max(a, b)</code>, в интервале [−1; 1]. Близко к 1 — точка хорошо лежит в своём кластере, около 0 — на границе, отрицательное — не в том кластере."}
+   {"t":"Коэффициент силуэта (Silhouette)","d":"<code>s = (b − a) / max(a, b)</code>, в интервале [−1; 1]. Близко к 1 — точка хорошо лежит в своём кластере, около 0 — на границе, отрицательное — не в том кластере."}
   ]
   </script></div>
 </section>
@@ -812,7 +812,7 @@ ORDER BY mijoz_id;
       <button class="btn sm primary" type="button" data-a="seed">Бросить центры</button>
       <button class="btn sm" type="button" data-a="as">1) Назначение</button>
       <button class="btn sm" type="button" data-a="up">2) Обновить центр</button>
-      <button class="btn sm" type="button" data-a="auto">Avto</button>
+      <button class="btn sm" type="button" data-a="auto">Авто</button>
     </div>
     <div class="m11-hud"><span>Итерация <b class="m11-it">0</b></span><span>Inertia (WCSS) <b class="m11-in">—</b></span><span>Изменённых точек <b class="m11-ch">—</b></span><span>Очередь <b class="m11-hl">бросить центры</b></span></div>
     <div class="m11-msg">Данные готовы. Нажмите «Бросить центры».</div>
@@ -863,7 +863,7 @@ ORDER BY mijoz_id;
       q('.m11-hl').textContent={bosh:'расстановка центров',assign:'1) назначение',update:'2) обновление центров',done:'завершено (сходимость)'}[phase];
     }
     function msg(t){q('.m11-msg').textContent=t;}
-    function stop(){if(timer){clearInterval(timer);timer=null;q('[data-a=auto]').textContent='Avto';}}
+    function stop(){if(timer){clearInterval(timer);timer=null;q('[data-a=auto]').textContent='Авто';}}
     function reset(t){stop();L=P.map(function(){return -1;});C=[];prevC=null;it=0;phase='bosh';q('.m11-ch').textContent='—';draw();msg(t||'Данные готовы. Нажмите «Бросить центры».');}
     function doSeed(){if(!P.length)return;stop();L=P.map(function(){return -1;});seedC();prevC=null;it=0;phase='assign';q('.m11-ch').textContent='—';draw();
       msg(C.length+' — центры брошены ('+(q('.m11-init').value==='pp'?'k-means++: каждый следующий центр выбран среди точек, более далёких от уже имеющихся, с вероятностью, пропорциональной D²':'случайные точки: два центра могут попасть в одну группу')+').\nТеперь «1) Назначить».');}
@@ -1125,8 +1125,8 @@ for usul in ["single", "complete", "average", "ward"]:
       var ye=Hk-18-Math.min(eps,mx)/mx*(Hk-30);kx.strokeStyle='#F5B83D';kx.setLineDash([6,4]);kx.beginPath();kx.moveTo(40,ye);kx.lineTo(632,ye);kx.stroke();kx.setLineDash([]);
       kx.fillStyle='#C8BEA8';kx.font='12px JetBrains Mono, monospace';kx.fillText((mp-1)+'-й ближайший сосед: расстояние (по возрастанию)',44,14);kx.fillStyle='#F5B83D';kx.fillText('eps',8,ye+4);
     }
-    function msgFor(i){var mp=+q('.m11-m').value,t=core[i]?'YADRO':(lab[i]===-1?'SHOVQIN':'CHEGARA');
-      q('.m11-msg').textContent='Выбранная точка: '+t+'. eps-doirada '+nb[i].length+' точ. (вместе с самой), minPts = '+mp+'.\n'+(core[i]?'Число соседей ≥ minPts — она «растит» кластер.':(lab[i]===-1?'Соседей мало, и ни одна не ядровая — точка не входит в кластер.':'Сама не ядровая, но является соседом какой-нибудь ядровой — стоит на краю кластера.'));}
+    function msgFor(i){var mp=+q('.m11-m').value,t=core[i]?'YADRO':(lab[i]===-1?'SHOVQIN':'ГРАНИЦА');
+      q('.m11-msg').textContent='Выбранная точка: '+t+'. В eps-окрестности '+nb[i].length+' точ. (вместе с самой), minPts = '+mp+'.\n'+(core[i]?'Число соседей ≥ minPts — она «растит» кластер.':(lab[i]===-1?'Соседей мало, и ни одна не ядровая — точка не входит в кластер.':'Сама не ядровая, но является соседом какой-нибудь ядровой — стоит на краю кластера.'));}
     q('.m11-e').addEventListener('input',function(){q('.m11-ev').textContent=(+this.value).toFixed(3);run();if(sel>=0)msgFor(sel);});
     q('.m11-m').addEventListener('input',function(){q('.m11-mv').textContent=this.value;run();if(sel>=0)msgFor(sel);});
     q('.m11-ds').addEventListener('change',function(){make(this.value);sel=-1;run();q('.m11-msg').textContent=this.value==='dens'?'Плотность двух групп различна: один eps не подходит для обеих. Это главное слабое место DBSCAN (решение: OPTICS, HDBSCAN).':'Нажмите на любую точку.';});
@@ -1162,7 +1162,7 @@ print("Shovqin nuqtalar soni:", int((db == -1).sum()))
     <tr><td>Шум / выбросы</td><td>все точки попадают в кластеры</td><td>остаются отдельными мелкими ветвями</td><td>явная метка «шум»</td></tr>
     <tr><td>Сложность</td><td><code>O(nkdt)</code> — очень быстро</td><td><code>O(n²)</code> памяти, <code>O(n² log n)</code>…<code>O(n³)</code> времени</td><td>с индексом ≈ <code>O(n log n)</code></td></tr>
     <tr><td>Разная плотность</td><td>плохо</td><td>средний</td><td>плохо (один eps) → HDBSCAN</td></tr>
-    <tr><td>Устойчивость результата</td><td>зависит от инициализации</td><td>deterministik</td><td>почти детерминированный (граничные точки зависят от порядка)</td></tr>
+    <tr><td>Устойчивость результата</td><td>зависит от инициализации</td><td>детерминированный</td><td>почти детерминированный (граничные точки зависят от порядка)</td></tr>
     <tr><td>Типичное применение</td><td>RFM-сегменты, квантование цветов изображения</td><td>таксономии документов/генов, малые данные</td><td>GPS-точки, аномалии, пространственные данные</td></tr>
   </tbody></table></div>
 
@@ -1170,7 +1170,7 @@ print("Shovqin nuqtalar soni:", int((db == -1).sum()))
   [{"q":"По GPS-точкам заказов Yandex Go нужно найти «горячие точки» произвольной формы в городе и обойти случайные заказы. Какой алгоритм подходит лучше всего?","o":["DBSCAN","K-means","Иерархический с Ward linkage","Ни один — только классификация"],"a":0,"e":"Произвольная форма и выделение шума — сильная сторона плотностного метода."},
    {"q":"Как меняется inertia в итерации K-means?","o":["Никогда не растёт","Всегда уменьшается минимум на 10%","Меняется случайно","На первой итерации растёт, затем уменьшается"],"a":0,"e":"Ни назначение, ни обновление не увеличивают J — поэтому алгоритм останавливается за конечное число шагов (в локальном минимуме)."},
    {"q":"Какой известный «недуг» у single linkage?","o":["Эффект цепочки: два кластера сливаются через одну тонкую цепочку точек","Находит только шарообразные кластеры","Требует заранее задавать k","Отдельно помечает шум"],"a":0,"e":"Расстояние ближайшей пары может объединить две большие группы через одну «мостовую» точку."},
-   {"q":"В DBSCAN точка не ядровая, но находится в eps-окрестности одной ядровой. Что это за точка?","o":["Chegara (border)","Шум","Центр","Medoid"],"a":0,"e":"Граничная точка входит в кластер, но не «растит» кластер дальше себя."}]
+   {"q":"В DBSCAN точка не ядровая, но находится в eps-окрестности одной ядровой. Что это за точка?","o":["Граничная (border)","Шум","Центр","Medoid"],"a":0,"e":"Граничная точка входит в кластер, но не «растит» кластер дальше себя."}]
   </script></div>
 </section>
 
@@ -1320,7 +1320,7 @@ print("+" + "-" * W + "+")
   <div class="callout info"><span class="ct">Кластеризация и хранилище данных</span><p>Найденный сегмент записывается в <b>таблицу измерения клиентов</b> (dim_mijoz) хранилища как новый атрибут — <code>segment</code>. Сегмент со временем меняется, поэтому его удобно хранить как медленно меняющееся измерение (SCD типа 2): «в марте клиент был VIP, в августе — спящий». После этого любой OLAP-отчёт можно строить в разрезе сегментов.</p></div>
 
   <div class="w-match" data-title="Критерий и его интерпретация"><script type="application/json">
-  [["Inertia (WCSS)","всегда убывает с ростом k — сам по себе не позволяет выбрать k"],["Silhouette = 0.71","кластеры хорошо разделены и плотны"],["Silhouette ≈ 0","точка находится на границе двух кластеров"],["Davies–Bouldin","чем меньше, тем лучше"],["Calinski–Harabasz","отношение межкластерной и внутрикластерной дисперсии, чем больше, тем лучше"],["t-SNE proyeksiyasi","только для визуальной проверки; не толкуйте расстояния буквально"]]
+  [["Инерция (Inertia, WCSS)","всегда убывает с ростом k — сам по себе не позволяет выбрать k"],["Silhouette = 0.71","кластеры хорошо разделены и плотны"],["Silhouette ≈ 0","точка находится на границе двух кластеров"],["Davies–Bouldin","чем меньше, тем лучше"],["Calinski–Harabasz","отношение межкластерной и внутрикластерной дисперсии, чем больше, тем лучше"],["проекция t-SNE","только для визуальной проверки; не толкуйте расстояния буквально"]]
   </script></div>
 </section>
 
@@ -1370,7 +1370,7 @@ x, y = map(float, input().split())
 k = int(input())
 # davom ettiring
   </script>
-  <script type="application/json" class="testlar">[{"in":"1 1\n3\n0 0\n5 5\n1 2","out":"Klaster: 2\nMasofa: 1.00","nom":"3 markaz"},{"in":"10 2\n2\n0 0\n9 9","out":"Klaster: 1\nMasofa: 7.07","nom":"2 markaz"},{"in":"4 4\n2\n2 4\n6 4","out":"Klaster: 0\nMasofa: 2.00","nom":"teng masofa — kichik indeks"}]</script>
+  <script type="application/json" class="testlar">[{"in":"1 1\n3\n0 0\n5 5\n1 2","out":"Klaster: 2\nMasofa: 1.00","nom":"3 центра"},{"in":"10 2\n2\n0 0\n9 9","out":"Klaster: 1\nMasofa: 7.07","nom":"2 центра"},{"in":"4 4\n2\n2 4\n6 4","out":"Klaster: 0\nMasofa: 2.00","nom":"равное расстояние — меньший индекс"}]</script>
   <script type="text/plain" class="yechim">
 x, y = map(float, input().split())
 k = int(input())
@@ -1390,7 +1390,7 @@ n = int(input())
 pts = [tuple(map(float, input().split())) for _ in range(n)]
 # Markaz: (mx, my)  va  WCSS: ...
   </script>
-  <script type="application/json" class="testlar">[{"in":"3\n1 2\n3 4\n5 6","out":"Markaz: (3.00, 4.00)\nWCSS: 16.00"},{"in":"4\n0 0\n2 0\n0 2\n2 2","out":"Markaz: (1.00, 1.00)\nWCSS: 8.00"},{"in":"1\n7 -3","out":"Markaz: (7.00, -3.00)\nWCSS: 0.00","nom":"bitta nuqta"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3\n1 2\n3 4\n5 6","out":"Markaz: (3.00, 4.00)\nWCSS: 16.00"},{"in":"4\n0 0\n2 0\n0 2\n2 2","out":"Markaz: (1.00, 1.00)\nWCSS: 8.00"},{"in":"1\n7 -3","out":"Markaz: (7.00, -3.00)\nWCSS: 0.00","nom":"одна точка"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 pts = [tuple(map(float, input().split())) for _ in range(n)]
@@ -1414,7 +1414,7 @@ A = nuqtalar(input())
 B = nuqtalar(input())
 # a, b, s ni hisoblang
     </script>
-    <script type="application/json" class="testlar">[{"in":"0 0\n0 1;1 0\n4 0;0 4","out":"a = 1.000\nb = 4.000\ns = 0.750","nom":"yaxshi biriktirilgan"},{"in":"2 0\n0 0\n3 0","out":"a = 2.000\nb = 1.000\ns = -0.500","nom":"noto‘g‘ri klasterda"},{"in":"1 1\n1 2;2 1;2 2\n5 5","out":"a = 1.138\nb = 5.657\ns = 0.799"}]</script>
+    <script type="application/json" class="testlar">[{"in":"0 0\n0 1;1 0\n4 0;0 4","out":"a = 1.000\nb = 4.000\ns = 0.750","nom":"хорошо отнесённая"},{"in":"2 0\n0 0\n3 0","out":"a = 2.000\nb = 1.000\ns = -0.500","nom":"в чужом кластере"},{"in":"1 1\n1 2;2 1;2 2\n5 5","out":"a = 1.138\nb = 5.657\ns = 0.799"}]</script>
     <script type="text/plain" class="yechim">
 def nuqtalar(satr):
     return [tuple(map(float, p.split())) for p in satr.split(";")]
@@ -1437,10 +1437,10 @@ print(f"s = {s:.3f}")
   <h2>Итоговый тест</h2>
   <div class="w-quiz" data-title="Итоговый тест по лекции 11"><script type="application/json">
   [{"q":"Почему кластеризация относится к обучению без учителя?","o":["При обучении не используется правильный ответ (метка)","У модели нет никаких параметров","Работает только с текстами","Результат не проверяет человек"],"a":0,"e":"В обучении без учителя задаётся только x, метки y нет."},
-   {"q":"Какую целевую функцию минимизирует K-means?","o":["Σ Σ ‖x − μ<sub>j</sub>‖² (сумма квадратов отклонений внутри кластеров)","Минимальное расстояние между кластерами","Silhouette koeffitsienti","Число кластеров"],"a":0,"e":"Inertia, или WCSS."},
+   {"q":"Какую целевую функцию минимизирует K-means?","o":["Σ Σ ‖x − μ<sub>j</sub>‖² (сумма квадратов отклонений внутри кластеров)","Минимальное расстояние между кластерами","Коэффициент силуэта (Silhouette)","Число кластеров"],"a":0,"e":"Inertia, или WCSS."},
    {"q":"Один признак измеряется в сумах (сотни тысяч), другой — в штуках (1–20). Что нужно сделать перед K-means?","o":["Масштабирование (z-score или min-max)","Ничего — алгоритм сам подстроится","Поменять столбцы местами","Увеличить k вдвое"],"a":0,"e":"Иначе евклидово расстояние полностью определяется признаком в сумах."},
    {"q":"В чём основная идея k-means++?","o":["Каждый следующий начальный центр выбирается среди точек, далёких от существующих центров, с вероятностью D²","Центры всегда начинаются в начале координат","На каждой итерации k увеличивается на единицу","В качестве центра берётся медоид"],"a":0,"e":"Это повышает качество инициализации и даёт гарантию приближения O(log k)."},
-   {"q":"Что даёт горизонтальный разрез дендрограммы на высоте h?","o":["Набор кластеров из групп, расстояние объединения которых меньше h","Лучший вид linkage","Значение silhouette каждой точки","Klaster markazlarini"],"a":0,"e":"Число вертикальных линий, пересечённых линией разреза, — число кластеров."},
+   {"q":"Что даёт горизонтальный разрез дендрограммы на высоте h?","o":["Набор кластеров из групп, расстояние объединения которых меньше h","Лучший вид linkage","Значение silhouette каждой точки","Центры кластеров"],"a":0,"e":"Число вертикальных линий, пересечённых линией разреза, — число кластеров."},
    {"q":"Какой linkage сильнее всего склонен к «эффекту цепочки»?","o":["Single","Complete","Ward","Average"],"a":0,"e":"Single linkage объединяет две группы через одну близкую пару."},
    {"q":"Что обычно происходит, если в DBSCAN выбрать слишком маленький eps?","o":["Много точек помечается как шум и возникает множество мелких кластеров","Все точки объединяются в один кластер","Алгоритм спрашивает k","Результат не меняется"],"a":0,"e":"При большом eps — наоборот, всё сливается в один кластер."},
    {"q":"Для силуэта a(i) = 2 и b(i) = 5. s(i) = ?","o":["0.6","0.4","−0.6","2.5"],"a":0,"e":"(5 − 2) / max(2, 5) = 3/5 = 0.6."},
@@ -1696,7 +1696,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
