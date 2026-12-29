@@ -6,7 +6,7 @@
 <title>实践课 7. 创建OLAP立方体并分析多维数据 — 数据仓库与数据挖掘</title>
 <meta name="description" content="金锭已经放在仓库里——现在该从各个角度审视它们了。OLAP 立方体让你能够同时按多个维度（地区 × 类别 × 时间）旋转、切分和汇总销售数据。">
 <meta name="author" content="Hakimov Bahtiyorjon Muzaffar o‘g‘li">
-<link rel="canonical" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/07_OLAP_kubini_yaratish_va_kop_olchovli_malumotlarni_tahlil_qili.html">
+<link rel="canonical" href="https://eduhakimov.uz/data-mining/zh/2_Amaliy_mashgulotlar/07_OLAP_kubini_yaratish_va_kop_olchovli_malumotlarni_tahlil_qili.html">
 <meta name="theme-color" content="#14110C">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Work+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('dm26:theme')||'dark')}catch(e){}</script>
@@ -609,7 +609,7 @@ code{color:var(--accent)}
 
 .sec-head>div{min-width:0;flex:1}.sec-head h2,.sec-head .sec-sub{overflow-wrap:anywhere}@media(max-width:640px){.st-title{flex-wrap:wrap}}
 </style>
-<link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/07_OLAP_kubini_yaratish_va_kop_olchovli_malumotlarni_tahlil_qili.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/07_OLAP_kubini_yaratish_va_kop_olchovli_malumotlarni_tahlil_qili.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/07_OLAP_kubini_yaratish_va_kop_olchovli_malumotlarni_tahlil_qili.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/07_OLAP_kubini_yaratish_va_kop_olchovli_malumotlarni_tahlil_qili.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/07_OLAP_kubini_yaratish_va_kop_olchovli_malumotlarni_tahlil_qili.html">
+<link rel="alternate" hreflang="uz" href="https://eduhakimov.uz/data-mining/2_Amaliy_mashgulotlar/07_OLAP_kubini_yaratish_va_kop_olchovli_malumotlarni_tahlil_qili.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.uz/data-mining/en/2_Amaliy_mashgulotlar/07_OLAP_kubini_yaratish_va_kop_olchovli_malumotlarni_tahlil_qili.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.uz/data-mining/ru/2_Amaliy_mashgulotlar/07_OLAP_kubini_yaratish_va_kop_olchovli_malumotlarni_tahlil_qili.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.uz/data-mining/zh/2_Amaliy_mashgulotlar/07_OLAP_kubini_yaratish_va_kop_olchovli_malumotlarni_tahlil_qili.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.uz/data-mining/2_Amaliy_mashgulotlar/07_OLAP_kubini_yaratish_va_kop_olchovli_malumotlarni_tahlil_qili.html">
 </head>
 <body data-prog="dwdm">
 <script type="application/json" id="lesson-meta">{"id": "A07", "kind": "amaliy", "num": 7, "prog": "dwdm", "title": "创建OLAP立方体并分析多维数据", "lead": "金锭已经放在仓库里——现在该从各个角度审视它们了。OLAP 立方体让你能够<b>同时按多个维度</b>（地区 × 类别 × 时间）旋转、切分和汇总销售数据。今天我们在第 6 次实践课的星型模型上构建立方体：先在模拟器中体会 slice、dice、roll-up、drill-down 和 pivot 操作，再用 SQL 编写它们——SQLite 没有的 ROLLUP 和 CUBE 用 UNION ALL“手工”拼出，用窗口函数计算占比、排名和增长率。", "duration": "2课时（80分钟）", "goals": ["以星型模式为例解释数据立方体、cuboid 和立方体格（lattice）的概念", "把 slice、dice、roll-up、drill-down 和 pivot 等 OLAP 操作“翻译”成 SQL 查询", "用 GROUP BY + UNION ALL 模拟 ROLLUP 和 CUBE 聚合，输出小计和总计", "用窗口函数（SUM OVER、RANK、LAG）计算占比、排名和环比增长", "把经常查询的 cuboid 物化（materialize）为聚合表", "用 pandas 的 pivot_table 在 Python 中构建多维报表"], "plan": ["创建OLAP立方体并分析多维数据"], "file": "07_OLAP_kubini_yaratish_va_kop_olchovli_malumotlarni_tahlil_qili.html"}</script>
@@ -1372,7 +1372,7 @@ ORDER BY gid, mintaqa, bolim, chorak;
   <div class="row" style="margin-top:16px"><button class="btn sm" id="resetBtn" type="button">↻ 清除成绩</button></div>
 </section>
 <nav class="pager"><a class="prev" href="06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"><small>← 上一课</small><b>实践课 6. 设计数据仓库并创建星型模式（Star Schema）</b></a><a class="next" href="08_Katta_hajmdagi_malumotlarni_qayta_ishlash_va_samarali_hisobla.html"><small>下一课 →</small><b>实践课 8. 处理大规模数据与高效计算</b></a></nav>
-<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · 依据《数据仓库与数据挖掘》课程大纲（DWDM2106） · 安集延国立大学 · <a href="../index.html">课程主页</a> · <a href="https://eduhakimov.github.io/?lang=zh" rel="author">:ik-uy: 首页 · eduhakimov.github.io</a></footer>
+<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · 依据《数据仓库与数据挖掘》课程大纲（DWDM2106） · 安集延国立大学 · <a href="../index.html">课程主页</a> · <a href="https://eduhakimov.uz/?lang=zh" rel="author">:ik-uy: 首页 · eduhakimov.uz</a></footer>
 </main>
 </div>
 <button class="icon-btn to-top" type="button" aria-label="返回顶部">↑</button>

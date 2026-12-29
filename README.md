@@ -2,7 +2,7 @@
 
 Data warehousing and data mining – interaktiv darslik
 
-**Ochish:** https://eduhakimov.github.io/data-mining/
+**Ochish:** https://eduhakimov.uz/data-mining/
 
 O'rnatish talab qilinmaydi: brauzerda ishlaydi.
 

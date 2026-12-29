@@ -6,7 +6,7 @@
 <title>实践课 6. 设计数据仓库并创建星型模式（Star Schema） — 数据仓库与数据挖掘</title>
 <meta name="description" content="没有矿井地图，矿工就会迷路。数据仓库的“地图”就是它的模式。今天我们用 Korzinka、Makro 和 Havas 的小票构建一个完整的星型模式（star schema）：中心是销售事实表，周围是日期、门店、商品和客户维度。">
 <meta name="author" content="Hakimov Bahtiyorjon Muzaffar o‘g‘li">
-<link rel="canonical" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html">
+<link rel="canonical" href="https://eduhakimov.uz/data-mining/zh/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html">
 <meta name="theme-color" content="#14110C">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Work+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('dm26:theme')||'dark')}catch(e){}</script>
@@ -609,7 +609,7 @@ code{color:var(--accent)}
 
 .sec-head>div{min-width:0;flex:1}.sec-head h2,.sec-head .sec-sub{overflow-wrap:anywhere}@media(max-width:640px){.st-title{flex-wrap:wrap}}
 </style>
-<link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html">
+<link rel="alternate" hreflang="uz" href="https://eduhakimov.uz/data-mining/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.uz/data-mining/en/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.uz/data-mining/ru/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.uz/data-mining/zh/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.uz/data-mining/2_Amaliy_mashgulotlar/06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html">
 </head>
 <body data-prog="dwdm">
 <script type="application/json" id="lesson-meta">{"id": "A06", "kind": "amaliy", "num": 6, "prog": "dwdm", "title": "设计数据仓库并创建星型模式（Star Schema）", "lead": "没有矿井地图，矿工就会迷路。数据仓库的“地图”就是它的模式。今天我们用 Korzinka、Makro 和 Havas 的小票构建一个完整的<b>星型模式</b>（star schema）：中心是销售事实表，周围是日期、门店、商品和客户维度。代理键、“粒度”（grain）、用 SQL 生成日期维度，以及在客户搬迁时保留历史的 <b>SCD 类型 2</b>——全部在浏览器中的 SQLite 里完成。", "duration": "2课时（80分钟）", "goals": ["运用 Kimball 的四步维度建模法（业务过程 → 粒度 → 维度 → 事实）", "把扁平小票表中的属性正确划分到事实表和维度表", "创建带代理键的维度表和完整的日期维度（用递归 CTE）", "通过在维度中查找键（lookup），从 staging 表加载事实表", "在星型模式上编写 JOIN + GROUP BY 分析查询", "区分缓慢变化维（SCD）的类型 1 和类型 2，并用 SQL 实现类型 2"], "plan": ["设计数据仓库并创建星型模式（Star Schema）"], "file": "06_Malumotlar_omborini_loyihalash_va_yulduzsimon_sxema_yaratish.html"}</script>
@@ -1264,7 +1264,7 @@ ORDER BY s.oy, d.viloyat, k.nom;
   <div class="row" style="margin-top:16px"><button class="btn sm" id="resetBtn" type="button">↻ 清除成绩</button></div>
 </section>
 <nav class="pager"><a class="prev" href="05_Malumotlarni_integratsiyalash_va_transformatsiya_qilish.html"><small>← 上一课</small><b>实践课 5. 数据集成与转换</b></a><a class="next" href="07_OLAP_kubini_yaratish_va_kop_olchovli_malumotlarni_tahlil_qili.html"><small>下一课 →</small><b>实践课 7. 创建OLAP立方体并分析多维数据</b></a></nav>
-<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · 依据《数据仓库与数据挖掘》课程大纲（DWDM2106） · 安集延国立大学 · <a href="../index.html">课程主页</a> · <a href="https://eduhakimov.github.io/?lang=zh" rel="author">:ik-uy: 首页 · eduhakimov.github.io</a></footer>
+<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · 依据《数据仓库与数据挖掘》课程大纲（DWDM2106） · 安集延国立大学 · <a href="../index.html">课程主页</a> · <a href="https://eduhakimov.uz/?lang=zh" rel="author">:ik-uy: 首页 · eduhakimov.uz</a></footer>
 </main>
 </div>
 <button class="icon-btn to-top" type="button" aria-label="返回顶部">↑</button>

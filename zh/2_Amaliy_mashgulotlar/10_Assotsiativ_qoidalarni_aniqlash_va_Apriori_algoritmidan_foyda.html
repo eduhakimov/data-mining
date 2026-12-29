@@ -6,7 +6,7 @@
 <title>实践课 10. 识别关联规则并使用Apriori算法 — 数据仓库与数据挖掘</title>
 <meta name="description" content="“买面包的人也会买牛奶吗？”——Korzinka 的收银台每天用成千上万张小票回答这个问题。今天我们以 10 张小票为例手工计算 support、confidence 和 lift，在项集格上逐步跟踪 Apriori 算法，用 Python 从零编写它，并在 SQL 数据仓库中用自连接查找商品对。">
 <meta name="author" content="Hakimov Bahtiyorjon Muzaffar o‘g‘li">
-<link rel="canonical" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/10_Assotsiativ_qoidalarni_aniqlash_va_Apriori_algoritmidan_foyda.html">
+<link rel="canonical" href="https://eduhakimov.uz/data-mining/zh/2_Amaliy_mashgulotlar/10_Assotsiativ_qoidalarni_aniqlash_va_Apriori_algoritmidan_foyda.html">
 <meta name="theme-color" content="#14110C">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Work+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('dm26:theme')||'dark')}catch(e){}</script>
@@ -609,7 +609,7 @@ code{color:var(--accent)}
 
 .sec-head>div{min-width:0;flex:1}.sec-head h2,.sec-head .sec-sub{overflow-wrap:anywhere}@media(max-width:640px){.st-title{flex-wrap:wrap}}
 </style>
-<link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/10_Assotsiativ_qoidalarni_aniqlash_va_Apriori_algoritmidan_foyda.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/data-mining/en/2_Amaliy_mashgulotlar/10_Assotsiativ_qoidalarni_aniqlash_va_Apriori_algoritmidan_foyda.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/data-mining/ru/2_Amaliy_mashgulotlar/10_Assotsiativ_qoidalarni_aniqlash_va_Apriori_algoritmidan_foyda.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/data-mining/zh/2_Amaliy_mashgulotlar/10_Assotsiativ_qoidalarni_aniqlash_va_Apriori_algoritmidan_foyda.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/data-mining/2_Amaliy_mashgulotlar/10_Assotsiativ_qoidalarni_aniqlash_va_Apriori_algoritmidan_foyda.html">
+<link rel="alternate" hreflang="uz" href="https://eduhakimov.uz/data-mining/2_Amaliy_mashgulotlar/10_Assotsiativ_qoidalarni_aniqlash_va_Apriori_algoritmidan_foyda.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.uz/data-mining/en/2_Amaliy_mashgulotlar/10_Assotsiativ_qoidalarni_aniqlash_va_Apriori_algoritmidan_foyda.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.uz/data-mining/ru/2_Amaliy_mashgulotlar/10_Assotsiativ_qoidalarni_aniqlash_va_Apriori_algoritmidan_foyda.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.uz/data-mining/zh/2_Amaliy_mashgulotlar/10_Assotsiativ_qoidalarni_aniqlash_va_Apriori_algoritmidan_foyda.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.uz/data-mining/2_Amaliy_mashgulotlar/10_Assotsiativ_qoidalarni_aniqlash_va_Apriori_algoritmidan_foyda.html">
 </head>
 <body data-prog="dwdm">
 <script type="application/json" id="lesson-meta">{"id": "A10", "kind": "amaliy", "num": 10, "prog": "dwdm", "title": "识别关联规则并使用Apriori算法", "lead": "“买面包的人也会买牛奶吗？”——Korzinka 的收银台每天用成千上万张小票回答这个问题。今天我们以 10 张小票为例手工计算 <b>support、confidence 和 lift</b>，在项集格上逐步跟踪 <b>Apriori</b> 算法，用 Python 从零编写它，并在 SQL 数据仓库中用自连接查找商品对。", "duration": "2课时（80分钟）", "goals": ["在事务数据库中计算项集的 support 以及规则的 confidence 和 lift", "依据 Apriori 性质完成候选项生成（join）和剪枝（prune）步骤", "不借助库，用 Python 完整编写 Apriori 算法", "按 min_conf 从频繁项集生成关联规则", "用 lift 识别“具有误导性”的强规则", "用 SQL 自连接从数据仓库的小票表中求出商品对的 support", "区分闭（closed）频繁项集和最大（maximal）频繁项集"], "plan": ["识别关联规则并使用Apriori算法"], "file": "10_Assotsiativ_qoidalarni_aniqlash_va_Apriori_algoritmidan_foyda.html"}</script>
@@ -1279,7 +1279,7 @@ for x in sorted(maks, key=lambda x: (-len(x), sorted(x))):
   <div class="row" style="margin-top:16px"><button class="btn sm" id="resetBtn" type="button">↻ 清除成绩</button></div>
 </section>
 <nav class="pager"><a class="prev" href="09_Malumotlar_oxshashligini_aniqlash_va_korrelyatsion_tahlilni_a.html"><small>← 上一课</small><b>实践课 9. 确定数据相似性并进行相关性分析</b></a><a class="next" href="11_Malumotlarni_tasniflash_Decision_Tree_va_K_Nearest_Neighbors.html"><small>下一课 →</small><b>实践课 11. 数据分类：Decision Tree与K-Nearest Neighbors算法</b></a></nav>
-<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · 依据《数据仓库与数据挖掘》课程大纲（DWDM2106） · 安集延国立大学 · <a href="../index.html">课程主页</a> · <a href="https://eduhakimov.github.io/?lang=zh" rel="author">:ik-uy: 首页 · eduhakimov.github.io</a></footer>
+<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · 依据《数据仓库与数据挖掘》课程大纲（DWDM2106） · 安集延国立大学 · <a href="../index.html">课程主页</a> · <a href="https://eduhakimov.uz/?lang=zh" rel="author">:ik-uy: 首页 · eduhakimov.uz</a></footer>
 </main>
 </div>
 <button class="icon-btn to-top" type="button" aria-label="返回顶部">↑</button>
